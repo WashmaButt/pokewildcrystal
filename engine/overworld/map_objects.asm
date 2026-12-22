@@ -806,7 +806,6 @@ MovementFunction_WildMon:
 	ld a, e
 	cp STANDING
 	jr z, .rest
-	push af
 	call InitStep
 	call CanObjectMoveInDirection
 	jr c, .blocked
@@ -814,22 +813,16 @@ MovementFunction_WildMon:
 	ld hl, OBJECT_ACTION
 	add hl, bc
 	ld [hl], OBJECT_ACTION_STEP
-	pop af
-	cp STEP_WALK << 2
-	ld a, STEP_TYPE_CONTINUE_WALK ; rests afterwards
-	jr c, .got_type
-	ld a, STEP_TYPE_NPC_WALK
-.got_type
 	ld hl, OBJECT_STEP_TYPE
 	add hl, bc
-	ld [hl], a
+	ld [hl], STEP_TYPE_NPC_WALK
 	ret
 
 .blocked
-	pop af
 	call EndSpriteMovement
 	call CopyLastCoordsToCoords
 .rest
+; Not for long, to react to the player in time.
 	call Random
 	and %00001111
 	add 4

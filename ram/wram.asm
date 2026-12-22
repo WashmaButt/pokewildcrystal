@@ -3313,8 +3313,9 @@ wWildMonSlot:: db ; the one being handled or battled
 wWildMonX:: ds NUM_WILD_MONS ; while moving to the next area
 wWildMonY:: ds NUM_WILD_MONS
 wWildMonMovements:: ds NUM_WILD_MONS
+wWildMonFriendly:: db ; bit set if it wants to join the player
 
-	ds 37
+	ds 36
 
 wEventFlags:: flag_array NUM_EVENTS
 

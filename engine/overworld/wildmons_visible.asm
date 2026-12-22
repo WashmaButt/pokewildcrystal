@@ -124,7 +124,28 @@ WildSpawnMon:
 	ld [wWildMonNewMovement], a
 	ld a, c
 	call WildChooseMon
+	call WildAddMon
 
+; Some weak ones are friendly.
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonAttributes
+	and CAN_BEFRIEND
+	ret z
+	ld a, [wCurPartyLevel]
+	cp WILD_MON_FRIENDLY_MAX_LEVEL + 1
+	ret nc
+	call Random
+	cp WILD_MON_FRIENDLY_CHANCE
+	ret nc
+	call WildGetMonFriendly
+	or [hl]
+	ld [hl], a
+	ret
+
+WildAddMon:
+; Put [wTempWildMonSpecies] at level [wCurPartyLevel] in slot [wWildMonSlot], at
+; [wWildMonNewX], [wWildMonNewY].
 	ld a, [wWildMonSlot]
 	ld e, a
 	ld d, 0
@@ -141,6 +162,11 @@ WildSpawnMon:
 	ld c, e
 	call WildGetMonFlag
 	cpl
+	ld b, a
+	and [hl]
+	ld [hl], a
+	ld hl, wWildMonFriendly
+	ld a, b
 	and [hl]
 	ld [hl], a
 
@@ -245,6 +271,24 @@ WildGetMonFlag:
 	add a
 	jr .loop
 
+WildGetMonFriendly:
+; Return the bit for slot c in a, and point hl to wWildMonFriendly.
+	call WildGetMonFlag
+	ld hl, wWildMonFriendly
+	ret
+
+WildGetMonAttributes:
+; Return the attributes of the Pokemon in slot c in a.
+	push bc
+	call WildGetMonSpecies
+	dec a
+	ld c, a
+	ld hl, WildMonAttributes
+	add hl, bc
+	ld a, [hl]
+	pop bc
+	ret
+
 WildGetMonMapObject:
 ; Point bc to the map object of slot c.
 	ld a, c
@@ -336,7 +380,7 @@ WildLoadMonPals::
 	ld hl, WildMonAttributes
 	add hl, bc
 	ld a, [hl]
-	and ~MOOD_MASK
+	and WILD_MON_PAL_MASK
 	rrca ; the palette, times COLOR_SIZE
 	assert COLOR_SIZE == 2
 	ld c, a
@@ -588,6 +632,10 @@ WildGetMonStep::
 	ld a, [hl]
 	sub FIRST_WILD_MON_OBJECT
 	ld [wWildMonSlot], a
+	ld e, STANDING
+	ld a, [wScriptRunning]
+	and a
+	ret nz
 
 ; distance to the player: d to the right, e down
 	ld hl, OBJECT_MAP_X
@@ -601,6 +649,13 @@ WildGetMonStep::
 	sub [hl]
 	ld e, a
 
+	push bc
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonFriendly
+	pop bc
+	and [hl]
+	jr nz, .friendly
 	ld a, [wRepelEffect]
 	and a
 	jr nz, .wander
@@ -629,12 +684,31 @@ WildGetMonStep::
 	ret
 
 .anywhere
+; Rest most of the time.
+	ld e, STANDING
 	call Random
-	ld e, a
+	cp 20 percent
+	ret nc
+	call Random
 	and %11
-	bit 7, e
 	ld e, a
-	ret z
+	ret
+
+.friendly
+; Look at the player from nearby.
+	push bc
+	call .GetDistance
+	pop bc
+	cp WILD_MON_GREET_DISTANCE + 1
+	jr nc, .wander
+	push bc
+	call .GetMainDirectionToPlayer
+	pop bc
+	add a
+	add a
+	ld hl, OBJECT_DIRECTION
+	add hl, bc
+	ld [hl], a
 	ld e, STANDING
 	ret
 
@@ -642,6 +716,10 @@ WildGetMonStep::
 	call .GetDistance
 	cp WILD_MON_SHY_DISTANCE + 1
 	jr nc, .wander
+; Hesitate sometimes, so the player can catch up.
+	call Random
+	cp 25 percent
+	jr c, .stand
 	call .GetDirectionToPlayer
 	xor 1 ; the other way
 	ld b, a
@@ -734,6 +812,16 @@ WildGetMonStep::
 	inc a
 	ret
 
+.GetMainDirectionToPlayer:
+; Likewise, but always along the longer distance.
+	ld a, d
+	call .Absolute
+	ld b, a
+	ld a, e
+	call .Absolute
+	cp b
+	jr .got_axis
+
 .GetDirectionToPlayer:
 ; Return the direction in a. Go along the longer distance first, but sometimes along the
 ; other one, to get around obstacles.
@@ -767,10 +855,23 @@ WildGetMonStep::
 	ret
 
 WildCheckMonContact::
-; Start a battle if the player walks into a Pokemon or presses A in front of it, or if
-; one that's chasing the player has got there. Return carry if so.
+; Start a battle if the player walks into a Pokemon, or if one that's chasing the player
+; has got there. Talk to it if the player presses A in front of it. Return carry if so.
 	call CheckWilds
 	ret nc
+	ld a, [wPartyCount]
+	and a
+	jr nz, .got_starter
+	ld a, [wMapNumber]
+	cp MAP_WILDS_CAMP
+	jr nz, .got_starter
+	ld a, BANK(WildStarterScript)
+	ld hl, WildStarterScript
+	call CallScript
+	scf
+	ret
+
+.got_starter
 	ld c, 0
 .loop
 	call WildGetMonSpecies
@@ -796,7 +897,14 @@ WildCheckMonContact::
 	jr nz, .not_facing
 	ldh a, [hJoyPressed]
 	and PAD_A
-	jr nz, .contact
+	jr nz, .talk
+	pop bc
+	push bc
+	push de
+	call WildGetMonFriendly
+	pop de
+	and [hl]
+	jr nz, .no_contact
 	ld hl, .Buttons
 	ld e, d
 	ld d, 0
@@ -804,6 +912,13 @@ WildCheckMonContact::
 	ldh a, [hJoyDown]
 	and [hl]
 	jr nz, .contact
+	pop bc
+	push bc
+	call WildGetMonMapObject
+	ld hl, MAPOBJECT_OBJECT_STRUCT_ID
+	add hl, bc
+	ld a, [hl]
+	call GetObjectStruct
 
 .not_facing
 	ld hl, OBJECT_WALKING
@@ -850,6 +965,19 @@ WildCheckMonContact::
 	ld [wBattleType], a
 	ld a, BANK(WildMonBattleScript)
 	ld hl, WildMonBattleScript
+	call CallScript
+	scf
+	ret
+
+.talk
+	pop bc
+	ld a, c
+	ld [wWildMonSlot], a
+	add FIRST_WILD_MON_OBJECT
+	ldh [hLastTalked], a
+	call WildUpdateBiome
+	ld a, BANK(WildMonTalkScript)
+	ld hl, WildMonTalkScript
 	call CallScript
 	scf
 	ret
@@ -903,18 +1031,279 @@ WildCheckMonContact::
 WildMonBattleScript:
 	randomwildmon ; uses wTempWildMonSpecies
 	startbattle
-	callasm .RemoveMon
+	callasm WildRemoveTalkedMon
 	reloadmapafterbattle
 	end
 
-.RemoveMon:
-; Also after running away, or the battle would start all over.
+WildMonTalkScript:
+	faceplayer
+	callasm WildSetScriptVarToMon
+	cry 0
+	getmonname STRING_BUFFER_3, USE_SCRIPT_VAR
+	callasm .CheckFriendly
+	iftrue .Friendly
+	opentext
+	writetext WildMonOnGuardText
+	waitbutton
+	closetext
+	end
+
+.Friendly:
+	showemote EMOTE_HEART, LAST_TALKED, 20
+	opentext
+	writetext WildMonFriendlyText
+	yesorno
+	iffalse .Declined
+	callasm .CheckRoom
+	iffalse .NoRoom
+	writetext WildMonJoinedText
+	playsound SFX_CAUGHT_MON
+	waitsfx
+	promptbutton
+	callasm WildGiveMon
+	closetext
+	callasm WildRemoveTalkedMon
+	end
+
+.Declined:
+; It loses interest.
+	callasm .Unfriend
+	writetext WildMonDeclinedText
+	waitbutton
+	closetext
+	end
+
+.NoRoom:
+	writetext WildMonNoRoomText
+	waitbutton
+	closetext
+	end
+
+.CheckFriendly:
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonFriendly
+	and [hl]
+	ld [wScriptVar], a
+	ret
+
+.CheckRoom:
+; Set wScriptVar if there is room in the party or in the current box.
+	ld a, [wPartyCount]
+	cp PARTY_LENGTH
+	jr c, .room
+	ld a, BANK(sBoxCount)
+	call OpenSRAM
+	ld a, [sBoxCount]
+	ld b, a
+	call CloseSRAM
+	ld a, b
+	cp MONS_PER_BOX
+	jr c, .room
+	xor a
+	ld [wScriptVar], a
+	ret
+.room
+	ld a, TRUE
+	ld [wScriptVar], a
+	ret
+
+.Unfriend:
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonFriendly
+	cpl
+	and [hl]
+	ld [hl], a
+	ld a, WILD_MON_BATTLE_COOLDOWN
+	ld [wWildMonCooldown], a
+	ret
+
+WildSetScriptVarToMon:
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonSpecies
+	ld [wScriptVar], a
+	ret
+
+WildGiveMon:
+; Give the Pokemon in slot [wWildMonSlot] to the player.
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonSpecies
+	ld [wCurPartySpecies], a
+	ld hl, wWildMonLevels
+	add hl, bc
+	ld a, [hl]
+	ld [wCurPartyLevel], a
+	xor a ; NO_ITEM
+	ld [wCurItem], a
+	ld b, FALSE ; not a trainer's
+	farcall GivePoke
+	ret
+
+WildRemoveTalkedMon:
+; Also after running away from a battle, or it would start all over.
 	ld a, [wWildMonSlot]
 	ld c, a
 	call WildRemoveMon
 	ld a, WILD_MON_BATTLE_COOLDOWN
 	ld [wWildMonCooldown], a
 	ret
+
+WildStarterScript:
+; A new game starts with a wild Pokemon from around the camp making friends with the
+; player.
+	pause 40
+	callasm .AddStarter
+	iftrue .FromRight
+	applymovement FIRST_WILD_MON_OBJECT + 1, .ApproachRightMovement
+	showemote EMOTE_SHOCK, PLAYER, 15
+	turnobject PLAYER, LEFT
+	pause 15
+	applymovement FIRST_WILD_MON_OBJECT + 1, .GreetRightMovement
+	sjump .Met
+
+.FromRight:
+	applymovement FIRST_WILD_MON_OBJECT + 1, .ApproachLeftMovement
+	showemote EMOTE_SHOCK, PLAYER, 15
+	turnobject PLAYER, RIGHT
+	pause 15
+	applymovement FIRST_WILD_MON_OBJECT + 1, .GreetLeftMovement
+.Met:
+	callasm WildSetScriptVarToMon
+	cry 0
+	showemote EMOTE_HEART, FIRST_WILD_MON_OBJECT + 1, 30
+	callasm WildSetScriptVarToMon
+	reanchormap
+	pokepic 0
+	waitbutton
+	closepokepic
+	callasm WildSetScriptVarToMon
+	opentext
+	getmonname STRING_BUFFER_3, USE_SCRIPT_VAR
+	writetext WildStarterText
+	promptbutton
+	writetext WildMonJoinedText
+	playsound SFX_CAUGHT_MON
+	waitsfx
+	promptbutton
+	callasm WildGiveMon
+	closetext
+	callasm WildRemoveTalkedMon
+	farsjump WildsCampGotStarterScript
+
+.ApproachRightMovement:
+	step RIGHT
+	step RIGHT
+	step_end
+
+.GreetRightMovement:
+	slow_step RIGHT
+	slow_step RIGHT
+	step_end
+
+.ApproachLeftMovement:
+	step LEFT
+	step LEFT
+	step LEFT
+	step_end
+
+.GreetLeftMovement:
+	slow_step LEFT
+	slow_step LEFT
+	step_end
+
+.AddStarter:
+; Put it on the player's row, just outside the screen. Set wScriptVar if it's on the
+; right. The ground is always clear there (see WildPlaceCamp).
+	xor a
+	ld [wWildMonSlot], a
+	ld a, SPRITEMOVEDATA_WILD_MON
+	ld [wWildMonNewMovement], a
+.choose
+	call ChooseWildsEncounter
+	ld a, [wTempWildMonSpecies]
+	dec a
+	ld c, a
+	ld b, 0
+	ld hl, WildMonAttributes
+	add hl, bc
+	ld a, [hl]
+	and CAN_BE_STARTER
+	jr z, .choose
+	ld a, WILD_STARTER_LEVEL
+	ld [wCurPartyLevel], a
+
+	ld a, [wPlayerMapY]
+	ld [wWildMonNewY], a
+	call Random
+	and 1
+	push af
+	ld a, [wPlayerMapX]
+	ld b, a
+	jr z, .left
+	ld a, b
+	add WILD_STARTER_RIGHT_DISTANCE
+	jr .got_x
+.left
+	ld a, b
+	sub WILD_STARTER_LEFT_DISTANCE
+.got_x
+	ld [wWildMonNewX], a
+	call WildAddMon
+	pop af
+	ld [wScriptVar], a
+	ret
+
+WildMonOnGuardText:
+	text_ram wStringBuffer3
+	text " is on"
+	line "its guard<……>"
+
+	para "It may attack if"
+	line "provoked!"
+	done
+
+WildMonFriendlyText:
+	text_ram wStringBuffer3
+	text " seems"
+	line "friendly!"
+
+	para "Add it to your"
+	line "party?"
+	done
+
+WildMonJoinedText:
+	text "<PLAYER> and"
+	line "@"
+	text_ram wStringBuffer3
+	text ""
+	cont "became friends!"
+	done
+
+WildMonDeclinedText:
+	text_ram wStringBuffer3
+	text ""
+	line "lost interest."
+	done
+
+WildMonNoRoomText:
+	text "There's no room"
+	line "for it in your"
+	cont "party or box."
+	done
+
+WildStarterText:
+	text "A wild @"
+	text_ram wStringBuffer3
+	text ""
+	line "came up to you!"
+
+	para "It seems friendly"
+	line "and wants to come"
+	cont "along!"
+	done
 
 INCLUDE "data/wild/wild_mons.asm"
 INCLUDE "data/wild/wild_mon_sprites.asm"
