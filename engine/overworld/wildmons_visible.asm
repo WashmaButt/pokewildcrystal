@@ -126,18 +126,11 @@ WildSpawnMon:
 	call WildChooseMon
 	call WildAddMon
 
-; Some weak ones are friendly.
 	ld a, [wWildMonSlot]
 	ld c, a
 	call WildGetMonAttributes
-	and CAN_BEFRIEND
+	and ALWAYS_FRIENDLY
 	ret z
-	ld a, [wCurPartyLevel]
-	cp WILD_MON_FRIENDLY_MAX_LEVEL + 1
-	ret nc
-	call Random
-	cp WILD_MON_FRIENDLY_CHANCE
-	ret nc
 	call WildGetMonFriendly
 	or [hl]
 	ld [hl], a
