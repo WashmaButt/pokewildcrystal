@@ -37,6 +37,9 @@ ClosePokepic::
 	ldh [hBGMapMode], a
 	call LoadOverworldTilemapAndAttrmapPals
 	call ApplyTilemap
+	farcall ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
 	call UpdateSprites
 	call LoadStandardFont
 	ret

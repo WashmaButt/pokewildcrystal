@@ -823,6 +823,15 @@ INCLUDE "gfx/pack/pack_f.pal"
 
 _CGB_Pokepic:
 	call _CGB_MapPals
+; Show the Pokemon in its own colors. No textbox is open, so its palette is free.
+; ClosePokepic restores it.
+	ld a, [wCurPartySpecies]
+	call GetMonPalettePointer
+	ld de, wBGPals1 palette PAL_BG_TEXT
+	call LoadPalette_White_Col1_Col2_Black
+	call ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
 	ld de, SCREEN_WIDTH
 	hlcoord 0, 0, wAttrmap
 	ld a, [wMenuBorderTopCoord]
@@ -850,7 +859,7 @@ _CGB_Pokepic:
 	sub c
 	inc a
 	ld c, a
-	ld a, PAL_BG_GRAY
+	ld a, PAL_BG_TEXT
 	call FillBoxCGB
 	call ApplyAttrmap
 	ret

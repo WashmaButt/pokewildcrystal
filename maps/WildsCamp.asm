@@ -9,6 +9,7 @@ WildsCamp_MapScripts:
 	def_callbacks
 
 WildsCampCyndaquilScript:
+	reanchormap
 	pokepic CYNDAQUIL
 	cry CYNDAQUIL
 	waitbutton
@@ -22,6 +23,7 @@ WildsCampCyndaquilScript:
 	sjump WildsCampGotStarterScript
 
 WildsCampTotodileScript:
+	reanchormap
 	pokepic TOTODILE
 	cry TOTODILE
 	waitbutton
@@ -35,6 +37,7 @@ WildsCampTotodileScript:
 	sjump WildsCampGotStarterScript
 
 WildsCampChikoritaScript:
+	reanchormap
 	pokepic CHIKORITA
 	cry CHIKORITA
 	waitbutton
