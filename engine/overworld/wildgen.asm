@@ -224,6 +224,7 @@ DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
 ; lead to the right map: WILDS_CAMP for the area at 0, 0, or else WILDS.
+	call WildMoveMonsToNextArea
 	ld hl, wWildOriginX
 	ld a, [wPlayerStepDirection]
 	cp LEFT
@@ -1041,8 +1042,17 @@ WildUpdateBiome::
 	ret
 
 ChooseWildsEncounter::
-; Choose a wild Pokemon by biome, time of day and distance from the camp.
+; Choose a wild Pokemon by the player's biome, time of day and distance from the camp.
 	call WildUpdateBiome
+	call CheckOnWater
+	ld a, BIOME_WATER
+	jr z, WildChooseMon
+	ld a, [wWildBiome]
+	; fallthrough
+
+WildChooseMon:
+; Likewise, but for biome a (or BIOME_WATER).
+	push af
 	call .GetDistance
 	ld d, a
 
@@ -1060,11 +1070,7 @@ ChooseWildsEncounter::
 	ld [wCurPartyLevel], a
 
 ; table row = (biome * rings + ring) * 2 + night
-	call CheckOnWater
-	ld a, BIOME_WATER
-	jr z, .got_biome
-	ld a, [wWildBiome]
-.got_biome
+	pop af
 	ld b, a
 	add a
 	add b

@@ -1264,6 +1264,8 @@ LoadMapPals:
 	ld bc, 8 palettes
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
+	call CheckWilds
+	call c, LoadWildMonPals
 
 	ld a, [wEnvironment]
 	cp TOWN
@@ -1291,6 +1293,72 @@ endr
 	ld bc, 4
 	ld a, BANK(wBGPals1)
 	call FarCopyWRAM
+	ret
+
+LoadWildMonPals:
+; Give each visible wild Pokemon its own palette.
+	ld c, 0
+.loop
+	ld b, 0
+	ld hl, wWildMonSpecies
+	add hl, bc
+	ld a, [hl]
+	and a
+	jr z, .next
+	push bc
+	push af
+	farcall WildGetMonPaletteAndSwap
+	push de
+	ld l, e
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld de, wOBPals1
+	add hl, de
+	ld d, h
+	ld e, l
+	pop bc ; d
+	pop af
+	push bc
+	call GetMonPalettePointer
+	pop bc
+	bit 7, b ; SWAP_COLORS
+	jr z, .load
+	push de
+	ld de, wWildMonSwappedPalette + 2
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hli]
+	ld [de], a
+	ld de, wWildMonSwappedPalette
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+	ld hl, wWildMonSwappedPalette
+	pop de
+.load
+	call LoadPalette_White_Col1_Col2_Black
+	pop bc
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .loop
+	ret
+
+ApplyWildMonPals:
+; Show the palettes at once.
+	ld hl, wOBPals1
+	ld de, wOBPals2
+	ld bc, 8 palettes
+	ld a, BANK(wGBCPalettes)
+	call FarCopyWRAM
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
 	ret
 
 INCLUDE "data/maps/environment_colors.asm"

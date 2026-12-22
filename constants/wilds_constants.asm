@@ -58,4 +58,20 @@ DEF NUM_WILDS_RINGS       EQU 3  ; near, mid, far
 DEF WILDS_MID_DISTANCE    EQU 24 ; blocks from the camp
 DEF WILDS_FAR_DISTANCE    EQU 72 ; blocks from the camp
 DEF WILDS_MIN_LEVEL       EQU 3
-DEF WILDS_ENCOUNTER_RATE  EQU 10 percent
+DEF WILDS_ENCOUNTER_RATE  EQU 5 percent ; half as often as on most routes
+
+; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
+DEF NUM_WILD_MONS            EQU 4
+DEF FIRST_WILD_MON_OBJECT    EQU 16 - NUM_WILD_MONS ; the last map objects
+DEF WILD_MON_COORD_LIMIT     EQU (WILDS_BUFFER_SIZE - 1) * 2 ; in object coordinates
+DEF WILD_MON_SPAWN_DELAY     EQU 16 ; overworld updates between attempts, plus 0 to 15
+DEF WILD_MON_BATTLE_COOLDOWN EQU 120 ; overworld updates before one attacks again
+DEF WILD_MON_CHASE_DISTANCE  EQU 4 ; steps
+DEF WILD_MON_SHY_DISTANCE    EQU 3 ; steps
+
+	const_def
+	const MOOD_CALM       ; walks around
+	const MOOD_SHY        ; runs from the player
+	const MOOD_AGGRESSIVE ; chases the player
+DEF MOOD_MASK   EQU %11
+DEF SWAP_COLORS EQU %10000000 ; swap colors 1 and 2 of its icon

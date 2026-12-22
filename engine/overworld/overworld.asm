@@ -205,6 +205,8 @@ GetMonSprite:
 	jr z, .BreedMon2
 	cp SPRITE_VARS
 	jr nc, .Variable
+	cp SPRITE_WILD_MON_1
+	jr nc, .WildMon
 	jr .Icon
 
 .Normal:
@@ -216,6 +218,15 @@ GetMonSprite:
 	ld e, a
 	ld d, 0
 	ld hl, SpriteMons
+	add hl, de
+	ld a, [hl]
+	jr .Mon
+
+.WildMon:
+	sub SPRITE_WILD_MON_1
+	ld e, a
+	ld d, 0
+	ld hl, wWildMonSpecies
 	add hl, de
 	ld a, [hl]
 	jr .Mon

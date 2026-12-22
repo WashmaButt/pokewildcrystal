@@ -298,6 +298,22 @@ SpriteMovementData::
 	db 0 ; flags2
 	db SWIMMING ; palette flags
 
+; SPRITEMOVEDATA_WILD_MON
+	db SPRITEMOVEFN_WILD_MON ; movement function
+	db DOWN ; facing
+	db OBJECT_ACTION_BOUNCE ; action
+	db FIXED_FACING | MOVE_ANYWHERE ; flags1
+	db 0 ; flags2
+	db 0 ; palette flags
+
+; SPRITEMOVEDATA_SWIMMING_WILD_MON
+	db SPRITEMOVEFN_WILD_MON ; movement function
+	db DOWN ; facing
+	db OBJECT_ACTION_BOUNCE ; action
+	db FIXED_FACING | MOVE_ANYWHERE ; flags1
+	db 0 ; flags2
+	db SWIMMING ; palette flags
+
 	assert_table_length NUM_SPRITEMOVEDATA
 
 ; unused

@@ -553,6 +553,7 @@ StepFunction_FromMovement:
 	dw MovementFunction_SpinCounterclockwise ; 19
 	dw MovementFunction_BoulderDust          ; 1a
 	dw MovementFunction_ShakingGrass         ; 1b
+	dw MovementFunction_WildMon              ; 1c
 	assert_table_length NUM_SPRITEMOVEFN
 
 MovementFunction_Null:
@@ -786,6 +787,53 @@ MovementFunction_Bouncing:
 	add hl, bc
 	ld [hl], STEP_TYPE_STANDING
 	ret
+
+MovementFunction_WildMon:
+; Forget where it appeared, so CheckObjectStillVisible only looks at where it is.
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	ld e, [hl] ; OBJECT_MAP_Y
+	ld hl, OBJECT_INIT_X
+	add hl, bc
+	ld a, d
+	ld [hli], a
+	ld [hl], e ; OBJECT_INIT_Y
+	push bc
+	farcall WildGetMonStep
+	pop bc
+	ld a, e
+	cp STANDING
+	jr z, .rest
+	push af
+	call InitStep
+	call CanObjectMoveInDirection
+	jr c, .blocked
+	call UpdateTallGrassFlags
+	ld hl, OBJECT_ACTION
+	add hl, bc
+	ld [hl], OBJECT_ACTION_BOUNCE
+	pop af
+	cp STEP_WALK << 2
+	ld a, STEP_TYPE_CONTINUE_WALK ; rests afterwards
+	jr c, .got_type
+	ld a, STEP_TYPE_NPC_WALK
+.got_type
+	ld hl, OBJECT_STEP_TYPE
+	add hl, bc
+	ld [hl], a
+	ret
+
+.blocked
+	pop af
+	call EndSpriteMovement
+	call CopyLastCoordsToCoords
+.rest
+	call Random
+	and %00001111
+	add 4
+	jp _SetRandomStepDuration
 
 MovementFunction_SpinCounterclockwise:
 	call ObjectMovement_AnonJumptable

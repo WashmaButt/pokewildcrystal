@@ -672,4 +672,9 @@ CableClubGroupSprites:
 	db SPRITE_POKEDEX
 
 WildsGroupSprites:
+	db SPRITE_WILD_MON_1
+	db SPRITE_WILD_MON_2
+	db SPRITE_WILD_MON_3
+	db SPRITE_WILD_MON_4
 	db SPRITE_POKE_BALL
+	ds MAX_OUTDOOR_SPRITES - 5 ; none

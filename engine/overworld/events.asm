@@ -203,6 +203,7 @@ HandleMapTimeAndJoypad:
 HandleMapObjects:
 	farcall HandleNPCStep
 	farcall _HandlePlayerStep
+	farcall WildUpdateMons
 	call _CheckObjectEnteringVisibleRange
 	ret
 
@@ -246,6 +247,10 @@ PlayerEvents:
 	ret nz
 
 	call Dummy_CheckEnabledMapEventsBit5 ; This is a waste of time
+
+	farcall WildCheckMonContact
+	ld a, PLAYEREVENT_MAPSCRIPT
+	jr c, .ok
 
 	call CheckTrainerEvent
 	jr c, .ok

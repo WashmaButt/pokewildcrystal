@@ -884,16 +884,22 @@ wWildGenAdd:: db ; add to the field instead of replacing it?
 wWildGenField:: db ; offset of the field within a row
 wWildGenCellX:: db
 wWildGenCellY:: db
+wWildGenCellMask:: db
+wWildGenCells:: db
+wWildGenRow:: db
 NEXTU
 ; the world map (see engine/overworld/wildmap.asm)
 wWildMapPlayerX:: db ; block
 wWildMapPlayerY:: db
 wWildMapPlayerSpriteY:: db
 wWildMapWorldView:: db
+NEXTU
+; visible wild Pokemon
+wWildMonNewX:: db
+wWildMonNewY:: db
+wWildMonNewMovement:: db
+wWildMonSwappedPalette:: ds 2 * COLOR_SIZE
 ENDU
-wWildGenCellMask:: db
-wWildGenCells:: db
-wWildGenRow:: db
 wWildGenColumn:: db
 wWildGenFractionX:: db
 wWildGenFractionY:: db
@@ -3297,7 +3303,18 @@ wWildBiome:: db ; BIOME_* the player was last in
 wWildExplored:: flag_array 256 ; areas the player has been to
 wWildExploredEnd::
 
-	ds 61
+; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
+wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none
+wWildMonLevels:: ds NUM_WILD_MONS
+wWildMonAlert:: db ; bit set if it has noticed the player
+wWildMonTimer:: db
+wWildMonCooldown:: db
+wWildMonSlot:: db ; the one being handled or battled
+wWildMonX:: ds NUM_WILD_MONS ; while moving to the next area
+wWildMonY:: ds NUM_WILD_MONS
+wWildMonMovements:: ds NUM_WILD_MONS
+
+	ds 37
 
 wEventFlags:: flag_array NUM_EVENTS
 
@@ -3595,6 +3612,8 @@ wWildMapPattern:: dw
 wWildMapCenterElevation:: db
 wWildMapWeightX:: db ; of the right corners, out of 8
 wWildMapWeightY:: db ; of the bottom corners
+NEXTU
+wWildMonGFX:: ds 8 tiles
 ENDU
 ; for each noise cell of the current row (8.8 fixed point):
 ; - address in WildDrawNoiseRow that draws it

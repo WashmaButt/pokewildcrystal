@@ -1,4 +1,5 @@
 HandleNewMap:
+	farcall WildStartMap
 	call ClearUnusedMapBuffer
 	call ResetMapBufferEventFlags
 	call ResetFlashIfOutOfCave

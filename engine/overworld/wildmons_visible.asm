@@ -1,0 +1,856 @@
+; Wild Pokemon that walk around in the generated world.
+;
+; Up to NUM_WILD_MONS exist at a time. Each has a slot with its species and level, an
+; object at FIRST_WILD_MON_OBJECT + slot, and its own sprite and object palette. They
+; appear just outside the screen, and are gone once they're out of range again.
+
+WildUpdateMons::
+; Remove Pokemon that are too far away, and sometimes add one.
+	call CheckWilds
+	ret nc
+	ld a, [wScriptRunning]
+	and a
+	ret nz
+	ld hl, wWildMonCooldown
+	ld a, [hl]
+	and a
+	jr z, .no_cooldown
+	dec [hl]
+.no_cooldown
+
+	ld c, 0
+.prune_loop
+	call WildGetMonSpecies
+	jr z, .prune_next
+	push bc
+	call WildGetMonMapObject
+	ld hl, MAPOBJECT_OBJECT_STRUCT_ID
+	add hl, bc
+	ld a, [hl]
+	pop bc
+	cp -1
+	call z, WildRemoveMon
+.prune_next
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .prune_loop
+
+	ld hl, wWildMonTimer
+	ld a, [hl]
+	and a
+	jr z, .timer_done
+	dec [hl]
+	ret
+.timer_done
+	call Random
+	and %1111
+	add WILD_MON_SPAWN_DELAY
+	ld [hl], a
+	ld a, [wPartyCount]
+	and a
+	ret z
+
+	ld c, 0
+.find_loop
+	call WildGetMonSpecies
+	jr z, WildSpawnMon
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .find_loop
+	ret
+
+WildSpawnMon:
+; Try to put a new Pokemon in slot c.
+	ld a, c
+	ld [wWildMonSlot], a
+	call WildGetSpawnPoint
+	ret nc
+	ld a, d
+	ld [wWildMonNewX], a
+	ld a, e
+	ld [wWildMonNewY], a
+
+; Is there one already?
+	ld bc, wObjectStructs + OBJECT_LENGTH
+	ld a, NUM_OBJECT_STRUCTS - 1
+.object_loop
+	push af
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	sub d
+	jr nz, .next_object
+	ld a, [hl] ; OBJECT_MAP_Y
+	cp e
+	jr nz, .next_object
+	pop af
+	ret
+
+.next_object
+	ld hl, OBJECT_LENGTH
+	add hl, bc
+	ld b, h
+	ld c, l
+	pop af
+	dec a
+	jr nz, .object_loop
+
+	push de
+	call GetCoordTileCollision
+	pop de
+	ld b, SPRITEMOVEDATA_SWIMMING_WILD_MON
+	ld c, BIOME_WATER
+	cp COLL_WATER
+	jr z, .got_biome
+	ld b, SPRITEMOVEDATA_WILD_MON
+	cp COLL_FLOOR
+	jr z, .land
+	cp COLL_TALL_GRASS
+	ret nz
+.land
+	push bc
+	call GetBlockLocation
+	ld a, [hl]
+	call WildGetBlockBiome
+	pop bc
+	ld c, a
+	jr nc, .got_biome
+	ld a, [wWildBiome]
+	ld c, a
+.got_biome
+	ld a, b
+	ld [wWildMonNewMovement], a
+	ld a, c
+	call WildChooseMon
+
+	ld a, [wWildMonSlot]
+	ld e, a
+	ld d, 0
+	ld hl, wWildMonSpecies
+	add hl, de
+	ld a, [wTempWildMonSpecies]
+	ld [hl], a
+	ld hl, wWildMonLevels
+	add hl, de
+	ld a, [wCurPartyLevel]
+	ld [hl], a
+	xor a
+	ld [wTempWildMonSpecies], a
+	ld c, e
+	call WildGetMonFlag
+	cpl
+	and [hl]
+	ld [hl], a
+
+	call WildLoadMonGFX
+	farcall LoadWildMonPals
+	farcall ApplyWildMonPals
+
+	ld a, [wWildMonNewX]
+	ld d, a
+	ld a, [wWildMonNewY]
+	ld e, a
+	ld a, [wWildMonNewMovement]
+	ld b, a
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildPlaceMonMapObject
+	ld a, [wWildMonSlot]
+	add FIRST_WILD_MON_OBJECT
+	ldh [hMapObjectIndex], a
+	ld e, a
+	ld d, 0
+	ld hl, wObjectMasks
+	add hl, de
+	ld [hl], 0
+	ld a, e
+	call GetMapObject
+	farcall CopyObjectStruct
+	ret
+
+WildGetSpawnPoint:
+; Return a point just outside the screen in d, e, as object coordinates.
+; Half of the time, that's where the player is headed. Return no carry if it's too far
+; outside the current area.
+	call Random
+	ld b, a
+	bit 7, a
+	jr nz, .got_direction
+	ld a, [wPlayerDirection]
+	rrca
+	rrca
+	ld b, a
+.got_direction
+	ld a, [wXCoord]
+	dec a
+	ld d, a
+	ld a, [wYCoord]
+	dec a
+	ld e, a
+	ld a, b
+	maskbits NUM_DIRECTIONS
+	cp LEFT
+	jr nc, .horizontal
+
+	and a ; DOWN
+	jr nz, .got_y
+	ld a, e
+	add MAPOBJECT_SCREEN_HEIGHT - 1
+	ld e, a
+.got_y
+	ld a, MAPOBJECT_SCREEN_WIDTH
+	call RandomRange
+	add d
+	ld d, a
+	jr .check
+
+.horizontal
+	jr z, .got_x ; LEFT
+	ld a, d
+	add MAPOBJECT_SCREEN_WIDTH - 1
+	ld d, a
+.got_x
+	ld a, MAPOBJECT_SCREEN_HEIGHT
+	call RandomRange
+	add e
+	ld e, a
+
+.check
+	ld a, d
+	cp WILD_MON_COORD_LIMIT
+	ret nc
+	ld a, e
+	cp WILD_MON_COORD_LIMIT
+	ret
+
+WildGetMonSpecies:
+; Return the species in slot c in a, and z if there is none.
+	ld hl, wWildMonSpecies
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	and a
+	ret
+
+WildGetMonFlag:
+; Return the bit for slot c in a, and point hl to wWildMonAlert.
+	ld hl, wWildMonAlert
+	ld a, 1
+	inc c
+.loop
+	dec c
+	ret z
+	add a
+	jr .loop
+
+WildGetMonMapObject:
+; Point bc to the map object of slot c.
+	ld a, c
+	add FIRST_WILD_MON_OBJECT
+	jp GetMapObject
+
+WildRemoveMon:
+; Remove the Pokemon in slot c.
+	push bc
+	call WildGetMonSpecies
+	ld [hl], 0
+	call WildGetMonMapObject
+	ld hl, MAPOBJECT_SPRITE
+	add hl, bc
+	ld [hl], 0
+	ld hl, MAPOBJECT_OBJECT_STRUCT_ID
+	add hl, bc
+	ld a, [hl]
+	cp -1
+	jr z, .done
+	call GetObjectStruct
+	farcall DeleteMapObject
+.done
+	pop bc
+	ret
+
+WildPlaceMonMapObject:
+; Set up the map object for slot c with movement b at d, e.
+	push bc
+	call WildGetMonMapObject
+	ld h, b
+	ld l, c
+	pop bc
+	ld a, -1
+	ld [hli], a ; object struct
+	ld a, c
+	add SPRITE_WILD_MON_1
+	ld [hli], a
+	ld a, e
+	ld [hli], a
+	ld a, d
+	ld [hli], a
+	ld a, b
+	ld [hli], a
+	xor a
+	ld [hli], a ; radius
+	dec a
+	ld [hli], a ; hours
+	ld [hli], a
+	push hl
+	call WildGetMonPalette
+	pop hl
+	add PAL_NPC_RED
+	swap a
+	or OBJECTTYPE_3 ; does nothing when talked to
+	ld [hli], a
+	xor a
+	ld [hli], a ; sight range
+	ld [hli], a ; script
+	ld [hli], a
+	dec a
+	ld [hli], a ; event flag
+	ld [hl], a
+	ret
+
+WildGetMonPaletteAndSwap::
+; Return the object palette for slot c in e, and SWAP_COLORS or 0 in d.
+	push bc
+	call WildGetMonSpecies
+	dec a
+	ld c, a
+	ld hl, WildMonMoods
+	add hl, bc
+	ld a, [hl]
+	and SWAP_COLORS
+	ld d, a
+	pop bc
+	; fallthrough
+
+WildGetMonPalette:
+; Return the object palette for slot c in a and e: PAL_OW_GREEN to PAL_OW_PINK, and
+; the player's palette for the other gender.
+	ld a, c
+	add PAL_OW_GREEN
+	cp PAL_OW_PINK + 1
+	jr c, .done
+	ld a, [wPlayerGender]
+	and 1 << PLAYERGENDER_FEMALE_F
+	assert PAL_OW_RED == 0 && PAL_OW_BLUE == 1
+	xor 1
+.done
+	ld e, a
+	ret
+
+WildLoadMonGFX:
+; Load the icon for slot [wWildMonSlot] while the screen is on. This takes less than
+; half a frame, unlike Get2bpp, which would make the player stutter.
+	ld a, [wWildMonSlot]
+	add SPRITE_WILD_MON_1
+	ldh [hMapObjectIndex], a ; anything but the player
+	call GetSpriteVTile
+	ret c ; not loaded
+; These are the first sprites in WildsGroupSprites, so they're in VRAM bank 1.
+	swap a
+	ld d, a
+	and $f0
+	ld l, a
+	ld a, d
+	and $f
+	or HIGH(vTiles0)
+	ld h, a
+	push hl
+
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonSpecies
+	ld e, a
+	farcall LoadOverworldMonIcon ; de: address, b: bank
+	ld h, d
+	ld l, e
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildMonGFX)
+	ldh [rWBK], a
+	ld a, b
+	ld de, wWildMonGFX
+	ld bc, 8 tiles
+	call FarCopyBytes
+	pop af
+	pop hl
+	push af
+
+	ld a, 1
+	ldh [rVBK], a
+	ld de, wWildMonGFX
+	ld b, 8 * TILE_SIZE / 4
+.loop
+	di
+.wait
+	ldh a, [rSTAT]
+	and STAT_BUSY
+	jr nz, .wait
+rept 4
+	ld a, [de]
+	ld [hli], a
+	inc e
+endr
+	ei
+	dec b
+	jr nz, .loop
+	xor a
+	ldh [rVBK], a
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildStartMap::
+; Called when a map is entered. When walking to the next area, the Pokemon that are
+; still in range come along. Otherwise, there are none yet.
+	ld a, WILD_MON_BATTLE_COOLDOWN
+	ld [wWildMonCooldown], a
+	ldh a, [hMapEntryMethod]
+	cp MAPSETUP_CONNECTION
+	jr nz, .clear
+	call CheckWilds
+	jr nc, .clear
+
+	ld c, 0
+.loop
+	call WildGetMonSpecies
+	jr z, .next
+	ld b, 0
+	ld hl, wWildMonX
+	add hl, bc
+	ld d, [hl]
+	ld hl, wWildMonY
+	add hl, bc
+	ld e, [hl]
+	ld a, d
+	cp WILD_MON_COORD_LIMIT
+	jr nc, .remove
+	ld a, e
+	cp WILD_MON_COORD_LIMIT
+	jr nc, .remove
+	ld hl, wWildMonMovements
+	add hl, bc
+	ld b, [hl]
+	push bc
+	call WildPlaceMonMapObject
+	pop bc
+	jr .next
+.remove
+	call WildGetMonSpecies
+	ld [hl], 0
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .loop
+	ret
+
+.clear
+	ld hl, wWildMonSpecies
+	ld bc, NUM_WILD_MONS
+	xor a
+	call ByteFill
+	ret
+
+WildMoveMonsToNextArea:
+; Remember where the Pokemon are, as seen from the area the player is walking into.
+	lb de, 0, WILDS_AREA_SIZE * 2
+	ld a, [wPlayerStepDirection]
+	and a ; DOWN
+	jr z, .got_offset
+	ld e, -WILDS_AREA_SIZE * 2
+	cp UP
+	jr z, .got_offset
+	lb de, -WILDS_AREA_SIZE * 2, 0
+	cp LEFT
+	jr z, .got_offset
+	ld d, WILDS_AREA_SIZE * 2
+.got_offset
+
+	ld c, 0
+.loop
+	push bc
+	call WildGetMonMapObject
+	ld hl, MAPOBJECT_MOVEMENT
+	add hl, bc
+	ld a, [hl]
+	ld hl, MAPOBJECT_OBJECT_STRUCT_ID
+	add hl, bc
+	ld l, [hl]
+	pop bc
+	push hl
+	ld b, 0
+	ld hl, wWildMonMovements
+	add hl, bc
+	ld [hl], a
+	pop hl
+	ld a, l
+	cp -1
+	jr z, .gone
+	push bc
+	call GetObjectStruct
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	ld h, [hl] ; OBJECT_MAP_Y
+	pop bc
+	push hl
+	sub d
+	ld hl, wWildMonX
+	add hl, bc
+	ld [hl], a
+	pop af
+	sub e
+	ld hl, wWildMonY
+	add hl, bc
+	ld [hl], a
+	jr .next
+.gone
+	ld hl, wWildMonSpecies
+	add hl, bc
+	ld [hl], 0
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .loop
+	ret
+
+WildGetMonStep::
+; Choose what the Pokemon with object struct bc does next. Return in e a direction, plus
+; 4 to go at the player's speed, or STANDING.
+	ld hl, OBJECT_MAP_OBJECT_INDEX
+	add hl, bc
+	ld a, [hl]
+	sub FIRST_WILD_MON_OBJECT
+	ld [wWildMonSlot], a
+
+; distance to the player: d to the right, e down
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [wPlayerMapX]
+	sub [hl]
+	ld d, a
+	ld hl, OBJECT_MAP_Y
+	add hl, bc
+	ld a, [wPlayerMapY]
+	sub [hl]
+	ld e, a
+
+	ld a, [wRepelEffect]
+	and a
+	jr nz, .wander
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonSpecies
+	jr z, .wander
+	dec a
+	ld c, a
+	ld hl, WildMonMoods
+	add hl, bc
+	ld a, [hl]
+	and MOOD_MASK
+	cp MOOD_AGGRESSIVE
+	jr z, .aggressive
+	cp MOOD_SHY
+	jr z, .shy
+
+.wander
+; Come into view first.
+	call .GetDistance
+	cp 5
+	jr c, .anywhere
+	call .GetDirectionToPlayer
+	ld e, a
+	ret
+
+.anywhere
+	call Random
+	ld e, a
+	and %11
+	bit 7, e
+	ld e, a
+	ret z
+	ld e, STANDING
+	ret
+
+.shy
+	call .GetDistance
+	cp WILD_MON_SHY_DISTANCE + 1
+	jr nc, .wander
+	call .GetDirectionToPlayer
+	xor 1 ; the other way
+	ld b, a
+; Sometimes dodge to a side, to get out of corners.
+	call Random
+	cp 40 percent
+	ld a, b
+	jr nc, .fast
+	call Random
+	and 1
+	bit 1, b
+	jr nz, .fast ; UP or DOWN
+	assert LEFT == 2
+	or LEFT
+	jr .fast
+
+.aggressive
+	call .GetDistance
+	cp WILD_MON_CHASE_DISTANCE + 1
+	jr nc, .lost
+	ld a, [wWildMonCooldown]
+	and a
+	jr nz, .wander
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonFlag
+	ld b, a
+	and [hl]
+	jr nz, .chase
+	ld a, [hl]
+	or b
+	ld [hl], a
+; It has noticed the player.
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonSpecies
+	call PlayMonCry2
+	ld e, STANDING
+	ret
+
+.chase
+; Stand still next to the player: WildCheckMonContact starts the battle.
+	ld a, d
+	call .Absolute
+	ld b, a
+	ld a, e
+	call .Absolute
+	add b
+	cp 2
+	jr c, .stand
+	call Random
+	cp 20 percent
+	jr c, .stand
+	call .GetDirectionToPlayer
+.fast
+	assert LEFT == 2
+	add STEP_WALK << 2
+	ld e, a
+	ret
+
+.stand
+	ld e, STANDING
+	ret
+
+.lost
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonFlag
+	cpl
+	and [hl]
+	ld [hl], a
+	jp .wander
+
+.GetDistance:
+; Return the longer of the distances in a.
+	ld a, d
+	call .Absolute
+	ld b, a
+	ld a, e
+	call .Absolute
+	cp b
+	ret nc
+	ld a, b
+	ret
+
+.Absolute:
+	bit 7, a
+	ret z
+	cpl
+	inc a
+	ret
+
+.GetDirectionToPlayer:
+; Return the direction in a. Go along the longer distance first, but sometimes along the
+; other one, to get around obstacles.
+	ld a, d
+	call .Absolute
+	ld b, a
+	ld a, e
+	call .Absolute
+	cp b
+	push af
+	call Random
+	cp 25 percent
+	jr nc, .longer
+	pop af
+	ccf
+	jr .got_axis
+.longer
+	pop af
+.got_axis
+	jr c, .horizontal
+	bit 7, e
+	ld a, DOWN
+	ret z
+	ld a, UP
+	ret
+.horizontal
+	bit 7, d
+	ld a, RIGHT
+	ret z
+	ld a, LEFT
+	ret
+
+WildCheckMonContact::
+; Start a battle if the player walks into a Pokemon or presses A in front of it, or if
+; one that's chasing the player has got there. Return carry if so.
+	call CheckWilds
+	ret nc
+	ld c, 0
+.loop
+	call WildGetMonSpecies
+	jr z, .next
+	push bc
+	call WildGetMonMapObject
+	ld hl, MAPOBJECT_OBJECT_STRUCT_ID
+	add hl, bc
+	ld a, [hl]
+	cp -1
+	jr z, .no_contact
+	call GetObjectStruct
+	call .GetDirection
+	jr nc, .no_contact
+	ld d, a
+
+; Is the player facing it, and pressing A or that direction?
+	ld a, [wPlayerDirection]
+	rrca
+	rrca
+	maskbits NUM_DIRECTIONS
+	cp d
+	jr nz, .not_facing
+	ldh a, [hJoyPressed]
+	and PAD_A
+	jr nz, .contact
+	ld hl, .Buttons
+	ld e, d
+	ld d, 0
+	add hl, de
+	ldh a, [hJoyDown]
+	and [hl]
+	jr nz, .contact
+
+.not_facing
+	ld hl, OBJECT_WALKING
+	add hl, bc
+	ld a, [hl]
+	cp STANDING
+	jr nz, .no_contact
+	ld a, [wWildMonCooldown]
+	and a
+	jr nz, .no_contact
+	ld a, [wRepelEffect]
+	and a
+	jr nz, .no_contact
+	pop bc
+	push bc
+	call WildGetMonFlag
+	and [hl]
+	jr nz, .contact
+
+.no_contact
+	pop bc
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .loop
+	and a
+	ret
+
+.contact
+	pop bc
+	ld a, c
+	ld [wWildMonSlot], a
+	call WildUpdateBiome
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonSpecies
+	ld [wTempWildMonSpecies], a
+	ld hl, wWildMonLevels
+	add hl, bc
+	ld a, [hl]
+	ld [wCurPartyLevel], a
+	xor a ; BATTLETYPE_NORMAL
+	ld [wBattleType], a
+	ld a, BANK(WildMonBattleScript)
+	ld hl, WildMonBattleScript
+	call CallScript
+	scf
+	ret
+
+.Buttons:
+	db PAD_DOWN, PAD_UP, PAD_LEFT, PAD_RIGHT
+
+.GetDirection:
+; Return carry and the direction from the player in a if object struct bc is next to
+; the player.
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [wPlayerMapX]
+	ld d, a
+	ld a, [hli]
+	sub d
+	ld d, a
+	ld a, [wPlayerMapY]
+	ld e, a
+	ld a, [hl]
+	sub e
+	jr z, .same_row
+	ld e, a
+	ld a, d
+	and a
+	jr nz, .no
+	ld a, e
+	cp 1
+	ld a, DOWN
+	jr z, .yes
+	ld a, e
+	cp -1
+	ld a, UP
+	jr z, .yes
+.no
+	and a
+	ret
+.same_row
+	ld a, d
+	cp 1
+	ld a, RIGHT
+	jr z, .yes
+	ld a, d
+	cp -1
+	ld a, LEFT
+	jr nz, .no
+.yes
+	scf
+	ret
+
+WildMonBattleScript:
+	randomwildmon ; uses wTempWildMonSpecies
+	startbattle
+	callasm .RemoveMon
+	reloadmapafterbattle
+	end
+
+.RemoveMon:
+; Also after running away, or the battle would start all over.
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildRemoveMon
+	ld a, WILD_MON_BATTLE_COOLDOWN
+	ld [wWildMonCooldown], a
+	ret
+
+INCLUDE "data/wild/wilds_moods.asm"
