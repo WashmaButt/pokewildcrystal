@@ -1102,3 +1102,34 @@ WildMapPals:
 
 WildMapObjectPal:
 	RGB 31,31,31, 31,31,31, 31,05,03, 00,00,00
+
+WildSetCPUSpeed::
+; The generated world needs a faster CPU: the Pokemon walking around leave no time to
+; spare when the player moves fast, and entering an area takes a while.
+; Everywhere else, such as in the link rooms, the normal speed is used.
+	call CheckWilds
+	jr nc, WildSetNormalSpeed
+	; fallthrough
+
+WildSetDoubleSpeed::
+	ld de, DoubleSpeed
+	jr WildSwitchSpeed
+
+WildSetNormalSpeed::
+	ld de, NormalSpeed
+	; fallthrough
+
+WildSwitchSpeed:
+; Switching speeds turns all interrupts off.
+	di
+	ldh a, [rIE]
+	push af
+	ld h, d
+	ld l, e
+	call _hl_
+	pop af
+	ldh [rIE], a
+	xor a
+	ldh [rIF], a
+	ei
+	ret

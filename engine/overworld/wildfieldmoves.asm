@@ -1,9 +1,10 @@
 ; Field moves from PokeWilds, for the generated world. A Pokemon has them because of its
 ; species or type, whatever moves it knows. Only one can be used at a time.
 ; - RIDE: move faster, and jump up and down cliffs (see .TryCliff in player_movement.asm).
-; - FLY: go anywhere. The Pokemon can only land on open ground.
+; - FLY: go anywhere. The Pokemon can land on open ground, on cliffs, and on water if
+;   there's a Pokemon that knows SURF in the party.
 ; - REPEL: wild Pokemon stay away.
-; B gets the player off a Pokemon, and so does choosing the move again.
+; B gets the player off a Pokemon, and so does choosing the move again. A lands too.
 
 WildGetFieldMoves::
 ; Return the field moves of species [wCurPartySpecies] in e, as a set of WILD_*_F bits.
@@ -164,13 +165,18 @@ WildStopRepelScript:
 	ret
 
 WildCheckGetOff:
-; Return carry if the player gets off a Pokemon by pressing B.
+; Return carry if the player gets off a Pokemon by pressing B, or lands by pressing A.
 	ld a, [wPlayerState]
 	cp PLAYER_RIDE
 	ccf
 	ret nc
+	cp PLAYER_FLY
+	ld b, PAD_B
+	jr nz, .got_buttons
+	ld b, PAD_A | PAD_B
+.got_buttons
 	ldh a, [hJoyPressed]
-	and PAD_B
+	and b
 	ret z
 	ld a, BANK(WildGetOffScript)
 	ld hl, WildGetOffScript
@@ -200,21 +206,52 @@ WildGetOffScript:
 	end
 
 .NoLanding:
+	callasm .CheckWater
+	iftrue .NoSurfer
 	writetext WildCantLandText
 	waitbutton
 	closetext
 	end
 
-.CheckGround:
-; Set wScriptVar if the player can stand here.
+.NoSurfer:
+	writetext WildCantLandOnWaterText
+	waitbutton
+	closetext
+	end
+
+.CheckWater:
+; Set wScriptVar if the player is above free water, so only a Pokemon to surf on is
+; missing.
 	xor a
 	ld [wScriptVar], a
 	ld a, [wPlayerTileCollision]
-	cp COLL_FLOOR
-	jr z, .open
-	cp COLL_TALL_GRASS
+	cp COLL_WATER
 	ret nz
-.open
+	jr .CheckFree
+
+.CheckGround:
+; Set wScriptVar if the player can stand here, or surf after flying. Return the player's
+; next state in wSurfingPlayerState.
+	xor a
+	ld [wScriptVar], a
+	assert PLAYER_NORMAL == 0
+	ld [wSurfingPlayerState], a
+	ld a, [wPlayerTileCollision]
+	cp COLL_FLOOR
+	jr z, .CheckFree
+	cp COLL_TALL_GRASS
+	jr z, .CheckFree
+	cp COLL_CLIFF
+	jr z, .CheckFree
+	cp COLL_WATER
+	ret nz
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ret nz
+	farcall FindSurfingMon
+	ret c
+.CheckFree:
+; Is there someone else already?
 	ld a, [wPlayerMapX]
 	ld d, a
 	ld a, [wPlayerMapY]
@@ -241,11 +278,15 @@ WildGetOffScript:
 	call DelayFrame
 	jr .land_loop
 .landed
-	ld a, PLAYER_NORMAL
+	ld a, [wSurfingPlayerState]
 	ld [wPlayerState], a
 	ld a, WILD_MON_BATTLE_COOLDOWN
 	ld [wWildMonCooldown], a
-	jp UpdatePlayerSprite
+	call UpdatePlayerSprite
+	ld a, [wPlayerState]
+	and a ; PLAYER_NORMAL
+	ret z
+	jp PlayMapMusic ; surfing
 
 WildTakeOff:
 ; Gain height after starting to fly.
@@ -297,6 +338,12 @@ WildCantGetOffText:
 WildCantLandText:
 	text "There's no room"
 	line "to land here!"
+	done
+
+WildCantLandOnWaterText:
+	text "You need a #MON"
+	line "that knows SURF to"
+	cont "land on water!"
 	done
 
 INCLUDE "data/wild/wild_field_moves.asm"

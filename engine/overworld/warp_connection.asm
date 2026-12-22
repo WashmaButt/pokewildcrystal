@@ -302,6 +302,8 @@ LoadMapTimeOfDay:
 	ret
 
 LoadMapGraphics:
+; The LCD is off now, so it's a good time to change the CPU speed.
+	farcall WildSetCPUSpeed
 	call LoadMapTileset
 	call LoadTilesetGFX
 	xor a

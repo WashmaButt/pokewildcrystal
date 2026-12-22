@@ -435,6 +435,19 @@ AlreadySurfingText:
 	text_far _AlreadySurfingText
 	text_end
 
+FindSurfingMon::
+; Return carry if nobody in the party can use SURF. Otherwise, set wSurfingPlayerState.
+	ld de, ENGINE_FOGBADGE
+	call CheckEngineFlag
+	ret c
+	ld d, SURF
+	call CheckPartyMove
+	ret c
+	call GetSurfType
+	ld [wSurfingPlayerState], a
+	and a
+	ret
+
 GetSurfType:
 ; Surfing on Pikachu uses an alternate sprite.
 ; This is done by using a separate movement type.

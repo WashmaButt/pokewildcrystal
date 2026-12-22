@@ -483,7 +483,9 @@ DexEntryScreen_MenuActionJumptable:
 	push af
 	ld a, [wJumptableIndex]
 	push af
+	farcall WildSetNormalSpeed ; for the serial port
 	farcall PrintDexEntry
+	farcall WildSetCPUSpeed
 	pop af
 	ld [wJumptableIndex], a
 	pop af

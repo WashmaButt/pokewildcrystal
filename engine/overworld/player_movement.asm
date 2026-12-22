@@ -53,6 +53,8 @@ DoPlayerMovement::
 	ret c
 	call .CheckTurning
 	ret c
+	call .TryLeaveCliff
+	ret c
 	call .TryStep
 	ret c
 	call .TryJump
@@ -303,6 +305,7 @@ DoPlayerMovement::
 	jr nc, .ice
 
 ; Downhill riding is slower when not moving down.
+.bike_or_walk
 	call .BikeCheck
 	jr nz, .walk
 
@@ -379,6 +382,14 @@ DoPlayerMovement::
 	xor a
 	ret
 
+.TryLeaveCliff:
+; On foot, cliffs can't be climbed, but the player may have landed on one.
+	ld a, [wPlayerTileCollision]
+	cp COLL_CLIFF
+	jr z, .TryCliff
+	xor a
+	ret
+
 .TryCliff:
 ; Jump up or down a cliff's edge, or walk around on top. Return no carry when neither
 ; this tile nor the next one is a cliff.
@@ -410,7 +421,7 @@ DoPlayerMovement::
 	dec a
 	jr nz, .no_cliff
 	call .CanLand
-	jp nc, .fast ; there's only room to climb
+	jp nc, .bike_or_walk ; there's only room to climb
 	ld de, SFX_JUMP_OVER_LEDGE
 	call PlaySFX
 	ld a, STEP_LEDGE
@@ -423,7 +434,7 @@ DoPlayerMovement::
 	call .CheckNPC
 	dec a
 	jr nz, .no_cliff
-	jp .fast
+	jp .bike_or_walk
 
 .CanLand:
 ; Return carry if the player can jump two tiles ahead.
