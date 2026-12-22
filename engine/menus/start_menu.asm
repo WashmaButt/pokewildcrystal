@@ -3,13 +3,12 @@
 	const STARTMENUITEM_POKEDEX  ; 0
 	const STARTMENUITEM_POKEMON  ; 1
 	const STARTMENUITEM_PACK     ; 2
-	const STARTMENUITEM_STATUS   ; 3
-	const STARTMENUITEM_SAVE     ; 4
-	const STARTMENUITEM_OPTION   ; 5
-	const STARTMENUITEM_EXIT     ; 6
-	const STARTMENUITEM_POKEGEAR ; 7
-	const STARTMENUITEM_QUIT     ; 8
-	const STARTMENUITEM_MAP      ; 9
+	const STARTMENUITEM_SAVE     ; 3
+	const STARTMENUITEM_OPTION   ; 4
+	const STARTMENUITEM_EXIT     ; 5
+	const STARTMENUITEM_POKEGEAR ; 6
+	const STARTMENUITEM_QUIT     ; 7
+	const STARTMENUITEM_MAP      ; 8
 
 StartMenu::
 	call ClearWindowData
@@ -180,7 +179,6 @@ StartMenu::
 	dw StartMenu_Pokedex,  .PokedexString,  .PokedexDesc
 	dw StartMenu_Pokemon,  .PartyString,    .PartyDesc
 	dw StartMenu_Pack,     .PackString,     .PackDesc
-	dw StartMenu_Status,   .StatusString,   .StatusDesc
 	dw StartMenu_Save,     .SaveString,     .SaveDesc
 	dw StartMenu_Option,   .OptionString,   .OptionDesc
 	dw StartMenu_Exit,     .ExitString,     .ExitDesc
@@ -191,7 +189,6 @@ StartMenu::
 .PokedexString:  db "#DEX@"
 .PartyString:    db "#MON@"
 .PackString:     db "PACK@"
-.StatusString:   db "<PLAYER>@"
 .SaveString:     db "SAVE@"
 .OptionString:   db "OPTION@"
 .ExitString:     db "EXIT@"
@@ -214,10 +211,6 @@ StartMenu::
 .PokegearDesc:
 	db   "Trainer's"
 	next "key device@"
-
-.StatusDesc:
-	db   "Your own"
-	next "status@"
 
 .SaveDesc:
 	db   "Save your"
@@ -333,9 +326,6 @@ endr
 	ld a, STARTMENUITEM_MAP
 	call .AppendMenuList
 .no_map
-
-	ld a, STARTMENUITEM_STATUS
-	call .AppendMenuList
 
 	ld a, [wLinkMode]
 	and a
@@ -461,15 +451,6 @@ StartMenu_Option:
 	call FadeToMenu
 	farcall Option
 	ld a, 6
-	ret
-
-StartMenu_Status:
-; Player status.
-
-	call FadeToMenu
-	farcall TrainerCard
-	call CloseSubmenu
-	ld a, 0
 	ret
 
 StartMenu_Pokedex:

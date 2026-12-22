@@ -33,7 +33,6 @@ pokecrystal_debug_obj   := $(rom_obj:.o=_debug.o)
 pokecrystal11_debug_obj := $(rom_obj:.o=11_debug.o)
 pokecrystal11_vc_obj    := $(rom_obj:.o=11_vc.o)
 
-
 ### Build tools
 
 ifeq (,$(shell command -v sha1sum 2>/dev/null))
@@ -52,7 +51,6 @@ RGBASMFLAGS  ?= -Weverything -Wtruncation=1
 RGBLINKFLAGS ?= -Weverything -Wtruncation=1
 RGBFIXFLAGS  ?= -Weverything
 RGBGFXFLAGS  ?= -Weverything
-
 
 ### Build targets
 
@@ -120,7 +118,6 @@ compare: $(roms) $(patches)
 tools:
 	$(MAKE) -C tools/
 
-
 RGBASMFLAGS += -Q8 -P includes.asm
 # Create a sym/map for debug purposes if `make` run with `DEBUG=1`
 ifeq ($(DEBUG),1)
@@ -166,7 +163,6 @@ $(foreach obj, $(pokecrystal11_vc_obj), $(eval $(call DEP,$(obj),$(obj:11_vc.o=.
 
 endif
 
-
 RGBFIXFLAGS += -Cjv -t PM_CRYSTAL -k 01 -l 0x33 -m MBC3+TIMER+RAM+BATTERY -r 3 -p 0
 pokecrystal.gbc:         RGBFIXFLAGS += -i BYTE -n 0
 pokecrystal11.gbc:       RGBFIXFLAGS += -i BYTE -n 1
@@ -180,7 +176,6 @@ pokecrystal11_vc.gbc:    RGBFIXFLAGS += -i BYTE -n 1
 	$(RGBFIX) $(RGBFIXFLAGS) $@
 	tools/stadium $@
 
-
 ### LZ compression rules
 
 # Delete this line if you don't care about matching and just want optimal compression.
@@ -188,7 +183,6 @@ include gfx/lz.mk
 
 %.lz: %
 	tools/lzcompress $(LZFLAGS) -- $< $@
-
 
 ### Pokemon pic animation rules
 
@@ -200,7 +194,6 @@ gfx/pokemon/%/bitmask.asm: gfx/pokemon/%/front.animated.tilemap gfx/pokemon/%/fr
 	tools/pokemon_animation -b $^ > $@
 gfx/pokemon/%/frames.asm: gfx/pokemon/%/front.animated.tilemap gfx/pokemon/%/front.dimensions
 	tools/pokemon_animation -f $^ > $@
-
 
 ### Terrible hacks to match animations. Delete these rules if you don't care about matching.
 
@@ -220,7 +213,6 @@ gfx/pokemon/girafarig/front.animated.2bpp: gfx/pokemon/girafarig/front.2bpp gfx/
 	tools/pokemon_animation_graphics --girafarig -o $@ $^
 gfx/pokemon/girafarig/front.animated.tilemap: gfx/pokemon/girafarig/front.2bpp gfx/pokemon/girafarig/front.dimensions
 	tools/pokemon_animation_graphics --girafarig -t $@ $^
-
 
 ### Pokemon and trainer sprite rules
 
@@ -248,7 +240,6 @@ gfx/pokemon/unown_%/back.2bpp: RGBGFXFLAGS += --colors gbc:$(word 2,$^)
 gfx/pokemon/unown_%/front.2bpp: RGBGFXFLAGS += --colors gbc:$(word 2,$^)
 gfx/pokemon/unown/normal.gbcpal: $(subst .png,.gbcpal,$(unown_pngs))
 	tools/gbcpal $(tools/gbcpal) $@ $^
-
 
 ### Misc file-specific graphics rules
 
@@ -322,10 +313,6 @@ gfx/player/chris_back.2bpp: RGBGFXFLAGS += --columns
 gfx/player/kris.2bpp: RGBGFXFLAGS += --columns
 gfx/player/kris_back.2bpp: RGBGFXFLAGS += --columns
 
-gfx/trainer_card/chris_card.2bpp: RGBGFXFLAGS += --columns
-gfx/trainer_card/kris_card.2bpp: RGBGFXFLAGS += --columns
-gfx/trainer_card/leaders.2bpp: tools/gfx += --trim-whitespace
-
 gfx/overworld/chris_fish.2bpp: tools/gfx += --trim-whitespace
 gfx/overworld/kris_fish.2bpp: tools/gfx += --trim-whitespace
 
@@ -350,7 +337,6 @@ gfx/mobile/phone_tiles.2bpp: tools/gfx += --remove-whitespace
 gfx/mobile/pichu_animated.2bpp: tools/gfx += --trim-whitespace
 gfx/mobile/stadium2_n64.2bpp: tools/gfx += --trim-whitespace
 
-
 ### Catch-all graphics rules
 
 %.2bpp: %.png
@@ -369,7 +355,6 @@ gfx/mobile/stadium2_n64.2bpp: tools/gfx += --trim-whitespace
 
 %.dimensions: %.png
 	tools/png_dimensions $< $@
-
 
 ### File extensions that are never generated and should be manually created
 

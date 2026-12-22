@@ -8,7 +8,6 @@ WildsCampGotStarterScript::
 	setevent EVENT_GOT_A_POKEMON_FROM_ELM
 	setevent EVENT_GAVE_MYSTERY_EGG_TO_ELM ; opens the Cable Club
 	setflag ENGINE_POKEDEX
-	setflag ENGINE_FOGBADGE ; allows using Surf
 	opentext
 	writetext WildsCampSuppliesText
 	promptbutton

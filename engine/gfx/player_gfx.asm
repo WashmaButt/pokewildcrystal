@@ -93,33 +93,6 @@ GetPlayerIcon:
 .got_gfx
 	ret
 
-GetCardPic:
-	ld hl, ChrisCardPic
-	ld a, [wPlayerGender]
-	bit PLAYERGENDER_FEMALE_F, a
-	jr z, .got_pic
-	ld hl, KrisCardPic
-.got_pic
-	ld de, vTiles2 tile $00
-	ld bc, $23 tiles
-	ld a, BANK(ChrisCardPic) ; aka BANK(KrisCardPic)
-	call FarCopyBytes
-	ld hl, TrainerCardGFX
-	ld de, vTiles2 tile $23
-	ld bc, 6 tiles
-	ld a, BANK(TrainerCardGFX)
-	call FarCopyBytes
-	ret
-
-ChrisCardPic:
-INCBIN "gfx/trainer_card/chris_card.2bpp"
-
-KrisCardPic:
-INCBIN "gfx/trainer_card/kris_card.2bpp"
-
-TrainerCardGFX:
-INCBIN "gfx/trainer_card/trainer_card.2bpp"
-
 GetPlayerBackpic:
 	ld a, [wPlayerGender]
 	bit PLAYERGENDER_FEMALE_F, a

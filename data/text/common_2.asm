@@ -292,11 +292,6 @@ _NameCardLinkCommErrorText::
 	line "error."
 	prompt
 
-_BadgeRequiredText::
-	text "Sorry! A new BADGE"
-	line "is required."
-	prompt
-
 _CantUseItemText::
 	text "Can't use that"
 	line "here."
@@ -747,11 +742,6 @@ _UsedMove1Text::
 _UsedMove2Text::
 	text_start
 	line "used @"
-	text_end
-
-_UsedInsteadText::
-	text "instead,"
-	cont "@"
 	text_end
 
 _MoveNameText::

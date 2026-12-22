@@ -499,7 +499,7 @@ wSafariMonAngerCount:: db ; unreferenced
 wSafariMonEating:: db
 	ds 1
 wEnemyBackupDVs:: dw ; used when enemy is transformed
-wAlreadyDisobeyed:: db
+	ds 1
 
 wDisabledMove:: db
 wEnemyDisabledMove:: db
@@ -1673,12 +1673,6 @@ NEXTU
 wPackJumptableIndex:: db
 wCurPocket:: db
 wPackUsedItem:: db
-
-NEXTU
-; trainer card badges
-wTrainerCardBadgeFrameCounter:: db
-wTrainerCardBadgeTileID:: db
-wTrainerCardBadgeAttributes:: db
 
 NEXTU
 ; slot machine

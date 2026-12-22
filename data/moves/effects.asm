@@ -3,7 +3,6 @@ INCLUDE "data/moves/effects_pointers.asm"
 MoveEffects: ; used only for BANK(MoveEffects)
 
 NormalHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -23,7 +22,6 @@ NormalHit:
 	endmove
 
 DoSleep:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -32,7 +30,6 @@ DoSleep:
 	endmove
 
 PoisonHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -53,7 +50,6 @@ PoisonHit:
 	endmove
 
 LeechHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -74,7 +70,6 @@ LeechHit:
 	endmove
 
 BurnHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -95,7 +90,6 @@ BurnHit:
 	endmove
 
 FreezeHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -116,7 +110,6 @@ FreezeHit:
 	endmove
 
 ParalyzeHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -137,7 +130,6 @@ ParalyzeHit:
 	endmove
 
 Selfdestruct:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -158,7 +150,6 @@ Selfdestruct:
 	endmove
 
 DreamEater:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -178,14 +169,12 @@ DreamEater:
 	endmove
 
 MirrorMove:
-	checkobedience
 	usedmovetext
 	doturn
 	mirrormove
 	endmove
 
 AttackUp:
-	checkobedience
 	usedmovetext
 	doturn
 	attackup
@@ -197,7 +186,6 @@ AttackUp:
 	endmove
 
 DefenseUp:
-	checkobedience
 	usedmovetext
 	doturn
 	defenseup
@@ -209,7 +197,6 @@ DefenseUp:
 	endmove
 
 SpeedUp:
-	checkobedience
 	usedmovetext
 	doturn
 	speedup
@@ -221,7 +208,6 @@ SpeedUp:
 	endmove
 
 SpecialAttackUp:
-	checkobedience
 	usedmovetext
 	doturn
 	specialattackup
@@ -233,7 +219,6 @@ SpecialAttackUp:
 	endmove
 
 SpecialDefenseUp:
-	checkobedience
 	usedmovetext
 	doturn
 	specialdefenseup
@@ -245,7 +230,6 @@ SpecialDefenseUp:
 	endmove
 
 AccuracyUp:
-	checkobedience
 	usedmovetext
 	doturn
 	accuracyup
@@ -257,7 +241,6 @@ AccuracyUp:
 	endmove
 
 EvasionUp:
-	checkobedience
 	usedmovetext
 	doturn
 	lowersub
@@ -270,7 +253,6 @@ EvasionUp:
 	endmove
 
 AttackUp2:
-	checkobedience
 	usedmovetext
 	doturn
 	attackup2
@@ -282,7 +264,6 @@ AttackUp2:
 	endmove
 
 DefenseUp2:
-	checkobedience
 	usedmovetext
 	doturn
 	defenseup2
@@ -294,7 +275,6 @@ DefenseUp2:
 	endmove
 
 SpeedUp2:
-	checkobedience
 	usedmovetext
 	doturn
 	speedup2
@@ -306,7 +286,6 @@ SpeedUp2:
 	endmove
 
 SpecialAttackUp2:
-	checkobedience
 	usedmovetext
 	doturn
 	specialattackup2
@@ -318,7 +297,6 @@ SpecialAttackUp2:
 	endmove
 
 SpecialDefenseUp2:
-	checkobedience
 	usedmovetext
 	doturn
 	specialdefenseup2
@@ -330,7 +308,6 @@ SpecialDefenseUp2:
 	endmove
 
 AccuracyUp2:
-	checkobedience
 	usedmovetext
 	doturn
 	accuracyup2
@@ -342,7 +319,6 @@ AccuracyUp2:
 	endmove
 
 EvasionUp2:
-	checkobedience
 	usedmovetext
 	doturn
 	evasionup2
@@ -354,7 +330,6 @@ EvasionUp2:
 	endmove
 
 AttackDown:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -367,7 +342,6 @@ AttackDown:
 	endmove
 
 DefenseDown:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -380,7 +354,6 @@ DefenseDown:
 	endmove
 
 SpeedDown:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -393,7 +366,6 @@ SpeedDown:
 	endmove
 
 SpecialAttackDown:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -406,7 +378,6 @@ SpecialAttackDown:
 	endmove
 
 SpecialDefenseDown:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -419,7 +390,6 @@ SpecialDefenseDown:
 	endmove
 
 AccuracyDown:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -432,7 +402,6 @@ AccuracyDown:
 	endmove
 
 EvasionDown:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -445,7 +414,6 @@ EvasionDown:
 	endmove
 
 AttackDown2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -458,7 +426,6 @@ AttackDown2:
 	endmove
 
 DefenseDown2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -471,7 +438,6 @@ DefenseDown2:
 	endmove
 
 SpeedDown2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -484,7 +450,6 @@ SpeedDown2:
 	endmove
 
 SpecialAttackDown2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -497,7 +462,6 @@ SpecialAttackDown2:
 	endmove
 
 SpecialDefenseDown2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -510,7 +474,6 @@ SpecialDefenseDown2:
 	endmove
 
 AccuracyDown2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -523,7 +486,6 @@ AccuracyDown2:
 	endmove
 
 EvasionDown2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -536,7 +498,6 @@ EvasionDown2:
 	endmove
 
 AttackDownHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -558,7 +519,6 @@ AttackDownHit:
 	endmove
 
 DefenseDownHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -582,7 +542,6 @@ DefenseDownHit:
 	endmove
 
 SpeedDownHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -604,7 +563,6 @@ SpeedDownHit:
 	endmove
 
 SpecialAttackDownHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -626,7 +584,6 @@ SpecialAttackDownHit:
 	endmove
 
 SpecialDefenseDownHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -648,7 +605,6 @@ SpecialDefenseDownHit:
 	endmove
 
 AccuracyDownHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -670,7 +626,6 @@ AccuracyDownHit:
 	endmove
 
 EvasionDownHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -692,7 +647,6 @@ EvasionDownHit:
 	endmove
 
 DefenseUpHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -715,7 +669,6 @@ DefenseUpHit:
 	endmove
 
 AttackUpHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -737,7 +690,6 @@ AttackUpHit:
 	endmove
 
 AllUpHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -758,7 +710,6 @@ AllUpHit:
 	endmove
 
 PayDay:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -779,14 +730,12 @@ PayDay:
 	endmove
 
 Conversion:
-	checkobedience
 	usedmovetext
 	doturn
 	conversion
 	endmove
 
 ResetStats:
-	checkobedience
 	usedmovetext
 	doturn
 	resetstats
@@ -794,7 +743,6 @@ ResetStats:
 
 Bide:
 	storeenergy
-	checkobedience
 	doturn
 	usedmovetext
 	unleashenergy
@@ -810,7 +758,6 @@ Bide:
 
 Rampage:
 	checkrampage
-	checkobedience
 	doturn
 	rampage
 	usedmovetext
@@ -832,7 +779,6 @@ Rampage:
 	endmove
 
 ForceSwitch:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -840,7 +786,6 @@ ForceSwitch:
 	endmove
 
 MultiHit:
-	checkobedience
 	usedmovetext
 	doturn
 	startloop
@@ -866,7 +811,6 @@ MultiHit:
 	endmove
 
 PoisonMultiHit:
-	checkobedience
 	usedmovetext
 	doturn
 	startloop
@@ -894,7 +838,6 @@ PoisonMultiHit:
 	endmove
 
 FlinchHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -915,7 +858,6 @@ FlinchHit:
 	endmove
 
 OHKOHit:
-	checkobedience
 	usedmovetext
 	doturn
 	stab
@@ -930,7 +872,6 @@ OHKOHit:
 	endmove
 
 RecoilHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -951,21 +892,18 @@ RecoilHit:
 	endmove
 
 Mist:
-	checkobedience
 	usedmovetext
 	doturn
 	mist
 	endmove
 
 FocusEnergy:
-	checkobedience
 	usedmovetext
 	doturn
 	focusenergy
 	endmove
 
 DoConfuse:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -974,7 +912,6 @@ DoConfuse:
 	endmove
 
 ConfuseHit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -995,14 +932,12 @@ ConfuseHit:
 	endmove
 
 Heal:
-	checkobedience
 	usedmovetext
 	doturn
 	heal
 	endmove
 
 Transform:
-	checkobedience
 	usedmovetext
 	doturn
 	transform
@@ -1010,14 +945,12 @@ Transform:
 
 LightScreen:
 Reflect:
-	checkobedience
 	usedmovetext
 	doturn
 	screen
 	endmove
 
 TriAttack:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1038,7 +971,6 @@ TriAttack:
 
 Toxic:
 DoPoison:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1048,7 +980,6 @@ DoPoison:
 	endmove
 
 DoParalyze:
-	checkobedience
 	usedmovetext
 	doturn
 	stab
@@ -1059,7 +990,6 @@ DoParalyze:
 
 SkyAttack:
 	checkcharge
-	checkobedience
 	doturn
 	charge
 	usedmovetext
@@ -1082,14 +1012,12 @@ SkyAttack:
 	endmove
 
 Substitute:
-	checkobedience
 	usedmovetext
 	doturn
 	substitute
 	endmove
 
 HyperBeam:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1109,7 +1037,6 @@ HyperBeam:
 	endmove
 
 Rage:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1131,7 +1058,6 @@ Rage:
 	endmove
 
 Mimic:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1139,14 +1065,12 @@ Mimic:
 	endmove
 
 Metronome:
-	checkobedience
 	usedmovetext
 	doturn
 	metronome
 	endmove
 
 LeechSeed:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1154,14 +1078,12 @@ LeechSeed:
 	endmove
 
 Splash:
-	checkobedience
 	usedmovetext
 	doturn
 	splash
 	endmove
 
 Disable:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1170,7 +1092,6 @@ Disable:
 
 RazorWind:
 	checkcharge
-	checkobedience
 	doturn
 	charge
 	usedmovetext
@@ -1192,7 +1113,6 @@ RazorWind:
 
 Fly:
 	checkcharge
-	checkobedience
 	doturn
 	charge
 	usedmovetext
@@ -1214,7 +1134,6 @@ Fly:
 	endmove
 
 TrapTarget:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1237,7 +1156,6 @@ TrapTarget:
 SuperFang:
 Psywave:
 StaticDamage:
-	checkobedience
 	usedmovetext
 	doturn
 	constantdamage
@@ -1252,7 +1170,6 @@ StaticDamage:
 	endmove
 
 Reversal:
-	checkobedience
 	usedmovetext
 	doturn
 	constantdamage
@@ -1268,7 +1185,6 @@ Reversal:
 	endmove
 
 Counter:
-	checkobedience
 	usedmovetext
 	doturn
 	counter
@@ -1281,7 +1197,6 @@ Counter:
 	endmove
 
 Encore:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1289,7 +1204,6 @@ Encore:
 	endmove
 
 PainSplit:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1297,7 +1211,6 @@ PainSplit:
 	endmove
 
 Snore:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1320,7 +1233,6 @@ Snore:
 	endmove
 
 Conversion2:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1328,7 +1240,6 @@ Conversion2:
 	endmove
 
 LockOn:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1336,35 +1247,30 @@ LockOn:
 	endmove
 
 Sketch:
-	checkobedience
 	usedmovetext
 	doturn
 	sketch
 	endmove
 
 DefrostOpponent:
-	checkobedience
 	usedmovetext
 	doturn
 	defrostopponent
 	endmove
 
 SleepTalk:
-	checkobedience
 	usedmovetext
 	doturn
 	sleeptalk
 	endmove
 
 DestinyBond:
-	checkobedience
 	usedmovetext
 	doturn
 	destinybond
 	endmove
 
 Spite:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1372,7 +1278,6 @@ Spite:
 	endmove
 
 FalseSwipe:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1393,14 +1298,12 @@ FalseSwipe:
 	endmove
 
 HealBell:
-	checkobedience
 	usedmovetext
 	doturn
 	healbell
 	endmove
 
 TripleKick:
-	checkobedience
 	usedmovetext
 	doturn
 	startloop
@@ -1428,7 +1331,6 @@ TripleKick:
 	endmove
 
 Thief:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1450,21 +1352,18 @@ Thief:
 	endmove
 
 MeanLook:
-	checkobedience
 	usedmovetext
 	doturn
 	arenatrap
 	endmove
 
 Nightmare:
-	checkobedience
 	usedmovetext
 	doturn
 	nightmare
 	endmove
 
 FlameWheel:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1486,28 +1385,24 @@ FlameWheel:
 	endmove
 
 Curse:
-	checkobedience
 	usedmovetext
 	doturn
 	curse
 	endmove
 
 Protect:
-	checkobedience
 	usedmovetext
 	doturn
 	protect
 	endmove
 
 Spikes:
-	checkobedience
 	usedmovetext
 	doturn
 	spikes
 	endmove
 
 Foresight:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1515,21 +1410,18 @@ Foresight:
 	endmove
 
 PerishSong:
-	checkobedience
 	usedmovetext
 	doturn
 	perishsong
 	endmove
 
 Sandstorm:
-	checkobedience
 	usedmovetext
 	doturn
 	startsandstorm
 	endmove
 
 Endure:
-	checkobedience
 	usedmovetext
 	doturn
 	endure
@@ -1537,7 +1429,6 @@ Endure:
 
 Rollout:
 	checkrollout
-	checkobedience
 	doturn
 	usedmovetext
 	critical
@@ -1558,7 +1449,6 @@ Rollout:
 	endmove
 
 Swagger:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1576,7 +1466,6 @@ Swagger:
 	endmove
 
 FuryCutter:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1597,7 +1486,6 @@ FuryCutter:
 	endmove
 
 Attract:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1605,7 +1493,6 @@ Attract:
 	endmove
 
 Return:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1626,7 +1513,6 @@ Return:
 	endmove
 
 Present:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1647,7 +1533,6 @@ Present:
 	endmove
 
 Frustration:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1668,14 +1553,12 @@ Frustration:
 	endmove
 
 Safeguard:
-	checkobedience
 	usedmovetext
 	doturn
 	safeguard
 	endmove
 
 SacredFire:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1697,7 +1580,6 @@ SacredFire:
 	endmove
 
 Magnitude:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1719,14 +1601,12 @@ Magnitude:
 	endmove
 
 BatonPass:
-	checkobedience
 	usedmovetext
 	doturn
 	batonpass
 	endmove
 
 Pursuit:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1747,7 +1627,6 @@ Pursuit:
 	endmove
 
 RapidSpin:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1768,28 +1647,24 @@ RapidSpin:
 	endmove
 
 MorningSun:
-	checkobedience
 	usedmovetext
 	doturn
 	healmorn
 	endmove
 
 Synthesis:
-	checkobedience
 	usedmovetext
 	doturn
 	healday
 	endmove
 
 Moonlight:
-	checkobedience
 	usedmovetext
 	doturn
 	healnite
 	endmove
 
 HiddenPower:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1809,21 +1684,18 @@ HiddenPower:
 	endmove
 
 RainDance:
-	checkobedience
 	usedmovetext
 	doturn
 	startrain
 	endmove
 
 SunnyDay:
-	checkobedience
 	usedmovetext
 	doturn
 	startsun
 	endmove
 
 FakeOut:
-	checkobedience
 	usedmovetext
 	doturn
 	checkhit
@@ -1833,21 +1705,18 @@ FakeOut:
 	endmove
 
 BellyDrum:
-	checkobedience
 	usedmovetext
 	doturn
 	bellydrum
 	endmove
 
 PsychUp:
-	checkobedience
 	usedmovetext
 	doturn
 	psychup
 	endmove
 
 MirrorCoat:
-	checkobedience
 	usedmovetext
 	doturn
 	mirrorcoat
@@ -1861,7 +1730,6 @@ MirrorCoat:
 
 SkullBash:
 	checkcharge
-	checkobedience
 	doturn
 	charge
 	usedmovetext
@@ -1885,7 +1753,6 @@ SkullBash:
 	endmove
 
 Twister:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1907,7 +1774,6 @@ Twister:
 	endmove
 
 Earthquake:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1929,7 +1795,6 @@ Earthquake:
 
 FutureSight:
 	checkfuturesight
-	checkobedience
 	usedmovetext
 	doturn
 	damagestats
@@ -1945,7 +1810,6 @@ FutureSight:
 	endmove
 
 Gust:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1965,7 +1829,6 @@ Gust:
 	endmove
 
 Stomp:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -1988,7 +1851,6 @@ Stomp:
 
 Solarbeam:
 	checkcharge
-	checkobedience
 	doturn
 	skipsuncharge
 	charge
@@ -2010,7 +1872,6 @@ Solarbeam:
 	endmove
 
 Thunder:
-	checkobedience
 	usedmovetext
 	doturn
 	critical
@@ -2032,14 +1893,12 @@ Thunder:
 	endmove
 
 Teleport:
-	checkobedience
 	usedmovetext
 	doturn
 	teleport
 	endmove
 
 BeatUp:
-	checkobedience
 	usedmovetext
 	movedelay
 	doturn
@@ -2066,7 +1925,6 @@ BeatUp:
 	endmove
 
 DefenseCurl:
-	checkobedience
 	usedmovetext
 	doturn
 	defenseup

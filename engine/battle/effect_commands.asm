@@ -121,7 +121,6 @@ BattleCommand_CheckTurn:
 	ld [wAttackMissed], a
 	ld [wEffectFailed], a
 	ld [wBattleAnimParam], a
-	ld [wAlreadyDisobeyed], a
 	ld [wAlreadyFailed], a
 	ld [wSomeoneIsRampaging], a
 
@@ -628,315 +627,6 @@ HitConfusion:
 	call DoPlayerDamage
 	jp BattleCommand_RaiseSub
 
-BattleCommand_CheckObedience:
-	; Enemy can't disobey
-	ldh a, [hBattleTurn]
-	and a
-	ret nz
-
-	call CheckUserIsCharging
-	ret nz
-
-	; If we've already checked this turn
-	ld a, [wAlreadyDisobeyed]
-	and a
-	ret nz
-
-	xor a
-	ld [wAlreadyDisobeyed], a
-
-	; No obedience in link battles
-	; (since no handling exists for enemy)
-	ld a, [wLinkMode]
-	and a
-	ret nz
-
-	ld a, [wInBattleTowerBattle]
-	and a
-	ret nz
-
-	; If the Pokémon's Trainer ID doesn't match the player's,
-	; some conditions need to be met.
-	ld a, MON_OT_ID
-	call BattlePartyAttr
-
-	ld a, [wPlayerID]
-	cp [hl]
-	jr nz, .obeylevel
-	inc hl
-	ld a, [wPlayerID + 1]
-	cp [hl]
-	ret z
-
-.obeylevel
-	; The maximum obedience level is constrained by owned badges:
-	ld hl, wJohtoBadges
-
-	; risingbadge
-	bit RISINGBADGE, [hl]
-	ld a, MAX_LEVEL + 1
-	jr nz, .getlevel
-
-	; stormbadge
-	bit STORMBADGE, [hl]
-	ld a, 70
-	jr nz, .getlevel
-
-	; fogbadge
-	bit FOGBADGE, [hl]
-	ld a, 50
-	jr nz, .getlevel
-
-	; hivebadge
-	bit HIVEBADGE, [hl]
-	ld a, 30
-	jr nz, .getlevel
-
-	; no badges
-	ld a, 10
-
-.getlevel
-; c = obedience level
-; d = monster level
-; b = c + d
-
-	ld b, a
-	ld c, a
-
-	ld a, [wBattleMonLevel]
-	ld d, a
-
-	add b
-	ld b, a
-
-; No overflow (this should never happen)
-	jr nc, .checklevel
-	ld b, $ff
-
-.checklevel
-; If the monster's level is lower than the obedience level, it will obey.
-	ld a, c
-	cp d
-	ret nc
-
-; Random number from 0 to obedience level + monster level
-.rand1
-	call BattleRandom
-	swap a
-	cp b
-	jr nc, .rand1
-
-; The higher above the obedience level the monster is,
-; the more likely it is to disobey.
-	cp c
-	ret c
-
-; Sleep-only moves have separate handling, and a higher chance of
-; being ignored. Lazy monsters like their sleep.
-	call IgnoreSleepOnly
-	ret c
-
-; Another random number from 0 to obedience level + monster level
-.rand2
-	call BattleRandom
-	cp b
-	jr nc, .rand2
-
-; A second chance.
-	cp c
-	jr c, .UseInstead
-
-; No hope of using a move now.
-
-; b = number of levels the monster is above the obedience level
-	ld a, d
-	sub c
-	ld b, a
-
-; The chance of napping is the difference out of 256.
-	call BattleRandom
-	swap a
-	sub b
-	jr c, .Nap
-
-; The chance of not hitting itself is the same.
-	cp b
-	jr nc, .DoNothing
-
-	ld hl, WontObeyText
-	call StdBattleTextbox
-	call HitConfusion
-	jp .EndDisobedience
-
-.Nap:
-	call BattleRandom
-	add a
-	swap a
-	and SLP_MASK
-	jr z, .Nap
-
-	ld [wBattleMonStatus], a
-
-	ld hl, BeganToNapText
-	jr .Print
-
-.DoNothing:
-	; 4 random choices
-	call BattleRandom
-	and %11
-
-	ld hl, LoafingAroundText
-	and a ; 0
-	jr z, .Print
-
-	ld hl, WontObeyText
-	dec a ; 1
-	jr z, .Print
-
-	ld hl, TurnedAwayText
-	dec a ; 2
-	jr z, .Print
-
-	ld hl, IgnoredOrdersText
-
-.Print:
-	call StdBattleTextbox
-	jp .EndDisobedience
-
-.UseInstead:
-; Can't use another move if the monster only has one!
-	ld a, [wBattleMonMoves + 1]
-	and a
-	jr z, .DoNothing
-
-; Don't bother trying to handle Disable.
-	ld a, [wDisabledMove]
-	and a
-	jr nz, .DoNothing
-
-	ld hl, wBattleMonPP
-	ld de, wBattleMonMoves
-	ld b, 0
-	ld c, NUM_MOVES
-
-.GetTotalPP:
-	ld a, [hli]
-	and PP_MASK
-	add b
-	ld b, a
-
-	dec c
-	jr z, .CheckMovePP
-
-; Stop at undefined moves.
-	inc de
-	ld a, [de]
-	and a
-	jr nz, .GetTotalPP
-
-.CheckMovePP:
-	ld hl, wBattleMonPP
-	ld a, [wCurMoveNum]
-	ld e, a
-	ld d, 0
-	add hl, de
-
-; Can't use another move if only one move has PP.
-	ld a, [hl]
-	and PP_MASK
-	cp b
-	jr z, .DoNothing
-
-; Make sure we can actually use the move once we get there.
-	ld a, 1
-	ld [wAlreadyDisobeyed], a
-
-	ld a, [w2DMenuNumRows]
-	ld b, a
-
-; Save the move we originally picked for afterward.
-	ld a, [wCurMoveNum]
-	ld c, a
-	push af
-
-.RandomMove:
-	call BattleRandom
-	maskbits NUM_MOVES
-
-	cp b
-	jr nc, .RandomMove
-
-; Not the move we were trying to use.
-	cp c
-	jr z, .RandomMove
-
-; Make sure it has PP.
-	ld [wCurMoveNum], a
-	ld hl, wBattleMonPP
-	ld e, a
-	ld d, 0
-	add hl, de
-	ld a, [hl]
-	and PP_MASK
-	jr z, .RandomMove
-
-; Use it.
-	ld a, [wCurMoveNum]
-	ld c, a
-	ld b, 0
-	ld hl, wBattleMonMoves
-	add hl, bc
-	ld a, [hl]
-	ld [wCurPlayerMove], a
-
-	call SetPlayerTurn
-	call UpdateMoveData
-	call DoMove
-
-; Restore original move choice.
-	pop af
-	ld [wCurMoveNum], a
-
-.EndDisobedience:
-	xor a
-	ld [wLastPlayerMove], a
-	ld [wLastPlayerCounterMove], a
-
-	; Break Encore too.
-	ld hl, wPlayerSubStatus5
-	res SUBSTATUS_ENCORED, [hl]
-	xor a
-	ld [wPlayerEncoreCount], a
-
-	jp EndMoveEffect
-
-IgnoreSleepOnly:
-	ld a, BATTLE_VARS_MOVE_ANIM
-	call GetBattleVar
-
-	; Snore and Sleep Talk bypass sleep.
-	cp SNORE
-	jr z, .CheckSleep
-	cp SLEEP_TALK
-	jr z, .CheckSleep
-	and a
-	ret
-
-.CheckSleep:
-	ld a, BATTLE_VARS_STATUS
-	call GetBattleVar
-	and SLP_MASK
-	ret z
-
-; 'ignored orders…sleeping!'
-	ld hl, IgnoredSleepingText
-	call StdBattleTextbox
-
-	call EndMoveEffect
-
-	scf
-	ret
-
 BattleCommand_UsedMoveText:
 	farcall DisplayUsedMoveText
 	ret
@@ -1252,12 +942,6 @@ BattleCommand_Stab:
 	pop bc
 	pop de
 	pop hl
-
-	push de
-	push bc
-	farcall DoBadgeTypeBoosts
-	pop bc
-	pop de
 
 	ld a, [wCurType]
 	cp b
@@ -4783,9 +4467,6 @@ CalcPlayerStats:
 	ld a, NUM_BATTLE_STATS
 	call CalcBattleStats
 
-	ld hl, BadgeStatBoosts
-	call CallBattleCore
-
 	call BattleCommand_SwitchTurn
 
 	ld hl, ApplyPrzEffectOnSpeed
@@ -5488,11 +5169,6 @@ BattleCommand_Charge:
 	ld a, BATTLE_VARS_SUBSTATUS3
 	call GetBattleVarAddr
 	set SUBSTATUS_CHARGED, [hl]
-
-	ld hl, IgnoredOrders2Text
-	ld a, [wAlreadyDisobeyed]
-	and a
-	call nz, StdBattleTextbox
 
 	call BattleCommand_LowerSub
 	xor a
@@ -6275,8 +5951,6 @@ ResetTurn:
 
 .player
 	ld [hl], 1
-	xor a
-	ld [wAlreadyDisobeyed], a
 	call DoMove
 	jp EndMoveEffect
 

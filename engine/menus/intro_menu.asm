@@ -496,7 +496,7 @@ DisplaySaveInfoOnSave:
 
 DisplayNormalContinueData:
 	call Continue_LoadMenuHeader
-	call Continue_DisplayBadgesDexPlayerName
+	call Continue_DisplayDexPlayerName
 	call Continue_PrintGameTime
 	call LoadFontsExtra
 	call UpdateSprites
@@ -504,7 +504,7 @@ DisplayNormalContinueData:
 
 DisplayContinueDataWithRTCError:
 	call Continue_LoadMenuHeader
-	call Continue_DisplayBadgesDexPlayerName
+	call Continue_DisplayDexPlayerName
 	call Continue_UnknownGameTime
 	call LoadFontsExtra
 	call UpdateSprites
@@ -527,41 +527,34 @@ Continue_LoadMenuHeader:
 
 .MenuHeader_Dex:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 0, 0, 15, 9
+	menu_coords 0, 0, 15, 7
 	dw .MenuData_Dex
 	db 1 ; default option
 
 .MenuData_Dex:
 	db 0 ; flags
-	db 4 ; items
+	db 3 ; items
 	db "PLAYER@"
-	db "BADGES@"
 	db "#DEX@"
 	db "TIME@"
 
 .MenuHeader_NoDex:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 0, 0, 15, 9
+	menu_coords 0, 0, 15, 7
 	dw .MenuData_NoDex
 	db 1 ; default option
 
 .MenuData_NoDex:
 	db 0 ; flags
-	db 4 ; items
+	db 3 ; items
 	db "PLAYER <PLAYER>@"
-	db "BADGES@"
 	db " @"
 	db "TIME@"
 
-Continue_DisplayBadgesDexPlayerName:
+Continue_DisplayDexPlayerName:
 	call MenuBoxCoord2Tile
 	push hl
-	decoord 13, 4, 0
-	add hl, de
-	call Continue_DisplayBadgeCount
-	pop hl
-	push hl
-	decoord 12, 6, 0
+	decoord 12, 4, 0
 	add hl, de
 	call Continue_DisplayPokedexNumCaught
 	pop hl
@@ -577,13 +570,13 @@ Continue_DisplayBadgesDexPlayerName:
 	db "<PLAYER>@"
 
 Continue_PrintGameTime:
-	decoord 9, 8, 0
+	decoord 9, 6, 0
 	add hl, de
 	call Continue_DisplayGameTime
 	ret
 
 Continue_UnknownGameTime:
-	decoord 9, 8, 0
+	decoord 9, 6, 0
 	add hl, de
 	ld de, .three_question_marks
 	call PlaceString
@@ -591,16 +584,6 @@ Continue_UnknownGameTime:
 
 .three_question_marks
 	db " ???@"
-
-Continue_DisplayBadgeCount:
-	push hl
-	ld hl, wJohtoBadges
-	ld b, 2
-	call CountSetBits
-	pop hl
-	ld de, wNumSetBits
-	lb bc, 1, 2
-	jp PrintNum
 
 Continue_DisplayPokedexNumCaught:
 	ld a, [wStatusFlags]
