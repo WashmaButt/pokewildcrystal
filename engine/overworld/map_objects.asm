@@ -3078,7 +3078,7 @@ InitSprites:
 	rrca
 	rrca
 	rrca
-	maskbits NUM_DIRECTIONS
+	and 1 ; standing or walking
 	ld l, a
 	ld a, e
 	and %1100
@@ -3131,16 +3131,22 @@ InitSprites:
 
 .DrawRider:
 	push de
-	ld a, [wPlayerState]
-	cp PLAYER_FLY
-	ld l, WILD_FLY_RIDER_HEIGHT
-	jr z, .got_rider_height
-	ld l, WILD_RIDER_HEIGHT
-.got_rider_height
+	ld a, e
+	and %1100
+	rrca
+	ld c, a
+	ld b, 0
+	ld hl, .RiderOffsets
+	add hl, bc
 	ldh a, [hCurSpriteYPixel]
 	push af
-	sub l
+	add [hl]
 	ldh [hCurSpriteYPixel], a
+	inc hl
+	ldh a, [hCurSpriteXPixel]
+	push af
+	add [hl]
+	ldh [hCurSpriteXPixel], a
 	ldh a, [hCurSpriteTile]
 	push af
 	ld a, WILD_RIDER_TILE
@@ -3157,9 +3163,19 @@ InitSprites:
 	pop af
 	ldh [hCurSpriteTile], a
 	pop af
+	ldh [hCurSpriteXPixel], a
+	pop af
 	ldh [hCurSpriteYPixel], a
 	pop de
 	ret
+
+.RiderOffsets:
+; The player sits low, and on the back when seen from the side.
+	;   y,  x
+	db -7,  0 ; down: behind the Pokemon's head
+	db -4,  0 ; up
+	db -5,  4 ; left
+	db -5, -4 ; right
 
 .GetObjectStructPointer:
 	ld c, a

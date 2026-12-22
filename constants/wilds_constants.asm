@@ -104,7 +104,5 @@ DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 	const WILD_REPEL_F ; 2
 
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
-DEF WILD_FLY_MAX_HEIGHT EQU 12 ; pixels
+DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
-DEF WILD_RIDER_HEIGHT     EQU 7 ; pixels above the Pokemon
-DEF WILD_FLY_RIDER_HEIGHT EQU 9 ; higher, to show more of the wings

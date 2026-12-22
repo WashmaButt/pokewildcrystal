@@ -91,7 +91,7 @@ GetPlayerSprite:
 
 INCLUDE "data/sprites/player_sprites.asm"
 
-; The player sitting on a Pokemon, from PokeWilds: facing down, up, left.
+; The player sitting on a Pokemon, without the feet: facing down, up, left.
 ; (Loading a sprite also reads as many tiles for walking, but those are never shown.)
 ChrisRidingGFX: INCBIN "gfx/sprites/chris_riding.2bpp"
 KrisRidingGFX:  INCBIN "gfx/sprites/kris_riding.2bpp"
