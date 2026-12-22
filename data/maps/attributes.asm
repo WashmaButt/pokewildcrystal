@@ -714,3 +714,22 @@ ENDM
 	map_attributes Route30BerryHouse, ROUTE_30_BERRY_HOUSE, $00
 	map_attributes MrPokemonsHouse, MR_POKEMONS_HOUSE, $00
 	map_attributes Route31VioletGate, ROUTE_31_VIOLET_GATE, $00
+
+
+SECTION "Maps 2", ROMX
+
+	map_attributes WildsPokecenter1F, WILDS_POKECENTER_1F, $00
+
+; Every area of the generated world connects to another one.
+; EnterMapConnection picks WILDS_CAMP or WILDS as the area to enter.
+	map_attributes WildsCamp, WILDS_CAMP, WILDS_BLOCK_WATER
+	connection north, Wilds, WILDS, 0
+	connection south, Wilds, WILDS, 0
+	connection west, Wilds, WILDS, 0
+	connection east, Wilds, WILDS, 0
+
+	map_attributes Wilds, WILDS, WILDS_BLOCK_WATER
+	connection north, Wilds, WILDS, 0
+	connection south, Wilds, WILDS, 0
+	connection west, Wilds, WILDS, 0
+	connection east, Wilds, WILDS, 0

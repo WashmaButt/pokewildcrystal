@@ -66,8 +66,9 @@ NewGame:
 	call PlayerProfileSetup
 	call OakSpeech
 	call InitializeWorld
+	farcall WildInitWorld
 
-	ld a, LANDMARK_NEW_BARK_TOWN
+	ld a, LANDMARK_GRASSLAND
 	ld [wPrevLandmark], a
 
 	ld a, SPAWN_HOME

@@ -146,10 +146,9 @@ LoadMetatiles::
 	ld e, l
 	ld d, h
 	; Set hl to the address of the current metatile data ([wTilesetBlocksAddress] + (a) tiles).
-; BUG: LoadMetatiles wraps around past 128 blocks (see docs/bugs_and_glitches.md)
-	add a
 	ld l, a
 	ld h, 0
+	add hl, hl
 	add hl, hl
 	add hl, hl
 	add hl, hl
@@ -696,10 +695,30 @@ LoadBlockData::
 	ld bc, wOverworldMapBlocksEnd - wOverworldMapBlocks
 	ld a, 0
 	call ByteFill
+	call CheckWilds
+	jr nc, .not_wilds
+	farcall WildGenerateMap
+	jr .done
+
+.not_wilds
 	call ChangeMap
 	call FillMapConnections
+.done
 	ld a, MAPCALLBACK_TILES
 	call RunMapCallback
+	ret
+
+CheckWilds::
+; Return carry if the player is outdoors in the generated world.
+	ld a, [wMapGroup]
+	cp GROUP_WILDS
+	jr nz, .no
+	ld a, [wMapNumber]
+	cp MAP_WILDS_POKECENTER_1F
+	ret
+
+.no
+	and a
 	ret
 
 ChangeMap::

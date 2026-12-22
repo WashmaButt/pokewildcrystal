@@ -104,6 +104,11 @@ Landmarks:
 	landmark  12, 100, TohjoFallsName
 	landmark  20,  68, Route28Name
 	landmark 140, 116, FastShipName
+	landmark  -8, -16, GrasslandName
+	landmark  -8, -16, ForestName
+	landmark  -8, -16, DesertName
+	landmark  -8, -16, SnowfieldName
+	landmark  -8, -16, HighlandsName
 	assert_table_length NUM_LANDMARKS
 
 NewBarkTownName:     db "NEW BARK<BSP>TOWN@"
@@ -208,3 +213,8 @@ TohjoFallsName:      db "TOHJO FALLS@"
 UndergroundName:     db "UNDERGROUND@"
 BattleTowerName:     db "BATTLE<BSP>TOWER@"
 SpecialMapName:      db "SPECIAL@"
+GrasslandName:       db "GRASSLAND@"
+ForestName:          db "FOREST@"
+DesertName:          db "DESERT@"
+SnowfieldName:       db "SNOWFIELD@"
+HighlandsName:       db "HIGHLANDS@"

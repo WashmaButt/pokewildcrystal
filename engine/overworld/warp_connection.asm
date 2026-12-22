@@ -16,6 +16,10 @@ HandleContinueMap:
 
 EnterMapConnection:
 ; Return carry if a connection has been entered.
+	call CheckWilds
+	jr nc, .not_wilds
+	farcall WildMoveToNextArea
+.not_wilds
 	ld a, [wPlayerStepDirection]
 	and a ; DOWN
 	jp z, .south

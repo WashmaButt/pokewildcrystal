@@ -192,11 +192,37 @@ SetBoxmonOrEggmonCaughtData:
 .NotPokecenter2F:
 	call GetWorldMapLocation
 	ld b, a
+	cp WILDS_LANDMARK
+	call nc, .GetWildsLandmark
 	ld a, [wPlayerGender]
 	rrca ; shift bit 0 (PLAYERGENDER_FEMALE_F) to bit 7 (CAUGHT_GENDER_MASK)
 	or b
 	ld [hl], a
 	ret
+
+.GetWildsLandmark:
+; Official games would show garbage for a landmark they don't have.
+	push hl
+	push de
+	ld a, [wWildBiome]
+	ld e, a
+	ld d, 0
+	ld hl, WildsCaughtLandmarks
+	add hl, de
+	ld b, [hl]
+	pop de
+	pop hl
+	ret
+
+WildsCaughtLandmarks:
+; The most similar place in Johto or Kanto.
+	table_width 1
+	db LANDMARK_ROUTE_29      ; BIOME_GRASSLAND
+	db LANDMARK_ILEX_FOREST   ; BIOME_FOREST
+	db LANDMARK_RUINS_OF_ALPH ; BIOME_DESERT
+	db LANDMARK_ICE_PATH      ; BIOME_SNOWFIELD
+	db LANDMARK_MT_MORTAR     ; BIOME_HIGHLANDS
+	assert_table_length NUM_BIOMES
 
 SetBoxMonCaughtData:
 	ld a, BANK(sBoxMon1CaughtLevel)

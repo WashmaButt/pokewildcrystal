@@ -105,6 +105,15 @@ DEF KANTO_LANDMARK_LAST EQU const_value - 1
 DEF OTHER_LANDMARK EQU const_value
 	const LANDMARK_FAST_SHIP         ; 5f
 
+; biomes of the generated world, in BIOME_* order
+; Only this game knows these; see WildsCaughtLandmarks before storing one in a Pokemon.
+DEF WILDS_LANDMARK EQU const_value
+	const LANDMARK_GRASSLAND         ; 60
+	const LANDMARK_FOREST            ; 61
+	const LANDMARK_DESERT            ; 62
+	const LANDMARK_SNOWFIELD         ; 63
+	const LANDMARK_HIGHLANDS         ; 64
+
 DEF NUM_LANDMARKS EQU const_value
 
 ; used in CaughtData

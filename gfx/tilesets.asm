@@ -335,3 +335,15 @@ INCBIN "data/tilesets/omanyte_word_room_metatiles.bin"
 
 TilesetAerodactylWordRoomMeta::
 INCBIN "data/tilesets/aerodactyl_word_room_metatiles.bin"
+
+
+SECTION "Tileset Data 9", ROMX
+
+TilesetWildsGFX::
+INCBIN "gfx/tilesets/wilds.2bpp.lz"
+
+TilesetWildsMeta::
+INCBIN "data/tilesets/wilds_metatiles.bin"
+
+TilesetWildsColl::
+INCLUDE "data/tilesets/wilds_collision.asm"

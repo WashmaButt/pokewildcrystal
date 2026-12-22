@@ -501,4 +501,10 @@ ENDM
 	map_const ROUTE_31_VIOLET_GATE,                         5,  4 ; 11
 	endgroup
 
-DEF NUM_MAP_GROUPS EQU const_value ; 26
+	newgroup WILDS                                                ; 27
+	map_const WILDS_CAMP,                                  16, 16 ;  1
+	map_const WILDS,                                       16, 16 ;  2
+	map_const WILDS_POKECENTER_1F,                          5,  4 ;  3
+	endgroup
+
+DEF NUM_MAP_GROUPS EQU const_value ; 27

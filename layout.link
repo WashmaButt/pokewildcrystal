@@ -296,6 +296,12 @@ ROMX $73
 	"Pokedex Entries 129-192"
 ROMX $74
 	"Pokedex Entries 193-251"
+ROMX $75
+	"Maps 2"
+	"Tileset Data 9"
+	"Map Scripts 26"
+ROMX $76
+	"Wild Generator"
 ROMX $77
 	"Unown Font"
 	"Print Party"
@@ -340,6 +346,8 @@ WRAMX 1
 	"Party"
 WRAMX 2
 	"Pic Animations"
+	align 8
+	"Wild Generator RAM"
 WRAMX 3
 	"Battle Tower RAM"
 WRAMX 4

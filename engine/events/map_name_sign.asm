@@ -14,6 +14,13 @@ InitMapNameSign::
 	ld c, a
 	call GetWorldMapLocation
 	ld [wCurLandmark], a
+	call CheckWilds
+	jr nc, .not_wilds
+	farcall WildUpdateBiome
+	ld a, [wWildBiome]
+	add WILDS_LANDMARK
+	ld [wCurLandmark], a
+.not_wilds
 	call .CheckNationalParkGate
 	jr z, .gate
 

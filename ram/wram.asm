@@ -870,7 +870,29 @@ SECTION "Unused Map Buffer", WRAM0
 
 ; This was a buffer for map-related pointers in the 1997 G/S prototype.
 ; See wMapBuffer in pokegold-spaceworld's wram.asm.
-wUnusedMapBuffer:: ds 24
+wUnusedMapBuffer::
+; scratch space for WildGenerateMap, which can't reach WRAM bank 1 while it works
+wWildGenSeed:: ds 4 ; copy of wWildSeed
+wWildGenX:: db ; block coordinates of the area with its border
+wWildGenY:: db
+wWildGenShift:: db ; log2 of the noise cell size
+wWildGenAmplitude:: db ; right shift of the noise
+wWildGenSalt1:: db
+wWildGenSalt2:: db
+wWildGenAdd:: db ; add to the field instead of replacing it?
+wWildGenField:: db ; offset of the field within a row
+wWildGenCellX:: db
+wWildGenCellY:: db
+wWildGenCellMask:: db
+wWildGenCells:: db
+wWildGenRow:: db
+wWildGenColumn:: db
+wWildGenFractionX:: db
+wWildGenFractionY:: db
+wWildGenCount:: db
+wWildGenRowHash:: db
+wWildGenHash:: db
+wWildGenCellSize:: db
 wUnusedMapBufferEnd::
 
 
@@ -3258,7 +3280,14 @@ wKenjiFightCount::   db ; unreferenced
 wParryFightCount::   db
 wErinFightCount::    db
 
-	ds 100
+; the generated world (see engine/overworld/wildgen.asm)
+wWildSeed:: ds 4
+; block coordinates of the current area's top left corner
+wWildOriginX:: db
+wWildOriginY:: db
+wWildBiome:: db ; BIOME_* the player was last in
+
+	ds 93
 
 wEventFlags:: flag_array NUM_EVENTS
 
@@ -3538,6 +3567,19 @@ wPokeAnimBitmaskCurBit:: db
 wPokeAnimBitmaskBuffer:: ds 7
 	ds 2
 wPokeAnimStructEnd::
+
+
+SECTION "Wild Generator RAM", WRAMX, ALIGN[8]
+
+; one row per block corner, WILDS_ROW_STRIDE bytes apart (see engine/overworld/wildgen.asm)
+wWildGenRows:: ds $80 * (WILDS_BUFFER_SIZE + 1)
+; for each noise cell of the current row (8.8 fixed point):
+; - address in WildDrawNoiseRow that draws it
+; - value at the left edge, its change per row
+; - change per block, its change per row
+wWildGenCellState:: ds WILDS_CELL_STATE_SIZE * 7 + 2
+wWildGenStatePointer:: db
+wWildGenLastColumn:: db
 
 
 SECTION "Battle Tower RAM", WRAMX
