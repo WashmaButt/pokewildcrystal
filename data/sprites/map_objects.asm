@@ -301,16 +301,16 @@ SpriteMovementData::
 ; SPRITEMOVEDATA_WILD_MON
 	db SPRITEMOVEFN_WILD_MON ; movement function
 	db DOWN ; facing
-	db OBJECT_ACTION_BOUNCE ; action
-	db FIXED_FACING | MOVE_ANYWHERE ; flags1
+	db OBJECT_ACTION_STAND ; action
+	db MOVE_ANYWHERE ; flags1
 	db 0 ; flags2
 	db 0 ; palette flags
 
 ; SPRITEMOVEDATA_SWIMMING_WILD_MON
 	db SPRITEMOVEFN_WILD_MON ; movement function
 	db DOWN ; facing
-	db OBJECT_ACTION_BOUNCE ; action
-	db FIXED_FACING | MOVE_ANYWHERE ; flags1
+	db OBJECT_ACTION_STAND ; action
+	db MOVE_ANYWHERE ; flags1
 	db 0 ; flags2
 	db SWIMMING ; palette flags
 

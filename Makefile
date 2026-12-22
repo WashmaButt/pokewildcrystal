@@ -22,6 +22,7 @@ rom_obj := \
 	gfx/pics.o \
 	gfx/sprites.o \
 	gfx/tilesets.o \
+	gfx/wild_mons.o \
 	lib/mobile/main.o \
 	lib/mobile/mail.o
 

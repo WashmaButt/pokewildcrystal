@@ -813,7 +813,7 @@ MovementFunction_WildMon:
 	call UpdateTallGrassFlags
 	ld hl, OBJECT_ACTION
 	add hl, bc
-	ld [hl], OBJECT_ACTION_BOUNCE
+	ld [hl], OBJECT_ACTION_STEP
 	pop af
 	cp STEP_WALK << 2
 	ld a, STEP_TYPE_CONTINUE_WALK ; rests afterwards

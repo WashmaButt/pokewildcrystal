@@ -145,7 +145,7 @@ WildSpawnMon:
 	ld [hl], a
 
 	call WildLoadMonGFX
-	farcall LoadWildMonPals
+	call WildLoadMonPals
 	farcall ApplyWildMonPals
 
 	ld a, [wWildMonNewX]
@@ -310,19 +310,74 @@ WildPlaceMonMapObject:
 	ld [hl], a
 	ret
 
-WildGetMonPaletteAndSwap::
-; Return the object palette for slot c in e, and SWAP_COLORS or 0 in d.
-	push bc
+WildLoadMonPals::
+; Give each visible wild Pokemon its own palette.
+	ld c, 0
+.loop
 	call WildGetMonSpecies
+	jr z, .next
+	push bc
 	dec a
+	push af
+	call WildGetMonPalette
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld de, wOBPals1 + COLOR_SIZE
+	add hl, de
+	ld d, h
+	ld e, l
+	pop af
+	push de
 	ld c, a
-	ld hl, WildMonMoods
+	ld b, 0
+	ld hl, WildMonAttributes
 	add hl, bc
 	ld a, [hl]
-	and SWAP_COLORS
-	ld d, a
+	and ~MOOD_MASK
+	rrca ; the palette, times COLOR_SIZE
+	assert COLOR_SIZE == 2
+	ld c, a
+	ld hl, WildMonColors
+	add hl, bc
+	push hl
+	ld hl, .Skin
+	ld bc, COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	pop hl
+	ld bc, COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	pop hl
 	pop bc
-	; fallthrough
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .loop
+	ret
+
+.Skin:
+	RGB 31, 19, 10
+
+WildGetMonSprite::
+; Return the sprite of species e like GetSprite does: address in de, bank in b, and
+; length in tiles in c.
+	ld d, 0
+	ld hl, WildMonSprites - 3
+	add hl, de
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld b, a
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	ld c, 12
+	ret
 
 WildGetMonPalette:
 ; Return the object palette for slot c in a and e: PAL_OW_GREEN to PAL_OW_PINK, and
@@ -340,8 +395,8 @@ WildGetMonPalette:
 	ret
 
 WildLoadMonGFX:
-; Load the icon for slot [wWildMonSlot] while the screen is on. This takes less than
-; half a frame, unlike Get2bpp, which would make the player stutter.
+; Load the sprite for slot [wWildMonSlot] while the screen is on. Get2bpp would make the
+; player stutter.
 	ld a, [wWildMonSlot]
 	add SPRITE_WILD_MON_1
 	ldh [hMapObjectIndex], a ; anything but the player
@@ -362,7 +417,7 @@ WildLoadMonGFX:
 	ld c, a
 	call WildGetMonSpecies
 	ld e, a
-	farcall LoadOverworldMonIcon ; de: address, b: bank
+	call WildGetMonSprite
 	ld h, d
 	ld l, e
 	ldh a, [rWBK]
@@ -371,7 +426,7 @@ WildLoadMonGFX:
 	ldh [rWBK], a
 	ld a, b
 	ld de, wWildMonGFX
-	ld bc, 8 tiles
+	ld bc, 2 * 12 tiles
 	call FarCopyBytes
 	pop af
 	pop hl
@@ -380,25 +435,33 @@ WildLoadMonGFX:
 	ld a, 1
 	ldh [rVBK], a
 	ld de, wWildMonGFX
-	ld b, 8 * TILE_SIZE / 4
+	call .Copy12Tiles ; standing
+	ld bc, vTiles1 - vTiles0 - 12 tiles
+	add hl, bc
+	call .Copy12Tiles ; walking
+	xor a
+	ldh [rVBK], a
+	pop af
+	ldh [rWBK], a
+	ret
+
+.Copy12Tiles:
+; Only three bytes at a time, because VRAM can become busy soon after it's checked.
+	ld b, 12 * TILE_SIZE / 3
 .loop
 	di
 .wait
 	ldh a, [rSTAT]
 	and STAT_BUSY
 	jr nz, .wait
-rept 4
+rept 3
 	ld a, [de]
 	ld [hli], a
-	inc e
+	inc de
 endr
 	ei
 	dec b
 	jr nz, .loop
-	xor a
-	ldh [rVBK], a
-	pop af
-	ldh [rWBK], a
 	ret
 
 WildStartMap::
@@ -547,7 +610,7 @@ WildGetMonStep::
 	jr z, .wander
 	dec a
 	ld c, a
-	ld hl, WildMonMoods
+	ld hl, WildMonAttributes
 	add hl, bc
 	ld a, [hl]
 	and MOOD_MASK
@@ -853,4 +916,5 @@ WildMonBattleScript:
 	ld [wWildMonCooldown], a
 	ret
 
-INCLUDE "data/wild/wilds_moods.asm"
+INCLUDE "data/wild/wild_mons.asm"
+INCLUDE "data/wild/wild_mon_sprites.asm"

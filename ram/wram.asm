@@ -3613,7 +3613,7 @@ wWildMapCenterElevation:: db
 wWildMapWeightX:: db ; of the right corners, out of 8
 wWildMapWeightY:: db ; of the bottom corners
 NEXTU
-wWildMonGFX:: ds 8 tiles
+wWildMonGFX:: ds 2 * 12 tiles
 ENDU
 ; for each noise cell of the current row (8.8 fixed point):
 ; - address in WildDrawNoiseRow that draws it

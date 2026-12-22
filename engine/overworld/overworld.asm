@@ -229,7 +229,11 @@ GetMonSprite:
 	ld hl, wWildMonSpecies
 	add hl, de
 	ld a, [hl]
-	jr .Mon
+	and a
+	jr z, .NoBreedmon
+	ld e, a
+	farcall WildGetMonSprite
+	jr .GotSprite
 
 .BreedMon1
 	ld a, [wBreedMon1Species]
@@ -245,6 +249,7 @@ GetMonSprite:
 
 	farcall LoadOverworldMonIcon
 
+.GotSprite:
 	ld l, WALKING_SPRITE
 	ld h, 0
 	scf
