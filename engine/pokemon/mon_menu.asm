@@ -147,6 +147,9 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_CANCEL,     CancelPokemonAction
 	dbw MONMENUITEM_MOVE,       ManagePokemonMoves
 	dbw MONMENUITEM_MAIL,       MonMailAction
+	dbw MONMENUITEM_RIDE,       MonMenu_Ride
+	dbw MONMENUITEM_WILD_FLY,   MonMenu_WildFly
+	dbw MONMENUITEM_REPEL,      MonMenu_Repel
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!
@@ -628,6 +631,27 @@ MonMenu_Fly:
 
 .NoReload: ; unreferenced
 	ld a, $1
+	ret
+
+MonMenu_Ride:
+	farcall WildRideFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_WildFly:
+	farcall WildFlyFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_Repel:
+	farcall WildRepelFunction
+	; fallthrough
+
+MonMenu_WildFieldMove:
+	ld a, [wFieldMoveSucceeded]
+	and a
+	ld a, $3
+	ret z
+	ld b, $4
+	ld a, $2
 	ret
 
 MonMenu_Flash:

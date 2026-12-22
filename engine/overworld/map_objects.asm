@@ -2996,6 +2996,17 @@ InitSprites:
 	jp z, .done
 	cp NUM_FACINGS
 	jp nc, .done
+	ld e, a
+	ld a, c
+	cp LOW(wPlayerStruct)
+	jr nz, .not_riding
+	ld a, [wPlayerState]
+	cp PLAYER_RIDE
+	jr nc, .InitRidingPlayer
+.not_riding
+	ld a, e
+.DrawFacing:
+; Draw facing a with attributes d.
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -3056,6 +3067,98 @@ InitSprites:
 
 .full
 	scf
+	ret
+
+.InitRidingPlayer:
+; The player object has the Pokemon's sprite. Draw the player on top of it.
+; e = facing, d = attributes
+	cp PLAYER_FLY
+	jr nz, .got_height
+	ldh a, [hVBlankCounter]
+	rrca
+	rrca
+	rrca
+	maskbits NUM_DIRECTIONS
+	ld l, a
+	ld a, e
+	and %1100
+	or l ; keep flapping
+	ld e, a
+	xor a
+	ldh [hCurSpriteOAMFlags], a ; not in the grass
+	ld a, [wWildFlyHeight]
+	ld l, a
+	ldh a, [hCurSpriteYPixel]
+	sub l
+	ldh [hCurSpriteYPixel], a
+.got_height
+	ld a, e
+	cp FACING_STEP_UP_0
+	jr nc, .rider_first
+	call .DrawMount
+	call .DrawRider
+	jr .draw_shadow
+.rider_first
+	call .DrawRider
+	call .DrawMount
+.draw_shadow
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ret nz
+	ld a, [wWildFlyHeight]
+	add 1 * TILE_WIDTH + 2
+	ld l, a
+	ldh a, [hCurSpriteYPixel]
+	add l
+	ldh [hCurSpriteYPixel], a
+	ld a, d
+	and ~OAM_PALETTE
+	or PAL_OW_EMOTE
+	ld d, a
+	ld a, FACING_SHADOW
+	jp .DrawFacing
+
+.DrawMount:
+	push de
+	ld a, d
+	and ~OAM_PALETTE
+	or PAL_OW_ROCK
+	ld d, a
+	ld a, e
+	call .DrawFacing
+	pop de
+	ret
+
+.DrawRider:
+	push de
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ld l, WILD_FLY_RIDER_HEIGHT
+	jr z, .got_rider_height
+	ld l, WILD_RIDER_HEIGHT
+.got_rider_height
+	ldh a, [hCurSpriteYPixel]
+	push af
+	sub l
+	ldh [hCurSpriteYPixel], a
+	ldh a, [hCurSpriteTile]
+	push af
+	ld a, WILD_RIDER_TILE
+	ldh [hCurSpriteTile], a
+	ldh a, [hCurSpriteOAMFlags]
+	push af
+	xor a
+	ldh [hCurSpriteOAMFlags], a
+	ld a, e
+	and %1100 ; standing
+	call .DrawFacing
+	pop af
+	ldh [hCurSpriteOAMFlags], a
+	pop af
+	ldh [hCurSpriteTile], a
+	pop af
+	ldh [hCurSpriteYPixel], a
+	pop de
 	ret
 
 .GetObjectStructPointer:

@@ -194,6 +194,12 @@ TryWildEncounter::
 	ld a, [wPartyCount]
 	and a
 	jr z, .no_battle
+	ld a, [wWildRepel]
+	and a
+	jr nz, .no_battle
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .no_battle
 	call .EncounterRate
 	jr nc, .no_battle
 	call ChooseWildEncounter

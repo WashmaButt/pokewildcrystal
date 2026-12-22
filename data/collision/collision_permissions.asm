@@ -16,7 +16,7 @@ CollisionPermissionTable::
 	db LAND_TILE         ; 0c
 	db LAND_TILE         ; 0d
 	db LAND_TILE         ; 0e
-	db WALL_TILE         ; 0f
+	db WALL_TILE         ; COLL_CLIFF
 	db LAND_TILE         ; COLL_TALL_GRASS_10
 	db LAND_TILE         ; 11
 	db WALL_TILE | TALK  ; COLL_CUT_TREE

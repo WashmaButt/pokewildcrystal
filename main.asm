@@ -699,3 +699,4 @@ SECTION "Wild Generator", ROMX, ALIGN[8]
 INCLUDE "engine/overworld/wildgen.asm"
 INCLUDE "engine/overworld/wildmap.asm"
 INCLUDE "engine/overworld/wildmons_visible.asm"
+INCLUDE "engine/overworld/wildfieldmoves.asm"

@@ -355,6 +355,8 @@ SurfFunction:
 	jr z, .alreadyfail
 	cp PLAYER_SURF_PIKA
 	jr z, .alreadyfail
+	cp PLAYER_FLY
+	jr z, .cannotsurf
 	call GetFacingTileCoord
 	call GetTilePermission
 	cp WATER_TILE
@@ -1448,6 +1450,8 @@ FishFunction:
 	jr z, .fail
 	cp PLAYER_SURF_PIKA
 	jr z, .fail
+	cp PLAYER_RIDE
+	jr nc, .fail
 	call GetFacingTileCoord
 	call GetTilePermission
 	cp WATER_TILE

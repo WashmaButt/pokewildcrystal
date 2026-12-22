@@ -154,6 +154,8 @@ DEF NUM_POKEMON_SPRITES EQU const_value - SPRITE_POKEMON
 	const SPRITE_WILD_MON_2 ; e3
 	const SPRITE_WILD_MON_3 ; e4
 	const SPRITE_WILD_MON_4 ; e5
+	const SPRITE_MOUNT ; e6
+	const SPRITE_RIDER ; e7
 
 ; wVariableSprites indexes (see wram.asm)
 	const_next $f0

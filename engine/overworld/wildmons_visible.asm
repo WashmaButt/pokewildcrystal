@@ -8,6 +8,7 @@ WildUpdateMons::
 ; Remove Pokemon that are too far away, and sometimes add one.
 	call CheckWilds
 	ret nc
+	call WildTakeOff
 	ld a, [wScriptRunning]
 	and a
 	ret nz
@@ -348,13 +349,23 @@ WildPlaceMonMapObject:
 	ret
 
 WildLoadMonPals::
-; Give each visible wild Pokemon its own palette.
+; Give each visible wild Pokemon its own palette, and the one the player rides too.
+	ld a, [wPlayerState]
+	cp PLAYER_RIDE
+	jr c, .got_mount
+	ld a, [wWildMount]
+	ld de, wOBPals1 palette PAL_OW_ROCK + COLOR_SIZE
+	call .LoadPal
+	ld hl, .Black ; rocks have a gray outline
+	ld bc, COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+.got_mount
 	ld c, 0
 .loop
 	call WildGetMonSpecies
 	jr z, .next
 	push bc
-	dec a
 	push af
 	call WildGetMonPalette
 	ld l, a
@@ -367,7 +378,18 @@ WildLoadMonPals::
 	ld d, h
 	ld e, l
 	pop af
-	push de
+	call .LoadPal
+	pop bc
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .loop
+	ret
+
+.LoadPal:
+; Copy the two colors of species a to de.
+	dec a
 	ld c, a
 	ld b, 0
 	ld hl, WildMonAttributes
@@ -387,18 +409,12 @@ WildLoadMonPals::
 	pop hl
 	ld bc, COLOR_SIZE
 	ld a, BANK(wOBPals1)
-	call FarCopyWRAM
-	pop hl
-	pop bc
-.next
-	inc c
-	ld a, c
-	cp NUM_WILD_MONS
-	jr nz, .loop
-	ret
+	jp FarCopyWRAM
 
 .Skin:
 	RGB 31, 19, 10
+.Black:
+	RGB 00, 00, 00
 
 WildGetMonSprite::
 ; Return the sprite of species e like GetSprite does: address in de, bank in b, and
@@ -547,6 +563,11 @@ WildStartMap::
 	ret
 
 .clear
+	call CheckWilds
+	jr c, .got_repel
+	xor a
+	ld [wWildRepel], a
+.got_repel
 	ld hl, wWildMonSpecies
 	ld bc, NUM_WILD_MONS
 	xor a
@@ -649,6 +670,12 @@ WildGetMonStep::
 	pop bc
 	and [hl]
 	jr nz, .friendly
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .wander
+	ld a, [wWildRepel]
+	and a
+	jr nz, .repelled
 	ld a, [wRepelEffect]
 	and a
 	jr nz, .wander
@@ -705,6 +732,12 @@ WildGetMonStep::
 	ld e, STANDING
 	ret
 
+.repelled
+	call .GetDistance
+	cp WILD_REPEL_DISTANCE + 1
+	jr nc, .wander
+	jr .flee
+
 .shy
 	call .GetDistance
 	cp WILD_MON_SHY_DISTANCE + 1
@@ -713,6 +746,7 @@ WildGetMonStep::
 	call Random
 	cp 25 percent
 	jr c, .stand
+.flee
 	call .GetDirectionToPlayer
 	xor 1 ; the other way
 	ld b, a
@@ -865,6 +899,11 @@ WildCheckMonContact::
 	ret
 
 .got_starter
+	call WildCheckGetOff
+	ret c
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ret z
 	ld c, 0
 .loop
 	call WildGetMonSpecies
@@ -923,7 +962,8 @@ WildCheckMonContact::
 	and a
 	jr nz, .no_contact
 	ld a, [wRepelEffect]
-	and a
+	ld hl, wWildRepel
+	or [hl]
 	jr nz, .no_contact
 	pop bc
 	push bc

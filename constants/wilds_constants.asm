@@ -96,3 +96,15 @@ DEF WILD_MON_GREET_DISTANCE     EQU 2 ; steps
 DEF WILD_STARTER_LEVEL          EQU 5
 DEF WILD_STARTER_LEFT_DISTANCE  EQU 5 ; steps; any farther and it would be deleted
 DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
+
+; field moves (see engine/overworld/wildfieldmoves.asm)
+	const_def
+	const WILD_RIDE_F  ; 0
+	const WILD_FLY_F   ; 1
+	const WILD_REPEL_F ; 2
+
+DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
+DEF WILD_FLY_MAX_HEIGHT EQU 12 ; pixels
+DEF WILD_REPEL_DISTANCE EQU 4 ; steps
+DEF WILD_RIDER_HEIGHT     EQU 7 ; pixels above the Pokemon
+DEF WILD_FLY_RIDER_HEIGHT EQU 9 ; higher, to show more of the wings

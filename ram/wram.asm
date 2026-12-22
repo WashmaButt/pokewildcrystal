@@ -898,7 +898,7 @@ NEXTU
 wWildMonNewX:: db
 wWildMonNewY:: db
 wWildMonNewMovement:: db
-wWildMonSwappedPalette:: ds 2 * COLOR_SIZE
+wWildNextMount:: db ; species
 ENDU
 wWildGenColumn:: db
 wWildGenFractionX:: db
@@ -3315,7 +3315,12 @@ wWildMonY:: ds NUM_WILD_MONS
 wWildMonMovements:: ds NUM_WILD_MONS
 wWildMonFriendly:: db ; bit set if it wants to join the player
 
-	ds 36
+; field moves (see engine/overworld/wildfieldmoves.asm)
+wWildMount:: db ; species the player rides or flies on
+wWildFlyHeight:: db ; in pixels
+wWildRepel:: db ; TRUE while a Pokemon uses REPEL
+
+	ds 33
 
 wEventFlags:: flag_array NUM_EVENTS
 

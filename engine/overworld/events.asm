@@ -518,6 +518,9 @@ CheckAPressOW:
 	ldh a, [hJoyPressed]
 	and PAD_A
 	ret z
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ret z
 	call TryObjectEvent
 	ret c
 	call TryBGEvent

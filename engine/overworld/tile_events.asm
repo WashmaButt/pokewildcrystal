@@ -18,6 +18,9 @@ CheckWarpCollision::
 CheckDirectionalWarp::
 ; If this is a directional warp, clear carry (press the designated button to warp).
 ; Else, set carry (immediate warp).
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .directional ; fly over doors
 	ld a, [wPlayerTileCollision]
 	cp COLL_WARP_CARPET_DOWN
 	jr z, .directional

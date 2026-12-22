@@ -41,6 +41,10 @@ DoPlayerMovement::
 	jr z, .Normal
 	cp PLAYER_SKATE
 	jr z, .Ice
+	cp PLAYER_RIDE
+	jr z, .Ride
+	cp PLAYER_FLY
+	jr z, .Fly
 
 .Normal:
 	call .CheckForced
@@ -56,6 +60,30 @@ DoPlayerMovement::
 	call .CheckWarp
 	ret c
 	jr .NotMoving
+
+.Ride:
+	call .GetAction
+	call .CheckTile
+	ret c
+	call .CheckTurning
+	ret c
+	call .TryCliff
+	ret c
+	call .TryStep
+	ret c
+	call .CheckWarp
+	ret c
+	jr .NotMoving
+
+.Fly:
+; Nothing is in the way up there.
+	call .GetAction
+	call .CheckTurning
+	ret c
+	ld a, STEP_BIKE
+	call .DoStep
+	scf
+	ret
 
 .Surf:
 	call .CheckForced
@@ -349,6 +377,98 @@ DoPlayerMovement::
 
 .surf_bump
 	xor a
+	ret
+
+.TryCliff:
+; Jump up or down a cliff's edge, or walk around on top. Return no carry when neither
+; this tile nor the next one is a cliff.
+	ld a, [wWalkingDirection]
+	cp STANDING
+	jr z, .no_cliff
+	ld a, [wPlayerTileCollision]
+	ld b, a
+	ld a, [wWalkingTileCollision]
+	ld c, a
+	cp COLL_CLIFF
+	jr z, .cliff_ahead
+	ld a, b
+	cp COLL_CLIFF
+	jr nz, .no_cliff
+	ld a, c
+	call .CheckWalkable
+	jr nc, .cliff
+.no_cliff
+	xor a
+	ret
+
+.cliff_ahead
+	ld a, b
+	cp c
+	jr z, .walk_on_cliff
+.cliff
+	call .CheckNPC
+	dec a
+	jr nz, .no_cliff
+	call .CanLand
+	jp nc, .fast ; there's only room to climb
+	ld de, SFX_JUMP_OVER_LEDGE
+	call PlaySFX
+	ld a, STEP_LEDGE
+	call .DoStep
+	ld a, PLAYERMOVEMENT_JUMP
+	scf
+	ret
+
+.walk_on_cliff
+	call .CheckNPC
+	dec a
+	jr nz, .no_cliff
+	jp .fast
+
+.CanLand:
+; Return carry if the player can jump two tiles ahead.
+; Leaving the area takes one step at a time.
+	ld a, [wXCoord]
+	ld hl, wWalkingX
+	add [hl]
+	cp WILDS_AREA_SIZE * 2
+	ret nc
+	ld a, [wYCoord]
+	ld hl, wWalkingY
+	add [hl]
+	cp WILDS_AREA_SIZE * 2
+	ret nc
+	call .GetLandingCoord
+	call GetCoordTileCollision
+	cp COLL_CLIFF
+	jr z, .free_tile
+	cp COLL_FLOOR
+	jr z, .free_tile
+	cp COLL_TALL_GRASS
+	jr z, .free_tile
+	and a
+	ret
+.free_tile
+	call .GetLandingCoord
+	xor a
+	ldh [hMapObjectIndex], a
+	farcall IsNPCAtCoord
+	ccf
+	ret
+
+.GetLandingCoord:
+	ld a, [wWalkingX]
+	add a
+	ld d, a
+	ld a, [wPlayerMapX]
+	add d
+	ld d, a
+	ld a, [wWalkingY]
+	add a
+	ld e, a
+	ld a, [wPlayerMapY]
+	add e
+	ld e, a
 	ret
 
 .TryJump:
@@ -728,6 +848,8 @@ ENDM
 .BikeCheck:
 	ld a, [wPlayerState]
 	cp PLAYER_BIKE
+	ret z
+	cp PLAYER_RIDE
 	ret z
 	cp PLAYER_SKATE
 	ret

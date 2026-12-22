@@ -122,6 +122,7 @@ GetMonSubmenuItems:
 	ld a, [wLinkMode]
 	and a
 	jr nz, .skip_moves
+	call AddWildFieldMoves
 	ld a, MON_MOVES
 	call GetPartyParamLocation
 	ld d, h
@@ -137,6 +138,12 @@ GetMonSubmenuItems:
 	call IsFieldMove
 	pop hl
 	jr nc, .next
+; Leave room for the other options.
+	ld d, a
+	ld a, [wMonSubmenuCount]
+	cp NUM_MOVES
+	jr nc, .next
+	ld a, d
 	call AddMonMenuItem
 
 .next
@@ -188,6 +195,22 @@ GetMonSubmenuItems:
 	ld a, MONMENUITEM_CANCEL
 	call AddMonMenuItem
 	call TerminateMonSubmenu
+	ret
+
+AddWildFieldMoves:
+; In the generated world, some Pokemon have field moves whatever their moves are.
+	call CheckWilds
+	ret nc
+	farcall WildGetFieldMoves
+	bit WILD_RIDE_F, e
+	ld a, MONMENUITEM_RIDE
+	call nz, AddMonMenuItem
+	bit WILD_FLY_F, e
+	ld a, MONMENUITEM_WILD_FLY
+	call nz, AddMonMenuItem
+	bit WILD_REPEL_F, e
+	ld a, MONMENUITEM_REPEL
+	call nz, AddMonMenuItem
 	ret
 
 IsFieldMove:
