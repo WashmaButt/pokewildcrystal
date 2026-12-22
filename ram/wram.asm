@@ -879,10 +879,18 @@ wWildGenShift:: db ; log2 of the noise cell size
 wWildGenAmplitude:: db ; right shift of the noise
 wWildGenSalt1:: db
 wWildGenSalt2:: db
+UNION
 wWildGenAdd:: db ; add to the field instead of replacing it?
 wWildGenField:: db ; offset of the field within a row
 wWildGenCellX:: db
 wWildGenCellY:: db
+NEXTU
+; the world map (see engine/overworld/wildmap.asm)
+wWildMapPlayerX:: db ; block
+wWildMapPlayerY:: db
+wWildMapPlayerSpriteY:: db
+wWildMapWorldView:: db
+ENDU
 wWildGenCellMask:: db
 wWildGenCells:: db
 wWildGenRow:: db
@@ -3286,8 +3294,10 @@ wWildSeed:: ds 4
 wWildOriginX:: db
 wWildOriginY:: db
 wWildBiome:: db ; BIOME_* the player was last in
+wWildExplored:: flag_array 256 ; areas the player has been to
+wWildExploredEnd::
 
-	ds 93
+	ds 61
 
 wEventFlags:: flag_array NUM_EVENTS
 
@@ -3572,7 +3582,20 @@ wPokeAnimStructEnd::
 SECTION "Wild Generator RAM", WRAMX, ALIGN[8]
 
 ; one row per block corner, WILDS_ROW_STRIDE bytes apart (see engine/overworld/wildgen.asm)
+UNION
 wWildGenRows:: ds $80 * (WILDS_BUFFER_SIZE + 1)
+NEXTU
+; the world map (see engine/overworld/wildmap.asm); all in one page
+wWildMapElevation:: ds 3 * 3 * 2 ; at each corner of the 8x8-block quarters of an area
+wWildMapCorners:: ds 2 * 2 ; noise around the area
+wWildMapEdges:: ds 3 * 2 * 2 ; at the left, center and right: elevation, change per row
+wWildMapTile:: ds TILE_SIZE
+wWildMapTilePointer:: db
+wWildMapPattern:: dw
+wWildMapCenterElevation:: db
+wWildMapWeightX:: db ; of the right corners, out of 8
+wWildMapWeightY:: db ; of the bottom corners
+ENDU
 ; for each noise cell of the current row (8.8 fixed point):
 ; - address in WildDrawNoiseRow that draws it
 ; - value at the left edge, its change per row

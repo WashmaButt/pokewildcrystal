@@ -697,3 +697,4 @@ SECTION "Stadium 2 Checksums", ROMX[$7DE0], BANK[$7F]
 SECTION "Wild Generator", ROMX, ALIGN[8]
 
 INCLUDE "engine/overworld/wildgen.asm"
+INCLUDE "engine/overworld/wildmap.asm"

@@ -9,6 +9,7 @@
 	const STARTMENUITEM_EXIT     ; 6
 	const STARTMENUITEM_POKEGEAR ; 7
 	const STARTMENUITEM_QUIT     ; 8
+	const STARTMENUITEM_MAP      ; 9
 
 StartMenu::
 	call ClearWindowData
@@ -185,6 +186,7 @@ StartMenu::
 	dw StartMenu_Exit,     .ExitString,     .ExitDesc
 	dw StartMenu_Pokegear, .PokegearString, .PokegearDesc
 	dw StartMenu_Quit,     .QuitString,     .QuitDesc
+	dw StartMenu_Map,      .MapString,      .MapDesc
 
 .PokedexString:  db "#DEX@"
 .PartyString:    db "#MON@"
@@ -195,6 +197,7 @@ StartMenu::
 .ExitString:     db "EXIT@"
 .PokegearString: db "<POKE>GEAR@"
 .QuitString:     db "QUIT@"
+.MapString:      db "MAP@"
 
 .PokedexDesc:
 	db   "#MON"
@@ -231,6 +234,10 @@ StartMenu::
 .QuitDesc:
 	db   "Quit and"
 	next "be judged.@"
+
+.MapDesc:
+	db   "Where you"
+	next "have been@"
 
 .OpenMenu:
 	ld a, [wMenuSelection]
@@ -319,6 +326,13 @@ endr
 	ld a, STARTMENUITEM_POKEGEAR
 	call .AppendMenuList
 .no_pokegear
+
+	ld a, [wLinkMode]
+	and a
+	jr nz, .no_map
+	ld a, STARTMENUITEM_MAP
+	call .AppendMenuList
+.no_map
 
 	ld a, STARTMENUITEM_STATUS
 	call .AppendMenuList
@@ -474,6 +488,13 @@ StartMenu_Pokedex:
 StartMenu_Pokegear:
 	call FadeToMenu
 	farcall PokeGear
+	call CloseSubmenu
+	ld a, 0
+	ret
+
+StartMenu_Map:
+	call FadeToMenu
+	farcall WildShowMap
 	call CloseSubmenu
 	ld a, 0
 	ret

@@ -1,6 +1,6 @@
 ; The generated world.
 ;
-; Nothing but wWildSeed is saved. Every area is built from the seed when the player
+; Apart from wWildExplored for the world map, nothing but wWildSeed is saved. Every area is built from the seed when the player
 ; enters it, and a block only depends on the seed and its own coordinates, so areas
 ; always line up and always come back the same.
 ;
@@ -265,6 +265,7 @@ WildGenerateMap::
 	ld [wWildOriginX], a
 	ld [wWildOriginY], a
 .got_origin
+	call WildMarkExplored
 	ld hl, wWildSeed
 	ld de, wWildGenSeed
 	ld bc, 4
