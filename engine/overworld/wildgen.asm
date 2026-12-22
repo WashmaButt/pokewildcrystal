@@ -1069,6 +1069,27 @@ WildChooseMon:
 	add b
 	ld [wCurPartyLevel], a
 
+; Is it a friendly one?
+	pop af
+	push af
+	ld hl, WildsFriendlyMons
+	ld bc, NUM_WILDS_FRIENDLY_SLOTS * 2
+	call AddNTimes
+.friendly_random_loop
+	call Random
+	cp 100
+	jr nc, .friendly_random_loop
+	ld b, a
+	ld c, NUM_WILDS_FRIENDLY_SLOTS
+.friendly_loop
+	ld a, b
+	cp [hl]
+	inc hl
+	jr c, .friendly
+	inc hl
+	dec c
+	jr nz, .friendly_loop
+
 ; table row = (biome * rings + ring) * 2 + night
 	pop af
 	ld b, a
@@ -1114,6 +1135,10 @@ WildChooseMon:
 	ld a, [hl]
 	ld [wTempWildMonSpecies], a
 	ret
+
+.friendly
+	pop af
+	jr .got_slot
 
 .GetDistance:
 ; Return the blocks between the player and the camp in a, along the longer axis.

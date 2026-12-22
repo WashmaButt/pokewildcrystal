@@ -54,6 +54,7 @@ DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400
 
 ; wild Pokemon
 DEF NUM_WILDS_SLOTS       EQU 7
+DEF NUM_WILDS_FRIENDLY_SLOTS EQU 3
 DEF NUM_WILDS_RINGS       EQU 3  ; near, mid, far
 DEF WILDS_MID_DISTANCE    EQU 24 ; blocks from the camp
 DEF WILDS_FAR_DISTANCE    EQU 72 ; blocks from the camp
