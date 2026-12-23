@@ -60,22 +60,7 @@ HDMATransferTilemapAndAttrmap_Overworld::
 	call PadTilemapForHDMATransfer
 	call DelayFrame
 
-	di
-	ldh a, [rVBK]
-	push af
-	ld a, $1
-	ldh [rVBK], a
-	ld hl, wScratchAttrmap
-	call HDMATransfer_WaitForScanline128_toBGMap
-	ld a, $0
-	ldh [rVBK], a
-	ld hl, wScratchTilemap
-	call HDMATransfer_WaitForScanline128_toBGMap
-	pop af
-	ldh [rVBK], a
-	ei
-
-	ret
+	jp CopyScratchMapsToBGMap
 
 Mobile_HDMATransferTilemapAndAttrmap_Overworld:
 	ld hl, HDMATransferTilemapAndAttrmap_Overworld ; useless
@@ -160,21 +145,7 @@ _HDMATransferTilemapAndAttrmap_Menu::
 	call PadTilemapForHDMATransfer
 	call DelayFrame
 
-	di
-	ldh a, [rVBK]
-	push af
-	ld a, $1
-	ldh [rVBK], a
-	ld hl, wScratchAttrmap
-	call HDMATransfer_WaitForScanline124_toBGMap
-	ld a, $0
-	ldh [rVBK], a
-	ld hl, wScratchTilemap
-	call HDMATransfer_WaitForScanline124_toBGMap
-	pop af
-	ldh [rVBK], a
-	ei
-	ret
+	jp CopyScratchMapsToBGMap
 
 Mobile_HDMATransferTilemapAndAttrmap_Menu:
 	ld hl, .Function
@@ -200,6 +171,35 @@ Mobile_HDMATransferTilemapAndAttrmap_Menu:
 	ldh [rVBK], a
 	ld hl, wScratchTilemap
 	call HDMATransfer_WaitForScanline128_toBGMap
+	ret
+
+CopyScratchMapsToBGMap:
+; Copy wScratchAttrmap and wScratchTilemap to [hBGMapAddress] during the same VBlank. The original
+; game took two frames, so the old tiles were on the screen with the new attributes for a moment.
+	di
+	ldh a, [rVBK]
+	push af
+.wait
+	ldh a, [rLY]
+	cp LY_VBLANK
+	jr nz, .wait
+	ld a, 1
+	ldh [rVBK], a
+	ld hl, wScratchAttrmap
+	call .Copy
+	xor a
+	ldh [rVBK], a
+	ld hl, wScratchTilemap
+	call .Copy
+	pop af
+	ldh [rVBK], a
+	ei
+	ret
+
+.Copy:
+	call _LoadHDMAParameters
+	ld a, 2 * SCREEN_HEIGHT - 1 ; the CPU waits until it's done
+	ldh [rVDMA_LEN], a
 	ret
 
 CallInSafeGFXMode:
