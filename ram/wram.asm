@@ -3625,11 +3625,15 @@ wWildGenRows:: ds $80 * (WILDS_BUFFER_SIZE + 1)
 NEXTU
 ; the world map (see engine/overworld/wildmap.asm); all in one page
 wWildMapElevation:: ds 3 * 3 * 2 ; at each corner of the 8x8-block quarters of an area
+wWildMapRivers:: ds 3 * 3 * 2 ; likewise, the river field plus a quarter of the elevation
 wWildMapCorners:: ds 2 * 2 ; noise around the area
 wWildMapEdges:: ds 3 * 2 * 2 ; at the left, center and right: elevation, change per row
 wWildMapTile:: ds TILE_SIZE
-wWildMapTilePointer:: db
-wWildMapPattern:: dw
+wWildMapRock:: ds 8 ; a bit per pixel
+wWildMapWater:: ds 8
+wWildMapLow:: ds 8 ; low enough for a river
+wWildMapRiver:: ds 8
+wWildMapPoints:: db ; per row
 wWildMapCenterElevation:: db
 wWildMapWeightX:: db ; of the right corners, out of 8
 wWildMapWeightY:: db ; of the bottom corners

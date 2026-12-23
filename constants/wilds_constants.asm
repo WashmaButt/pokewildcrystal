@@ -25,7 +25,7 @@ DEF WILDS_CELL_STATE_SIZE EQU 5 * 2
 DEF NUM_GRASS_BIOMES EQU const_value ; these have tall grass
 	const BIOME_VOLCANO   ; 9
 DEF NUM_BLOCK_BIOMES EQU const_value ; these have their own blocks
-	const BIOME_BEACH     ; 10 (includes shallow water)
+	const BIOME_BEACH     ; 10
 DEF NUM_BIOMES EQU const_value
 	const BIOME_WATER     ; 11 (for wild Pokemon only)
 	const BIOME_SEA       ; 12 (likewise)
@@ -68,23 +68,36 @@ DEF NUM_WILDS_GRASS_BLOCKS    EQU 13
 DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
 DEF WILDS_WATER_LEVEL    EQU 74  ; below this is water
 DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
-DEF WILDS_SWAMP_LEVEL    EQU 94  ; below this, forests are swamps
-DEF WILDS_VOLCANO_LEVEL  EQU 112 ; from here up, deserts are volcanoes
-DEF WILDS_HIGHLAND_LEVEL EQU 120 ; from here up is highlands, unless cold or hot
-DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is solid rock
+DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
+DEF WILDS_SWAMP_LEVEL    EQU 88  ; below this, forests are swamps
+DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
+DEF WILDS_HIGHLAND_LEVEL EQU 122 ; from here up is highlands, unless cold or hot
+DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
+DEF WILDS_PLATEAU_LEVEL  EQU 146 ; from here up, highlands give way to other biomes again
+
+; Rivers follow a line where the river field and a quarter of the elevation add up to this.
+DEF WILDS_RIVER_COURSE     EQU 92
+DEF WILDS_RIVER_WIDTH      EQU 3  ; closer to that line is a river
+DEF WILDS_RIVER_BANK_WIDTH EQU 7  ; closer than this is wet ground
+DEF WILDS_RIVER_LEVEL      EQU 70 ; elevation of rivers; they can be crossed on foot
+DEF WILDS_RIVER_BANK_LEVEL EQU 84
+DEF WILDS_RIVER_MAX_LEVEL  EQU 122 ; from this elevation up there are none
+	assert WILDS_RIVER_LEVEL >= WILDS_DEEP_LEVEL && WILDS_RIVER_LEVEL < WILDS_WATER_LEVEL
 
 ; on beaches, for a block hash
 DEF WILDS_BEACH_ROCK_HASH   EQU 14  ; below this: a rock
 DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 
 ; temperature and moisture (4-131)
-DEF WILDS_COLD EQU 47 ; below this is snowfield
-DEF WILDS_HOT  EQU 89 ; from here up is desert
-DEF WILDS_COOL EQU 56 ; below this is a graveyard, if it's moist enough
-DEF WILDS_DRY  EQU 51 ; below this is savanna
-DEF WILDS_MOIST EQU 62 ; from here up graveyards are possible
-DEF WILDS_WET  EQU 67 ; from here up is forest
-DEF WILDS_VERY_WET EQU 80 ; from here up is deep forest
+DEF WILDS_COLD EQU 44 ; below this is snowfield, without rivers
+DEF WILDS_HOT  EQU 94 ; from here up is desert
+DEF WILDS_COOL EQU 52 ; below this is a graveyard, if it's moist enough
+DEF WILDS_CHILLY EQU 54 ; below this, low ground is raised by twice the difference...
+DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this
+DEF WILDS_DRY  EQU 48 ; below this is savanna
+DEF WILDS_WET  EQU 61 ; from here up is forest
+DEF WILDS_MOIST EQU 74 ; from here up graveyards are possible
+DEF WILDS_VERY_WET EQU 78 ; from here up is deep forest
 
 ; a new world is rejected if fewer blocks than this can be walked to around the camp
 DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400

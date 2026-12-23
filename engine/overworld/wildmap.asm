@@ -377,10 +377,10 @@ WildDrawMap:
 	push af
 	ld a, BANK(wWildMapElevation)
 	ldh [rWBK], a
-	call WildMapGetNearElevation
+	call WildMapGetNearFields
 	call WildMapGetNearBiome
 	push af
-	call WildMapDrawNearTile
+	call WildMapDrawTile
 	jr .show
 
 .world
@@ -401,7 +401,7 @@ WildDrawMap:
 	push af
 	ld a, BANK(wWildMapElevation)
 	ldh [rWBK], a
-	call WildMapGetElevation
+	call WildMapGetWorldFields
 	call WildMapGetBiome
 	push af
 	call WildMapDrawTile
@@ -461,81 +461,43 @@ WildMapGetCorners:
 	pop de
 	ret
 
-WildMapGetNearElevation:
-; Get the elevation at the corners of an 8x8-block quarter, multiplied by 128.
+WildMapGetNearFields:
+; Get the elevation and river field at the corners of an 8x8-block quarter.
 	ld a, [wWildGenX]
-	srl a
 	ld d, a
 	ld a, [wWildGenY]
-	srl a
 	ld e, a
-	call WildMapGetElevation.GetLargeLayer
+	ld a, 2
+	jr WildMapGetFields
 
+WildMapGetWorldFields:
+; Get the elevation and river field at a grid of 3x3 points in the area, 8 blocks apart.
 	ld a, [wWildGenX]
+	add a
 	ld d, a
-	and 1
-	ld c, a
 	ld a, [wWildGenY]
+	add a
 	ld e, a
-	and 1
-	ld b, a
-	add a
-	add b
-	add c
-	add a
-	add a
-	ld c, a
-	ld b, 0
-	ld hl, WildMapGetElevation.Corners
-	add hl, bc
+	ld a, 3
+	; fallthrough
+
+WildMapGetFields:
+; Get the fields at a x a points from d, e, 8 blocks apart, in 8.8 fixed point.
+; All layers are linear in between.
 	ld bc, wWildMapElevation
-	push de
-	call .GetRow
-	pop de
-	ld a, 4 ; skip the third point
-	add l
-	ld l, a
-	adc h
-	sub l
+	ld [wWildMapPoints], a
 	ld h, a
-	inc e
-	ld a, e
-	and 32 - 1
-	ld e, a
-.GetRow:
-	call WildMapGetElevation.GetPoint
-	inc d
-	ld a, d
-	and 32 - 1
-	ld d, a
-	jp WildMapGetElevation.GetPoint
-
-WildMapGetElevation:
-; Get the area's elevation at a grid of 3x3 points, 8 blocks apart, multiplied by 128.
-; Both elevation layers are linear in between.
-	ld a, [wWildGenX]
-	ld d, a
-	ld a, [wWildGenY]
-	ld e, a
-	call .GetLargeLayer
-
-	ld a, [wWildGenX]
-	add a
-	ld d, a
-	ld a, [wWildGenY]
-	add a
-	ld e, a
-
-	ld hl, .Corners
-	ld bc, wWildMapElevation
-	ld a, 3
 .row_loop
-	push af
+	push hl
 	push de
-	ld a, 3
+	ld a, [wWildMapPoints]
 .column_loop
 	push af
+	push bc
 	call .GetPoint
+	pop bc
+	inc c
+	inc c
 	inc d
 	ld a, d
 	and 32 - 1
@@ -548,83 +510,70 @@ WildMapGetElevation:
 	ld a, e
 	and 32 - 1
 	ld e, a
-	pop af
-	dec a
+	pop hl
+	dec h
 	jr nz, .row_loop
 	ret
 
-.GetLargeLayer:
-; Get the corners of the large layer at d, e and prepare for the small one.
-	map_salts 0, $00, 1, $00
-	ld a, 1
-	ld [wWildGenAmplitude], a
-	ld b, 16 - 1
-	call WildMapGetCorners
+.GetPoint:
+; Save the fields at d, e to bc and wWildMapRivers. Preserves de.
+	push de
+	push bc
 	map_salts 1, $5a, 2, $00
 	ld a, 2
 	ld [wWildGenAmplitude], a
-	ret
+	call WildStartNoiseCells.GetNoise ; the small layer, which has a value for each point
+	push af
 
-.GetPoint:
-; the large layer: the average of four corners
+; The other layers have cells of 4x4 points.
+	ld a, d
+	and 4 - 1
+	add a
+	ld [wWildMapWeightX], a
+	ld a, e
+	and 4 - 1
+	add a
+	ld [wWildMapWeightY], a
+	srl d
+	srl d
+	srl e
+	srl e
 	push de
-	push bc
-	ld de, 0
-	ld b, 4
-.corner_loop
-	ld a, [hli]
-	push hl
-	ld hl, wWildMapCorners
-	add l
-	ld l, a
-	ld a, [hl]
-	pop hl
-	add e
-	ld e, a
-	jr nc, .no_carry
-	inc d
-.no_carry
-	dec b
-	jr nz, .corner_loop
+	map_salts 0, $00, 1, $00
+	call WildMapGetBlend
+	pop de
+	pop af
+	add h
+	ld h, a
 	pop bc
-	push hl
-	ld h, d
-	ld l, e
-rept 5
-	add hl, hl ; four times the average, times 32
-endr
 	ld a, l
 	ld [bc], a
 	inc c
 	ld a, h
 	ld [bc], a
 	dec c
-	pop hl
-	pop de
 
-; the small layer
-	call WildStartNoiseCells.GetNoise
-	push de
-	ld d, a
-	ld e, 0
-	srl d
-	rr e
-	ld a, [bc]
-	add e
+	push bc
+	srl h
+	rr l
+	srl h
+	rr l
+	push hl
+	map_salts 2, $2d, 1, $d2
+	call WildMapGetBlend
+	pop de
+	add hl, de
+	pop bc
+	ld a, c
+	add LOW(wWildMapRivers) - LOW(wWildMapElevation)
+	ld c, a
+	ld a, l
 	ld [bc], a
 	inc c
-	ld a, [bc]
-	adc d
+	ld a, h
 	ld [bc], a
-	inc c
 	pop de
 	ret
-
-.Corners:
-; which corners make up each point
-	db 0, 0, 0, 0,  0, 1, 0, 1,  1, 1, 1, 1
-	db 0, 2, 0, 2,  0, 1, 2, 3,  1, 3, 1, 3
-	db 2, 2, 2, 2,  2, 3, 2, 3,  3, 3, 3, 3
 
 WildMapGetNearBiome:
 ; Return the biome at the center of an 8x8-block quarter in a.
@@ -632,7 +581,7 @@ WildMapGetNearBiome:
 	ld b, a
 	ld a, [wWildMapElevation + 3 * 2 + 1]
 	add b
-	srl a
+	rra
 	ld [wWildMapCenterElevation], a
 	ld a, [wWildGenX]
 	call .GetCell
@@ -691,10 +640,6 @@ WildMapGetBiomeAtPoint:
 	jr c, .done
 	ld c, a
 	ld a, [wWildMapCenterElevation]
-	add a
-	jr nc, .got_elevation
-	ld a, $ff
-.got_elevation
 	ld h, a
 	ld a, c
 	cp WILDS_HOT
@@ -709,8 +654,11 @@ WildMapGetBiomeAtPoint:
 .not_hot
 	ld a, h
 	cp WILDS_HIGHLAND_LEVEL
+	jr c, .not_highlands
+	cp WILDS_PLATEAU_LEVEL
 	ld b, BIOME_HIGHLANDS
-	jr nc, .done
+	jr c, .done
+.not_highlands
 	push hl
 	push bc
 	map_salts 0, $96, 3, $69
@@ -748,6 +696,14 @@ WildMapGetBiomeAtPoint:
 
 .GetClimate:
 	push de
+	call WildMapGetBlend
+	ld a, h
+	pop de
+	ret
+
+WildMapGetBlend:
+; Return the value of a layer with 32x32-block cells in cell d, e at wWildMapWeightX and
+; wWildMapWeightY in hl, in 8.8 fixed point.
 	ld a, 1
 	ld [wWildGenAmplitude], a
 	ld b, 8 - 1
@@ -761,8 +717,6 @@ WildMapGetBiomeAtPoint:
 	call .Blend
 	add hl, hl
 	add hl, hl ; divide by 64
-	ld a, h
-	pop de
 	ret
 
 .BlendRow:
@@ -784,6 +738,8 @@ WildMapGetBiomeAtPoint:
 
 .Blend:
 ; Return hl * (8 - a) + de * a.
+	and a
+	jr z, .only_hl
 	push af
 	push hl
 	ld b, a
@@ -803,6 +759,12 @@ WildMapGetBiomeAtPoint:
 	jr nz, .hl_loop
 	ret
 
+.only_hl
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ret
+
 MACRO divide_change
 ; Divide the signed change \1 by \2.
 	rept \2
@@ -812,23 +774,21 @@ MACRO divide_change
 ENDM
 
 MACRO draw_pixel
-; Shift a pixel with elevation hl into b (rock) and c (rock or water), and add de to hl.
-	assert WILDS_WATER_LEVEL % 2 == 0 && WILDS_CLIFF_LEVEL % 2 == 0
+; Shift a pixel into hMathBuffer: whether field value hl is from b up to b + c - 1.
+; Then add de to hl.
 	ld a, h
-	cp WILDS_CLIFF_LEVEL / 2
-	ccf
-	rl b
-	ld a, h
-	sub WILDS_WATER_LEVEL / 2
-	cp (WILDS_CLIFF_LEVEL - WILDS_WATER_LEVEL) / 2
-	ccf
-	rl c
+	sub b
+	cp c
+	ldh a, [hMathBuffer]
+	rla
+	ldh [hMathBuffer], a
 	add hl, de
 ENDM
 
 MACRO get_edge
-; Copy the elevation at hl to de, followed by how much it changes per row until the
+; Copy the field value at hl to de, followed by how much it changes per row until the
 ; point \1 bytes further, \2 rows (as a power of 2) below. Move to the next point.
+	push bc
 	ld a, [hli]
 	ld c, a
 	ld [de], a
@@ -855,10 +815,11 @@ MACRO get_edge
 	ld [de], a
 	inc e
 	pop hl
+	pop bc
 ENDM
 
 MACRO get_pixels
-; Point hl to the elevation at edge hl and de to its change per pixel until the next
+; Set hl to the field value at edge hl and de to its change per pixel until the next
 ; edge, \1 pixels (as a power of 2) away.
 	ld a, [hli]
 	ld e, a
@@ -880,8 +841,39 @@ MACRO get_pixels
 	pop de
 ENDM
 
-WildMapStartTile:
-; Use biome a's pattern for the ground.
+MACRO draw_field
+;\1: field, \2: where to draw, \3: lowest value, \4: first value that's too high
+	ld hl, \1
+	ld de, \2
+	lb bc, \3, (\4) - (\3)
+	call WildMapDrawField
+ENDM
+
+WildMapDrawTile:
+; Draw a tile of biome a to wWildMapTile.
+	push af
+	draw_field wWildMapElevation, wWildMapRock,  WILDS_CLIFF_LEVEL, WILDS_PLATEAU_LEVEL
+	pop af
+	push af
+	cp BIOME_SNOWFIELD
+	jr z, .snow
+	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL
+	draw_field wWildMapElevation, wWildMapLow,   0, WILDS_RIVER_MAX_LEVEL
+	draw_field wWildMapRivers,    wWildMapRiver, WILDS_RIVER_COURSE - WILDS_RIVER_WIDTH + 1, WILDS_RIVER_COURSE + WILDS_RIVER_WIDTH
+	jr .got_fields
+
+.snow
+; There are no rivers, and less water.
+	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL - 2 * (WILDS_CHILLY - WILDS_COLD) - 10
+	ld hl, wWildMapLow
+	ld bc, 8
+	xor a
+	call ByteFill
+.got_fields
+
+; Combine them with the biome's pattern.
+; color 0: ground, 1: pattern, 2: water, 3: rock
+	pop af
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -889,93 +881,104 @@ WildMapStartTile:
 	add hl, hl
 	ld de, WildMapPatterns
 	add hl, de
-	ld a, l
-	ld [wWildMapPattern], a
-	ld a, h
-	ld [wWildMapPattern + 1], a
-	ld a, LOW(wWildMapTile)
-	ld [wWildMapTilePointer], a
-	ret
-
-WildMapFinishRow:
-; Add a row to the tile and move the edges down.
-; b: rock, c: rock or water
-; color 0: ground, 1: pattern, 2: water, 3: rock
-	ld hl, wWildMapPattern
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ld a, c
+	ld de, wWildMapRock
+.row_loop
+	ld a, [de]
+	ld b, a ; rock
+	ld a, e
+	add wWildMapLow - wWildMapRock
+	ld e, a
+	ld a, [de]
+	ld c, a
+	ld a, e
+	add wWildMapRiver - wWildMapLow
+	ld e, a
+	ld a, [de]
+	and c
+	ld c, a
+	ld a, e
+	sub wWildMapRiver - wWildMapWater
+	ld e, a
+	ld a, [de]
+	or c
+	or b
+	ld c, a ; rock or water
 	cpl
 	and [hl]
 	or b
-	ld d, a
+	ld b, a
 	inc hl
-	ld a, l
-	ld [wWildMapPattern], a
-	ld a, h
-	ld [wWildMapPattern + 1], a
-	ld h, HIGH(wWildMapTile)
-	ld a, [wWildMapTilePointer]
-	ld l, a
-	ld a, d
-	ld [hli], a
-	ld a, c
-	ld [hli], a
-	ld a, l
-	ld [wWildMapTilePointer], a
 
-	ld hl, wWildMapEdges
-	ld b, 3
-.loop
-	add_change
-	dec b
-	jr nz, .loop
+	push hl
+	ld a, e
+	sub LOW(wWildMapWater)
+	add a
+	add LOW(wWildMapTile)
+	ld l, a
+	ld h, HIGH(wWildMapTile)
+	ld a, b
+	ld [hli], a
+	ld [hl], c
+	pop hl
+	ld a, e
+	sub wWildMapWater - wWildMapRock - 1
+	ld e, a
+	cp LOW(wWildMapRock) + 8
+	jr nz, .row_loop
 	ret
 
-WildMapDrawNearTile:
-; Draw 8x8 blocks of biome a to wWildMapTile.
-	call WildMapStartTile
-	ld hl, wWildMapElevation
+WildMapDrawField:
+; Draw 8 rows to de: where the field at hl is from b up to b + c - 1.
+	ld a, [wWildMapWorldView]
+	and a
+	jp nz, .world
+
+	push de
 	ld de, wWildMapEdges
 	get_edge 2 * 2, 3
 	get_edge 2 * 2, 3
-	ld b, 8
-.row_loop
-	push bc
+	pop de
+	ld a, 8
+.near_loop
+	push af
+	push de
 	ld hl, wWildMapEdges
 	get_pixels 3
 rept 8
 	draw_pixel
 endr
-	call WildMapFinishRow
-	pop bc
-	dec b
-	jp nz, .row_loop
+	call .FinishRow
+	pop af
+	dec a
+	jr nz, .near_loop
 	ret
 
-WildMapDrawTile:
-; Draw a whole area of biome a to wWildMapTile.
-	call WildMapStartTile
-	ld hl, wWildMapElevation
+.world
+	push hl
 	call .DrawHalf
-	ld hl, wWildMapElevation + 3 * 2
+	pop hl
+	ld a, l
+	add 3 * 2
+	ld l, a
 .DrawHalf:
+	push de
 	ld de, wWildMapEdges
 rept 3
 	get_edge 3 * 2, 2
 endr
-	ld b, 4
-.row_loop
-	push bc
+	pop de
+	ld a, 4
+.world_loop
+	push af
+	push de
 	ld hl, wWildMapEdges
 	call .DrawFourPixels
 	ld hl, wWildMapEdges + 4
 	call .DrawFourPixels
-	call WildMapFinishRow
-	pop bc
-	dec b
-	jr nz, .row_loop
+	call .FinishRow
+	pop af
+	dec a
+	jr nz, .world_loop
 	ret
 
 .DrawFourPixels:
@@ -983,6 +986,26 @@ endr
 rept 4
 	draw_pixel
 endr
+	ret
+
+.FinishRow:
+; Save the row and move the edges down.
+	pop hl ; return address
+	pop de
+	push hl
+	ldh a, [hMathBuffer]
+	ld [de], a
+	inc e
+	push de
+	push bc
+	ld hl, wWildMapEdges
+	ld b, 3
+.edge_loop
+	add_change
+	dec b
+	jr nz, .edge_loop
+	pop bc
+	pop de
 	ret
 
 WildMapShowTile:

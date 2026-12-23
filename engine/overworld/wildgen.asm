@@ -4,12 +4,14 @@
 ; enters it, and a block only depends on the seed and its own coordinates, so areas
 ; always line up and always come back the same.
 ;
-; Five layers of value noise (random values on a grid, blended in between) give each
-; block corner an elevation (two layers), vegetation, temperature and moisture.
-; - Elevation makes lakes and cliffs. Working with corners means every block edge
+; Six layers of value noise (random values on a grid, blended in between) give each
+; block corner an elevation (two layers), vegetation, temperature, moisture and a river
+; field.
+; - Elevation makes seas, lakes and plateaus. Working with corners means every block edge
 ;   matches its neighbor, so coasts and cliffs always close up.
+; - Rivers follow a contour line of the river field through low ground.
 ; - Temperature, moisture and elevation choose the biome.
-; - Vegetation makes patches of tall grass.
+; - Vegetation makes patches of tall grass, and bends the borders between biomes.
 ; - A hash of the block's coordinates scatters trees and details.
 
 ; layout of a row in wWildGenRows; there is one row per line of block corners
@@ -18,7 +20,8 @@ DEF WILDS_ELEVATION   rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_VEGETATION  rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_TEMPERATURE rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_MOISTURE    rb WILDS_BUFFER_SIZE + 1
-; bit 0: water, bit 4: cliff; bits 2 and 6: the same for the corner below
+; the river field at first; then bit 0: water, bit 4: cliff; bits 2 and 6: the same for
+; the corner below
 DEF WILDS_FEATURES    rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_ROW_STRIDE EQU $80
 	assert _RS <= WILDS_ROW_STRIDE
@@ -58,11 +61,12 @@ MACRO noise_layer
 ENDM
 
 WildNoiseLayers:
-	noise_layer 4, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
+	noise_layer 5, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
 	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
 	noise_layer 2, 1, 2, $a5, 3, $00, FALSE, WILDS_VEGETATION
 	noise_layer 5, 1, 3, $3c, 0, $c3, FALSE, WILDS_TEMPERATURE
 	noise_layer 5, 1, 0, $96, 3, $69, FALSE, WILDS_MOISTURE
+	noise_layer 5, 1, 2, $2d, 1, $d2, FALSE, WILDS_FEATURES
 .End
 DEF NUM_WILDS_LAYERS EQU (WildNoiseLayers.End - WildNoiseLayers) / 8
 
@@ -267,6 +271,74 @@ DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
 	jr nc, .open
 .closed
 	xor a
+	ret
+
+WildCheckPlayerStuck::
+; Return carry if the player is in the wilds, but where they can't be. This happens to
+; games saved before the generator changed.
+	call CheckWilds
+	ret nc
+	call WildGenerateMap
+	ld a, [wYCoord]
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld bc, WILDS_BUFFER_SIZE
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH
+	call AddNTimes
+	ld a, [wXCoord]
+	srl a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+
+	ld l, a
+	ld h, b
+	add hl, hl
+	add hl, hl
+	ld a, [wYCoord]
+	and 1
+	add a
+	ld c, a
+	ld a, [wXCoord]
+	and 1
+	add c
+	ld c, a
+	add hl, bc
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld bc, TilesetWildsColl
+	ld a, BANK(TilesetWildsColl)
+	jr nz, .got_tileset
+	ld bc, TilesetWildsSeaColl
+	ld a, BANK(TilesetWildsSeaColl)
+.got_tileset
+	add hl, bc
+	call GetFarByte
+	ld b, a
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ret z
+	cp PLAYER_SURF
+	ld a, b
+	jr z, .surfing
+	cp COLL_FLOOR
+	ret z
+	cp COLL_TALL_GRASS
+	ret z
+	cp COLL_PUDDLE
+	ret z
+	cp COLL_SHALLOW_WATER
+	ret z
+	cp COLL_CLIFF
+	ret z
+	scf
+	ret
+
+.surfing
+	cp COLL_WATER
+	ret z
+	scf
 	ret
 
 WildMoveToNextArea::
@@ -815,7 +887,7 @@ endr
 	jp .cell_loop
 
 WildFindFeatures:
-; Fill in WILDS_FEATURES from WILDS_ELEVATION.
+; Finish WILDS_ELEVATION and fill in WILDS_FEATURES from it.
 	ld hl, wWildGenRows + WILDS_ELEVATION
 	ld de, wWildGenCellState ; there is no row above the first one; any free space will do
 	assert WILDS_BUFFER_SIZE + 1 <= WILDS_CELL_STATE_SIZE * 7
@@ -825,7 +897,73 @@ WildFindFeatures:
 	push hl
 	ld c, WILDS_BUFFER_SIZE + 1
 .column
+	push de
 	ld a, [hl]
+	ld e, a
+	cp WILDS_RIVER_MAX_LEVEL
+	ld a, l
+	jr nc, .high
+	add WILDS_TEMPERATURE - WILDS_ELEVATION
+	ld l, a
+	ld d, [hl]
+
+; Raise low ground where it's cold.
+	assert WILDS_COLD_LEVEL <= WILDS_RIVER_MAX_LEVEL
+	ld a, e
+	cp WILDS_COLD_LEVEL
+	jr nc, .raised
+	ld a, WILDS_CHILLY
+	sub d
+	jr c, .raised
+	add a
+	cp WILDS_MAX_RAISE
+	jr c, .got_raise
+	ld a, WILDS_MAX_RAISE
+.got_raise
+	add e
+	cp WILDS_COLD_LEVEL
+	jr c, .raise
+	ld a, WILDS_COLD_LEVEL
+.raise
+	ld e, a
+.raised
+
+; Lower the ground at rivers.
+	ld a, l
+	add WILDS_FEATURES - WILDS_TEMPERATURE
+	ld l, a
+	ld a, d
+	cp WILDS_COLD
+	jr c, .got_elevation
+	ld a, e
+	rrca
+	rrca
+	and %00111111
+	add [hl]
+	sub WILDS_RIVER_COURSE
+	jr nc, .got_distance
+	cpl
+	inc a
+.got_distance
+	cp WILDS_RIVER_WIDTH
+	ld d, WILDS_RIVER_LEVEL
+	jr c, .lower
+	cp WILDS_RIVER_BANK_WIDTH
+	jr nc, .got_elevation
+	ld d, WILDS_RIVER_BANK_LEVEL
+.lower
+	ld a, d
+	cp e
+	jr nc, .got_elevation
+	ld e, a
+	jr .got_elevation
+
+.high
+	add WILDS_FEATURES - WILDS_ELEVATION
+	ld l, a
+.got_elevation
+
+	ld a, e
 	ld b, 0
 	cp WILDS_WATER_LEVEL
 	jr nc, .not_water
@@ -835,12 +973,13 @@ WildFindFeatures:
 	jr c, .not_cliff
 	set 4, b
 .not_cliff
-	ld a, l
-	add WILDS_FEATURES - WILDS_ELEVATION
-	ld l, a
 	ld [hl], b
-	sub WILDS_FEATURES - WILDS_ELEVATION - 1
+	ld a, l
+	sub WILDS_FEATURES - WILDS_ELEVATION
 	ld l, a
+	ld a, e
+	ld [hli], a
+	pop de
 	; add it to the row above
 	sla b
 	sla b
@@ -859,7 +998,7 @@ WildFindFeatures:
 	add hl, bc
 	pop af
 	dec a
-	jr nz, .row
+	jp nz, .row
 	ret
 
 WildPlaceBlocks:
@@ -958,35 +1097,21 @@ WildPlaceBlocks:
 	ld a, [de]
 	ld [wWildGenHash], a
 
-; Low ground is a beach.
-	push hl
-	ld d, WILDS_BEACH_LEVEL
-	call .GetCornerMask
-	pop hl
-	ld a, c
-	cp %1111
-	jr z, .not_beach
-	ld a, [wWildGenHash]
-	cp WILDS_BEACH_ROCK_HASH
-	ld c, WILDS_BLOCK_BEACH_ROCK
-	jr c, .got_beach
-	cp WILDS_BEACH_DETAIL_HASH
-	ld c, WILDS_BLOCK_BEACH_DETAIL
-	jr nc, .got_beach
-	ld c, WILDS_BLOCK_BEACH
-.got_beach
-	ld a, c
-	jp .got_block
-
-.not_beach
-	ld a, [wWildGenHash]
-
 ; Choose the biome: d = BIOME_*.
-; The hash moves the borders around a bit to make them ragged.
-DEF BORDER EQU 4 ; blur borders by this much to either side
-	and BORDER * 2 - 1
-	ld c, a
+; The vegetation moves the borders around a bit, so they aren't too smooth.
+DEF BORDER EQU 2 ; by this much to either side
 	push hl
+	ld a, l
+	add WILDS_VEGETATION
+	ld l, a
+	ld a, [hl] ; 4-131
+	swap a
+	srl a
+	and %111
+	ld c, a
+	ld a, l
+	sub WILDS_VEGETATION
+	ld l, a
 	ld e, [hl] ; WILDS_ELEVATION
 	ld a, l
 	add WILDS_TEMPERATURE
@@ -1016,7 +1141,10 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	ld d, BIOME_HIGHLANDS
 	ld a, e
 	cp WILDS_HIGHLAND_LEVEL
-	jr nc, .got_biome
+	jr c, .not_highlands
+	cp WILDS_PLATEAU_LEVEL
+	jr c, .got_biome
+.not_highlands
 	ld a, c
 	cp WILDS_MOIST + BORDER
 	jr c, .no_graveyard
@@ -1048,6 +1176,8 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	swap a
 	and %1111
 	jr z, .no_cliff
+	cp %1111
+	jr z, .plateau
 	add WILDS_CLIFF_BLOCKS - 1
 	ld b, a
 	ld a, d
@@ -1068,6 +1198,38 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	jp .got_block
 
 .no_cliff
+; Low ground is a beach where it's warm and dry enough.
+	ld a, d
+	assert BIOME_GRASSLAND == 0
+	and a
+	jr z, .check_beach
+	cp BIOME_DESERT
+	jr z, .check_beach
+	cp BIOME_SAVANNA
+	jr nz, .plateau
+.check_beach
+	push de
+	push hl
+	ld d, WILDS_BEACH_LEVEL
+	call .GetCornerMask
+	pop hl
+	pop de
+	ld a, c
+	cp %1111
+	jr z, .plateau
+	ld a, [wWildGenHash]
+	cp WILDS_BEACH_ROCK_HASH
+	ld c, WILDS_BLOCK_BEACH_ROCK
+	jr c, .got_beach
+	cp WILDS_BEACH_DETAIL_HASH
+	ld c, WILDS_BLOCK_BEACH_DETAIL
+	jr nc, .got_beach
+	ld c, WILDS_BLOCK_BEACH
+.got_beach
+	ld a, c
+	jp .got_block
+
+.plateau
 	push hl
 	ld a, d
 	add a
@@ -1224,7 +1386,7 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 
 WildGetBlockBiome:
 ; Return the BIOME_* of block a, or carry if it doesn't belong to one.
-	cp WILDS_BLOCK_SHORE + 1
+	cp WILDS_BLOCK_BEACH
 	ret c
 	sub WILDS_BIOME_BLOCKS
 	jr c, .beach
@@ -1264,7 +1426,7 @@ WildGetBlockBiome:
 
 WildUpdateBiome::
 ; Set wWildBiome from the block the player is on.
-; It stays the same on blocks without a biome, such as open water, and on the sea floor.
+; It stays the same on blocks without a biome, such as water, and on the sea floor.
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ret z

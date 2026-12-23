@@ -413,10 +413,28 @@ DoPlayerMovement::
 	ret
 
 .TryLeaveCliff:
-; On foot, cliffs can't be climbed, but the player may have landed on one.
+; On foot, cliffs can't be climbed, but the player may have landed on one, or on the
+; plateau behind it. Blocks at the edge have ground at the bottom of the cliff, but not at
+; the top. So if the cliff ahead is in another block, the player is on top.
 	ld a, [wPlayerTileCollision]
 	cp COLL_CLIFF
 	jr z, .TryCliff
+	ld a, [wWalkingTileCollision]
+	cp COLL_CLIFF
+	jr nz, .stay
+	ld hl, wXCoord
+	ld a, [wWalkingX]
+	add [hl]
+	xor [hl]
+	ld b, a
+	ld hl, wYCoord
+	ld a, [wWalkingY]
+	add [hl]
+	xor [hl]
+	or b
+	and ~1
+	jr nz, .TryCliff
+.stay
 	xor a
 	ret
 

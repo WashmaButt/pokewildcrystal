@@ -377,6 +377,8 @@ Continue:
 	ld a, [wSpawnAfterChampion]
 	cp SPAWN_LANCE
 	jr z, .SpawnAfterE4
+	farcall WildCheckPlayerStuck
+	jr c, .SpawnAtCamp
 	ld a, MAPSETUP_CONTINUE
 	ldh [hMapEntryMethod], a
 	jp FinishContinueFunction
@@ -384,8 +386,15 @@ Continue:
 .FailToLoad:
 	ret
 
+.SpawnAtCamp:
+	xor a ; PLAYER_NORMAL
+	ld [wPlayerState], a
+	ld a, SPAWN_HOME
+	jr .Spawn
+
 .SpawnAfterE4:
 	ld a, SPAWN_NEW_BARK
+.Spawn:
 	ld [wDefaultSpawnpoint], a
 	call PostCreditsSpawn
 	jp FinishContinueFunction
