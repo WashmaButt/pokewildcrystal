@@ -721,7 +721,7 @@ WildGetMonStep::
 	ld c, a
 	call WildIsMonCharmed
 	pop bc
-	jr c, .charmed
+	jr c, .wander
 	ld a, [wRepelEffect]
 	and a
 	jr nz, .wander
@@ -767,7 +767,6 @@ WildGetMonStep::
 	pop bc
 	cp WILD_MON_GREET_DISTANCE + 1
 	jr nc, .wander
-.look
 	push bc
 	call .GetMainDirectionToPlayer
 	pop bc
@@ -777,22 +776,6 @@ WildGetMonStep::
 	add hl, bc
 	ld [hl], a
 	ld e, STANDING
-	ret
-
-.charmed
-; Come closer, in no hurry.
-	push bc
-	call .GetDistance
-	pop bc
-	cp WILD_CHARM_DISTANCE + 1
-	jr nc, .wander
-	cp 2
-	jr c, .look
-	call Random
-	cp 40 percent
-	ld a, STANDING
-	call c, .GetDirectionToPlayer
-	ld e, a
 	ret
 
 .repelled

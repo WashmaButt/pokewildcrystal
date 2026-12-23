@@ -265,7 +265,6 @@ DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the 
 	assert $80 + WILD_RIDER_TILE + 12 <= WILDS_EXTRA_TILES
 DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
-DEF WILD_CHARM_DISTANCE EQU 5 ; steps
 
 ; HEADBUTT
 DEF WILD_TREE_MON         EQU -1 ; in wScriptVar, instead of an item

@@ -4,7 +4,7 @@
 ; The others last until another field move is used, or until the same one is chosen again. The
 ; one that's being used is in wWildRepel:
 ; - REPEL: wild Pokemon stay away.
-; - CHARM: those of a lower level than the user don't attack, don't run away, and come closer.
+; - CHARM: those of a lower level than the user don't attack or run away.
 ; - FLASH: the player has a light at night.
 
 WildGetMoreFieldMoves::
