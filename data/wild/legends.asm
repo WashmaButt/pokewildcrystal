@@ -10,4 +10,5 @@ WildLegends:
 	db RAIKOU,   40
 	db ENTEI,    40
 	db SUICUNE,  40
+	db MEW,      40 ; it still knows TRANSFORM
 	assert_table_length NUM_WILD_LEGENDS

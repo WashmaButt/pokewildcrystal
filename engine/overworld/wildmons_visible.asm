@@ -43,7 +43,11 @@ WildUpdateMons::
 	jr c, .no_lair
 	farcall WildUpdateLair
 	ret c
+	jr .no_mew
 .no_lair
+	farcall WildUpdateMew
+	ret c
+.no_mew
 	ld hl, wWildMonTimer
 	ld a, [hl]
 	and a

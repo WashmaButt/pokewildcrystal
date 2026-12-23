@@ -8,7 +8,9 @@
 ; The three beasts wander about the surface. They rarely show up, run from the player, and keep
 ; their HP and DVs like the roaming Pokemon of Johto, in the same variables.
 ;
-; wWildLegends has a byte for each: 0 if it's there, WILD_LEGEND_CAUGHT, or the day it was last
+; Mew is on its island above the clouds.
+;
+; wWildLegends has a byte for each (wWildMew for the last one): 0 if it's there, WILD_LEGEND_CAUGHT, or the day it was last
 ; battled plus one. It comes back WILD_LEGEND_DAYS later.
 
 WildGetLair::
@@ -45,11 +47,7 @@ WildIsLairOccupied::
 
 WildIsLegendAround:
 ; Return carry if LEGEND_* c can be found in the world. Preserves bc.
-	push bc
-	ld b, 0
-	ld hl, wWildLegends
-	add hl, bc
-	pop bc
+	call WildGetLegendState
 	ld a, [hl]
 	and a
 	jr z, .yes
@@ -71,6 +69,19 @@ WildIsLegendAround:
 	ld [hl], 0
 .yes
 	scf
+	ret
+
+WildGetLegendState:
+; Point hl to the state of LEGEND_* c. Preserves bc.
+	ld hl, wWildMew
+	ld a, c
+	cp LEGEND_MEW
+	ret z
+	push bc
+	ld b, 0
+	ld hl, wWildLegends
+	add hl, bc
+	pop bc
 	ret
 
 WildChooseLair::
@@ -341,8 +352,95 @@ WildGetLairStep::
 	push bc
 	farcall WildIsLairFloor
 	pop bc
-	ret nc
 	ld e, STANDING
+	ret c
+	ld a, [wWildMonSlot]
+	add LOW(wWildMonSpecies)
+	ld l, a
+	adc HIGH(wWildMonSpecies)
+	sub l
+	ld h, a
+	ld a, [hl]
+	cp MEW
+	scf
+	ret z
+	and a
+	ret
+
+WildUpdateMew::
+; Called all the time outside of dungeons. If the player is on the island of Mew, return carry while
+; it's there, so that no other Pokemon appear. Put it there when it's about to come into view.
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld a, [wWildOriginX]
+	and a ; clears carry
+	ret nz
+	ld a, [wWildOriginY]
+	sub SKY_PAVILION_Y & -WILDS_AREA_SIZE
+	jr z, .top
+	cp WILDS_AREA_SIZE
+	jr z, .is_around
+	and a
+	ret
+
+.is_around
+	ld c, LEGEND_MEW
+	jp WildIsLegendAround
+
+.top
+	call .is_around
+	ret nc
+	ld a, [wPlayerMapY]
+	sub SKY_MEW_Y + 4 - WILD_LAIR_MON_RANGE
+	cp WILD_LAIR_MON_RANGE * 2 + 1
+	jr nc, .done
+	ld a, [wPlayerMapX]
+	sub SKY_MEW_X + 4 - WILD_LAIR_MON_RANGE
+	cp WILD_LAIR_MON_RANGE * 2 + 1
+	jr nc, .done
+	ld hl, wWildMonSpecies
+	ld c, NUM_WILD_MONS
+.find_mew
+	ld a, [hli]
+	cp MEW
+	jr z, .done
+	dec c
+	jr nz, .find_mew
+	ld hl, wWildMonSpecies
+.find_slot
+	ld a, [hli]
+	and a
+	jr nz, .next_slot
+	push hl
+	push bc
+	farcall WildIsSlotReserved
+	pop bc
+	pop hl
+	jr nc, .got_slot
+.next_slot
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .find_slot
+.done
+	scf
+	ret
+
+.got_slot
+	ld a, c
+	ld [wWildMonSlot], a
+	ld c, LEGEND_MEW
+	call WildSetLegend
+	ld a, SKY_MEW_X + 4
+	ld [wWildMonNewX], a
+	ld a, SKY_MEW_Y + 4
+	ld [wWildMonNewY], a
+	ld a, SPRITEMOVEDATA_WILD_MON
+	ld [wWildMonNewMovement], a
+	farcall WildAddMon
+	call WildRollShiny
+	scf
 	ret
 
 WildTryBeast::
@@ -375,7 +473,7 @@ WildTryBeast::
 .far
 	call Random
 	and %11
-	cp NUM_WILD_LEGENDS - NUM_WILD_LAIRS
+	cp NUM_WILD_BEASTS
 	ret nc
 	add NUM_WILD_LAIRS
 	ld c, a
@@ -477,9 +575,7 @@ WildEndLegendBattle::
 	ld a, [wTempEnemyMonSpecies]
 	call WildFindLegend
 	ret nc
-	ld b, 0
-	ld hl, wWildLegends
-	add hl, bc
+	call WildGetLegendState
 	ld a, [wBattleResult]
 	and ~BATTLERESULT_BITMASK
 	jr nz, .not_won
@@ -496,6 +592,8 @@ WildEndLegendBattle::
 	cp LOSE
 	ret z
 	ld a, c
+	cp LEGEND_MEW
+	jr z, .leaves
 	cp NUM_WILD_LAIRS
 	ret nc ; beasts just run somewhere else
 .leaves

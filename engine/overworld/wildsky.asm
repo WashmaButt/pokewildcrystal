@@ -1,5 +1,5 @@
 ; TRIAL: islands above the clouds, a third layer of the generated world. The tiles of the islands
-; and their shrine are from Pokemon Orange (https://github.com/PiaCarrot/pokeorange).
+; are from Pokemon Orange (https://github.com/PiaCarrot/pokeorange).
 ;
 ; While wWildSky isn't 0, WildGenerateMap uses another seed and other noise, and WildMakeSky
 ; turns the corners with a high elevation into floating land, with lakes, beaches and grass.
@@ -22,7 +22,6 @@ DEF SKY_BIG     EQU $15
 DEF SKY_GRASS   EQU $20 ; + mask of the corners with grass
 DEF SKY_GROUND  EQU SKY_GRASS + %1111
 DEF SKY_WATER   EQU $30 ; + mask of the corners with water
-DEF SKY_SHRINE  EQU $40 ; 4x4 blocks
 DEF SKY_PALM    EQU $50
 DEF SKY_BEACH_PALM EQU $51
 DEF SKY_TREES   EQU $52
@@ -33,12 +32,16 @@ DEF SKY_TUFTS   EQU $56
 
 DEF SKY_FALLS   EQU $57 ; pairs: mouth of the lake, channel, edge, fall, mist
 
-DEF SKY_SHRINE_SIZE EQU 4
-
 ; Where the noise is, compared to the areas. With this, many lakes and the coasts to the south of
 ; them are in the same area, so there can be waterfalls.
 DEF SKY_OFFSET_X EQU 8
 DEF SKY_OFFSET_Y EQU 2
+
+; Around the pavilion, in blocks (or corners) from its first one
+DEF SKY_ISLAND_LEFT   EQU 7
+DEF SKY_ISLAND_TOP    EQU 6
+DEF SKY_ISLAND_WIDTH  EQU 27
+DEF SKY_ISLAND_HEIGHT EQU 28
 
 ; Columns of a row in wWildGenRows. First there's a byte for each corner.
 	rsset 0
@@ -119,6 +122,7 @@ WildMakeSky::
 	ret z
 
 	call .MakeCoarse
+	call .MakeMewIsland
 	call .FindCorners
 	call .PlaceFalls
 	ld hl, wWildGenRows + SKY_CORNERS
@@ -148,7 +152,7 @@ WildMakeSky::
 	ld a, c
 	cp WILDS_BUFFER_SIZE
 	jr nz, .row
-	call .PlaceShrine
+	call .PlacePavilion
 	scf
 	ret
 
@@ -678,93 +682,131 @@ endr
 	db 190, SKY_BIG
 	db 255, SKY_CLEAR
 
-.PlaceShrine:
-; Two areas out of 2x2 can have a shrine: at the first place with enough grass, away from
-; the border so that no other area sees it.
-	ld a, [wWildGenX]
-	add MAP_CONNECTION_PADDING_WIDTH + SKY_OFFSET_X
-	swap a
-	and $f
-	ld d, a
-	srl a
-	ld b, a
-	ld a, [wWildGenY]
-	add MAP_CONNECTION_PADDING_WIDTH + SKY_OFFSET_Y
-	swap a
-	and $f
-	ld e, a
-	srl a
-	call .HashPlace
-	xor d
-	xor e
-	rra
-	ret c
-
-DEF SKY_SHRINE_FIRST EQU MAP_CONNECTION_PADDING_WIDTH * 2
-DEF SKY_SHRINE_PLACES EQU WILDS_BUFFER_SIZE - 2 * SKY_SHRINE_FIRST - SKY_SHRINE_SIZE + 1
-	ld hl, wWildGenRows + SKY_SHRINE_FIRST * SKY_STRIDE + SKY_SHRINE_FIRST
-	ld de, wOverworldMapBlocks + SKY_SHRINE_FIRST * WILDS_BUFFER_SIZE + SKY_SHRINE_FIRST
-	ld c, SKY_SHRINE_PLACES
-.shrine_row
-	ld b, SKY_SHRINE_PLACES
-	push hl
-.shrine_column
+.MakeMewIsland:
+; Mew's island is at the same place in every world. Change the noise there, and clear the sky
+; around it.
+	ld hl, wWildGenRows
+	ld c, 0
+.island_row
 	push hl
 	push bc
-	ld c, SKY_SHRINE_SIZE + 1
-.shrine_corner_row
-	ld b, SKY_SHRINE_SIZE + 1
-.shrine_corner
-	bit SKY_GRASS_F, [hl]
-	jr z, .no_shrine
-	inc l
-	dec b
-	jr nz, .shrine_corner
+	ld a, [wWildGenY]
+	add c
+	add SKY_OFFSET_Y - (SKY_PAVILION_Y - SKY_ISLAND_TOP)
+	cp SKY_ISLAND_HEIGHT
+	jr nc, .next_island_row
+	push hl
+	ld c, a
+	ld b, 0
+	ld hl, .Island
+	add hl, bc
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a
+	ld c, [hl]
+	pop hl
+.island_column
+	ld a, [wWildGenX]
+	add b
+	add SKY_OFFSET_X - (SKY_PAVILION_X - SKY_ISLAND_LEFT)
+	cp SKY_ISLAND_WIDTH
+	jr nc, .next_island_column
+	ld [hl], 0
+	cp d
+	jr c, .got_elevation
+	cp e
+	jr nc, .got_elevation
+	ld [hl], c
+.got_elevation
+	push hl
 	ld a, l
-	add SKY_STRIDE - SKY_SHRINE_SIZE - 1
+	add SKY_LAKE_NOISE - SKY_CORNERS
 	ld l, a
-	jr nc, .shrine_no_carry
-	inc h
-.shrine_no_carry
-	dec c
-	jr nz, .shrine_corner_row
-	add sp, 6
-
-	ld h, d
-	ld l, e
-	ld a, SKY_SHRINE
-	ld de, WILDS_BUFFER_SIZE - SKY_SHRINE_SIZE
-	ld c, SKY_SHRINE_SIZE
-.draw_row
-	ld b, SKY_SHRINE_SIZE
-.draw_block
-	ld [hli], a
-	inc a
-	dec b
-	jr nz, .draw_block
-	add hl, de
-	dec c
-	jr nz, .draw_row
-	ret
-
-.no_shrine
+	ld [hl], 0
+	add SKY_THEME - SKY_LAKE_NOISE
+	ld l, a
+	ld [hl], SKY_MEADOW - 5
+	pop hl
+.next_island_column
+	inc l
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .island_column
+.next_island_row
 	pop bc
 	pop hl
-	inc hl
-	inc de
-	dec b
-	jr nz, .shrine_column
-	pop hl
 	sky_next_row
-	ld a, e
-	add WILDS_BUFFER_SIZE - SKY_SHRINE_PLACES
-	ld e, a
-	jr nc, .shrine_next
-	inc d
-.shrine_next
-	dec c
-	jr nz, .shrine_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .island_row
 	ret
+
+.Island:
+	table_width 3
+INCLUDE "data/wild/sky_pavilion_island.asm"
+	assert_table_length SKY_ISLAND_HEIGHT
+
+.PlacePavilion:
+	ld de, wOverworldMapBlocks
+	ld c, 0
+.pavilion_row
+	ld a, [wWildGenY]
+	add c
+	add SKY_OFFSET_Y - SKY_PAVILION_Y
+	ld hl, .Pavilion
+	cp SKY_PAVILION_HEIGHT
+	jr c, .got_pavilion_row
+	ld a, e
+	add WILDS_BUFFER_SIZE
+	ld e, a
+	jr nc, .next_pavilion_row
+	inc d
+	jr .next_pavilion_row
+.got_pavilion_row
+	push bc
+	ld bc, SKY_PAVILION_WIDTH
+	call AddNTimes
+	pop bc
+	ld b, 0
+.pavilion_column
+	ld a, [wWildGenX]
+	add b
+	add SKY_OFFSET_X - SKY_PAVILION_X
+	cp SKY_PAVILION_WIDTH
+	jr nc, .next_pavilion_column
+	push hl
+	add l
+	ld l, a
+	jr nc, .pavilion_no_carry
+	inc h
+.pavilion_no_carry
+	ld a, [hl]
+	pop hl
+	and a
+	jr z, .next_pavilion_column
+	ld [de], a
+.next_pavilion_column
+	inc de
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE
+	jr nz, .pavilion_column
+.next_pavilion_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE
+	jr nz, .pavilion_row
+	ret
+
+.Pavilion:
+	table_width SKY_PAVILION_WIDTH
+INCLUDE "data/wild/sky_pavilion.asm"
+	assert_table_length SKY_PAVILION_HEIGHT
 
 .PlaceFalls:
 ; Lakes flow off the island in the south, where the coast isn't far. This changes the corners so

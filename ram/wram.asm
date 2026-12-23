@@ -3358,7 +3358,7 @@ NEXTU
 ; The generated world doesn't have these maps, so it uses their variables.
 ; legendary Pokemon (see engine/overworld/wildlegends.asm)
 wWildLairs:: ds NUM_WILD_LAIRS * 2 ; block coordinates of the dungeons they're in, once that's known
-wWildLegends:: ds NUM_WILD_LEGENDS ; 0, WILD_LEGEND_CAUGHT, or the day of the last battle plus one
+wWildLegends:: ds LEGEND_MEW ; 0, WILD_LEGEND_CAUGHT, or the day of the last battle plus one
 wWildLairTries:: ds NUM_DUNGEON_TYPES ; dungeons without a lair
 wWildLastTry:: ds 2 ; coordinates of the last one
 ; Celebi's shrine (see engine/overworld/wildshrine.asm)
@@ -3457,8 +3457,7 @@ wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WIL
 wWildHarvestIndex:: db ; next entry of wWildHarvests
 
 wWildSky:: db ; TRUE above the clouds
-
-	ds 1
+wWildMew:: db ; like in wWildLegends
 
 UNION
 wEventFlags:: flag_array NUM_EVENTS

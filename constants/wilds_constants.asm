@@ -387,6 +387,8 @@ DEF NUM_WILD_LAIRS EQU const_value
 	const LEGEND_RAIKOU   ; 5
 	const LEGEND_ENTEI    ; 6
 	const LEGEND_SUICUNE  ; 7
+DEF NUM_WILD_BEASTS EQU const_value - NUM_WILD_LAIRS
+	const LEGEND_MEW      ; 8
 DEF NUM_WILD_LEGENDS EQU const_value
 DEF WILD_LEGEND_CAUGHT EQU -1 ; in wWildLegends
 DEF WILD_LEGEND_DAYS   EQU 3
@@ -399,6 +401,16 @@ DEF WILD_LAIR_MON_Y     EQU 14
 DEF WILD_LAIR_MON_RANGE EQU 5  ; steps from the player
 DEF WILD_LAIR_STAIRS_X  EQU 8  ; block above the stairs, where the player arrives
 DEF WILD_LAIR_STAIRS_Y  EQU 10
+
+; the island of Mew above the clouds (see engine/overworld/wildsky.asm). Block coordinates in the world:
+DEF SKY_PAVILION_X      EQU 2
+DEF SKY_PAVILION_Y      EQU 214
+DEF SKY_PAVILION_WIDTH  EQU 12
+DEF SKY_PAVILION_HEIGHT EQU 21
+DEF SKY_MEW_X           EQU 2 * SKY_PAVILION_X + 11 ; steps
+DEF SKY_MEW_Y           EQU 2 * (SKY_PAVILION_Y % WILDS_AREA_SIZE) + 5 ; in its area
+	assert SKY_PAVILION_X < WILDS_AREA_SIZE
+
 DEF WILD_BEAST_CHANCE   EQU 1  ; out of 256 wild Pokemon, plus some that aren't around
 DEF WILD_BEAST_DISTANCE EQU 40 ; blocks from the camp
 
