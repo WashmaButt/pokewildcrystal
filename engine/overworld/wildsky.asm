@@ -34,6 +34,8 @@ DEF SKY_TUFTS   EQU $56
 
 DEF SKY_FALLS   EQU $57 ; pairs: mouth of the lake, channel, edge, fall, mist
 DEF SKY_ROCK    EQU $61 ; then SKY_FEATHER
+DEF SKY_FOG     EQU $62 ; + mask of the corners in the thick clouds, from 1
+DEF SKY_FOG_HEIGHT EQU 26 ; corners
 
 ; for the hash of the sand of a beach, from these up
 DEF SKY_FEATHER_HASH EQU 218
@@ -754,6 +756,46 @@ endr
 	ld e, a
 	ret
 
+.PlaceFog:
+; Hide the place of the pavilion in thick clouds.
+	ld hl, wOverworldMapBlocks
+	ld e, 0
+.fog_row
+	ld d, 0
+.fog_column
+	ld a, [wWildGenX]
+	add d
+	add LOW(SKY_OFFSET_X - SKY_PAVILION_X)
+	ld b, a
+	ld a, [wWildGenY]
+	add e
+	add LOW(SKY_OFFSET_Y - SKY_PAVILION_Y)
+	ld c, a
+	inc a
+	cp SKY_FOG_HEIGHT + 1
+	jr nc, .skip_fog_row
+	call WildGetFogMask
+	and a
+	jr z, .no_fog
+	add SKY_FOG
+	ld [hl], a
+.no_fog
+	inc hl
+	inc d
+	ld a, d
+	cp WILDS_BUFFER_SIZE
+	jr nz, .fog_column
+.next_fog_row
+	inc e
+	ld a, e
+	cp WILDS_BUFFER_SIZE
+	jr nz, .fog_row
+	ret
+.skip_fog_row
+	ld bc, WILDS_BUFFER_SIZE
+	add hl, bc
+	jr .next_fog_row
+
 .PlacePavilion:
 ; wWildGenX and wWildGenY aren't needed afterwards.
 	call .GetPavilionOffset
@@ -765,6 +807,14 @@ endr
 	ld a, [hl]
 	sub e
 	ld [hl], a
+	ld a, BANK(wWildShrineFlags)
+	ldh [rWBK], a
+	ld a, [wWildShrineFlags]
+	ld b, a
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	bit WILD_SKY_OPEN_F, b
+	jr z, .PlaceFog
 	ld de, wOverworldMapBlocks
 	ld c, 0
 .pavilion_row
@@ -1107,10 +1157,126 @@ endr
 	pop bc
 	ret
 
+; The thick clouds around the pavilion: first and last column of each row of corners
+WildFogRows:
+	table_width 2
+	db  9, 12
+	db  7, 14
+	db  5, 14
+	db  5, 16
+	db  3, 16
+	db  3, 18
+	db  2, 18
+	db  2, 19
+	db  1, 19
+	db  1, 20
+	db  0, 20
+	db  0, 19
+	db  1, 19
+	db  1, 20
+	db  0, 20
+	db  0, 20
+	db  1, 20
+	db  1, 19
+	db  2, 19
+	db  2, 17
+	db  3, 17
+	db  3, 16
+	db  5, 16
+	db  5, 14
+	db  7, 14
+	db  9, 11
+	assert_table_length SKY_FOG_HEIGHT
+
+WildGetFogMask:
+; Return the mask of the corners of block b, c in the thick clouds. It counts from the first corner
+; of the pavilion. Preserves de and hl.
+	push de
+	ld d, 0
+	inc c
+	call .Row
+	dec c
+	call .Row
+	ld a, d
+	pop de
+	ret
+
+.Row:
+	sla d
+	sla d
+	ld a, c
+	cp SKY_FOG_HEIGHT
+	ret nc
+	push hl
+	add a
+	add LOW(WildFogRows)
+	ld l, a
+	adc HIGH(WildFogRows)
+	sub l
+	ld h, a
+	ld a, b
+	cp SKY_PAVILION_WIDTH + 1
+	jr nc, .not_left
+	cp [hl]
+	jr c, .not_left
+	inc hl
+	cp [hl]
+	dec hl
+	jr z, .left
+	jr nc, .not_left
+.left
+	inc d
+.not_left
+	ld a, b
+	inc a
+	cp SKY_PAVILION_WIDTH + 1
+	jr nc, .not_right
+	cp [hl]
+	jr c, .not_right
+	inc hl
+	cp [hl]
+	jr z, .right
+	jr nc, .not_right
+.right
+	inc d
+	inc d
+.not_right
+	pop hl
+	ret
+
+WildIsBelowFog:
+; Return nz if the thick clouds are above the player.
+	ld a, [wWildShrineFlags]
+	cpl
+	and 1 << WILD_SKY_OPEN_F
+	ret z
+	call WildGetPavilionOffset
+	ld a, [wXCoord]
+	srl a
+	ld hl, wWildOriginX
+	add [hl]
+	sub d
+	sub SKY_PAVILION_X
+	ld b, a
+	ld a, [wYCoord]
+	srl a
+	ld hl, wWildOriginY
+	add [hl]
+	sub e
+	sub SKY_PAVILION_Y
+	ld c, a
+	call WildGetFogMask
+	and a
+	ret
+
 WildIsNearPavilion::
-; Return carry if the player is in one of the areas of the pavilion above the clouds.
+; Return carry if the player is in one of the areas of the pavilion above the clouds, and it isn't
+; hidden.
 	ld a, [wWildSky]
 	and a
+	ret z
+	ld a, [wWildShrineFlags]
+	and 1 << WILD_SKY_OPEN_F
 	ret z
 	call WildGetPavilionOffset
 	ld a, [wWildOriginX]
@@ -1171,10 +1337,10 @@ WildSkyInput::
 	ret nc
 	ld a, [wWildDungeonFloor]
 	and a
-	jr nz, .no
+	jp nz, .no
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
-	jr nz, .not_flying
+	jp nz, .not_flying
 	ld a, [wWildSky]
 	and a
 	ldh a, [hJoyPressed]
@@ -1182,16 +1348,19 @@ WildSkyInput::
 	and PAD_SELECT
 	ret z
 	farcall WildIsInCloudShadow
-	ld hl, WildSkyUpScript
-	jr c, .script
 	ld hl, WildSkyNoShadowScript
+	jr nc, .script
+	call WildIsBelowFog
+	ld hl, WildSkyUpScript
+	jr z, .script
+	ld hl, WildFogAboveScript
 	jr .script
 .in_sky
 	and PAD_A | PAD_B
-	ret z
+	jp z, .check_fog
 	ld a, [wPlayerTileCollision]
 	cp COLL_WALL
-	jr nz, .no
+	jp nz, .no
 	ld hl, WildSkyDownScript
 .script
 	ld a, BANK(WildSkyUpScript)
@@ -1200,6 +1369,61 @@ WildSkyInput::
 	ret
 .no
 	and a
+	ret
+
+.check_fog
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY
+	jp nz, .no
+	lb bc, 0, 0
+	call .IsFog
+	jr c, .no ; it was made after the player went there
+	ldh a, [hJoyDown]
+	ld e, DOWN
+	lb bc, 0, 1
+	bit B_PAD_DOWN, a
+	jr nz, .got_direction
+	ld e, UP
+	lb bc, 0, -1
+	bit B_PAD_UP, a
+	jr nz, .got_direction
+	ld e, LEFT
+	lb bc, -1, 0
+	bit B_PAD_LEFT, a
+	jr nz, .got_direction
+	ld e, RIGHT
+	lb bc, 1, 0
+	bit B_PAD_RIGHT, a
+	jp z, .no
+.got_direction
+	ld a, e
+	ld [wScriptVar], a
+	call .IsFog
+	jp nc, .no
+	ld hl, WildFogScript
+	jp .script
+
+.IsFog:
+; Return carry if there are thick clouds b, c steps from the player.
+	ld a, [wYCoord]
+	add c
+	add MAP_CONNECTION_PADDING_WIDTH * 2
+	srl a
+	push bc
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	pop bc
+	ld a, [wXCoord]
+	add b
+	add MAP_CONNECTION_PADDING_WIDTH * 2
+	srl a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	sub SKY_FOG + 1
+	cp %1111
 	ret
 
 .not_flying
@@ -1218,7 +1442,7 @@ WildSkyInput::
 	ret z
 	ld a, [wYCoord]
 	rrca
-	jr c, .no
+	jp c, .no
 	and $7f
 	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
 	ld bc, WILDS_BUFFER_SIZE
@@ -1230,13 +1454,169 @@ WildSkyInput::
 	add hl, bc
 	ld a, [wMapTileset]
 	cp TILESET_WILDS_SKY
-	jr nz, .no
+	jp nz, .no
 	ld a, [hl]
 	sub SKY_FALLS + 4
 	cp 2
-	jr nc, .no
+	jp nc, .no
 	ld hl, WildSkyFallScript
-	jr .script
+	jp .script
+
+WildFogAboveScript:
+; The way up is below the thick clouds.
+	callasm .HasMap
+	iftrue .Open
+	opentext
+	writetext WildFogText
+	waitbutton
+	closetext
+	end
+.Open:
+	callasm .SetOpen
+	sjump WildSkyUpScript
+.HasMap:
+	ld a, [wWildShrineFlags]
+	and 1 << WILD_SKY_MAP_F
+	ld [wScriptVar], a
+	ret
+.SetOpen:
+	ld hl, wWildShrineFlags
+	set WILD_SKY_OPEN_F, [hl]
+	ret
+
+WildFogScript:
+; The player flies against thick clouds, in direction [wScriptVar].
+	callasm .Start
+	iffalse .Open
+	opentext
+	writetext WildFogText
+	waitbutton
+	closetext
+	playsound SFX_RAZOR_WIND
+	callasm .CanPush
+	ifequal DOWN, .Up
+	ifequal UP, .Down
+	ifequal LEFT, .Right
+	ifequal RIGHT, .Left
+	end
+.Up:
+	applymovement PLAYER, .UpMovement
+	end
+.Down:
+	applymovement PLAYER, .DownMovement
+	end
+.Left:
+	applymovement PLAYER, .LeftMovement
+	end
+.Right:
+	applymovement PLAYER, .RightMovement
+	end
+
+.UpMovement:
+	fix_facing
+	big_step UP
+	big_step UP
+	remove_fixed_facing
+	step_end
+.DownMovement:
+	fix_facing
+	big_step DOWN
+	big_step DOWN
+	remove_fixed_facing
+	step_end
+.LeftMovement:
+	fix_facing
+	big_step LEFT
+	big_step LEFT
+	remove_fixed_facing
+	step_end
+.RightMovement:
+	fix_facing
+	big_step RIGHT
+	big_step RIGHT
+	remove_fixed_facing
+	step_end
+
+.Open:
+	opentext
+	writetext .OpenText
+	waitbutton
+	closetext
+	playsound SFX_MASTER_BALL
+	callasm .Clear
+	newloadmap MAPSETUP_LINKRETURN
+	end
+
+.Start:
+; Turn the player, and return FALSE if they have the map.
+	ld a, [wScriptVar]
+	ld [wWildHarvestTool], a
+	add a
+	add a
+	ld [wPlayerDirection], a
+	ld a, [wWildShrineFlags]
+	cpl
+	and 1 << WILD_SKY_MAP_F
+	ld [wScriptVar], a
+	ret
+
+.CanPush:
+; Return the direction, or -1 if there's not enough room in this area: movements of scripts can't
+; lead to the next one.
+	ld a, [wWildHarvestTool]
+	ld [wScriptVar], a
+	ld hl, wYCoord
+	cp LEFT
+	jr c, .got_coord
+	ld hl, wXCoord
+.got_coord
+	and 1
+	assert DOWN == 0 && UP == 1 && LEFT == 2 && RIGHT == 3
+	ld a, [hl]
+	jr nz, .up_or_right
+; away from what's below: up; but away from what's to the left is right
+	ld a, [wScriptVar]
+	and a
+	ld a, [hl]
+	jr z, .to_lower
+.to_higher
+	cp WILDS_AREA_SIZE * 2 - 2
+	ret c
+	jr .no_push
+.up_or_right
+	ld a, [wScriptVar]
+	cp UP
+	ld a, [hl]
+	jr z, .to_higher
+.to_lower
+	cp 2
+	ret nc
+.no_push
+	ld a, -1
+	ld [wScriptVar], a
+	ret
+
+.Clear:
+	farcall FadeOutToWhite
+	call WildFogAboveScript.SetOpen
+	farcall WildLeavePlace
+	ret
+
+.OpenText:
+	text "The SKY MAP is"
+	line "glowing…"
+
+	para "The clouds are"
+	line "opening!"
+	done
+
+WildFogText:
+	text "The clouds are too"
+	line "thick here!"
+
+	para "Something may be"
+	line "hidden in there…"
+	done
 
 WildSkyNoShadowScript:
 	opentext

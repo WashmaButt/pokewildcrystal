@@ -425,6 +425,7 @@ DEF WILD_SHRINE_TRIES     EQU 4   ; ...or the one after this many
 	const WILD_SHRINE_FOUND_F  ; 0
 	const WILD_CELEBI_CAUGHT_F ; 1
 	const WILD_SKY_MAP_F       ; 2: the map shows the pavilion of Mew
+	const WILD_SKY_OPEN_F      ; 3: it isn't hidden in clouds anymore
 
 ; for the hash of a corner
 DEF DUNGEON_GAP_HASH  EQU 56 ; a gap in the wall between two cells of the maze
