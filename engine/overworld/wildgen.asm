@@ -1233,29 +1233,13 @@ DEF BORDER EQU 2 ; by this much to either side
 	ld a, e
 	jp nz, .got_block
 
-; To keep them apart, only one column of blocks can have them in every area, away from the
-; sides. Volcanoes are small, so they have two.
+; To keep them apart, only one column of blocks can have them in each half of an area, away
+; from its sides.
 	push hl
 	ld a, [wWildGenColumn]
 	add l
 	ld c, a
 	ld h, HIGH(WildPermutation)
-	ld a, d
-	cp BIOME_VOLCANO
-	jr z, .volcano
-	cp BIOME_DESERT
-	jr z, .volcano
-	ld a, c
-	swap a
-	and $f
-	call .GetEntranceHash
-	and %111
-	add 4
-	ld b, a
-	ld a, c
-	and WILDS_AREA_SIZE - 1
-	jr .got_column
-.volcano
 	ld a, c
 	rrca
 	rrca
@@ -1267,7 +1251,6 @@ DEF BORDER EQU 2 ; by this much to either side
 	ld b, a
 	ld a, c
 	and WILDS_AREA_SIZE / 2 - 1
-.got_column
 	pop hl
 	cp b
 	ld a, e
@@ -1276,7 +1259,7 @@ DEF BORDER EQU 2 ; by this much to either side
 	jp .got_block
 
 .GetEntranceHash:
-; Return the hash of a and the row of the area in a.
+; Return the hash of a, the column of the half, and the row of the area in a.
 	ld l, a
 	ld a, [wWildGenSeed + 1]
 	xor l
