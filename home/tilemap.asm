@@ -35,6 +35,13 @@ IsCGB::
 	and a
 	ret
 
+ApplyMenuTilemap::
+; In battle, a menu can be over the Pokemon, so it needs its own palette.
+	ld a, [wBattleMode]
+	and a
+	jr nz, CGBOnly_CopyTilemapAtOnce
+	; fallthrough
+
 ApplyTilemap::
 	ldh a, [hCGB]
 	and a
