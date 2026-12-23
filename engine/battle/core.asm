@@ -774,7 +774,14 @@ TryEnemyFlee:
 	and 1 << FRZ | SLP_MASK
 	jr nz, .Stay
 
+; These don't leave their lairs. They're still in OftenFleeMons for the FAST BALL.
 	ld a, [wTempEnemyMonSpecies]
+	assert ARTICUNO + 1 == ZAPDOS && ZAPDOS + 1 == MOLTRES
+	cp ARTICUNO
+	jr c, .can_flee
+	cp MOLTRES + 1
+	jr c, .Stay
+.can_flee
 	ld de, 1
 	ld hl, AlwaysFleeMons
 	call IsInArray
