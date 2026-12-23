@@ -180,6 +180,12 @@ InitPartyMenuIcon:
 	ld hl, SPRITEANIMSTRUCT_TILE_ID
 	add hl, bc
 	ld [hl], a
+	push bc
+	farcall GetPartyMonIconPalette
+	pop bc
+	ld hl, SPRITEANIMSTRUCT_VAR3 ; palette
+	add hl, bc
+	ld [hl], e
 	ret
 
 SetPartyMonIconAnimSpeed:
@@ -226,6 +232,12 @@ NamingScreen_InitAnimatedMonIcon:
 	ld hl, SPRITEANIMSTRUCT_ANIM_SEQ_ID
 	add hl, bc
 	ld [hl], SPRITE_ANIM_FUNC_NULL
+	push bc
+	farcall GetNamedMonIconPalette
+	pop bc
+	ld hl, SPRITEANIMSTRUCT_VAR3 ; palette
+	add hl, bc
+	ld [hl], e
 	ret
 
 MoveList_InitAnimatedMonIcon:
@@ -241,6 +253,12 @@ MoveList_InitAnimatedMonIcon:
 	ld hl, SPRITEANIMSTRUCT_ANIM_SEQ_ID
 	add hl, bc
 	ld [hl], SPRITE_ANIM_FUNC_NULL
+	push bc
+	farcall GetCurPartyMonIconPalette
+	pop bc
+	ld hl, SPRITEANIMSTRUCT_VAR3 ; palette
+	add hl, bc
+	ld [hl], e
 	ret
 
 Trade_LoadMonIconGFX:

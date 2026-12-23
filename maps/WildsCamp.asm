@@ -14,6 +14,9 @@ WildsCampGotStarterScript::
 	giveitem POKE_BALL, 10
 	giveitem POTION, 5
 	giveitem HM_SURF
+	giveitem GOOD_ROD
+	giveitem MOVE_REMINDER
+	giveitem MOVE_DELETER
 	writetext WildsCampGotSuppliesText
 	playsound SFX_ITEM
 	waitsfx
@@ -47,6 +50,14 @@ WildsCampGotSuppliesText:
 	para "HM03 is SURF. It"
 	line "lets some #MON"
 	cont "cross water."
+
+	para "There's also a"
+	line "GOOD ROD, a REMIN-"
+	cont "DER and a DELETER."
+
+	para "The last two let"
+	line "#MON recall or"
+	cont "forget moves."
 	done
 
 WildsCamp_MapEvents:

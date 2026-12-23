@@ -289,6 +289,14 @@ PlayerEvents:
 	xor a
 	ld [wLandmarkSignTimer], a
 
+; Anything that happens while running stops the player.
+	ld a, [wPlayerState]
+	cp PLAYER_RUN
+	jr nz, .ok2
+	xor a ; PLAYER_NORMAL
+	ld [wPlayerState], a
+	farcall UpdatePlayerSprite
+
 .ok2
 	scf
 	ret

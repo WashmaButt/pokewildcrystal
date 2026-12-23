@@ -699,3 +699,13 @@ INCLUDE "engine/overworld/wildgen.asm"
 INCLUDE "engine/overworld/wildmap.asm"
 INCLUDE "engine/overworld/wildmons_visible.asm"
 INCLUDE "engine/overworld/wildfieldmoves.asm"
+
+
+SECTION "Mon Icon Palettes", ROMX
+
+INCLUDE "engine/gfx/mon_icon_palettes.asm"
+
+
+SECTION "Move Reminder", ROMX
+
+INCLUDE "engine/events/move_reminder.asm"

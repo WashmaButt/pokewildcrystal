@@ -2199,6 +2199,13 @@ wDebugColorCurTMHM:: db
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
+; moves offered by the move reminder
+wRemindableMoveCount:: db
+wRemindableMoves:: ds 40
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
 ; mobile?
 wd002:: ds 1
 wd003:: ds 1

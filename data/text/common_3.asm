@@ -189,20 +189,9 @@ _WouldYouLikeToSaveTheGameText::
 	line "save the game?"
 	done
 
-_SavingDontTurnOffThePowerText::
-	text "SAVING… DON'T TURN"
-	line "OFF THE POWER."
-	done
-
 _SavedTheGameText::
 	text "<PLAYER> saved"
 	line "the game."
-	done
-
-_AlreadyASaveFileText::
-	text "There is already a"
-	line "save file. Is it"
-	cont "OK to overwrite?"
 	done
 
 _AnotherSaveFileText::
@@ -1452,8 +1441,8 @@ _DeleterEggText::
 	done
 
 _DeleterNoComeAgainText::
-	text "No? Come visit me"
-	line "again."
+	text "OK. No move was"
+	line "forgotten."
 	done
 
 _DeleterAskWhichMoveText::
@@ -1461,20 +1450,36 @@ _DeleterAskWhichMoveText::
 	line "it forget, then?"
 	prompt
 
-_DeleterIntroText::
-	text "Um… Oh, yes, I'm"
-	line "the MOVE DELETER."
+_DeleterAskWhichMonText::
+	text "Which #MON will"
+	line "forget a move?"
+	prompt
 
-	para "I can make #MON"
-	line "forget moves."
+_ReminderWhichMonText::
+	text "Which #MON will"
+	line "recall a move?"
+	prompt
 
-	para "Shall I make a"
-	line "#MON forget?"
+_ReminderWhichMoveText::
+	text "Which move should"
+	line "it recall, then?"
+	prompt
+
+_ReminderCancelText::
+	text "OK. No move was"
+	line "recalled."
 	done
 
-_DeleterAskWhichMonText::
-	text "Which #MON?"
-	prompt
+_ReminderNoMovesText::
+	text "This #MON has"
+	line "no moves to"
+	cont "recall."
+	done
+
+_ReminderRememberedText::
+	text "Done! Your #MON"
+	line "recalled the move."
+	done
 
 _DSTIsThatOKText::
 	text " DST,"

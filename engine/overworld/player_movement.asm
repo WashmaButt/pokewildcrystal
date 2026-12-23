@@ -39,6 +39,8 @@ DoPlayerMovement::
 	jr z, .Surf
 	cp PLAYER_BIKE
 	jr z, .Normal
+	cp PLAYER_RUN
+	jr z, .Normal
 	cp PLAYER_SKATE
 	jr z, .Ice
 	cp PLAYER_RIDE
@@ -307,7 +309,7 @@ DoPlayerMovement::
 ; Downhill riding is slower when not moving down.
 .bike_or_walk
 	call .BikeCheck
-	jr nz, .walk
+	jr nz, .walk_or_run
 
 	ld hl, wBikeFlags
 	bit BIKEFLAGS_DOWNHILL_F, [hl]
@@ -328,6 +330,20 @@ DoPlayerMovement::
 	scf
 	ret
 
+.walk_or_run
+; Hold B to run.
+	ld a, [wWalkingDirection]
+	cp STANDING
+	jr z, .stop_running
+	ld a, [wCurInput]
+	bit B_PAD_B, a
+	jr z, .stop_running
+	ld a, PLAYER_RUN
+	call .SetOnFootState
+	jr .fast
+
+.stop_running
+	call .StopRunning
 .walk
 	ld a, STEP_WALK
 	call .DoStep
@@ -346,6 +362,18 @@ DoPlayerMovement::
 
 .bump
 	xor a
+	ret
+
+.StopRunning:
+	xor a ; PLAYER_NORMAL
+.SetOnFootState:
+; Change the sprite only when the player starts or stops running, because loading it takes time.
+	push bc
+	ld hl, wPlayerState
+	cp [hl]
+	ld [hl], a
+	call nz, UpdatePlayerSprite
+	pop bc
 	ret
 
 .TrySurf:

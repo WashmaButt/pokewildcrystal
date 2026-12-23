@@ -2209,6 +2209,16 @@ IsAnyMonHoldingExpShare:
 
 	push hl
 	push bc
+	ld bc, MON_LEVEL
+	add hl, bc
+	ld a, [hl]
+	cp MAX_LEVEL
+	pop bc
+	pop hl
+	jr nc, .next
+
+	push hl
+	push bc
 	ld bc, MON_ITEM
 	add hl, bc
 	pop bc
@@ -6978,6 +6988,15 @@ GiveExperiencePoints:
 	inc de
 	dec c
 	jr nz, .stat_exp_loop
+
+; a Pokemon at the highest level only gets stat exp
+	pop bc
+	ld hl, MON_LEVEL
+	add hl, bc
+	ld a, [hl]
+	cp MAX_LEVEL
+	jp nc, .next_mon
+	push bc
 	xor a
 	ldh [hMultiplicand + 0], a
 	ldh [hMultiplicand + 1], a
@@ -7269,16 +7288,32 @@ GiveExperiencePoints:
 	jp ResetBattleParticipants
 
 .EvenlyDivideExpAmongParticipants:
-; count number of battle participants
+; count number of battle participants who can still gain experience
 	ld a, [wBattleParticipantsNotFainted]
 	ld b, a
 	ld c, PARTY_LENGTH
-	ld d, 0
+	ld de, 0
 .count_loop
+	push bc
+	push de
+	ld a, e
+	ld hl, wPartyMon1Level
+	call GetPartyLocation
+	ld a, [hl]
+	cp MAX_LEVEL
+	pop de
+	pop bc
+	jr c, .gains_exp
+	srl b
+	jr .counted
+.gains_exp
 	xor a
 	srl b
 	adc d
 	ld d, a
+.counted
+	inc e
+	ld a, d
 	dec c
 	jr nz, .count_loop
 	cp 2

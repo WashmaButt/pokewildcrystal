@@ -1,8 +1,4 @@
 MoveDeletion:
-	ld hl, .DeleterIntroText
-	call PrintText
-	call YesNoBox
-	jr c, .declined
 	ld hl, .DeleterAskWhichMonText
 	call PrintText
 	farcall SelectMonFromParty
@@ -81,10 +77,6 @@ MoveDeletion:
 
 .DeleterAskWhichMoveText:
 	text_far _DeleterAskWhichMoveText
-	text_end
-
-.DeleterIntroText:
-	text_far _DeleterIntroText
 	text_end
 
 .DeleterAskWhichMonText:
