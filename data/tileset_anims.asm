@@ -38,6 +38,7 @@ TilesetWildsRuinsAnim:
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
+TilesetNavelRockAnim:
 TilesetWildsCaveAnim:
 TilesetWildsIceCaveAnim:
 TilesetWildsLavaCaveAnim:

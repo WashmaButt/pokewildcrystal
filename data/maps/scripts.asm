@@ -491,5 +491,7 @@ SECTION "Map Scripts 26", ROMX
 INCLUDE "maps/WildsCamp.asm"
 INCLUDE "maps/Wilds.asm"
 INCLUDE "maps/WildsPokecenter1F.asm"
+INCLUDE "maps/NavelRockInside.asm"
+INCLUDE "maps/NavelRockRoof.asm"
 
 ENDSECTION

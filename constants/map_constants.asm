@@ -505,6 +505,8 @@ ENDM
 	map_const WILDS_CAMP,                                  16, 16 ;  1
 	map_const WILDS,                                       16, 16 ;  2
 	map_const WILDS_POKECENTER_1F,                          5,  4 ;  3
+	map_const NAVEL_ROCK_INSIDE,                           27, 26 ;  4
+	map_const NAVEL_ROCK_ROOF,                              8, 11 ;  5
 	endgroup
 
 DEF NUM_MAP_GROUPS EQU const_value ; 27

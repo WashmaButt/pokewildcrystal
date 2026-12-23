@@ -388,6 +388,12 @@ DEF NUM_WILD_LAIRS EQU const_value
 	const LEGEND_ENTEI    ; 6
 	const LEGEND_SUICUNE  ; 7
 DEF NUM_WILD_LEGENDS EQU const_value
+; WildCheckHoOh return values
+	const_def
+	const HO_OH_AWAY  ; 0
+	const HO_OH_HERE  ; 1
+	const HO_OH_WAITS ; 2: until the player has the three beasts
+
 DEF WILD_LEGEND_CAUGHT EQU -1 ; in wWildLegends
 DEF WILD_LEGEND_DAYS   EQU 3
 DEF WILD_LAIR_DISTANCE     EQU 40 ; blocks from the camp

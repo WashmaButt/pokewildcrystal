@@ -3367,6 +3367,10 @@ wWildShrineY:: db
 wWildShrineFlags:: db ; WILD_SHRINE_FOUND_F, WILD_CELEBI_CAUGHT_F
 wWildShrineTries:: db ; areas that could have had it
 wWildShrineLastArea:: db ; the last one: x and y in areas
+; Ho-Oh (see engine/overworld/wildlegends.asm)
+wWildNavelRock:: ds 2 ; block coordinates of the entrance, once that's known
+wWildHoOh:: db ; like wWildLegends
+wWildHoOhMoves:: db ; TRUE if it moves along with the screen
 wWildLegendsEnd::
 ENDU
 	assert wWildLegendsEnd <= wJohtoSceneIDsEnd

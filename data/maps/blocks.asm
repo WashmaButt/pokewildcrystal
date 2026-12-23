@@ -1047,6 +1047,12 @@ BetaBlank_Blocks: ; unreferenced
 GoldenrodDeptStoreRoof_Blocks:
 	INCBIN "maps/GoldenrodDeptStoreRoof.blk"
 
+NavelRockInside_Blocks:
+	INCBIN "maps/NavelRockInside.blk"
+
+NavelRockRoof_Blocks:
+	INCBIN "maps/NavelRockRoof.blk"
+
 ; These maps have no block data; WildGenerateMap makes it.
 WildsCamp_Blocks:
 Wilds_Blocks:

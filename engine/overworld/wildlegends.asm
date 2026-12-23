@@ -8,7 +8,11 @@
 ; The three beasts wander about the surface. They rarely show up, run from the player, and keep
 ; their HP and DVs like the roaming Pokemon of Johto, in the same variables.
 ;
-; wWildLegends has a byte for each: 0 if it's there, WILD_LEGEND_CAUGHT, or the day it was last
+; Ho-Oh waits at the summit of NAVEL ROCK, which is entered through a cave in the highlands. The
+; cave is chosen like a lair, but it leads to maps of their own (see maps/NavelRockInside.asm).
+; It only comes when the player has the three beasts.
+;
+; wWildLegends, or wWildHoOh, has a byte for each: 0 if it's there, WILD_LEGEND_CAUGHT, or the day it was last
 ; battled plus one. It comes back WILD_LEGEND_DAYS later.
 
 WildGetLair::
@@ -50,6 +54,8 @@ WildIsLegendAround:
 	ld hl, wWildLegends
 	add hl, bc
 	pop bc
+WildIsLegendBack:
+; Likewise, for the one with the byte at hl.
 	ld a, [hl]
 	and a
 	jr z, .yes
@@ -73,9 +79,74 @@ WildIsLegendAround:
 	scf
 	ret
 
+WildIsNavelRock::
+; Return carry if the current dungeon is NAVEL ROCK.
+	ld hl, wWildNavelRock
+	ld a, [wWildDungeonX]
+	cp [hl]
+	jr nz, .no
+	inc hl
+	ld a, [wWildDungeonY]
+	cp [hl]
+	scf
+	ret z
+.no
+	and a
+	ret
+
+WildCheckHoOh::
+; Set wScriptVar to HO_OH_HERE, HO_OH_AWAY, or HO_OH_WAITS if a beast is still to be caught.
+	ld b, HO_OH_AWAY
+	ld hl, wWildHoOh
+	push bc
+	call WildIsLegendBack
+	pop bc
+	jr nc, .got_state
+	ld b, HO_OH_WAITS
+	ld hl, wWildLegends + LEGEND_RAIKOU
+	ld c, NUM_WILD_LEGENDS - LEGEND_RAIKOU
+.loop
+	ld a, [hli]
+	cp WILD_LEGEND_CAUGHT
+	jr nz, .got_state
+	dec c
+	jr nz, .loop
+	ld b, HO_OH_HERE
+.got_state
+	ld a, b
+	ld [wScriptVar], a
+	ret
+
+WildBeastCries::
+; Play the cries of the beasts the player doesn't have.
+	ld c, LEGEND_RAIKOU
+.loop
+	ld b, 0
+	ld hl, wWildLegends
+	add hl, bc
+	ld a, [hl]
+	cp WILD_LEGEND_CAUGHT
+	jr z, .next
+	push bc
+	assert LEGEND_RAIKOU + 1 == LEGEND_ENTEI && LEGEND_ENTEI + 1 == LEGEND_SUICUNE
+	ld a, c
+	add RAIKOU - LEGEND_RAIKOU
+	call PlayMonCry
+	ld c, 20
+	call DelayFrames
+	pop bc
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_LEGENDS
+	jr nz, .loop
+	ret
+
 WildChooseLair::
-; Called when the player enters a dungeon. Decide if it has a lair.
+; Called when the player enters a dungeon. Decide if it has a lair, or if it's NAVEL ROCK.
 	call WildGetLair
+	ret c
+	call WildIsNavelRock
 	ret c
 ; It stays the same when they come back later. Another dungeon must have been in vain since then
 ; for it to have another chance.
@@ -106,7 +177,7 @@ WildChooseLair::
 	jr .try
 
 .cave
-; Two of them live in these.
+; Two of them live in these, and one is NAVEL ROCK.
 	ld c, LEGEND_MEWTWO
 	ld a, b
 	cp WILD_FAR_LAIR_DISTANCE
@@ -116,15 +187,24 @@ WildChooseLair::
 	call .IsFree
 	jr z, .try
 .not_far
+	bit 2, e
+	call nz, .CanBeNavelRock
+	jr c, .try_navel_rock
 	ld c, LEGEND_ZAPDOS
 	call .IsFree
 	jr z, .try
 	ld c, LEGEND_MEWTWO
 	ld a, b
 	cp WILD_FAR_LAIR_DISTANCE
-	jr c, .nothing
+	jr c, .no_mewtwo
 	call .IsFree
 	jr z, .try
+.no_mewtwo
+	call .CanBeNavelRock
+	jr c, .try_navel_rock
+	ld a, b
+	cp WILD_FAR_LAIR_DISTANCE
+	jr c, .nothing
 ; Not every world has all kinds of caves.
 	ld a, [wWildLairTries + DUNGEON_CAVE]
 	cp WILD_OTHER_LAIR_TRIES
@@ -141,13 +221,26 @@ WildChooseLair::
 	jr z, .take
 	jr .nothing
 
+.try_navel_rock
+	ld hl, wWildNavelRock
+	jr .try_place
+
 .try
+	ld b, 0
+	ld hl, wWildLairs
+	add hl, bc
+	add hl, bc
+.try_place
 	bit 0, e
-	jr nz, .take
+	jr nz, .CopyPlace
+	push hl
 	call .GetTries
 	ld a, [hl]
+	pop hl
 	cp WILD_LAIR_TRIES
-	jr c, .nothing
+	jr nc, .CopyPlace
+	jr .nothing
+
 .take
 	ld b, 0
 	ld hl, wWildLairs
@@ -209,6 +302,18 @@ WildChooseLair::
 	pop bc
 	ld a, [hli]
 	or [hl]
+	ret
+
+.CanBeNavelRock:
+; Return carry if there's no NAVEL ROCK yet, and this cave is in the highlands. Preserves bc and de.
+	ld hl, wWildNavelRock
+	ld a, [hli]
+	or [hl]
+	ret nz
+	ld a, [wWildBiome]
+	cp BIOME_HIGHLANDS
+	ret nz
+	scf
 	ret
 
 .GetDistance:
@@ -475,11 +580,16 @@ WildEndLegendBattle::
 	dec a ; WILD_BATTLE
 	ret nz
 	ld a, [wTempEnemyMonSpecies]
+	ld hl, wWildHoOh
+	ld c, 0
+	cp HO_OH
+	jr z, .got_legend
 	call WildFindLegend
 	ret nc
 	ld b, 0
 	ld hl, wWildLegends
 	add hl, bc
+.got_legend
 	ld a, [wBattleResult]
 	and ~BATTLERESULT_BITMASK
 	jr nz, .not_won

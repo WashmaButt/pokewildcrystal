@@ -264,6 +264,30 @@ SetFacingBigDoll:
 	ld [hl], d
 	ret
 
+SetFacingBigHoOh:
+	ld hl, OBJECT_STEP_FRAME
+	add hl, bc
+	inc [hl]
+	bit 4, [hl]
+	ld a, FACING_BIG_HO_OH_1
+	jr z, .got_facing
+	assert FACING_BIG_HO_OH_1 + 1 == FACING_BIG_HO_OH_2
+	inc a
+.got_facing
+	ld hl, OBJECT_FACING
+	add hl, bc
+	ld [hl], a
+; It can keep its place on the screen while the screen moves (see maps/NavelRockRoof.asm).
+	ld a, [wWildHoOhMoves]
+	and a
+	ret z
+	ld a, [wPlayerStepVectorY]
+	ld hl, OBJECT_SPRITE_Y_OFFSET
+	add hl, bc
+	add [hl]
+	ld [hl], a
+	ret
+
 SetFacingBoulderDust:
 	ld hl, OBJECT_STEP_FRAME
 	add hl, bc

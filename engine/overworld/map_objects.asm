@@ -166,6 +166,12 @@ _CallFrozenObjectAction:
 	jr CallObjectAction ; pointless
 
 CallObjectAction:
+; Ho-Oh flaps its wings whatever it does.
+	ld hl, OBJECT_SPRITE
+	add hl, bc
+	ld a, [hl]
+	cp SPRITE_BIG_HO_OH
+	jp z, SetFacingBigHoOh
 	ld hl, OBJECT_ACTION
 	add hl, bc
 	ld a, [hl]
@@ -3089,8 +3095,12 @@ InitSprites:
 	ldh a, [hCurSpriteOAMFlags]
 	or e
 .nope2
-	and OAM_PAL1 | OAM_XFLIP | OAM_YFLIP | OAM_PRIO
+	and OAM_XFLIP | OAM_YFLIP | OAM_PRIO
 	or d
+	bit B_OAM_PAL1, e
+	jr z, .got_attributes
+	xor PAL_OW_RED ^ PAL_OW_GREEN ; the other colors of Ho-Oh
+.got_attributes
 	ld [bc], a ; attributes
 	inc c
 	ldh a, [hUsedSpriteTile]
