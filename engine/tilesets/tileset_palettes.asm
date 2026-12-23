@@ -16,6 +16,8 @@ LoadSpecialMapPalette:
 	jr z, .wilds
 	cp TILESET_WILDS_SEA
 	jr z, .wilds_sea
+	cp TILESET_WILDS_CAVE
+	jr nc, .wilds_dungeon
 	jr .do_nothing
 
 .pokecom_2f
@@ -60,6 +62,16 @@ LoadSpecialMapPalette:
 
 .wilds_sea
 	ld hl, WildsSeaPalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_dungeon
+	assert TILESET_WILDS_CAVE + NUM_DUNGEON_TYPES - 1 == NUM_TILESETS
+	sub TILESET_WILDS_CAVE
+	ld hl, WildsDungeonPalettes
+	ld bc, NUM_DAYTIMES * 8 palettes
+	call AddNTimes
 	call LoadWildsPalette
 	scf
 	ret
@@ -173,3 +185,11 @@ WildsSeaPalette:
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_sea.pal"
 	assert_table_length NUM_DAYTIMES
+
+WildsDungeonPalettes:
+	table_width NUM_DAYTIMES * 8 palettes
+INCLUDE "gfx/tilesets/wilds_cave.pal"
+INCLUDE "gfx/tilesets/wilds_ice_cave.pal"
+INCLUDE "gfx/tilesets/wilds_lava_cave.pal"
+INCLUDE "gfx/tilesets/wilds_ruins.pal"
+	assert_table_length NUM_DUNGEON_TYPES

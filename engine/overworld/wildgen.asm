@@ -322,15 +322,23 @@ WildCheckPlayerStuck::
 	add c
 	ld c, a
 	add hl, bc
-	ld a, [wPlayerState]
-	cp PLAYER_DIVE
-	ld bc, TilesetWildsColl
-	ld a, BANK(TilesetWildsColl)
-	jr nz, .got_tileset
-	ld bc, TilesetWildsSeaColl
-	ld a, BANK(TilesetWildsSeaColl)
-.got_tileset
+	push hl
+	call WildGetTileset
+	assert TILESET_WILDS + 1 == TILESET_WILDS_SEA
+	assert TILESET_WILDS + 2 == TILESET_WILDS_CAVE
+	sub TILESET_WILDS
+	ld c, a
+	ld b, 0
+	ld hl, .Collisions
 	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld b, [hl]
+	ld c, a
+	pop hl
+	add hl, bc
+	ld a, BANK(TilesetWildsColl)
+	assert BANK(TilesetWildsColl) == BANK(TilesetWildsRuinsColl)
 	call GetFarByte
 	ld b, a
 	ld a, [wPlayerState]
@@ -349,6 +357,14 @@ WildCheckPlayerStuck::
 	ret z
 	cp COLL_CLIFF
 	ret z
+	cp COLL_ICE
+	ret z
+	cp COLL_LADDER
+	ret z
+	cp COLL_STAIRCASE_73
+	ret z
+	cp COLL_CAVE_74
+	ret z
 	scf
 	ret
 
@@ -357,6 +373,14 @@ WildCheckPlayerStuck::
 	ret z
 	scf
 	ret
+
+.Collisions:
+	dw TilesetWildsColl
+	dw TilesetWildsSeaColl
+	dw TilesetWildsCaveColl
+	dw TilesetWildsIceCaveColl
+	dw TilesetWildsLavaCaveColl
+	dw TilesetWildsRuinsColl
 
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
@@ -397,6 +421,9 @@ WildMoveToNextArea::
 WildGenerateMap::
 ; Fill wOverworldMapBlocks with the current area and the blocks around it.
 	call WildSetTileset
+	ld a, [wWildDungeonFloor]
+	and a
+	jp nz, WildMakeDungeon
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
 	jr nz, .got_origin
@@ -1212,6 +1239,23 @@ DEF BORDER EQU 2 ; by this much to either side
 	xor a
 .got_cliffs
 	add b
+	ld e, a
+; Some of the cliffs that face the player have the entrance of a cave.
+	ld a, b
+	cp WILDS_CLIFF_BLOCKS + WILDS_FRONT_CLIFF
+	ld a, e
+	jp nz, .got_block
+	ld a, d
+	cp BIOME_SNOWFIELD
+	ld b, WILDS_ENTRANCE_CHANCE
+	jr nz, .got_chance
+	ld b, WILDS_SNOWY_ENTRANCE_CHANCE
+.got_chance
+	ld a, [wWildGenHash]
+	cp b
+	ld a, e
+	jp nc, .got_block
+	add WILDS_CLIFF_ENTRANCE - WILDS_FRONT_CLIFF
 	jp .got_block
 
 .no_cliff
@@ -1364,6 +1408,17 @@ DEF BORDER EQU 2 ; by this much to either side
 	jp .got_block
 
 .no_grass
+	ld a, d
+	cp BIOME_SNOWFIELD
+	jr nz, .no_cave
+	ld a, [wWildGenHash]
+	cp -WILDS_SNOWY_CAVE_CHANCE
+	jr c, .no_cave
+	pop hl
+	ld a, WILDS_BLOCK_SNOWY_CAVE
+	jp .got_block
+
+.no_cave
 ; Bare ground can have puddles.
 	ld a, [wWildGenWet]
 	and a
@@ -1455,10 +1510,13 @@ WildGetBlockBiome:
 
 WildUpdateBiome::
 ; Set wWildBiome from the block the player is on.
-; It stays the same on blocks without a biome, such as water, and on the sea floor.
+; It stays the same on blocks without a biome, such as water, and on the sea floor and in dungeons.
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ret z
+	ld a, [wWildDungeonFloor]
+	and a
+	ret nz
 	ld a, [wYCoord]
 	srl a
 	add MAP_CONNECTION_PADDING_WIDTH
@@ -1479,6 +1537,8 @@ WildUpdateBiome::
 ChooseWildsEncounter::
 ; Choose a wild Pokemon by the player's biome, time of day and distance from the camp.
 	call WildUpdateBiome
+	call WildGetDungeonHabitat
+	jr c, WildChooseMon
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ld a, BIOME_SEA
@@ -1490,12 +1550,12 @@ ChooseWildsEncounter::
 	; fallthrough
 
 WildChooseMon:
-; Likewise, but for biome a (or BIOME_WATER or BIOME_SEA).
+; Likewise, but for biome a (or another of NUM_WILDS_HABITATS).
 	push af
 	call .GetDistance
 	ld d, a
 
-; level = minimum + 3/8 of the distance + 0 to 3
+; level = minimum + 3/8 of the distance + 0 to 3, plus some for each floor of a dungeon
 	srl a
 	srl a
 	ld b, a
@@ -1505,6 +1565,13 @@ WildChooseMon:
 	ld b, a
 	call Random
 	and %11
+	add b
+	ld b, a
+	ld a, [wWildDungeonFloor]
+	ld c, a
+	assert DUNGEON_FLOOR_LEVELS == 3
+	add a
+	add c
 	add b
 	ld [wCurPartyLevel], a
 
@@ -1536,6 +1603,16 @@ WildChooseMon:
 	add b
 	assert NUM_WILDS_RINGS == 3
 	ld b, a
+; Dungeons have a floor instead of a ring.
+	ld a, [wWildDungeonFloor]
+	and a
+	jr z, .outside
+	assert DUNGEON_MIN_FLOORS + 1 == NUM_WILDS_RINGS
+	dec a
+	add b
+	ld b, a
+	jr .got_ring
+.outside
 	ld a, d
 	cp WILDS_MID_DISTANCE
 	jr c, .got_ring

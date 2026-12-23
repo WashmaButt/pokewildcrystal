@@ -20,17 +20,31 @@ WildSetTileset:
 	cp MAPSETUP_TELEPORT
 	jr nz, .got_state
 .land
+	xor a
+	ld [wWildDungeonFloor], a
 	call WildCheckSeaFloor
 	jr nz, .got_state
 	xor a ; PLAYER_NORMAL
 	ld [wPlayerState], a
 .got_state
+	call WildGetTileset
+	ld [wMapTileset], a
+	ret
+
+WildGetTileset:
+; Return the TILESET_* of where the player is in a.
+	ld a, [wWildDungeonFloor]
+	and a
+	jr z, .outside
+	ld a, [wWildDungeonType]
+	add TILESET_WILDS_CAVE
+	ret
+
+.outside
 	call WildCheckSeaFloor
 	ld a, TILESET_WILDS_SEA
-	jr z, .got_tileset
+	ret z
 	ld a, TILESET_WILDS
-.got_tileset
-	ld [wMapTileset], a
 	ret
 
 WildMakeSeaFloor:
@@ -71,6 +85,13 @@ WildMakeSeaFloor:
 	ld a, [hl]
 	cp WILDS_SEA_FLOOR
 	jr c, .got_floor
+	cp WILDS_SEA_ENTRANCE
+	jr nz, .clear
+; Only its right side is in the way.
+	ld a, [wXCoord]
+	and 1
+	jr z, .got_floor
+.clear
 	ld [hl], WILDS_SEA_FLOOR
 .got_floor
 	jp WildRemovePickedBerries
@@ -122,6 +143,9 @@ WildMakeSeaFloor:
 	ld h, WILDS_SEA_SPARSE_WEED
 	jr .got_floor_block
 .no_weed
+	cp -WILDS_SEA_ENTRANCE_CHANCE
+	ld h, WILDS_SEA_ENTRANCE
+	jr nc, .got_floor_block
 	cp 7
 	ld h, WILDS_SEA_CLAM
 	jr c, .got_floor_block
@@ -192,7 +216,11 @@ WildChangeDepth:
 	ld [wPlayerTileCollision], a
 	xor a
 	ld [wWildRepel], a
-	ld c, a
+	; fallthrough
+
+WildLeavePlace:
+; Remove all visible Pokemon, and set the weather for the place where the player is now.
+	ld c, 0
 .loop
 	call WildGetMonSpecies
 	call nz, WildRemoveMon
@@ -215,6 +243,9 @@ WildSurfaceScript:
 
 WildCheckSurface:
 ; Ask about going back up when the player presses B. Return carry if so.
+	ld a, [wWildDungeonFloor]
+	and a
+	ret nz
 	ldh a, [hJoyPressed]
 	and PAD_B
 	ret z

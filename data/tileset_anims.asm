@@ -25,6 +25,7 @@ endr
 	tileframe DoneTileAnimation
 
 TilesetWildsSeaAnim:
+TilesetWildsRuinsAnim:
 	tileframe AnimateSeaweedTile
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
@@ -35,6 +36,12 @@ TilesetWildsSeaAnim:
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
 	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+TilesetWildsCaveAnim:
+TilesetWildsIceCaveAnim:
+TilesetWildsLavaCaveAnim:
+	tileframe WaitTileAnimation
 	tileframe DoneTileAnimation
 
 TilesetParkAnim:

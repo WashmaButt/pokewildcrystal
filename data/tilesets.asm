@@ -52,4 +52,8 @@ Tilesets::
 	tileset TilesetAerodactylWordRoom
 	tileset TilesetWilds
 	tileset TilesetWildsSea
+	tileset TilesetWildsCave
+	tileset TilesetWildsIceCave
+	tileset TilesetWildsLavaCave
+	tileset TilesetWildsRuins
 	assert_table_length NUM_TILESETS + 1

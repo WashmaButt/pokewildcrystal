@@ -113,6 +113,9 @@ WildSpawnMon:
 	cp COLL_TALL_GRASS
 	ret nz
 .land
+	call WildGetDungeonHabitat
+	ld c, a
+	jr c, .got_biome
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ld c, BIOME_SEA

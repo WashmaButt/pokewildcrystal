@@ -113,6 +113,18 @@ TilesetWildsPalMap: ; unused (see engine/tilesets/wilds_attributes.asm)
 TilesetWildsSeaPalMap:
 INCLUDE "gfx/tilesets/wilds_sea_palette_map.asm"
 
+TilesetWildsCavePalMap:
+INCLUDE "gfx/tilesets/wilds_cave_palette_map.asm"
+
+TilesetWildsIceCavePalMap:
+INCLUDE "gfx/tilesets/wilds_ice_cave_palette_map.asm"
+
+TilesetWildsLavaCavePalMap:
+INCLUDE "gfx/tilesets/wilds_lava_cave_palette_map.asm"
+
+TilesetWildsRuinsPalMap:
+INCLUDE "gfx/tilesets/wilds_ruins_palette_map.asm"
+
 MapGroupPalettes: ; unreferenced
 ; entries correspond to MAPGROUP_* constants
 rept NUM_MAP_GROUPS

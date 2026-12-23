@@ -38,6 +38,10 @@
 	const TILESET_AERODACTYL_WORD_ROOM ; 24
 	const TILESET_WILDS                ; 25
 	const TILESET_WILDS_SEA            ; 26
+	const TILESET_WILDS_CAVE           ; 27
+	const TILESET_WILDS_ICE_CAVE       ; 28
+	const TILESET_WILDS_LAVA_CAVE      ; 29
+	const TILESET_WILDS_RUINS          ; 2a
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size

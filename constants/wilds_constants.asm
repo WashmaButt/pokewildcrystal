@@ -29,6 +29,10 @@ DEF NUM_BLOCK_BIOMES EQU const_value ; these have their own blocks
 DEF NUM_BIOMES EQU const_value
 	const BIOME_WATER     ; 11 (for wild Pokemon only)
 	const BIOME_SEA       ; 12 (likewise)
+	const BIOME_CAVE      ; 13 (likewise, and so are the next three; in DUNGEON_* order)
+	const BIOME_ICE_CAVE  ; 14
+	const BIOME_LAVA_CAVE ; 15
+	const BIOME_RUINS     ; 16
 DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
@@ -38,6 +42,7 @@ DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but wer
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_PUDDLES       EQU $0c ; on grass, and $0d on bare soil
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
+DEF WILDS_BLOCK_SNOWY_CAVE    EQU $0f ; an entrance away from cliffs
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
 DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
 DEF WILDS_BLOCK_BEACH         EQU $2d
@@ -56,7 +61,9 @@ DEF NUM_WILDS_BIOME_BLOCKS EQU const_value
 ; "mask" has a bit set for each corner of the block that has the feature:
 ; bit 0: top left, bit 1: top right, bit 2: bottom left, bit 3: bottom right
 DEF WILDS_CLIFF_BLOCKS        EQU WILDS_BIOME_BLOCKS + NUM_BLOCK_BIOMES * NUM_WILDS_BIOME_BLOCKS
-DEF NUM_WILDS_CLIFF_BLOCKS    EQU 15 ; mask - 1
+DEF NUM_WILDS_CLIFF_BLOCKS    EQU 15 ; mask - 1, and the last one is WILDS_FRONT_CLIFF with an entrance
+DEF WILDS_FRONT_CLIFF         EQU %0011 - 1
+DEF WILDS_CLIFF_ENTRANCE      EQU NUM_WILDS_CLIFF_BLOCKS - 1
 DEF NUM_WILDS_CLIFF_SETS      EQU 3
 
 ; Tall grass for each biome of NUM_GRASS_BIOMES. There's nothing for two opposite
@@ -210,3 +217,41 @@ DEF WILDS_SEA_SPARSE_WEED  EQU $12
 DEF WILDS_SEA_CORAL        EQU $13
 DEF WILDS_SEA_BOULDER      EQU $14
 DEF WILDS_SEA_CLAM         EQU $15 ; the empty one is next
+DEF WILDS_SEA_ENTRANCE     EQU $18
+
+; dungeons (see engine/overworld/wilddungeons.asm)
+	const_def
+	const DUNGEON_CAVE      ; 0
+	const DUNGEON_ICE_CAVE  ; 1
+	const DUNGEON_LAVA_CAVE ; 2
+	const DUNGEON_RUINS     ; 3: on the sea floor
+DEF NUM_DUNGEON_TYPES EQU const_value
+
+DEF DUNGEON_MIN_FLOORS EQU 2 ; or one more
+DEF DUNGEON_FLOOR_LEVELS EQU 3 ; how much stronger the wild Pokemon get per floor
+
+; chances of an entrance, out of 256
+DEF WILDS_ENTRANCE_CHANCE       EQU 64  ; for each cliff that faces the player
+DEF WILDS_SNOWY_ENTRANCE_CHANCE EQU 200 ; the same in snowfields, which have few cliffs
+DEF WILDS_SNOWY_CAVE_CHANCE     EQU 1   ; for bare ground in snowfields
+DEF WILDS_SEA_ENTRANCE_CHANCE   EQU 2   ; for the sea floor, without seaweed
+
+; block IDs of all dungeon tilesets
+; 1 to 15 are a mask of the corners in the rock, like WILDS_CLIFF_BLOCKS.
+DEF DUNGEON_ROCK        EQU $0f
+DEF DUNGEON_FLOOR       EQU $10
+DEF DUNGEON_ROUGH_FLOOR EQU $11
+DEF DUNGEON_BOULDER     EQU $12
+DEF DUNGEON_STAIRS_UP   EQU $13
+DEF DUNGEON_STAIRS_DOWN EQU $14
+DEF DUNGEON_SPECIAL     EQU $15 ; pebbles, ice, lava or seaweed
+
+; for a block hash, up to these
+DEF DUNGEON_BOULDER_HASH EQU 26
+DEF DUNGEON_ROUGH_HASH   EQU 70
+DEF DUNGEON_SPECIAL_HASH EQU 110
+DEF DUNGEON_WEED_HASH    EQU 130 ; in the ruins
+
+; for the hash of a corner
+DEF DUNGEON_GAP_HASH  EQU 56 ; a gap in the wall between two cells of the maze
+DEF DUNGEON_ROOM_HASH EQU 50 ; no walls around a cell

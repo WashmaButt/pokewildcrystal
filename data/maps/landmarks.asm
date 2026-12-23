@@ -115,6 +115,10 @@ Landmarks:
 	landmark  -8, -16, GraveyardName
 	landmark  -8, -16, VolcanoName
 	landmark  -8, -16, BeachName
+	landmark  -8, -16, WildsCaveName
+	landmark  -8, -16, WildsIceCaveName
+	landmark  -8, -16, WildsLavaCaveName
+	landmark  -8, -16, WildsRuinsName
 	assert_table_length NUM_LANDMARKS
 
 NewBarkTownName:     db "NEW BARK<BSP>TOWN@"
@@ -230,3 +234,7 @@ SwampName:           db "SWAMP@"
 GraveyardName:       db "GRAVEYARD@"
 VolcanoName:         db "VOLCANO@"
 BeachName:           db "BEACH@"
+WildsCaveName:       db "CAVE@"
+WildsIceCaveName:    db "ICE CAVE@"
+WildsLavaCaveName:   db "LAVA CAVE@"
+WildsRuinsName:      db "SUNKEN RUINS@"

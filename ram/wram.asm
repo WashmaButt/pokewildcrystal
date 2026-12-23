@@ -3335,7 +3335,13 @@ wWildWeather:: db ; WILD_WEATHER_*
 wWildWeatherTimer:: db
 wWildWeatherDelay:: db ; before it changes
 
-	ds 10
+; dungeons (see engine/overworld/wilddungeons.asm)
+wWildDungeonFloor:: db ; 0 outside of dungeons
+wWildDungeonType:: db ; DUNGEON_*
+wWildDungeonX:: db ; block coordinates of the entrance in the world
+wWildDungeonY:: db
+
+	ds 6
 
 wEventFlags:: flag_array NUM_EVENTS
 

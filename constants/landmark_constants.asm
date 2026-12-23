@@ -120,6 +120,13 @@ DEF WILDS_LANDMARK EQU const_value
 	const LANDMARK_VOLCANO           ; 69
 	const LANDMARK_BEACH             ; 6a
 
+; its dungeons, in DUNGEON_* order
+DEF WILDS_DUNGEON_LANDMARK EQU const_value
+	const LANDMARK_WILDS_CAVE        ; 6b
+	const LANDMARK_WILDS_ICE_CAVE    ; 6c
+	const LANDMARK_WILDS_LAVA_CAVE   ; 6d
+	const LANDMARK_WILDS_RUINS       ; 6e
+
 DEF NUM_LANDMARKS EQU const_value
 
 ; used in CaughtData

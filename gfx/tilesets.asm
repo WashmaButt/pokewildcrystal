@@ -356,3 +356,39 @@ INCBIN "data/tilesets/wilds_sea_metatiles.bin"
 
 TilesetWildsSeaColl::
 INCLUDE "data/tilesets/wilds_sea_collision.asm"
+
+TilesetWildsCaveGFX::
+INCBIN "gfx/tilesets/wilds_cave.2bpp.lz"
+
+TilesetWildsCaveMeta::
+INCBIN "data/tilesets/wilds_cave_metatiles.bin"
+
+TilesetWildsCaveColl::
+INCLUDE "data/tilesets/wilds_cave_collision.asm"
+
+TilesetWildsIceCaveGFX::
+INCBIN "gfx/tilesets/wilds_ice_cave.2bpp.lz"
+
+TilesetWildsIceCaveMeta::
+INCBIN "data/tilesets/wilds_ice_cave_metatiles.bin"
+
+TilesetWildsIceCaveColl::
+INCLUDE "data/tilesets/wilds_ice_cave_collision.asm"
+
+TilesetWildsLavaCaveGFX::
+INCBIN "gfx/tilesets/wilds_lava_cave.2bpp.lz"
+
+TilesetWildsLavaCaveMeta::
+INCBIN "data/tilesets/wilds_lava_cave_metatiles.bin"
+
+TilesetWildsLavaCaveColl::
+INCLUDE "data/tilesets/wilds_lava_cave_collision.asm"
+
+TilesetWildsRuinsGFX::
+INCBIN "gfx/tilesets/wilds_ruins.2bpp.lz"
+
+TilesetWildsRuinsMeta::
+INCBIN "data/tilesets/wilds_ruins_metatiles.bin"
+
+TilesetWildsRuinsColl::
+INCLUDE "data/tilesets/wilds_ruins_collision.asm"

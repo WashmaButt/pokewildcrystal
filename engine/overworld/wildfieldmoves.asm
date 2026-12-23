@@ -15,6 +15,9 @@ WildGetFieldMoves::
 	jr nc, .no_ride
 	set WILD_RIDE_F, e
 .no_ride
+	ld a, [wWildDungeonFloor]
+	and a
+	jr nz, .no_dive
 	ld hl, WildFlyMons
 	call .IsInList
 	jr nc, .no_fly

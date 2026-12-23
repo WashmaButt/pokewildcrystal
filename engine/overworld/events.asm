@@ -334,6 +334,10 @@ CheckTileEvent:
 	call CheckWarpTile
 	jr c, .warp_tile
 
+	farcall WildCheckStairs
+	ld a, PLAYEREVENT_MAPSCRIPT
+	ret c
+
 .connections_disabled
 	call CheckCoordEventsEnabled
 	jr z, .coord_events_disabled

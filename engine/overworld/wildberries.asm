@@ -201,6 +201,9 @@ WildDrawBerry::
 	ret nc
 	call WildCheckSeaFloor
 	ret z
+	ld a, [wWildDungeonFloor]
+	and a
+	ret nz
 ; The cell of the last column and row on the screen is the only one that can have it there.
 	ld a, [wPlayerMapX]
 	call .GetLastBlock

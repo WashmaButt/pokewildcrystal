@@ -459,6 +459,13 @@ SpecialMapMusic::
 	ret
 
 GetMapMusic_MaybeSpecial::
+	ld a, [wWildDungeonFloor]
+	and a
+	jr z, .no_dungeon
+	farcall WildGetDungeonMusic
+	ret
+
+.no_dungeon
 	call SpecialMapMusic
 	ret c
 	call GetMapMusic

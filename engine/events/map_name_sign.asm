@@ -17,8 +17,15 @@ InitMapNameSign::
 	call CheckWilds
 	jr nc, .not_wilds
 	farcall WildUpdateBiome
+	ld a, [wWildDungeonFloor]
+	and a
+	ld a, [wWildDungeonType]
+	ld b, WILDS_DUNGEON_LANDMARK
+	jr nz, .got_wilds_landmark
 	ld a, [wWildBiome]
-	add WILDS_LANDMARK
+	ld b, WILDS_LANDMARK
+.got_wilds_landmark
+	add b
 	ld [wCurLandmark], a
 .not_wilds
 	call .CheckNationalParkGate

@@ -62,6 +62,18 @@ WildUpdateWeather::
 	cp PLAYER_DIVE
 	ld a, WILD_WEATHER_SEA
 	jr z, .got_weather
+	ld a, [wWildDungeonFloor]
+	and a
+	jr z, .outside
+	ld hl, wWildWeather
+	ld a, [hl]
+	and a
+	assert WILD_WEATHER_CLEAR == 0
+	jr z, .no_change
+	ld b, WILD_WEATHER_CLEAR
+	jr .change
+
+.outside
 	call WildSetWeatherFront
 	call WildUpdateBiome
 	ld a, [wWildWetWeather]

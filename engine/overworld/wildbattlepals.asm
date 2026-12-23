@@ -6,6 +6,9 @@ WildTintBattlePals::
 	ret nz
 	call CheckWilds
 	ret nc
+	call WildGetDungeonHabitat
+	ld b, a
+	jr c, .got_place
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ld b, BIOME_SEA
@@ -120,6 +123,10 @@ WildTintBattlePals::
 	RGB 31,28,22, 30,30,23, 18,18,23, 18,18,23 ; BIOME_BEACH
 	RGB 30,27,28, 23,29,31, 13,17,26, 13,17,26 ; BIOME_WATER
 	RGB 16,22,26, 15,23,28, 08,12,20, 08,12,20 ; BIOME_SEA
+	RGB 25,21,16, 25,21,16, 21,17,15, 21,17,15 ; BIOME_CAVE
+	RGB 24,29,31, 24,29,31, 18,24,29, 18,24,29 ; BIOME_ICE_CAVE
+	RGB 26,17,14, 26,17,14, 23,14,13, 23,14,13 ; BIOME_LAVA_CAVE
+	RGB 17,23,24, 17,23,24, 13,18,22, 13,18,22 ; BIOME_RUINS
 DEF NUM_WILDS_BATTLE_PLACES EQU NUM_WILDS_HABITATS + 1
 	RGB 23,23,26, 22,25,27, 12,14,21, 12,14,21 ; in the rain
 	assert_table_length NUM_WILDS_BATTLE_PLACES

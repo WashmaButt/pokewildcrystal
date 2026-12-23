@@ -22,3 +22,4 @@
 	tilecoll BERRY_TREE, FLOOR, FLOOR, FLOOR ; 15
 	tilecoll BERRY_TREE, FLOOR, FLOOR, FLOOR ; 16
 	tilecoll WALL, WALL, WALL, WALL ; 17
+	tilecoll LADDER, WALL, FLOOR, WALL ; 18

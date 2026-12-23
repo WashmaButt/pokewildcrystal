@@ -28,6 +28,10 @@ WildsFriendlyMons:
 	db  9, MARILL,    9, 0,          9, 0         ; beach
 	db  9, MARILL,    9, 0,          9, 0         ; water
 	db  0, 0,         0, 0,          0, 0         ; sea floor
+	db  0, 0,         0, 0,          0, 0         ; cave
+	db  0, 0,         0, 0,          0, 0         ; ice cave
+	db  0, 0,         0, 0,          0, 0         ; lava cave
+	db  0, 0,         0, 0,          0, 0         ; sunken ruins
 	assert_table_length NUM_WILDS_HABITATS
 
 WildsMons:
@@ -136,4 +140,38 @@ WildsMons:
 	db CHINCHOU, SHELLDER, QWILFISH, KINGLER, REMORAID, STARMIE, KABUTO ; mid, night
 	db SEADRA, MANTINE, OCTILLERY, DEWGONG, CORSOLA, GYARADOS, OMASTAR ; far, day
 	db LANTURN, CLOYSTER, STARMIE, TENTACRUEL, KINGLER, KINGDRA, KABUTOPS ; far, night
+
+; Dungeons have floors instead of distances. The rarest Pokemon are at the bottom.
+
+; cave
+	db ZUBAT, GEODUDE, SANDSHREW, DIGLETT, MACHOP, DUNSPARCE, CLEFAIRY ; floor 1, day
+	db ZUBAT, GEODUDE, SANDSHREW, PARAS, CUBONE, DUNSPARCE, CLEFAIRY ; floor 1, night
+	db GEODUDE, ZUBAT, ONIX, MACHOP, DUGTRIO, SHUCKLE, LARVITAR ; floor 2, day
+	db GEODUDE, GOLBAT, ONIX, GLIGAR, WOBBUFFET, SHUCKLE, LARVITAR ; floor 2, night
+	db GRAVELER, GOLBAT, ONIX, MACHOKE, STEELIX, PUPITAR, AERODACTYL ; floor 3, day
+	db GRAVELER, GOLBAT, SANDSLASH, WOBBUFFET, STEELIX, PUPITAR, AERODACTYL ; floor 3, night
+
+; ice cave
+	db SWINUB, ZUBAT, SMOOCHUM, SEEL, DELIBIRD, GEODUDE, SHELLDER ; floor 1, day
+	db SWINUB, ZUBAT, SMOOCHUM, SNEASEL, SEEL, GEODUDE, SHELLDER ; floor 1, night
+	db SWINUB, GOLBAT, JYNX, DELIBIRD, SNEASEL, DEWGONG, LAPRAS ; floor 2, day
+	db SWINUB, GOLBAT, SNEASEL, JYNX, DELIBIRD, DEWGONG, LAPRAS ; floor 2, night
+	db PILOSWINE, JYNX, GOLBAT, DEWGONG, SNEASEL, CLOYSTER, LAPRAS ; floor 3, day
+	db PILOSWINE, SNEASEL, GOLBAT, JYNX, DEWGONG, CLOYSTER, LAPRAS ; floor 3, night
+
+; lava cave
+	db SLUGMA, GEODUDE, KOFFING, DIGLETT, VULPIX, MAGBY, CHARMANDER ; floor 1, day
+	db SLUGMA, ZUBAT, KOFFING, HOUNDOUR, CUBONE, MAGBY, CYNDAQUIL ; floor 1, night
+	db SLUGMA, KOFFING, GRAVELER, GROWLITHE, MAGMAR, RHYHORN, CHARMELEON ; floor 2, day
+	db SLUGMA, KOFFING, GOLBAT, HOUNDOUR, MAGMAR, MAROWAK, QUILAVA ; floor 2, night
+	db MAGCARGO, WEEZING, MAGMAR, GRAVELER, RHYDON, RAPIDASH, CHARIZARD ; floor 3, day
+	db MAGCARGO, WEEZING, MAGMAR, HOUNDOOM, MAROWAK, GOLEM, TYPHLOSION ; floor 3, night
+
+; sunken ruins
+	db CHINCHOU, STARYU, HORSEA, SHELLDER, REMORAID, CORSOLA, OMANYTE ; floor 1, day
+	db CHINCHOU, STARYU, TENTACOOL, SHELLDER, QWILFISH, CORSOLA, KABUTO ; floor 1, night
+	db CHINCHOU, QWILFISH, SEADRA, TENTACRUEL, OCTILLERY, OMANYTE, DRATINI ; floor 2, day
+	db CHINCHOU, STARMIE, QWILFISH, TENTACRUEL, OCTILLERY, KABUTO, DRATINI ; floor 2, night
+	db LANTURN, SEADRA, STARMIE, MANTINE, OMASTAR, DRAGONAIR, KINGDRA ; floor 3, day
+	db LANTURN, TENTACRUEL, STARMIE, CLOYSTER, KABUTOPS, DRAGONAIR, KINGDRA ; floor 3, night
 	assert_table_length NUM_WILDS_HABITATS * NUM_WILDS_RINGS * 2
