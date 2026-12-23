@@ -7,6 +7,9 @@ INCBIN "gfx/font/font.1bpp"
 FontBattleExtra:
 INCBIN "gfx/font/font_battle_extra.2bpp"
 
+FrameNotebookGFX: ; replaces the first frame
+INCBIN "gfx/notebook/frame.2bpp"
+
 Frames:
 	table_width TEXTBOX_FRAME_TILES * TILE_1BPP_SIZE
 INCBIN "gfx/frames/1.1bpp"

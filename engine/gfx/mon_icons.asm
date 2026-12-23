@@ -162,10 +162,10 @@ InitPartyMenuIcon:
 	add a
 	add a
 	add a
-	add $1c
+	add $1f
 	ld d, a
 ; x coord
-	ld e, $10
+	ld e, $18
 ; type is partymon icon
 	ld a, SPRITE_ANIM_OBJ_PARTY_MON
 	call _InitSpriteAnimStruct

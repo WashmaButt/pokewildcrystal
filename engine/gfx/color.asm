@@ -100,8 +100,7 @@ SGB_ApplyCreditsPals: ; unreferenced
 	ret
 
 InitPartyMenuPalettes:
-	ld hl, PalPacket_PartyMenu + 1
-	call CopyFourPalettes
+	farcall NotebookUI_LoadPartyPalettes
 	call InitPartyMenuOBPals
 	farcall LoadPartyIconPalettes
 	call WipeAttrmap
@@ -327,9 +326,7 @@ ApplyHPBarPals:
 	jr z, .Enemy
 	cp $1
 	jr z, .Player
-	cp $2
-	jr z, .PartyMenu
-	ret
+	ret ; the party menu does it in NotebookUI_DrawHPBar
 
 .Enemy:
 	ld de, wBGPals2 palette PAL_BATTLE_BG_ENEMY_HP color 1
@@ -350,25 +347,6 @@ ApplyHPBarPals:
 	call FarCopyWRAM
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
-	ret
-
-.PartyMenu:
-	ld e, c
-	inc e
-	hlcoord 11, 1, wAttrmap
-	ld bc, 2 * SCREEN_WIDTH
-	ld a, [wCurPartyMon]
-.loop
-	and a
-	jr z, .done
-	add hl, bc
-	dec a
-	jr .loop
-
-.done
-	lb bc, 2, 8
-	ld a, e
-	call FillBoxCGB
 	ret
 
 LoadStatsScreenPals:

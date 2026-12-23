@@ -245,6 +245,7 @@ ClearPCItemScreen:
 	lb bc, 4, 18
 	call Textbox
 	call WaitBGMap2
+	farcall LoadOW_BGPal7
 	call SetDefaultBGPAndOBP
 	ret
 

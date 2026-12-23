@@ -323,6 +323,18 @@ _CGB_BillsPC:
 	ldh [hCGBPalUpdate], a
 	ret
 
+LoadBillsPCPicPalette:
+; Show the selected Pokemon in its own colors while browsing the list.
+	ld a, [wCurPartySpecies]
+	ld bc, wTempMonDVs
+	call GetPlayerOrMonPalettePointer
+	ld de, wBGPals1 palette 1
+	call LoadPalette_White_Col1_Col2_Black
+	call ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	ret
+
 _CGB_Unknown: ; unreferenced
 	ld hl, BillsPCOrangePalette
 	call LoadHLPaletteIntoDE
@@ -527,13 +539,9 @@ _CGB_MapPals:
 	ret
 
 _CGB_PartyMenu:
-	ld hl, PalPacket_PartyMenu + 1
-	call CopyFourPalettes
-	call InitPartyMenuBGPal0
-	call InitPartyMenuBGPal7
+	farcall NotebookUI_LoadPartyPalettes
 	call InitPartyMenuOBPals
 	farcall LoadPartyIconPalettes
-	call ApplyAttrmap
 	ret
 
 _CGB_Evolution:
@@ -618,10 +626,8 @@ _CGB_UnownPuzzle:
 	ret
 
 _CGB_MoveList:
-	ld de, wBGPals1
-	ld a, PREDEFPAL_GOLDENROD
-	call GetPredefPal
-	call LoadHLPaletteIntoDE
+	call InitPartyMenuBGPal0
+	ld de, wBGPals1 palette 1
 	ld a, [wPlayerHPPal]
 	ld l, a
 	ld h, 0

@@ -36,10 +36,16 @@ ApplyTilemap::
 	and a
 	jr z, .dmg
 
+; The pages of the notebook use tiles from both VRAM banks.
+	ld a, [wAttrmap]
+	bit B_BG_BANK1, a
+	jr nz, .at_once
+
 	ld a, [wSpriteUpdatesEnabled]
 	cp FALSE
 	jr z, .dmg
 
+.at_once
 	ld a, 1
 	ldh [hBGMapMode], a
 	jr CopyTilemapAtOnce

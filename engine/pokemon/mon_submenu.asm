@@ -9,9 +9,7 @@ MonSubmenu:
 	call LoadMenuHeader
 	call .GetTopCoord
 	call PopulateMonMenu
-
-	ld a, 1
-	ldh [hBGMapMode], a
+	call ApplyTilemap
 	call MonMenuLoop
 	ld [wMenuSelection], a
 
@@ -278,7 +276,7 @@ BattleMonMenu:
 	call MenuBox
 	call UpdateSprites
 	call PlaceVerticalMenuItems
-	call WaitBGMap
+	call ApplyTilemap
 	call CopyMenuData
 	ld a, [wMenuDataFlags]
 	bit STATICMENU_CURSOR_F, a

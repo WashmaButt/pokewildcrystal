@@ -106,7 +106,7 @@ CancelPokemonAction:
 
 PokemonActionSubmenu:
 	hlcoord 1, 15
-	lb bc, 2, 18
+	lb bc, 2, 17
 	call ClearBox
 	farcall MonSubmenu
 	call GetCurNickname

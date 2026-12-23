@@ -60,7 +60,7 @@ _DepositPKMN:
 	ld [wBillsPC_NumMonsOnScreen], a
 	call BillsPC_RefreshTextboxes
 	call PCMonInfo
-	ld a, $ff
+	call BillsPC_GetSelectedPokemonSpecies
 	ld [wCurPartySpecies], a
 	ld a, SCGB_BILLS_PC
 	call BillsPC_ApplyPalettes
@@ -318,7 +318,7 @@ _WithdrawPKMN:
 	ld [wBillsPC_NumMonsOnScreen], a
 	call BillsPC_RefreshTextboxes
 	call PCMonInfo
-	ld a, $ff
+	call BillsPC_GetSelectedPokemonSpecies
 	ld [wCurPartySpecies], a
 	ld a, SCGB_BILLS_PC
 	call BillsPC_ApplyPalettes
@@ -559,7 +559,7 @@ _MovePKMNWithoutMail:
 	call BillsPC_RefreshTextboxes
 	call BillsPC_MoveMonWOMail_BoxNameAndArrows
 	call PCMonInfo
-	ld a, $ff
+	call BillsPC_GetSelectedPokemonSpecies
 	ld [wCurPartySpecies], a
 	ld a, SCGB_BILLS_PC
 	call BillsPC_ApplyPalettes
@@ -1065,6 +1065,7 @@ PCMonInfo:
 	call GetBaseData
 	ld de, vTiles2 tile $00
 	predef GetMonFrontpic
+	farcall LoadBillsPCPicPalette
 	xor a
 	ld [wBillsPC_MonHasMail], a
 	ld a, [wCurPartySpecies]

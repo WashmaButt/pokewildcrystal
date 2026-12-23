@@ -214,6 +214,22 @@ SetBoxmonOrEggmonCaughtData:
 	pop hl
 	ret
 
+GetWildsLandmarkBiome::
+; Return the first biome whose Pokemon have caught location e in c, and carry if there is one.
+	ld hl, WildsCaughtLandmarks
+	ld c, 0
+.loop
+	ld a, [hli]
+	cp e
+	scf
+	ret z
+	inc c
+	ld a, c
+	cp NUM_BIOMES
+	jr nz, .loop
+	and a
+	ret
+
 WildsCaughtLandmarks:
 ; The most similar place in Johto or Kanto.
 	table_width 1

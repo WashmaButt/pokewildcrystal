@@ -728,3 +728,8 @@ INCLUDE "engine/events/move_reminder.asm"
 SECTION "Pokedex Notebook", ROMX
 
 INCLUDE "engine/pokedex/notebook.asm"
+
+
+SECTION "Notebook UI", ROMX
+
+INCLUDE "engine/menus/notebook_ui.asm"

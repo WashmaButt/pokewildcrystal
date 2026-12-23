@@ -39,10 +39,19 @@ DEF DEX_INCHES_TILE     EQU DEX_SUN_TILE + 3
 
 ; sprites
 DEF DEX_STRIP_ICONS EQU 5 ; next to an entry
-	const_def DEX_STRIP_ICONS * 4
+	const_def $62 ; battles keep pictures in the first tiles while the player looks at a Pokemon
+	const_skip DEX_STRIP_ICONS * 4
 	const DEX_CURSOR_TILE
 	const DEX_BALL_TILE
 	const DEX_ARROW_TILE
+	const DEX_STAR_TILE
+DEF DEX_STRIP_TILES EQU DEX_CURSOR_TILE - DEX_STRIP_ICONS * 4
+
+; wDexSingle
+	const_def
+	const DEXPAGE_LIST  ; a species of the list
+	const DEXPAGE_NEW   ; a newly caught species
+	const DEXPAGE_MON   ; a Pokemon
 
 	const_def
 	const DEXTAB_INFO
@@ -317,6 +326,12 @@ DexNotebook_CheckFlag:
 	pop bc
 	ret
 
+DexNotebook_CheckOwned:
+; Return z if the page is about a Pokemon of a party or a box instead of a species.
+	ld a, [wDexSingle]
+	cp DEXPAGE_MON
+	ret
+
 DexNotebook_GetIcon:
 ; Copy the icon of species a to wDexIcon (in the current WRAM bank) as left and right columns,
 ; and return its palette in a. Species 0 is blank, and ones that weren't seen are "?".
@@ -326,8 +341,13 @@ DexNotebook_GetIcon:
 	and a
 	jr z, .blank
 	ld b, a
+	cp NUM_POKEMON + 1
+	jr nc, .unknown ; egg
+	call DexNotebook_CheckOwned
+	jr z, .owned
 	call DexNotebook_CheckSeen
 	jr z, .unknown
+.owned
 	ld a, b
 	dec a
 	ld l, a
@@ -343,10 +363,13 @@ endr
 	ld a, BANK(DexIconGFX)
 	call FarCopyBytes
 	pop bc
+	call DexNotebook_CheckOwned
+	jr z, .caught
 	ld a, b
 	call DexNotebook_CheckCaught
 	ld a, DEX_ICON_GRAY
 	jr z, .done
+.caught
 	ld c, b
 	ld b, 0
 	ld hl, DexIconColors - 1
@@ -856,7 +879,7 @@ DexNotebook_LoadCommonGFX:
 	ldh [rVBK], a
 	ld hl, vTiles0 tile DEX_CURSOR_TILE
 	ld de, DexSpriteGFX
-	lb bc, BANK(DexSpriteGFX), 3
+	lb bc, BANK(DexSpriteGFX), 4
 	jp Get2bppViaHDMA
 
 DexNotebook_LoadPage:
@@ -919,7 +942,7 @@ DexNotebook_InitEntry::
 
 DexNotebook_ShowNewEntry::
 ; for [wTempSpecies], until the player presses A or B
-	ld a, TRUE
+	ld a, DEXPAGE_NEW
 	ld [wDexSingle], a
 	call DexNotebook_LoadEntry
 .loop
@@ -935,28 +958,54 @@ DexNotebook_LoadEntry:
 	xor a
 	ld [wDexTab], a
 	call DexNotebook_LoadCommonGFX
+	call .LoadDigits
+	ld de, DexEntryGFX
+	ld b, BANK(DexEntryGFX)
+	call .LoadPageGFX
+	jr DexNotebook_LoadEntryMon
+
+.LoadDigits:
 	call DexNotebook_ShowFirstMap
 	ld hl, vTiles2 tile DEX_DIGIT_TILES
 	ld de, DexDigitGFX
 	lb bc, BANK(DexDigitGFX), 3 * DEX_DIGITS + 4
-	call Get2bppViaHDMA
+	jp Get2bppViaHDMA
+
+.LoadPageGFX:
+; Load DEX_ENTRY_TILES tiles from b:de.
 	ld a, 1
 	ldh [rVBK], a
 	ld hl, vTiles2
-	ld de, DexEntryGFX
-	lb bc, BANK(DexEntryGFX), 100
-	call Get2bppViaHDMA
+	ld c, 100
+	call .LoadPart
 	ld hl, vTiles2 tile 100
-	ld de, DexEntryGFX + 100 tiles
-	lb bc, BANK(DexEntryGFX), 28
-	call Get2bppViaHDMA
+	ld c, 28
+	call .LoadPart
 	ld hl, vTiles1
-	ld de, DexEntryGFX + 128 tiles
-	lb bc, BANK(DexEntryGFX), DEX_ENTRY_TILES - 128
-	call Get2bppViaHDMA
+	ld c, DEX_ENTRY_TILES - 128
+	call .LoadPart
 	xor a
 	ldh [rVBK], a
-	; fallthrough
+	ret
+
+.LoadPart:
+; Load c tiles to hl and move de after them.
+	push bc
+	push de
+	call Get2bppViaHDMA
+	pop de
+	pop bc
+	push bc
+	ld l, c
+	ld h, 0
+rept 4
+	add hl, hl
+endr
+	add hl, de
+	ld d, h
+	ld e, l
+	pop bc
+	ret
 
 DexNotebook_LoadEntryMon:
 	ld a, [wTempSpecies]
@@ -1126,7 +1175,7 @@ DexNotebook_LoadEntryMon:
 	ld a, c
 	add a
 	add a
-	add $80
+	add $80 + DEX_STRIP_TILES
 	call DexNotebook_GetTileAddress
 	ld a, d
 	sub HIGH(vTiles1 - vTiles0)
@@ -1145,6 +1194,8 @@ DexNotebook_LoadEntryMon:
 
 .GetStripMon:
 ; Return the species at position c in a, or 0.
+	call DexNotebook_CheckOwned
+	jp z, MonNotebook_GetStripMon
 	ld a, [wDexSingle]
 	and a
 	jr nz, .single
@@ -1168,6 +1219,22 @@ DexNotebook_LoadEntryMon:
 	ld hl, wShadowOAMSprite00
 	lb de, 8 * TILE_WIDTH, 0
 	call DexNotebook_DrawCursor
+	call DexNotebook_CheckOwned
+	jr nz, .species
+	ld a, [wDexTab]
+	and a
+	jr nz, .no_ball
+	ld bc, wTempMonDVs
+	push hl
+	farcall CheckShininess
+	pop hl
+	jr nc, .no_ball
+	lb de, 3 * TILE_WIDTH - 1, 14 * TILE_WIDTH + 1
+	lb bc, DEX_STAR_TILE, 0
+	call DexNotebook_DrawSprite
+	jr .no_ball
+
+.species
 	ld a, [wTempSpecies]
 	push hl
 	call DexNotebook_CheckCaught
@@ -1182,13 +1249,14 @@ DexNotebook_LoadEntryMon:
 	ld a, BANK(wDexGrid)
 	ldh [rWBK], a
 	ld de, wDexStripPalettes
-	ld b, 0 ; tile
+	ld b, DEX_STRIP_TILES
 .sprite_loop
 	ld a, [de]
 	inc de
 	push de
 	ld c, a
 	ld a, b
+	sub DEX_STRIP_TILES
 	add a ; 8 pixels per tile, 24 per icon
 	ld d, a
 	add a
@@ -1204,7 +1272,7 @@ DexNotebook_LoadEntryMon:
 	call .DrawColumn
 	pop de
 	ld a, b
-	cp DEX_STRIP_ICONS * 4
+	cp DEX_STRIP_TILES + DEX_STRIP_ICONS * 4
 	jr nz, .sprite_loop
 	pop af
 	ldh [rWBK], a
@@ -1893,7 +1961,7 @@ DexNotebook_DrawHabitat:
 	push bc
 	push hl
 	ld a, b
-	ld hl, .Names
+	ld hl, DexHabitatNames
 	call GetNthString
 	ld d, h
 	ld e, l
@@ -1997,7 +2065,7 @@ endr
 .FarAway:     db "FAR AWAY@"
 .Floor:       db "FLOOR @"
 
-.Names:
+DexHabitatNames:
 	list_start
 	li "GRASSLAND"
 	li "FOREST"
@@ -2028,7 +2096,7 @@ INCBIN "gfx/pokedex/notebook/entry.2bpp"
 .End:
 DexDigitGFX:
 INCBIN "gfx/pokedex/notebook/digits.2bpp"
-DexSpriteGFX: ; cursor, Poke Ball, arrow
+DexSpriteGFX: ; cursor, Poke Ball, arrow, star
 INCBIN "gfx/pokedex/notebook/sprites.2bpp"
 DexUnknownIconGFX:
 INCBIN "gfx/pokedex/notebook/unknown.2bpp"
@@ -2058,6 +2126,8 @@ DexSpritePals:
 INCLUDE "gfx/pokedex/notebook/sprites.pal"
 DexPanelPals: ; two for each type
 INCLUDE "gfx/pokedex/notebook/panels.pal"
+
+INCLUDE "engine/pokemon/mon_notebook.asm"
 
 
 ; Icons from the Minidex by Chamber, Solo0993, Blue Emerald, Lake, Neslug, Pikachu25 and Ryta

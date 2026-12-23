@@ -36,6 +36,7 @@ InitPartyMenuLayout:
 
 LoadPartyMenuGFX:
 	call LoadFontsBattleExtra
+	farcall NotebookUI_LoadPartyGFX
 	callfar InitPartyMenuPalettes
 	callfar ClearSpriteAnims2
 	ret
@@ -47,10 +48,7 @@ WritePartyMenuTilemap:
 	set NO_TEXT_SCROLL, [hl]
 	xor a
 	ldh [hBGMapMode], a
-	hlcoord 0, 0
-	ld bc, SCREEN_AREA
-	ld a, ' '
-	call ByteFill ; blank the tilemap
+	farcall NotebookUI_PlacePartyPage
 	call GetPartyMenuQualityIndexes
 .loop
 	ld a, [hli]
@@ -103,8 +101,6 @@ PlacePartyNicknames:
 	jr nz, .loop
 
 .end
-	dec hl
-	dec hl
 	ld de, .CancelString
 	call PlaceString
 	ret
@@ -113,14 +109,12 @@ PlacePartyNicknames:
 	db "CANCEL@"
 
 PlacePartyHPBar:
-	xor a
-	ld [wSGBPals], a
 	ld a, [wPartyCount]
 	and a
 	ret z
 	ld c, a
 	ld b, 0
-	hlcoord 11, 2
+	hlcoord 3, 2
 .loop
 	push bc
 	push hl
@@ -128,21 +122,10 @@ PlacePartyHPBar:
 	jr z, .skip
 	push hl
 	call PlacePartymonHPBar
-	pop hl
-	ld d, $6
-	ld b, $0
-	call DrawBattleHPBar
-	ld hl, wHPPals
-	ld a, [wSGBPals]
-	ld c, a
-	ld b, 0
-	add hl, bc
-	call SetHPPal
-	ld b, SCGB_PARTY_MENU_HP_BARS
-	call GetSGBLayout
+	ld c, e
+	pop de
+	farcall NotebookUI_DrawHPBar
 .skip
-	ld hl, wSGBPals
-	inc [hl]
 	pop hl
 	ld de, 2 * SCREEN_WIDTH
 	add hl, de
@@ -150,8 +133,6 @@ PlacePartyHPBar:
 	inc b
 	dec c
 	jr nz, .loop
-	ld b, SCGB_PARTY_MENU
-	call GetSGBLayout
 	ret
 
 PlacePartymonHPBar:
@@ -186,7 +167,7 @@ PlacePartyMenuHPDigits:
 	ret z
 	ld c, a
 	ld b, 0
-	hlcoord 13, 1
+	hlcoord 11, 2
 .loop
 	push bc
 	push hl
@@ -227,7 +208,7 @@ PlacePartyMonLevel:
 	ret z
 	ld c, a
 	ld b, 0
-	hlcoord 8, 2
+	hlcoord 14, 1
 .loop
 	push bc
 	push hl
@@ -269,7 +250,7 @@ PlacePartyMonStatus:
 	ret z
 	ld c, a
 	ld b, 0
-	hlcoord 5, 2
+	hlcoord 14, 1 ; in place of the level
 .loop
 	push bc
 	push hl
@@ -301,7 +282,7 @@ PlacePartyMonTMHMCompatibility:
 	ret z
 	ld c, a
 	ld b, 0
-	hlcoord 12, 2
+	hlcoord 10, 2
 .loop
 	push bc
 	push hl
@@ -352,7 +333,7 @@ PlacePartyMonEvoStoneCompatibility:
 	ret z
 	ld c, a
 	ld b, 0
-	hlcoord 12, 2
+	hlcoord 10, 2
 .loop
 	push bc
 	push hl
@@ -433,7 +414,7 @@ PlacePartyMonGender:
 	ret z
 	ld c, a
 	ld b, 0
-	hlcoord 12, 2
+	hlcoord 10, 2
 .loop
 	push bc
 	push hl
@@ -705,9 +686,9 @@ PartyMenuSelect:
 	ret
 
 PlacePartyMenuText:
-	hlcoord 0, 14
-	lb bc, 2, 18
-	call Textbox
+	hlcoord 1, 15
+	lb bc, 2, 17
+	call ClearBox
 	ld a, [wPartyCount]
 	and a
 	jr nz, .haspokemon
@@ -733,7 +714,7 @@ PlacePartyMenuText:
 	call PlaceString
 	pop af
 	ld [wOptions], a
-	ret
+	jp CGBOnly_CopyTilemapAtOnce
 
 PartyMenuStrings:
 	dw ChooseAMonString

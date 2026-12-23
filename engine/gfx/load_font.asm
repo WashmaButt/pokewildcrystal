@@ -74,6 +74,7 @@ _LoadFontsBattleExtra::
 LoadFrame:
 	ld a, [wTextboxFrame]
 	maskbits NUM_FRAMES
+	jr z, .notebook
 	ld bc, TEXTBOX_FRAME_TILES * TILE_1BPP_SIZE
 	ld hl, Frames
 	call AddNTimes
@@ -82,6 +83,14 @@ LoadFrame:
 	ld hl, vTiles2 tile '┌' ; $79
 	lb bc, BANK(Frames), TEXTBOX_FRAME_TILES ; '┌' to '┘'
 	call Get1bppViaHDMA
+	jr .space
+
+.notebook
+	ld de, FrameNotebookGFX
+	ld hl, vTiles2 tile '┌' ; $79
+	lb bc, BANK(FrameNotebookGFX), TEXTBOX_FRAME_TILES ; '┌' to '┘'
+	call Get2bppViaHDMA
+.space
 	ld hl, vTiles2 tile ' ' ; $7f
 	ld de, TextboxSpaceGFX
 	lb bc, BANK(TextboxSpaceGFX), 1

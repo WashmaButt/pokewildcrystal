@@ -232,14 +232,19 @@ LongHPBarAnim_UpdateTiles:
 HPBarAnim_RedrawHPBar:
 	ld a, [wWhichHPBar]
 	cp $2
-	jr nz, .skip
-	ld a, 2 * SCREEN_WIDTH
-	add l
-	ld l, a
-	ld a, 0
-	adc h
-	ld h, a
-.skip
+	jr nz, .battle
+	push bc
+	ld bc, 2 * SCREEN_WIDTH - 8
+	add hl, bc
+	pop bc
+	ld d, h
+	ld a, e
+	ld e, l
+	ld c, a
+	farcall NotebookUI_DrawHPBar
+	ret
+
+.battle
 	call DrawBattleHPBar
 	ret
 
@@ -249,7 +254,7 @@ HPBarAnim_UpdateHPRemaining:
 	ret z
 	cp $1
 	jr z, .load_15
-	ld de, SCREEN_WIDTH + 2
+	ld de, 2 * SCREEN_WIDTH
 	jr .loaded_de
 
 .load_15
