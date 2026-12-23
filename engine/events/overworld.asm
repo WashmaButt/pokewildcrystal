@@ -402,10 +402,39 @@ AlreadySurfingText:
 	text_end
 
 FindSurfingMon::
-; Return carry if nobody in the party can use SURF. Otherwise, set wSurfingPlayerState.
+; Return carry if nobody in the party can use SURF. Otherwise, set wCurPartyMon and
+; wSurfingPlayerState. A Pokemon that could learn SURF doesn't need to know it.
 	ld d, SURF
 	call CheckPartyMove
-	ret c
+	jr nc, .found
+	ld a, SURF
+	ld [wPutativeTMHMMove], a
+	ld hl, wPartySpecies
+	ld e, 0
+.loop
+	ld a, [hli]
+	cp -1
+	scf
+	ret z
+	cp EGG
+	jr z, .next
+	ld [wCurPartySpecies], a
+	push hl
+	push de
+	farcall CanLearnTMHMMove
+	pop de
+	pop hl
+	ld a, c
+	and a
+	jr nz, .can_learn
+.next
+	inc e
+	jr .loop
+
+.can_learn
+	ld a, e
+	ld [wCurPartyMon], a
+.found
 	call GetSurfType
 	ld [wSurfingPlayerState], a
 	and a
@@ -480,16 +509,13 @@ TrySurfOW::
 	call CheckDirection
 	jr c, .quit
 
-	ld d, SURF
-	call CheckPartyMove
+	call FindSurfingMon
 	jr c, .quit
 
 	ld hl, wBikeFlags
 	bit BIKEFLAGS_ALWAYS_ON_BIKE_F, [hl]
 	jr nz, .quit
 
-	call GetSurfType
-	ld [wSurfingPlayerState], a
 	call GetPartyNickname
 
 	ld a, BANK(AskSurfScript)

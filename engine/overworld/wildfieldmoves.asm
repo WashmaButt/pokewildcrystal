@@ -2,7 +2,7 @@
 ; species or type, whatever moves it knows. Only one can be used at a time.
 ; - RIDE: move faster, and jump up and down cliffs (see .TryCliff in player_movement.asm).
 ; - FLY: go anywhere. The Pokemon can land on open ground, on cliffs, and on water if
-;   there's a Pokemon that knows SURF in the party.
+;   there's a Pokemon that can SURF in the party.
 ; - REPEL: wild Pokemon stay away.
 ; - DIVE: go down to the sea floor while surfing (see wildsea.asm).
 ; - CAMPFIRE: light a campfire (see wildcampfire.asm). This one isn't undone by the others.
@@ -377,7 +377,7 @@ WildCantLandText:
 
 WildCantLandOnWaterText:
 	text "You need a #MON"
-	line "that knows SURF to"
+	line "that can SURF to"
 	cont "land on water!"
 	done
 
