@@ -25,7 +25,7 @@ ItemDescriptions:
 	dw FireStoneDesc
 	dw ThunderStoneDesc
 	dw WaterStoneDesc
-	dw MoveReminderDesc
+	dw TeruSama2Desc
 	dw HPUpDesc
 	dw ProteinDesc
 	dw IronDesc
@@ -45,7 +45,7 @@ ItemDescriptions:
 	dw SuperRepelDesc
 	dw MaxRepelDesc
 	dw DireHitDesc
-	dw MoveDeleterDesc
+	dw TeruSama3Desc
 	dw FreshWaterDesc
 	dw SodaPopDesc
 	dw LemonadeDesc
@@ -354,9 +354,8 @@ WaterStoneDesc:
 	db   "Evolves certain"
 	next "kinds of #MON.@"
 
-MoveReminderDesc:
-	db   "Makes a #MON"
-	next "recall a move.@"
+TeruSama2Desc:
+	db   "?@"
 
 HPUpDesc:
 	db   "Raises the HP of"
@@ -434,9 +433,8 @@ DireHitDesc:
 	db   "Ups critical hit"
 	next "ratio. (1 BTL)@"
 
-MoveDeleterDesc:
-	db   "Makes a #MON"
-	next "forget a move.@"
+TeruSama3Desc:
+	db   "?@"
 
 FreshWaterDesc:
 	db   "Restores #MON"

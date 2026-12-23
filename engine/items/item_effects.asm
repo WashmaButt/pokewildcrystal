@@ -38,7 +38,7 @@ ItemEffects:
 	dw EvoStoneEffect      ; FIRE_STONE
 	dw EvoStoneEffect      ; THUNDERSTONE
 	dw EvoStoneEffect      ; WATER_STONE
-	dw MoveReminderEffect  ; MOVE_REMINDER
+	dw NoEffect            ; ITEM_19
 	dw VitaminEffect       ; HP_UP
 	dw VitaminEffect       ; PROTEIN
 	dw VitaminEffect       ; IRON
@@ -58,7 +58,7 @@ ItemEffects:
 	dw SuperRepelEffect    ; SUPER_REPEL
 	dw MaxRepelEffect      ; MAX_REPEL
 	dw DireHitEffect       ; DIRE_HIT
-	dw MoveDeleterEffect   ; MOVE_DELETER
+	dw NoEffect            ; ITEM_2D
 	dw RestoreHPEffect     ; FRESH_WATER
 	dw RestoreHPEffect     ; SODA_POP
 	dw RestoreHPEffect     ; LEMONADE
@@ -1120,14 +1120,6 @@ ReturnToBattle_UseBall:
 
 TownMapEffect:
 	farcall PokegearMap
-	ret
-
-MoveReminderEffect:
-	farcall MoveReminderFunction
-	ret
-
-MoveDeleterEffect:
-	farcall MoveDeleterFunction
 	ret
 
 BicycleEffect:

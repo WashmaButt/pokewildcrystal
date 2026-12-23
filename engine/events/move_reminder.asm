@@ -1,103 +1,85 @@
-MoveReminderFunction:
-; Use the key item from the pack, or with SELECT.
-	ld hl, .Script
-	ld de, .Script_Register
-	jr UseMoveItem
+; Pokemon can recall and forget moves from the MOVE option of the party menu.
 
-.Script:
-	refreshmap
-	special UpdateTimePals
-.Script_Register:
-	opentext
-	special MoveReminder
-	waitbutton
-	closetext
-	end
-
-MoveDeleterFunction:
-	ld hl, .Script
-	ld de, .Script_Register
-	jr UseMoveItem
-
-.Script:
-	refreshmap
-	special UpdateTimePals
-.Script_Register:
-	opentext
-	special MoveDeletion
-	waitbutton
-	closetext
-	end
-
-UseMoveItem:
-	ld a, [wUsingItemWithSelect]
-	and a
-	jr z, .from_pack
-	ld h, d
-	ld l, e
-.from_pack
-	call QueueScript
-	ld a, TRUE
-	ld [wFieldMoveSucceeded], a
-	ret
-
-MoveReminder:
-	ld hl, .WhichMonText
-	call PrintText
-	farcall SelectMonFromParty
-	jr c, .cancel
-	ld a, [wCurPartySpecies]
-	cp EGG
-	ld hl, .EggText
-	jr z, .print
+RecallMoveInPartyMenu:
 	call GetRemindableMoves
 	ld hl, .NoMovesText
-	jr z, .print
-	ld hl, .WhichMoveText
-	call PrintText
+	jp z, MenuTextboxBackup
+	call LoadStandardMenuHeader
 	call ChooseMoveToRemember
-	jr c, .exit_menu
+	jr c, .done
 	ld a, [wPutativeTMHMMove]
 	ld [wNamedObjectIndex], a
 	call GetMoveName
 	call CopyName1
 	predef LearnMove
-	ld a, b
-	and a
-	jr z, .exit_menu
-	call ReturnToMapWithSpeechTextbox
-	ld hl, .RememberedText
-	jr .print
-
-.exit_menu
-	call ReturnToMapWithSpeechTextbox
-.cancel
-	ld hl, .CancelText
-.print
-	jp PrintText
-
-.WhichMonText:
-	text_far _ReminderWhichMonText
-	text_end
-
-.WhichMoveText:
-	text_far _ReminderWhichMoveText
-	text_end
-
-.CancelText:
-	text_far _ReminderCancelText
-	text_end
-
-.EggText:
-	text_far _DeleterEggText
-	text_end
+.done
+	call ClearBGPalettes
+	jp ExitMenu
 
 .NoMovesText:
 	text_far _ReminderNoMovesText
 	text_end
 
-.RememberedText:
-	text_far _ReminderRememberedText
+ForgetMoveInPartyMenu:
+	ld a, MON_MOVES + 1
+	call GetPartyParamLocation
+	ld a, [hl]
+	and a
+	ld hl, .OnlyOneMoveText
+	jp z, MenuTextboxBackup
+	call LoadStandardMenuHeader
+	farcall ChooseMoveToDelete
+	jr c, .done
+	ld a, [wMenuCursorY]
+	push af
+	ld a, [wCurSpecies]
+	push af
+; Show the party again for the question.
+	ld a, [wCurPartyMon]
+	push af
+	ld a, [wPartyMenuCursor]
+	push af
+	farcall LoadPartyMenuGFX
+	farcall InitPartyMenuWithCancel
+	farcall InitPartyMenuGFX
+	farcall WritePartyMenuTilemap
+	call WaitBGMap
+	call SetDefaultBGPAndOBP
+	pop af
+	ld [wPartyMenuCursor], a
+	pop af
+	ld [wCurPartyMon], a
+	pop af
+	ld [wNamedObjectIndex], a
+	call GetMoveName
+	ld hl, .AskText
+	call PrintText
+	call YesNoBox
+	pop bc
+	jr c, .done
+	farcall DeletePartyMonMove
+	call WaitSFX
+	ld de, SFX_MOVE_DELETED
+	call PlaySFX
+	call WaitSFX
+	ld hl, .ForgotText
+	call PrintText
+.done
+	call ClearBGPalettes
+	jp ExitMenu
+
+.OnlyOneMoveText:
+	text_far _MoveKnowsOneText
+	text_promptbutton
+	text_end
+
+.AskText:
+	text_far _AskDeleteMoveText
+	text_end
+
+.ForgotText:
+	text_far _DeleterForgotMoveText
+	text_promptbutton
 	text_end
 
 GetRemindableMoves:
@@ -200,7 +182,6 @@ GetRemindableMoves:
 
 ChooseMoveToRemember:
 ; Return the move in [wPutativeTMHMMove], or carry if the player gives up.
-	call LoadStandardMenuHeader
 	farcall FadeOutToWhite
 	farcall BlankScreen
 	ld hl, .MenuHeader
@@ -333,3 +314,41 @@ ChooseMoveToRemember:
 
 .NoPowerString:
 	db "---@"
+
+RemoveMoveItems::
+; Moves used to be recalled and forgotten with two key items. Take them out of older saves.
+	ld hl, wKeyItems
+	ld d, h
+	ld e, l
+	ld c, 0
+	ld b, MAX_KEY_ITEMS
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .done
+	cp ITEM_19
+	jr z, .next
+	cp ITEM_2D
+	jr z, .next
+	ld [de], a
+	inc de
+	inc c
+.next
+	dec b
+	jr nz, .loop
+.done
+	ld a, -1
+	ld [de], a
+	ld a, c
+	ld [wNumKeyItems], a
+
+	ld a, [wRegisteredItem]
+	cp ITEM_19
+	jr z, .registered
+	cp ITEM_2D
+	ret nz
+.registered
+	xor a
+	ld [wWhichRegisteredItem], a
+	ld [wRegisteredItem], a
+	ret

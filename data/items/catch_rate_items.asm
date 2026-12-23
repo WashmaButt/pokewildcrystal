@@ -3,8 +3,8 @@
 ; item associated with the table entry is used instead.
 
 TimeCapsule_CatchRateItems:
-	db MOVE_REMINDER, LEFTOVERS
-	db MOVE_DELETER, BITTER_BERRY
+	db ITEM_19, LEFTOVERS
+	db ITEM_2D, BITTER_BERRY
 	db ITEM_32, GOLD_BERRY
 	db ITEM_5A, BERRY
 	db ITEM_64, BERRY

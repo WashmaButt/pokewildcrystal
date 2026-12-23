@@ -15,8 +15,6 @@ WildsCampGotStarterScript::
 	giveitem POTION, 5
 	giveitem HM_SURF
 	giveitem GOOD_ROD
-	giveitem MOVE_REMINDER
-	giveitem MOVE_DELETER
 	writetext WildsCampGotSuppliesText
 	playsound SFX_ITEM
 	waitsfx
@@ -52,12 +50,7 @@ WildsCampGotSuppliesText:
 	cont "cross water."
 
 	para "There's also a"
-	line "GOOD ROD, a REMIN-"
-	cont "DER and a DELETER."
-
-	para "The last two let"
-	line "#MON recall or"
-	cont "forget moves."
+	line "GOOD ROD."
 	done
 
 WildsCamp_MapEvents:

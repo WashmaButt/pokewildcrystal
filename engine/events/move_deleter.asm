@@ -31,7 +31,7 @@ MoveDeletion:
 	call YesNoBox
 	pop bc
 	jr c, .declined
-	call .DeleteMove
+	call DeletePartyMonMove
 	call WaitSFX
 	ld de, SFX_MOVE_DELETED
 	call PlaySFX
@@ -83,7 +83,8 @@ MoveDeletion:
 	text_far _DeleterAskWhichMonText
 	text_end
 
-.DeleteMove:
+DeletePartyMonMove:
+; Delete move b (1 to 4) of the current party Pokemon.
 	ld a, b
 	push bc
 	dec a

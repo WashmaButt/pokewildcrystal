@@ -889,6 +889,32 @@ ManagePokemonMoves:
 	ld a, [wCurPartySpecies]
 	cp EGG
 	jr z, .egg
+	ld a, [wLinkMode]
+	and a
+	jr nz, .reorder
+
+	ld hl, ManageMovesMenuHeader
+	call LoadMenuHeader
+	call VerticalMenu
+	call ExitMenu
+	ld a, 3
+	ret c
+	ld a, [wMenuCursorY]
+	dec a
+	jr z, .reorder
+	dec a
+	jr z, .recall
+	dec a
+	ld a, 3
+	ret nz
+	farcall ForgetMoveInPartyMenu
+	jr .egg
+
+.recall
+	farcall RecallMoveInPartyMenu
+	jr .egg
+
+.reorder
 	ld hl, wOptions
 	ld a, [hl]
 	push af
@@ -901,6 +927,20 @@ ManagePokemonMoves:
 .egg
 	ld a, $0
 	ret
+
+ManageMovesMenuHeader:
+	db MENU_BACKUP_TILES ; flags
+	menu_coords 10, 8, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	dw .MenuData
+	db 1 ; default option
+
+.MenuData:
+	db STATICMENU_CURSOR ; flags
+	db 4 ; items
+	db "REORDER@"
+	db "RECALL@"
+	db "FORGET@"
+	db "CANCEL@"
 
 MoveScreenLoop:
 	ld a, [wCurPartyMon]

@@ -13,14 +13,12 @@ WildsPokecenter1FNurseScript:
 WildsPokecenter1FClerkScript:
 	faceplayer
 	opentext
-	checkitem MOVE_DELETER
+	checkitem GOOD_ROD
 	iftrue .Mart
-; for games started before these came with the bag at camp
+; for games started before this came with the bag at camp
 	writetext WildsPokecenter1FClerkGiftText
 	promptbutton
 	giveitem GOOD_ROD
-	giveitem MOVE_REMINDER
-	giveitem MOVE_DELETER
 	writetext WildsPokecenter1FClerkGotGiftText
 	playsound SFX_ITEM
 	waitsfx
@@ -37,18 +35,13 @@ WildsPokecenter1FClerkGiftText:
 	text "You're out there"
 	line "every day!"
 
-	para "These will help"
+	para "This will help"
 	line "you in the wild."
 	done
 
 WildsPokecenter1FClerkGotGiftText:
 	text "<PLAYER> received a"
-	line "GOOD ROD, a REMIN-"
-	cont "DER and a DELETER!"
-
-	para "The last two let"
-	line "#MON recall or"
-	cont "forget moves."
+	line "GOOD ROD!"
 	done
 
 WildsPokecenter1F_MapEvents:

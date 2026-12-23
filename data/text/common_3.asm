@@ -1455,31 +1455,11 @@ _DeleterAskWhichMonText::
 	line "forget a move?"
 	prompt
 
-_ReminderWhichMonText::
-	text "Which #MON will"
-	line "recall a move?"
-	prompt
-
-_ReminderWhichMoveText::
-	text "Which move should"
-	line "it recall, then?"
-	prompt
-
-_ReminderCancelText::
-	text "OK. No move was"
-	line "recalled."
-	done
-
 _ReminderNoMovesText::
 	text "This #MON has"
 	line "no moves to"
 	cont "recall."
-	done
-
-_ReminderRememberedText::
-	text "Done! Your #MON"
-	line "recalled the move."
-	done
+	prompt
 
 _DSTIsThatOKText::
 	text " DST,"
