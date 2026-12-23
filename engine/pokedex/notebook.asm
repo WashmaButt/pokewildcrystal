@@ -345,6 +345,7 @@ DexNotebook_GetIcon:
 	jr nc, .unknown ; egg
 	call DexNotebook_CheckOwned
 	jr z, .owned
+	ld a, b
 	call DexNotebook_CheckSeen
 	jr z, .unknown
 .owned
