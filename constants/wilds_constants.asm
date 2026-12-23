@@ -251,8 +251,6 @@ DEF DUNGEON_MIN_FLOORS EQU 2 ; or one more
 DEF DUNGEON_FLOOR_LEVELS EQU 3 ; how much stronger the wild Pokemon get per floor
 
 ; chances of an entrance, out of 256
-DEF WILDS_ENTRANCE_CHANCE       EQU 64  ; for each cliff that faces the player
-DEF WILDS_SNOWY_ENTRANCE_CHANCE EQU 200 ; the same in snowfields, which have few cliffs
 DEF WILDS_SNOWY_CAVE_CHANCE     EQU 1   ; for bare ground in snowfields
 DEF WILDS_SEA_ENTRANCE_CHANCE   EQU 2   ; for the sea floor, without seaweed
 

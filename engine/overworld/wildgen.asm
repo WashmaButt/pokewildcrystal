@@ -1208,7 +1208,7 @@ DEF BORDER EQU 2 ; by this much to either side
 	and %1111
 	jr z, .no_cliff
 	cp %1111
-	jr z, .plateau
+	jp z, .plateau
 	add WILDS_CLIFF_BLOCKS - 1
 	ld b, a
 	ld a, d
@@ -1232,18 +1232,67 @@ DEF BORDER EQU 2 ; by this much to either side
 	cp WILDS_CLIFF_BLOCKS + WILDS_FRONT_CLIFF
 	ld a, e
 	jp nz, .got_block
+
+; To keep them apart, only one column of blocks can have them in every area, away from the
+; sides. Volcanoes are small, so they have two.
+	push hl
+	ld a, [wWildGenColumn]
+	add l
+	ld c, a
+	ld h, HIGH(WildPermutation)
 	ld a, d
-	cp BIOME_SNOWFIELD
-	ld b, WILDS_ENTRANCE_CHANCE
-	jr nz, .got_chance
-	ld b, WILDS_SNOWY_ENTRANCE_CHANCE
-.got_chance
-	ld a, [wWildGenHash]
+	cp BIOME_VOLCANO
+	jr z, .volcano
+	cp BIOME_DESERT
+	jr z, .volcano
+	ld a, c
+	swap a
+	and $f
+	call .GetEntranceHash
+	and %111
+	add 4
+	ld b, a
+	ld a, c
+	and WILDS_AREA_SIZE - 1
+	jr .got_column
+.volcano
+	ld a, c
+	rrca
+	rrca
+	rrca
+	and $1f
+	call .GetEntranceHash
+	and %11
+	add 2
+	ld b, a
+	ld a, c
+	and WILDS_AREA_SIZE / 2 - 1
+.got_column
+	pop hl
 	cp b
 	ld a, e
-	jp nc, .got_block
+	jp nz, .got_block
 	add WILDS_CLIFF_ENTRANCE - WILDS_FRONT_CLIFF
 	jp .got_block
+
+.GetEntranceHash:
+; Return the hash of a and the row of the area in a.
+	ld l, a
+	ld a, [wWildGenSeed + 1]
+	xor l
+	xor $6b
+	ld l, a
+	ld a, [wWildGenY]
+	dec a
+	swap a
+	and $f
+	xor [hl]
+	ld l, a
+	ld a, [wWildGenSeed + 2]
+	xor l
+	ld l, a
+	ld a, [hl]
+	ret
 
 .no_cliff
 ; Low ground is a beach where it's warm and dry enough.
