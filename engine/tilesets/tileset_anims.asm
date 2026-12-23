@@ -696,10 +696,46 @@ AnimateWaterPalette:
 ; Copy one color from hl to rBGPI via rBGPD
 
 ; color1
+; In the wilds that's the color of the grass around puddles. Mix colors 0 and 2 instead.
+	pop af
+	push af
+	ldh [rWBK], a
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	ld a, BANK(wBGPals1)
+	ldh [rWBK], a
+	jr z, .mix
+
 	ld hl, wBGPals1 palette PAL_BG_WATER color 1
 	ld a, [hli]
 	ldh [rBGPD], a
 	ld a, [hli]
+	ldh [rBGPD], a
+	jr .end
+
+.mix
+	ld hl, wBGPals1 palette PAL_BG_WATER color 0
+	ld a, [hli]
+	and %11011110 ; so that no color's lowest bit ends up in the one below it
+	ld e, a
+	ld a, [hli]
+	and %01111011
+	ld d, a
+	inc hl
+	inc hl
+	ld a, [hli]
+	and %11011110
+	ld c, a
+	ld a, [hl]
+	and %01111011
+	ld h, a
+	ld l, c
+	add hl, de
+	srl h
+	rr l
+	ld a, l
+	ldh [rBGPD], a
+	ld a, h
 	ldh [rBGPD], a
 	jr .end
 

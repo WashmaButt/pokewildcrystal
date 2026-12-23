@@ -208,7 +208,14 @@ HandleMapObjects:
 	ret
 
 HandleMapBackground:
+	ldh a, [hOAMUpdate]
+	push af
+	ld a, TRUE ; don't show the sprites until the weather is there too
+	ldh [hOAMUpdate], a
 	farcall _UpdateSprites
+	farcall WildDrawWeather
+	pop af
+	ldh [hOAMUpdate], a
 	farcall ScrollScreen
 	farcall PlaceMapNameSign
 	ret
@@ -1097,6 +1104,12 @@ TryTileCollisionEvent::
 	call GetFacingTileCoord
 	ld [wFacingTileID], a
 	ld c, a
+	cp COLL_BERRY_TREE
+	jr nz, .no_berries
+	farcall WildTryBerryTree
+	jr .done
+
+.no_berries
 	; CheckFacingTileForStdScript preserves c, and
 	; farcall copies c back into a.
 	farcall CheckFacingTileForStdScript

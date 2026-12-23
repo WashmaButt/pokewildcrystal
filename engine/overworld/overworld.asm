@@ -165,6 +165,9 @@ LoadMiscTiles:
 	ld c, EMOTE_BOULDER_DUST
 .outdoor
 	farcall LoadEmote
+	call CheckWilds
+	ret nc
+	farcall WildLoadWeatherGFX
 	ret
 
 SafeGetSprite:

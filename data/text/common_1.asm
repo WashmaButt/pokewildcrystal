@@ -1,3 +1,20 @@
+_WildBerryHarvestText::
+	text "<PLAYER> picked"
+	line "@"
+	text_ram wStringBuffer4
+	text " @"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+_WildBerryPickedText::
+	text "The berries were"
+	line "picked already."
+
+	para "More will have"
+	line "grown tomorrow."
+	done
+
 _FruitBearingTreeText::
 	text "It's a fruit-"
 	line "bearing tree."

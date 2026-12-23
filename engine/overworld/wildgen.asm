@@ -78,6 +78,25 @@ WildBiomeScatter:
 	db   0,  34, 214,  84 ; BIOME_HIGHLANDS
 	assert_table_length NUM_BIOMES
 
+WildBiomeBerryTrees:
+; block of the biome's berry tree, or 0
+	table_width 1
+	db WILDS_BLOCK_BERRY_TREE + 0 ; BIOME_GRASSLAND
+	db WILDS_BLOCK_BERRY_TREE + 1 ; BIOME_FOREST
+	db 0                          ; BIOME_DESERT
+	db WILDS_BLOCK_BERRY_TREE + 2 ; BIOME_SNOWFIELD
+	db 0                          ; BIOME_HIGHLANDS
+	assert_table_length NUM_BIOMES
+
+WildBiomePuddles:
+	table_width 1
+	db WILDS_BLOCK_PUDDLES + 0 ; BIOME_GRASSLAND
+	db WILDS_BLOCK_PUDDLES + 0 ; BIOME_FOREST
+	db 0                       ; BIOME_DESERT
+	db 0                       ; BIOME_SNOWFIELD
+	db WILDS_BLOCK_PUDDLES + 1 ; BIOME_HIGHLANDS
+	assert_table_length NUM_BIOMES
+
 WildInitWorld::
 ; Pick a seed for a new game. Try again if the camp turns out to be shut in.
 	ld a, GROUP_WILDS_CAMP
@@ -267,6 +286,7 @@ WildGenerateMap::
 	ld [wWildOriginY], a
 .got_origin
 	call WildMarkExplored
+	call WildSetWeatherFront
 	ld hl, wWildSeed
 	ld de, wWildGenSeed
 	ld bc, 4
@@ -279,6 +299,8 @@ WildGenerateMap::
 	ld [wWildGenY], a
 
 	ldh a, [rWBK]
+	push af
+	ld a, [wWildWetWeather]
 	push af
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
@@ -297,10 +319,13 @@ WildGenerateMap::
 	jr nz, .layer_loop
 
 	call WildFindFeatures
+	pop af
+	ld [wWildGenWet], a
 	call WildPlaceBlocks
 
 	pop af
 	ldh [rWBK], a
+	call WildRemovePickedBerries
 
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
@@ -951,6 +976,36 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	ld b, WILDS_TREES
 	cp [hl]
 	jr c, .got_scatter
+	jr nz, .no_berries
+	ld hl, WildBiomeBerryTrees
+	call .GetBiomeBlock
+	jr z, .restore_scatter
+	pop hl
+	jp .got_block
+
+.GetBiomeBlock:
+; Return entry d of the table at hl in a, and z if it's 0.
+	ld a, d
+	add l
+	ld l, a
+	adc h
+	sub l
+	ld h, a
+	ld a, [hl]
+	and a
+	ret
+
+.restore_scatter
+	ld a, d
+	add a
+	add a
+	add LOW(WildBiomeScatter)
+	ld l, a
+	adc HIGH(WildBiomeScatter)
+	sub l
+	ld h, a
+	ld a, [wWildGenHash]
+.no_berries
 	inc hl
 	ld b, WILDS_SINGLE_TREE
 	cp [hl]
@@ -962,6 +1017,8 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	ld b, WILDS_GROUND
 .check_grass
 	inc hl
+	ld a, d
+	ld [wWildGenBlockBiome], a
 	ld d, [hl]
 	pop hl
 	push hl
@@ -999,13 +1056,32 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 .not_bottom_left
 	ld a, c
 	and a
-	jr z, .got_scatter
+	jr z, .no_grass
 	add WILDS_TALL_GRASS
 	ld b, a
 .got_scatter
 	pop hl
 	ld a, b
 	add e
+	jp .got_block
+
+.no_grass
+; Bare ground can have puddles.
+	ld a, [wWildGenWet]
+	and a
+	jr z, .got_scatter
+	ld a, b
+	cp WILDS_GROUND
+	jr nz, .got_scatter
+	ld a, [wWildGenHash]
+	cp WILDS_PUDDLE_HASH
+	jr c, .got_scatter
+	ld a, [wWildGenBlockBiome]
+	ld d, a
+	ld hl, WildBiomePuddles
+	call .GetBiomeBlock
+	jr z, .got_scatter
+	pop hl
 	jp .got_block
 
 WildGetBlockBiome:

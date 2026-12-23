@@ -902,10 +902,12 @@ wWildNextMount:: db ; species
 ENDU
 wWildGenColumn:: db
 wWildGenFractionX:: db
+wWildGenWet:: ; copy of wWildWetWeather, once the noise is done
 wWildGenFractionY:: db
 wWildGenCount:: db
 wWildGenRowHash:: db
 wWildGenHash:: db
+wWildGenBlockBiome:: ; once the noise is done
 wWildGenCellSize:: db
 wUnusedMapBufferEnd::
 
@@ -3321,7 +3323,16 @@ wWildMount:: db ; species the player rides or flies on
 wWildFlyHeight:: db ; in pixels
 wWildRepel:: db ; TRUE while a Pokemon uses REPEL
 
-	ds 33
+; berry trees (see engine/overworld/wildberries.asm)
+wWildBerryPicks:: ds NUM_WILD_BERRY_PICKS * 2 ; block coordinates of the trees picked last
+wWildBerryPickIndex:: db
+
+; weather (see engine/overworld/wildweather.asm)
+wWildWetWeather:: db ; does the current area have bad weather?
+wWildWeather:: db ; WILD_WEATHER_*
+wWildWeatherTimer:: db
+
+	ds 13
 
 wEventFlags:: flag_array NUM_EVENTS
 

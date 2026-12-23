@@ -699,6 +699,9 @@ INCLUDE "engine/overworld/wildgen.asm"
 INCLUDE "engine/overworld/wildmap.asm"
 INCLUDE "engine/overworld/wildmons_visible.asm"
 INCLUDE "engine/overworld/wildfieldmoves.asm"
+INCLUDE "engine/overworld/wildberries.asm"
+INCLUDE "engine/overworld/wildweather.asm"
+INCLUDE "engine/overworld/wildbattlepals.asm"
 
 
 SECTION "Mon Icon Palettes", ROMX

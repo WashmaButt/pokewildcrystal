@@ -3,7 +3,7 @@ CollisionPermissionTable::
 	table_width 1
 	db LAND_TILE         ; COLL_FLOOR
 	db LAND_TILE         ; COLL_01
-	db LAND_TILE         ; 02
+	db LAND_TILE         ; COLL_PUDDLE
 	db LAND_TILE         ; COLL_03
 	db LAND_TILE         ; COLL_04
 	db LAND_TILE         ; 05
@@ -15,7 +15,7 @@ CollisionPermissionTable::
 	db LAND_TILE         ; 0b
 	db LAND_TILE         ; 0c
 	db LAND_TILE         ; 0d
-	db LAND_TILE         ; 0e
+	db WALL_TILE         ; COLL_BERRY_TREE
 	db WALL_TILE         ; COLL_CLIFF
 	db LAND_TILE         ; COLL_TALL_GRASS_10
 	db LAND_TILE         ; 11

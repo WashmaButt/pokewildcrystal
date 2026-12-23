@@ -24,6 +24,9 @@ DEF NUM_BIOMES EQU const_value
 ; block IDs in data/tilesets/wilds_metatiles.bin
 DEF WILDS_BLOCK_WATER         EQU $01
 DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
+DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; the same without berries is at $09 to $0b
+DEF NUM_WILDS_BERRY_TREES     EQU 3
+DEF WILDS_BLOCK_PUDDLES       EQU $0c ; on grass, and $0d on bare soil
 DEF WILDS_BIOME_BLOCKS        EQU $10 ; first block of the first biome
 DEF NUM_WILDS_BIOME_BLOCKS    EQU 48  ; blocks per biome
 
@@ -106,3 +109,22 @@ DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
 DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
+
+; berry trees (see engine/overworld/wildberries.asm)
+DEF NUM_WILD_BERRY_PICKS   EQU 8 ; how many picked trees the game remembers
+DEF NUM_WILD_BERRIES       EQU 8 ; per biome
+DEF WILD_BERRY_MIN_HARVEST EQU 2
+DEF WILD_BERRY_MAX_HARVEST EQU 5
+
+; weather (see engine/overworld/wildweather.asm)
+	const_def
+	const WILD_WEATHER_CLEAR     ; 0
+	const WILD_WEATHER_RAIN      ; 1
+	const WILD_WEATHER_SNOW      ; 2
+	const WILD_WEATHER_SANDSTORM ; 3
+	const WILD_WEATHER_SUN       ; 4
+DEF NUM_WILD_WEATHERS EQU const_value
+DEF WILD_WEATHER_CHANCE    EQU 80 ; out of 256
+DEF WILD_WEATHER_PARTICLES EQU 36
+DEF WILD_WEATHER_TILE      EQU $7a ; in VRAM bank 0
+DEF WILDS_PUDDLE_HASH      EQU 196 ; bare ground with a block hash from here up has puddles in wet weather

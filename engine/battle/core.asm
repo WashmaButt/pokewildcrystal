@@ -110,6 +110,7 @@ DoBattle:
 	call SpikesDamage
 
 .not_linked_2
+	farcall WildStartBattleWeather
 	jp BattleTurn
 
 .tutorial_debug
