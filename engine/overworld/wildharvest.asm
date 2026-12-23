@@ -78,8 +78,11 @@ WildFindHarvest:
 	ld c, a
 	ld a, [hl]
 	ld [wWildHarvestLoot], a
-; The player can only dig in the ground, and what's on it is in the way.
+; The player can only dig in the ground, and what's on it is in the way, but for tall grass.
+	ld a, b
+	cp COLL_TALL_GRASS
 	ld a, c
+	jr z, .grass
 	cp HARVEST_DIG
 	ld a, COLL_FLOOR
 	jr z, .got_collision
@@ -91,6 +94,11 @@ WildFindHarvest:
 .no
 	and a
 	ret
+.grass
+	cp HARVEST_CUT
+	scf
+	ret z
+	jr .no
 
 WildLookUpHarvest:
 ; Point hl to the tool and loot for ID de. Return carry if there are any.
@@ -118,8 +126,10 @@ WildGetHarvestID:
 ; Return the ID for WildHarvests of the block at hl in de.
 	ld a, [wMapTileset]
 	ld de, -1
+	cp TILESET_WILDS_PAVILION
+	ret z
 	cp TILESET_WILDS_SKY
-	ret nc
+	jr z, .sky
 	sub TILESET_WILDS
 	jr z, .surface
 	ld e, [hl]
@@ -143,6 +153,11 @@ WildGetHarvestID:
 	ret
 .nothing
 	ld d, HIGH(-1)
+	ret
+
+.sky
+	ld e, [hl]
+	ld d, HIGH(HARVEST_SKY)
 	ret
 
 .surface
@@ -595,6 +610,7 @@ WildGetHarvestPlace:
 	or [hl]
 	pop hl
 	assert DUNGEON_MIN_FLOORS + 1 < 4 && TILESET_WILDS_RUINS < HARVEST_SHAKEN
+	assert TILESET_WILDS_SKY < HARVEST_SHAKEN
 	assert HARVEST_SHAKEN < HARVEST_PICKED
 	ret
 
@@ -693,6 +709,9 @@ WildGetBareGround:
 	assert TILESET_WILDS_SEA == TILESET_WILDS + 1
 	dec a
 	jr z, .sea
+	cp TILESET_WILDS_SKY - TILESET_WILDS_SEA
+	jr z, .sky
+	jr nc, .no ; nothing grows on the pavilion
 	ld a, b
 	cp DUNGEON_BOULDER
 	jr z, .floor
@@ -704,6 +723,25 @@ WildGetBareGround:
 	jr nz, .no
 .floor
 	ld a, DUNGEON_FLOOR
+	and a
+	ret
+
+.sky
+	ld a, b
+	ld b, SKY_SAND
+	cp SKY_ROCK
+	jr z, .got_sky_ground
+	cp SKY_FEATHER
+	jr z, .got_sky_ground
+	cp SKY_BEACH_PALM
+	jr z, .got_sky_ground
+	ld b, SKY_GROUND
+	cp SKY_PALM
+	jr c, .no
+	cp SKY_TUFTS
+	jr nc, .no
+.got_sky_ground
+	ld a, b
 	and a
 	ret
 
@@ -769,6 +807,81 @@ WildGetBareGround:
 	db WILDS_BIOME_BLOCKS + BIOME_SWAMP       * NUM_WILDS_BIOME_BLOCKS
 	db WILDS_BIOME_BLOCKS + BIOME_GRAVEYARD   * NUM_WILDS_BIOME_BLOCKS
 	assert_table_length NUM_WILDS_LARGE_TREES
+
+WildTryFeather::
+; Called above the clouds, all the time. If the player walks on a feather, pick it up and return
+; carry. It stays there while the PACK is full.
+	ld a, [wPlayerState]
+	and a
+	assert PLAYER_NORMAL == 0
+	ret nz
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY
+	jr nz, .no
+; It's in the upper left cell of the block.
+	ld a, [wXCoord]
+	rrca
+	ld d, a
+	ld a, [wYCoord]
+	rrca
+	ld e, a
+	or d
+	bit 7, a
+	jr nz, .no
+	push de
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
+	ld a, e
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	pop de
+	ld c, d
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	cp SKY_FEATHER
+	jr nz, .no
+	push de
+	ld a, LOOT_SKY_FEATHER
+	ld [wWildHarvestLoot], a
+	call WildTakeLoot
+	pop de
+	ld a, [wScriptVar]
+	and a
+	ret z
+	call WildRememberHarvest
+	ld a, BANK(WildFeatherScript)
+	ld hl, WildFeatherScript
+	call CallScript
+	scf
+	ret
+.no
+	and a
+	ret
+
+WildFeatherScript:
+	opentext
+	readmem wWildHarvestItem
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	callasm WildGetHarvestQuantity
+	writetext WildFeatherText
+	playsound SFX_ITEM
+	waitsfx
+	readmem wWildHarvestOtherItem
+	iffalse .Done
+	promptbutton
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	writetext WildHarvestedMoreText
+	playsound SFX_ITEM
+	waitsfx
+.Done:
+	waitbutton
+	closetext
+	callasm .Update
+	refreshmap
+	end
+.Update:
+	farcall WildGenerateMap
+	ret
 
 WildClearPlayerSpot::
 ; The player is somewhere they can't stand. If something has grown back there since the game was
@@ -930,6 +1043,17 @@ WildUsedHarvestMoveText:
 
 WildHarvestedText:
 	text "<PLAYER> found"
+	line "@"
+	text_ram wStringBuffer4
+	text " @"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildFeatherText:
+	text "A shiny feather!"
+
+	para "<PLAYER> found"
 	line "@"
 	text_ram wStringBuffer4
 	text " @"

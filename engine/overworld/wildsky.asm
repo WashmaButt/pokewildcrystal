@@ -10,6 +10,8 @@ DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
 DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
 DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
 
+DEF SKY_SEED EQU $5b ; the seed of the sky is that of the surface xor this
+
 DEF SKY_FOREST EQU 76 ; from here up there are palm forests
 DEF SKY_CLOUDY EQU 64 ; from here up there are many clouds
 DEF SKY_MEADOW EQU 50 ; below, there are flowers
@@ -31,6 +33,11 @@ DEF SKY_ROSES   EQU $55
 DEF SKY_TUFTS   EQU $56
 
 DEF SKY_FALLS   EQU $57 ; pairs: mouth of the lake, channel, edge, fall, mist
+DEF SKY_ROCK    EQU $61 ; then SKY_FEATHER
+
+; for the hash of the sand of a beach, from these up
+DEF SKY_FEATHER_HASH EQU 218
+DEF SKY_ROCK_HASH    EQU 236
 
 ; Where the noise is, compared to the areas. With this, many lakes and the coasts to the south of
 ; them are in the same area, so there can be waterfalls.
@@ -77,7 +84,7 @@ WildSkySeed::
 	ld c, 4
 .loop
 	ld a, [hl]
-	xor $5b
+	xor SKY_SEED
 	ld [hli], a
 	dec c
 	jr nz, .loop
@@ -597,8 +604,18 @@ endr
 .got_beach
 	call .Hash
 	cp e
-	ld a, SKY_BEACH_PALM
+	jr c, .beach_palm
+	cp SKY_FEATHER_HASH
+	jr c, .sand
+	cp SKY_ROCK_HASH
+	ld a, SKY_FEATHER
 	ret c
+	ld a, SKY_ROCK
+	ret
+.beach_palm
+	ld a, SKY_BEACH_PALM
+	ret
+.sand
 	ld a, SKY_SAND
 	ret
 
@@ -684,12 +701,14 @@ endr
 
 .ClearSky:
 ; Remove the land around the pavilion.
+	call .GetPavilionOffset
 	ld hl, wWildGenRows
 	ld c, 0
 .clear_row
 	ld a, [wWildGenY]
 	add c
 	add LOW(SKY_OFFSET_Y - SKY_EMPTY_Y)
+	sub e
 	cp SKY_EMPTY_SIZE
 	jr nc, .next_clear_row
 	push hl
@@ -698,6 +717,7 @@ endr
 	ld a, [wWildGenX]
 	add b
 	add LOW(SKY_OFFSET_X - SKY_EMPTY_X)
+	sub d
 	cp SKY_EMPTY_SIZE
 	jr nc, .next_clear_column
 	push hl
@@ -725,7 +745,26 @@ endr
 	jr nz, .clear_row
 	ret
 
+.GetPavilionOffset:
+	ld a, [wWildGenSeed + 1]
+	and $f0
+	ld d, a
+	ld a, [wWildGenSeed + 3]
+	and $f0
+	ld e, a
+	ret
+
 .PlacePavilion:
+; wWildGenX and wWildGenY aren't needed afterwards.
+	call .GetPavilionOffset
+	ld hl, wWildGenX
+	ld a, [hl]
+	sub d
+	ld [hl], a
+	ld hl, wWildGenY
+	ld a, [hl]
+	sub e
+	ld [hl], a
 	ld de, wOverworldMapBlocks
 	ld c, 0
 .pavilion_row
@@ -1073,32 +1112,79 @@ WildIsNearPavilion::
 	ld a, [wWildSky]
 	and a
 	ret z
+	call WildGetPavilionOffset
 	ld a, [wWildOriginX]
 	sub SKY_PAVILION_AREA_X
+	sub d
 	cp 2 * WILDS_AREA_SIZE
 	ret nc
 	ld a, [wWildOriginY]
 	sub SKY_PAVILION_AREA_Y
+	sub e
 	cp 2 * WILDS_AREA_SIZE
 	ret
 
+WildIsMewArea::
+; Return z if the player is in the area above the clouds where Mew is.
+	call WildGetPavilionOffset
+	ld a, [wWildOriginX]
+	sub d
+	cp SKY_MEW_AREA_X
+	ret nz
+	ld a, [wWildOriginY]
+	sub e
+	cp SKY_MEW_AREA_Y
+	ret
+
+WildGetPavilionOffset:
+; Return how far the pavilion is from SKY_PAVILION_X, SKY_PAVILION_Y in d, e.
+	ld a, [wWildSeed + 1]
+	xor SKY_SEED
+	and $f0
+	ld d, a
+	ld a, [wWildSeed + 3]
+	xor SKY_SEED
+	and $f0
+	ld e, a
+	ret
+
+WildGetPavilionOnMap::
+; If the player has a map of it, return carry and the place of the pavilion's middle in e, d.
+	ld a, [wWildShrineFlags]
+	and 1 << WILD_SKY_MAP_F
+	ret z
+	call WildGetPavilionOffset
+	ld a, e
+	add SKY_PAVILION_Y + SKY_PAVILION_HEIGHT / 2
+	ld e, d
+	ld d, a
+	ld a, e
+	add LOW(SKY_PAVILION_X + SKY_PAVILION_WIDTH / 2)
+	ld e, a
+	scf
+	ret
+
 WildSkyInput::
-; SELECT while flying goes up, and A or B above the clouds goes back down. Return carry if so.
+; SELECT while flying over the shadow of a cloud goes up, and A or B above the clouds goes back
+; down. So does surfing off the edge of an island. Return carry if so.
 	call CheckWilds
 	ret nc
-	ld a, [wPlayerState]
-	cp PLAYER_FLY
-	jr nz, .no
 	ld a, [wWildDungeonFloor]
 	and a
 	jr nz, .no
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr nz, .not_flying
 	ld a, [wWildSky]
 	and a
 	ldh a, [hJoyPressed]
 	jr nz, .in_sky
 	and PAD_SELECT
 	ret z
+	farcall WildIsInCloudShadow
 	ld hl, WildSkyUpScript
+	jr c, .script
+	ld hl, WildSkyNoShadowScript
 	jr .script
 .in_sky
 	and PAD_A | PAD_B
@@ -1114,6 +1200,269 @@ WildSkyInput::
 	ret
 .no
 	and a
+	ret
+
+.not_flying
+	ld b, a
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld a, b
+	cp PLAYER_SURF
+	jr z, .surfing
+	farcall WildTryFeather
+	ret
+.surfing
+	ldh a, [hJoyDown]
+	and PAD_DOWN
+	ret z
+	ld a, [wYCoord]
+	rrca
+	jr c, .no
+	and $7f
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	ld a, [wXCoord]
+	srl a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY
+	jr nz, .no
+	ld a, [hl]
+	sub SKY_FALLS + 4
+	cp 2
+	jr nc, .no
+	ld hl, WildSkyFallScript
+	jr .script
+
+WildSkyNoShadowScript:
+	opentext
+	writetext .Text
+	waitbutton
+	closetext
+	end
+.Text:
+	text "There's no way up"
+	line "from here…"
+
+	para "Look for the"
+	line "shadow of a cloud"
+	cont "on the ground!"
+	done
+
+WildSkyFallScript:
+	opentext
+	writetext .Text
+	pause 20
+	closetext
+	playsound SFX_KINESIS
+	callasm .Slide
+	callasm .Fall
+	newloadmap MAPSETUP_LINKRETURN
+	playsound SFX_WATER_GUN
+	end
+.Text:
+	text "The current is too"
+	line "strong!"
+	done
+
+.Slide:
+; Down the waterfall, faster and faster
+	ld c, 0
+.slide_loop
+	push bc
+	ld hl, wPlayerStruct + OBJECT_SPRITE_Y_OFFSET
+	ld a, c
+	srl a
+	srl a
+	srl a
+	inc a
+	add [hl]
+	ld [hl], a
+	call UpdateSprites
+	call DelayFrame
+	pop bc
+	inc c
+	ld a, c
+	cp 28
+	jr nz, .slide_loop
+	ret
+
+.Fall:
+	farcall FadeOutToWhite
+	xor a
+	ld [wPlayerStruct + OBJECT_SPRITE_Y_OFFSET], a
+	ld [wWildSky], a
+
+; Look for water, first in this area, and then in the ones around it.
+	ld a, [wWildOriginX]
+	ld d, a
+	ld a, [wWildOriginY]
+	ld e, a
+	push de
+	ld hl, .Areas
+	ld b, (.AreasEnd - .Areas) / 2
+.area
+	pop de
+	push de
+	ld a, [hli]
+	ld [wWildHarvestItem], a ; to find what's closest to the player
+	add d
+	ld d, a
+	ld a, [hli]
+	ld [wWildHarvestOtherItem], a
+	add e
+	ld e, a
+	push hl
+	push bc
+	call .TryArea
+	pop bc
+	pop hl
+	jr c, .found
+	dec b
+	jr nz, .area
+; There's only land.
+	pop de
+	ld a, d
+	ld [wWildOriginX], a
+	ld a, e
+	ld [wWildOriginY], a
+	xor a
+	ld [wWildHarvestItem], a
+	ld [wWildHarvestOtherItem], a
+	assert PLAYER_NORMAL == 0
+	ld [wPlayerState], a
+	farcall WildGenerateMap
+	ld a, COLL_FLOOR
+	call .FindNearest
+	ld a, COLL_FLOOR
+	jr .land
+
+.found
+	pop hl
+	ld a, COLL_WATER
+.land
+	push af
+	farcall WildMovePlayerToBlock
+	pop af
+	ld [wPlayerTileCollision], a
+	ret
+
+.Areas:
+	db 0, 0
+	db 0, WILDS_AREA_SIZE
+	db WILDS_AREA_SIZE, 0
+	db -WILDS_AREA_SIZE, 0
+	db 0, -WILDS_AREA_SIZE
+	db WILDS_AREA_SIZE, WILDS_AREA_SIZE
+	db -WILDS_AREA_SIZE, WILDS_AREA_SIZE
+	db WILDS_AREA_SIZE, -WILDS_AREA_SIZE
+	db -WILDS_AREA_SIZE, -WILDS_AREA_SIZE
+.AreasEnd
+
+.TryArea:
+; Return carry if there's water in area d, e, and where in d, e.
+	ld hl, wWildOriginX
+	ld a, [hli]
+	cp d
+	jr nz, .other_area
+	ld a, [hl]
+	cp e
+	jr z, .got_area
+.other_area
+; The area of the camp is another map.
+	ld a, [wMapNumber]
+	cp MAP_WILDS_CAMP
+	ret z
+	ld a, d
+	or e
+	ret z
+.got_area
+	ld a, e
+	ld [hld], a
+	ld [hl], d
+	farcall WildGenerateMap
+	ld a, COLL_WATER
+	; fallthrough
+
+.FindNearest:
+; Return the block in d, e that has collision a in its lower left cell and is closest to the
+; player. Return carry if there is one.
+	ld [wWildHarvestTool], a
+	ld a, [wXCoord]
+	srl a
+	ld hl, wWildHarvestItem
+	sub [hl]
+	ld [wWildGenX], a
+	ld a, [wYCoord]
+	srl a
+	ld hl, wWildHarvestOtherItem
+	sub [hl]
+	ld [wWildGenY], a
+	lb de, 8, 8
+	ld a, $ff
+	ld [wWildHarvestQuantity], a ; distance
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
+	ld c, 0
+.nearest_row
+	ld b, 0
+.nearest_column
+	push hl
+	ld a, [hl]
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	push de
+	ld de, TilesetWildsColl + 2
+	add hl, de
+	pop de
+	ld a, BANK(TilesetWildsColl)
+	call GetFarByte
+	ld hl, wWildHarvestTool
+	cp [hl]
+	jr nz, .next_nearest
+	ld a, [wWildGenX]
+	sub b
+	call .Abs
+	ld h, a
+	ld a, [wWildGenY]
+	sub c
+	call .Abs
+	add h
+	ld hl, wWildHarvestQuantity
+	cp [hl]
+	jr nc, .next_nearest
+	ld [hl], a
+	ld d, b
+	ld e, c
+.next_nearest
+	pop hl
+	inc hl
+	inc b
+	ld a, b
+	cp WILDS_AREA_SIZE
+	jr nz, .nearest_column
+	push bc
+	ld bc, WILDS_BUFFER_SIZE - WILDS_AREA_SIZE
+	add hl, bc
+	pop bc
+	inc c
+	ld a, c
+	cp WILDS_AREA_SIZE
+	jr nz, .nearest_row
+	ld a, [wWildHarvestQuantity]
+	cp $ff
+	ret
+
+.Abs:
+	bit 7, a
+	ret z
+	cpl
+	inc a
 	ret
 
 WildSkyUpScript:
@@ -1134,8 +1483,10 @@ WildSkyUpScript:
 	farcall WildLeavePlace
 	ret
 .Text:
-	text "Fly up above the"
-	line "clouds?"
+	text "There's an opening"
+	line "in the clouds!"
+
+	para "Fly up through it?"
 	done
 
 WildSkyDownScript:

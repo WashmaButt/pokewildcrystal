@@ -275,9 +275,11 @@ DEF WILD_SHINY_DVS  EQU %00101010
 DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
 DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
 DEF WILD_WAKE_UP_HOUR   EQU 6
+DEF WILD_SHADOW_TILE    EQU $6e ; after the campfire: shadows of clouds
 
 ; pages of the crafting menu (see engine/overworld/wildcraft.asm)
 DEF NUM_CRAFT_PAGES EQU 4
+DEF SKY_MAP EQU ITEM_32 ; it's never in the bag: making it sets WILD_SKY_MAP_F
 
 ; harvesting (see engine/overworld/wildharvest.asm)
 	const_def
@@ -389,7 +391,8 @@ DEF WILD_LAIR_MON_RANGE EQU 5  ; steps from the player
 DEF WILD_LAIR_STAIRS_X  EQU 8  ; block above the stairs, where the player arrives
 DEF WILD_LAIR_STAIRS_Y  EQU 10
 
-; the pavilion of Mew above the clouds (see engine/overworld/wildsky.asm)
+; the pavilion of Mew above the clouds (see engine/overworld/wildsky.asm). Its place depends on
+; the seed: WildGetPavilionOffset has to be added to these.
 DEF SKY_PAVILION_X      EQU 249 ; block coordinates in the world
 DEF SKY_PAVILION_Y      EQU 211
 DEF SKY_PAVILION_WIDTH  EQU 20
@@ -400,6 +403,7 @@ DEF SKY_MEW_AREA_X      EQU 0
 DEF SKY_MEW_AREA_Y      EQU 208
 DEF SKY_MEW_X           EQU 6 ; map coordinates
 DEF SKY_MEW_Y           EQU 14
+DEF SKY_FEATHER         EQU $62 ; block IDs in data/tilesets/wilds_sky_metatiles.bin
 
 DEF WILD_BEAST_CHANCE   EQU 1  ; out of 256 wild Pokemon, plus some that aren't around
 DEF WILD_BEAST_DISTANCE EQU 40 ; blocks from the camp
@@ -420,6 +424,7 @@ DEF WILD_SHRINE_TRIES     EQU 4   ; ...or the one after this many
 	const_def
 	const WILD_SHRINE_FOUND_F  ; 0
 	const WILD_CELEBI_CAUGHT_F ; 1
+	const WILD_SKY_MAP_F       ; 2: the map shows the pavilion of Mew
 
 ; for the hash of a corner
 DEF DUNGEON_GAP_HASH  EQU 56 ; a gap in the wall between two cells of the maze

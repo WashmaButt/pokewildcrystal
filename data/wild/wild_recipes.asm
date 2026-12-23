@@ -72,6 +72,7 @@ WildMedicineRecipes:
 	recipe MAX_ETHER,    MYSTERYBERRY, 1, MIRACLE_SEED, 2
 	recipe ELIXER,       ETHER, 1, ENERGY_ROOT, 2
 	recipe MAX_ELIXER,   MAX_ETHER, 1, ENERGY_ROOT, 2
+	recipe RARE_CANDY,   GOLD_LEAF, 5, STARDUST, 1
 WildMedicineRecipesEnd:
 
 WildRemedyRecipes:
@@ -81,6 +82,9 @@ WildRemedyRecipes:
 	recipe ICE_HEAL,     BURNT_BERRY, 1, STICK, 1
 	recipe AWAKENING,    MINT_BERRY, 1, STICK, 1
 	recipe FULL_HEAL,    PRZCUREBERRY, 1, PSNCUREBERRY, 1, ICE_BERRY, 1, BURNT_BERRY, 1
+; with what grows above the clouds
+	recipe FULL_RESTORE, SILVER_LEAF, 1, MIRACLEBERRY, 1
+	recipe SKY_MAP,      SILVER_LEAF, 1, GOLD_LEAF, 1, STAR_PIECE, 1 ; hidden once it's made
 WildRemedyRecipesEnd:
 
 WildToolRecipes:

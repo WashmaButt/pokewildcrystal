@@ -95,3 +95,5 @@
 	tilecoll WALL, WALL, WALL, WALL ; 5e
 	tilecoll WALL, WALL, WALL, WALL ; 5f
 	tilecoll WALL, WALL, WALL, WALL ; 60
+	tilecoll WALL, FLOOR, FLOOR, WALL ; 61
+	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 62

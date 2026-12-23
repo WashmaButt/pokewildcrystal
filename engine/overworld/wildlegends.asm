@@ -375,11 +375,7 @@ WildUpdateMew::
 	ld c, LEGEND_MEW
 	call WildIsLegendAround
 	ret nc
-	ld a, [wWildOriginX]
-	cp SKY_MEW_AREA_X
-	jr nz, .done
-	ld a, [wWildOriginY]
-	cp SKY_MEW_AREA_Y
+	farcall WildIsMewArea
 	jr nz, .done
 	ld a, [wPlayerMapY]
 	sub SKY_MEW_Y + 4 - WILD_LAIR_MON_RANGE

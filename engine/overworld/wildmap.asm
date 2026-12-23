@@ -112,7 +112,7 @@ WildShowMap::
 	call FarCopyWRAM
 	ld hl, WildMapObjectPal
 	ld de, wOBPals1
-	ld bc, 1 palettes
+	ld bc, 2 palettes
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
 	farcall ApplyPals
@@ -180,7 +180,7 @@ WildShowMap::
 
 	ld hl, WildMapMarkersGFX
 	ld de, vTiles0
-	ld bc, 2 tiles
+	ld bc, 3 tiles
 	call CopyBytes
 	ld hl, WildMapPageGFX
 	ld de, vTiles2
@@ -432,6 +432,16 @@ WildMapPlaceSprites:
 	ld a, [wShadowOAMSprite00YCoord]
 	ld [wWildMapPlayerSpriteY], a
 	pop de
+	push hl
+	farcall WildGetPavilionOnMap
+	pop hl
+	jr nc, .camp
+	ld a, 2 ; tile
+	call .PlaceSprite
+	dec hl
+	ld a, 1 ; palette
+	ld [hli], a
+.camp
 	lb de, WILDS_CAMP_Y, WILDS_CAMP_X
 	ld a, 1 ; tile
 
@@ -1414,6 +1424,15 @@ WildMapMarkersGFX:
 	dw `03113130
 	dw `03113130
 	dw `03333330
+; island in the sky
+	dw `00033000
+	dw `00322300
+	dw `03122130
+	dw `32222223
+	dw `31111113
+	dw `03111130
+	dw `00311300
+	dw `00033000
 
 WildMapPals:
 	RGB 19,29,11, 12,23,05, 09,15,29, 13,09,05 ; grassland
@@ -1427,6 +1446,7 @@ WildMapPals:
 
 WildMapObjectPal:
 	RGB 31,31,31, 31,31,31, 31,05,03, 00,00,00
+	RGB 31,31,31, 31,31,31, 31,13,24, 09,04,18 ; the island in the sky
 
 WildSetCPUSpeed::
 ; The generated world needs a faster CPU: the Pokemon walking around leave no time to

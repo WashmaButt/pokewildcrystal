@@ -56,7 +56,13 @@ WildCraftMenu::
 ; There's only one GS BALL at a time.
 	ld a, [wWildCraftedItem]
 	cp GS_BALL
+	jr z, .update_page
+	cp SKY_MAP
 	jr nz, .menu
+	ld a, [wWildShrineFlags]
+	bit WILD_SKY_MAP_F, a
+	jr z, .menu
+.update_page
 	ld a, [wWildCraftPage]
 	jr .page
 
@@ -97,12 +103,21 @@ WildInitCraftPage:
 	ld a, [hli]
 	ld d, a
 	ld b, [hl]
+; Some are hidden at times. They are the last ones.
 	ld a, [wWildCraftPage]
 	and a
+	jr z, .balls
+	cp 2 ; remedies
 	jr nz, .got_length
+	ld a, [wWildShrineFlags]
+	bit WILD_SKY_MAP_F, a
+	jr z, .got_length
+	jr .hide
+.balls
 	farcall WildCanMakeGSBall
 	jr c, .got_length
-	dec b ; it's the last one
+.hide
+	dec b
 .got_length
 	ld hl, wCurMartCount
 	ld [hl], b
@@ -302,6 +317,9 @@ WildCraftItem:
 	ld [wCurItem], a
 	ld a, [wWildCraftNumber]
 	ld [wItemQuantityChange], a
+	ld a, [wWildCraftedItem]
+	cp SKY_MAP
+	jr z, .sky_map
 	ld hl, wNumItems
 	call ReceiveItem
 	jr c, .made
@@ -314,6 +332,13 @@ WildCraftItem:
 .print
 	call .Print
 	jp JoyWaitAorB
+
+.sky_map
+	ld hl, wWildShrineFlags
+	set WILD_SKY_MAP_F, [hl]
+	call .made
+	ld hl, WildMadeSkyMapText
+	jr .print
 
 .made
 	ld a, [wWildCraftedItem]
@@ -345,9 +370,16 @@ WildCraftItem:
 	db 0 ; default option
 
 WildGetRecipe:
-; Point de to the materials for item a.
-	ld de, WildRecipes
-	ld b, a
+; Point de to the materials for item a on the current page: there can be another recipe elsewhere.
+	push af
+	ld a, [wWildCraftPage]
+	ld hl, WildCraftPages
+	ld bc, 3
+	call AddNTimes
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	pop bc
 .loop
 	ld a, [de]
 	inc de
@@ -364,8 +396,13 @@ WildGetRecipe:
 WildGetCraftable:
 ; Return in b how many of item a the player has the materials for. A number of materials always
 ; has two digits.
+	push af
 	call WildGetRecipe
+	pop af
 	lb bc, MAX_ITEM_STACK, NUM_MATERIALS
+	cp SKY_MAP
+	jr nz, .loop
+	ld b, 1
 .loop
 	ld a, [de]
 	and a
@@ -577,6 +614,14 @@ WildMadeItemText:
 	text " @"
 	text_ram wStringBuffer1
 	text "!"
+	done
+
+WildMadeSkyMapText:
+	text "It shows an island"
+	line "above the clouds."
+
+	para "Its place is now"
+	line "on the MAP!"
 	done
 
 INCLUDE "data/wild/wild_recipes.asm"

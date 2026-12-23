@@ -243,6 +243,18 @@ WildGetCampfireTile::
 WildDrawCampfire::
 	call WildGetCampfireOnScreen
 	ret nc
+	call WildGetSpritePlace
+
+; The other frame is the same one, flipped.
+	ld hl, WildDrawSprites.Sprites
+	ldh a, [hVBlankCounter]
+	bit 3, a
+	jr z, WildDrawSprites
+	ld hl, WildDrawSprites.FlippedSprites
+	jr WildDrawSprites
+
+WildGetSpritePlace:
+; Turn cell d, e on the screen into OAM coordinates.
 	ld a, [wBGMapAnchor]
 	and TILEMAP_WIDTH - 1
 	add a
@@ -281,13 +293,10 @@ WildDrawCampfire::
 	sub [hl]
 	add OAM_Y_OFS
 	ld e, a
+	ret
 
-; The other frame is the same one, flipped.
-	ld hl, .Sprites
-	ldh a, [hVBlankCounter]
-	bit 3, a
-	jr z, .loop
-	ld hl, .FlippedSprites
+WildDrawSprites:
+; Draw the sprites at hl at OAM coordinates d, e.
 .loop
 	ld a, [hli]
 	cp $80
@@ -401,6 +410,118 @@ DEF CAMPFIRE_FLAMES EQU PAL_OW_TREE
 	db  8, 8, WILD_CAMPFIRE_TILE + 4, CAMPFIRE_FLAMES | OAM_XFLIP
 	db $80
 
+; Clouds with an opening above cast a shadow on the ground. There's one in each area, at a place
+; that depends on the seed. It can't be seen from other areas.
+DEF SHADOW_WIDTH  EQU 5 ; tiles
+DEF SHADOW_HEIGHT EQU 3
+
+WildGetCloudShadow:
+; Return the map coordinates of the shadow's upper left corner in d, e, or nc if there's none.
+	call CheckWilds
+	ret nc
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	jr z, .no
+	ld a, [wWildDungeonFloor]
+	ld hl, wWildSky
+	or [hl]
+	jr nz, .no
+	ld a, [wWildOriginX]
+	swap a
+	ld hl, wWildOriginY
+	or [hl]
+	ld hl, wWildSeed
+	xor [hl]
+	inc hl
+	ld b, a
+	add a
+	add a
+	add b
+	add [hl]
+	inc hl
+	swap a
+	xor [hl]
+	inc hl
+	ld b, a
+	add a
+	add a
+	add a
+	add b
+	rrca
+	xor [hl]
+	ld b, a
+	and %1110
+	add 4 * 2 + 4 ; map coordinates have 4 cells before the first block
+	ld d, a
+	ld a, b
+	swap a
+	and %1110
+	add 4 * 2 + 4
+	ld e, a
+	scf
+	ret
+.no
+	and a
+	ret
+
+WildIsInCloudShadow::
+; Return carry if the player is over the shadow of a cloud, or almost.
+	call WildGetCloudShadow
+	ret nc
+	ld a, [wPlayerMapX]
+	inc a
+	sub d
+	cp SHADOW_WIDTH / 2 + 3
+	ret nc
+	ld a, [wPlayerMapY]
+	inc a
+	sub e
+	cp SHADOW_HEIGHT / 2 + 3
+	ret
+
+WildDrawCloudShadow::
+	call WildGetCloudShadow
+	ret nc
+; Is it on the screen? The player is in column and row 4.
+	ld a, [wPlayerMapX]
+	sub 4
+	ld b, a
+	ld a, d
+	sub b
+	ld d, a
+	add SHADOW_WIDTH / 2 + 2
+	cp SCREEN_WIDTH / 2 + SHADOW_WIDTH / 2 + 3
+	ret nc
+	ld a, [wPlayerMapY]
+	sub 4
+	ld b, a
+	ld a, e
+	sub b
+	ld e, a
+	add SHADOW_HEIGHT / 2 + 2
+	cp SCREEN_HEIGHT / 2 + SHADOW_HEIGHT / 2 + 3
+	ret nc
+	call WildGetSpritePlace
+	ld hl, .Sprites
+	jp WildDrawSprites
+
+.Sprites:
+; y, x, tile, attributes
+	db  0,  8, WILD_SHADOW_TILE + 0, PAL_OW_EMOTE
+	db  0, 16, WILD_SHADOW_TILE + 1, PAL_OW_EMOTE
+	db  0, 24, WILD_SHADOW_TILE + 2, PAL_OW_EMOTE
+	db  8,  0, WILD_SHADOW_TILE + 3, PAL_OW_EMOTE
+	db  8,  8, WILD_SHADOW_TILE + 4, PAL_OW_EMOTE
+	db  8, 16, WILD_SHADOW_TILE + 4, PAL_OW_EMOTE
+	db  8, 24, WILD_SHADOW_TILE + 4, PAL_OW_EMOTE
+	db  8, 32, WILD_SHADOW_TILE + 5, PAL_OW_EMOTE
+	db 16,  0, WILD_SHADOW_TILE + 6, PAL_OW_EMOTE
+	db 16,  8, WILD_SHADOW_TILE + 7, PAL_OW_EMOTE
+	db 16, 16, WILD_SHADOW_TILE + 7, PAL_OW_EMOTE
+	db 16, 24, WILD_SHADOW_TILE + 7, PAL_OW_EMOTE
+	db 16, 32, WILD_SHADOW_TILE + 8, PAL_OW_EMOTE
+	db $80
+
 WildLoadCampfireGFX::
 	ld de, WildCampfireGFX
 	ld hl, vTiles0 tile WILD_CAMPFIRE_TILE
@@ -410,6 +531,8 @@ WildLoadCampfireGFX::
 ; from PokeWilds (https://github.com/sheerst/pokewilds)
 WildCampfireGFX:
 INCBIN "gfx/overworld/wild_campfire.2bpp"
+	assert WILD_SHADOW_TILE == WILD_CAMPFIRE_TILE + 10
+INCBIN "gfx/overworld/cloud_shadow.2bpp"
 .End
 
 WildTryCampfire::

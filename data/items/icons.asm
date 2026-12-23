@@ -64,7 +64,7 @@ ItemIcons:
 	item_icon  30, 13,23,28, 07,16,22 ; SODA_POP
 	item_icon  31, 31,24,19, 24,24,16 ; LEMONADE
 	item_icon  22, 28,16,15, 20,09,09 ; X_ATTACK
-	item_icon   0, 18,18,18, 10,10,10 ; ITEM_32
+	item_icon   6, 19,27,31, 28,18,26 ; ITEM_32 (SKY_MAP)
 	item_icon  22, 15,16,28, 09,09,20 ; X_DEFEND
 	item_icon  22, 13,25,25, 09,19,19 ; X_SPEED
 	item_icon  22, 25,25,13, 19,19,09 ; X_SPECIAL
