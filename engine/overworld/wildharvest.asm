@@ -252,16 +252,12 @@ WildPickApricornScript:
 	writetext WildPickedApricornText
 	playsound SFX_ITEM
 	waitsfx
-	promptbutton
-	writetext WildCutForMoreText
 	waitbutton
 	closetext
 	end
 
 .None:
 	writetext WildNoApricornText
-	promptbutton
-	writetext WildCutForMoreText
 	waitbutton
 	closetext
 	end
@@ -973,11 +969,6 @@ WildNoApricornText:
 	text "There are no more"
 	line "APRICORNS within"
 	cont "reach today."
-	done
-
-WildCutForMoreText:
-	text "A GRASS-type could"
-	line "CUT it for more."
 	done
 
 WildCanBeCutText:
