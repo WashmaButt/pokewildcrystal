@@ -226,6 +226,9 @@ DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
 DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
 DEF WILD_WAKE_UP_HOUR   EQU 6
 
+; pages of the crafting menu (see engine/overworld/wildcraft.asm)
+DEF NUM_CRAFT_PAGES EQU 4
+
 ; harvesting (see engine/overworld/wildharvest.asm)
 	const_def
 	const HARVEST_CUT   ; 0

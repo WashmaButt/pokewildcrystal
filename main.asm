@@ -720,6 +720,11 @@ SECTION "Wild Harvest", ROMX
 INCLUDE "engine/overworld/wildharvest.asm"
 
 
+SECTION "Wild Craft", ROMX
+
+INCLUDE "engine/overworld/wildcraft.asm"
+
+
 SECTION "Wilds Skins", ROMX, ALIGN[8]
 
 INCLUDE "engine/tilesets/wilds_tiles.asm"

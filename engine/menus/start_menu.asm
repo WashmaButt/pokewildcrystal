@@ -9,6 +9,7 @@
 	const STARTMENUITEM_POKEGEAR ; 6
 	const STARTMENUITEM_QUIT     ; 7
 	const STARTMENUITEM_MAP      ; 8
+	const STARTMENUITEM_CRAFT    ; 9
 
 ; Tiles of the page (see gfx/font/font_extra.png)
 DEF STARTMENU_SPINE_TILE EQU $63 ; two rows
@@ -191,6 +192,7 @@ StartMenu::
 	dw StartMenu_Pokegear, .PokegearString
 	dw StartMenu_Quit,     .QuitString
 	dw StartMenu_Map,      .MapString
+	dw StartMenu_Craft,    .CraftString
 
 .PokedexString:  db "#DEX@"
 .PartyString:    db "#MON@"
@@ -201,6 +203,7 @@ StartMenu::
 .PokegearString: db "<POKE>GEAR@"
 .QuitString:     db "QUIT@"
 .MapString:      db "MAP@"
+.CraftString:    db "CRAFT@"
 
 .OpenMenu:
 	ld a, [wMenuSelection]
@@ -278,6 +281,7 @@ StartMenu::
 	db 0, 0 ; POKEGEAR
 	db 0, 0 ; QUIT
 	db $6b, $6c ; MAP
+	db $62, $74 ; CRAFT
 
 .GetMenuItemPointer:
 	ld e, a
@@ -317,6 +321,8 @@ endr
 	bit STATUSFLAGS2_BUG_CONTEST_TIMER_F, [hl]
 	jr nz, .no_pack
 	ld a, STARTMENUITEM_PACK
+	call .AppendMenuList
+	ld a, STARTMENUITEM_CRAFT
 	call .AppendMenuList
 .no_pack
 
@@ -493,6 +499,13 @@ StartMenu_Pokegear:
 StartMenu_Map:
 	call FadeToMenu
 	farcall WildShowMap
+	call CloseSubmenu
+	ld a, 0
+	ret
+
+StartMenu_Craft:
+	call FadeToMenu
+	farcall WildCraftMenu
 	call CloseSubmenu
 	ld a, 0
 	ret

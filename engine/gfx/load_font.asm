@@ -46,13 +46,9 @@ _LoadFontsExtra1::
 	ld hl, vTiles2 tile '■' ; $60
 	lb bc, BANK(FontsExtra_SolidBlackGFX), 1
 	call Get1bppViaHDMA
-	ld de, PokegearPhoneIconGFX
-	ld hl, vTiles2 tile '☎' ; $62
-	lb bc, BANK(PokegearPhoneIconGFX), 1
-	call Get2bppViaHDMA
-	ld de, FontExtra + 3 tiles ; the start menu
-	ld hl, vTiles2 tile $63
-	lb bc, BANK(FontExtra), 22 ; $63 to $78
+	ld de, FontExtra + 2 tiles ; the start menu
+	ld hl, vTiles2 tile $62
+	lb bc, BANK(FontExtra), 23 ; $62 to $78
 	call Get2bppViaHDMA
 	jr LoadFrame
 

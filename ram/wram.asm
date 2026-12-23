@@ -2061,6 +2061,19 @@ wMartItem10BCD:: ds 3
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
+; crafting menu
+wWildCraftPage:: db
+wWildCraftCursor:: db
+wWildCraftScroll:: db
+wWildCraftedItem:: db
+wWildCraftNumber:: db
+; a copy of wNumItems and wItems
+wWildCraftOldItems:: ds 1 + MAX_ITEMS * 2 + 1
+wWildCraftOldItemsEnd::
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
 ; town map data
 wTownMapPlayerIconLandmark:: db
 UNION

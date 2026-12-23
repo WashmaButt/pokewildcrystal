@@ -40,14 +40,12 @@
 
 	charmap "<BOLD_A>",  $60 ; unused
 	charmap "<BOLD_B>",  $61 ; unused
-	charmap "<BOLD_C>",  $62 ; unused
-; $63 to $6c, $6e, $6f and $76 to $78 are the graphics of the start menu
+; $62 to $6c, $6e, $6f, $74 and $76 to $78 are the graphics of the start menu
 	charmap "<COLON>",   $6d ; colon with tinier dots than ":"
 	charmap "<PO>",      $70
 	charmap "<KE>",      $71
 	charmap "“",         $72 ; opening quote
 	charmap "”",         $73 ; closing quote
-	charmap "·",         $74 ; middle dot, unused
 	charmap "…",         $75 ; ellipsis
 
 	charmap "┌",         $79
@@ -73,7 +71,7 @@
 	; needed for _LoadFontsExtra1 (see engine/gfx/load_font.asm)
 	charmap "■",         $60 ; gfx/font/black.2bpp
 	charmap "▲",         $61 ; gfx/font/up_arrow.png
-	charmap "☎",         $62 ; gfx/font/phone_icon.2bpp
+	charmap "☎",         $62 ; gfx/font/phone_icon.2bpp, only loaded for phone calls
 
 	; needed for MagikarpHouseSign (see engine/events/magikarp.asm)
 	charmap "′",         $6e ; gfx/font/feet_inches.png
