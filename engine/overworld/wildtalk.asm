@@ -29,13 +29,14 @@ WildTalkToResident::
 	ld c, a
 	call WildIsResident
 	ret nc
-	ld hl, WildEggScript
 	ld a, c
-	and a ; WILD_EGG_SLOT
-	jr z, .got_script
 	ld hl, WildFollowerTalkScript
 	cp WILD_FOLLOWER_SLOT
 	jr z, .got_script
+	call WildReadSlotHome
+	ld hl, WildEggScript
+	bit WILD_HOME_EGG_F, a
+	jr nz, .got_script
 	ld hl, WildHomeTalkScript
 .got_script
 	ld a, BANK(WildEggScript)
@@ -63,8 +64,7 @@ WildHomeTalkScript:
 	yesorno
 	iffalse .Done
 	callasm WildTakeBack
-	ifequal 1, .PartyIsFull
-	ifequal 2, .HasEgg
+	iffalse .PartyIsFull
 	writetext WildCameBackText
 	playsound SFX_BALL_POOF
 	waitbutton
@@ -74,12 +74,6 @@ WildHomeTalkScript:
 
 .PartyIsFull:
 	writetext WildPartyIsFullText
-	waitbutton
-	closetext
-	end
-
-.HasEgg:
-	writetext WildWontLeaveEggText
 	waitbutton
 	closetext
 	end
@@ -140,6 +134,8 @@ WildEggScript:
 WildPrepareTalk:
 ; Set wScriptVar to the species of the Pokemon in slot [wWildMonSlot], wStringBuffer3 to its
 ; nickname, and find out how it likes this place.
+	xor a
+	ld [wWildTalkHasMate], a
 	ld a, [wWildMonSlot]
 	ld c, a
 	cp WILD_FOLLOWER_SLOT
@@ -152,8 +148,18 @@ WildPrepareTalk:
 	pop hl
 	jr .got_name
 .home
-	call WildCopyHomeNickname
 	call WildGetResidentMonStruct
+	call WildFindMate
+	jr nc, .no_mate
+	ld a, TRUE
+	ld [wWildTalkHasMate], a
+	ld hl, wBreedMon2Nickname
+	ld de, wStringBuffer4
+	ld bc, MON_NAME_LENGTH
+	call CopyBytes
+.no_mate
+	call WildCopyHomeNickname
+	ld hl, wBreedMon1
 .got_name
 	ld a, l
 	ld [wWildTalkStruct], a
@@ -184,21 +190,11 @@ WildPrepareTalk:
 	ret
 
 WildCopyHomeNickname:
-; Copy the nickname of the Pokemon at home in slot [wWildMonSlot] to wStringBuffer3, and return
-; the slot in c.
-	ld a, [wWildMonSlot]
-	ld c, a
+; Copy the nickname of the Pokemon at home that's talking to wStringBuffer3.
 	ld hl, wBreedMon1Nickname
-	cp WILD_HOME_1_SLOT
-	jr z, .got_nickname
-	ld hl, wBreedMon2Nickname
-.got_nickname
-	push bc
 	ld de, wStringBuffer3
 	ld bc, MON_NAME_LENGTH
-	call CopyBytes
-	pop bc
-	ret
+	jp CopyBytes
 
 WildGetHabitat:
 ; Return where the player is in a, as a BIOME_*.
@@ -466,22 +462,9 @@ WildChooseLine:
 	ret
 
 .Pair:
-	call .IsFollower
-	ccf
-	ret nc
-	ld a, [wDayCareMan]
-	and 1 << DAYCAREMAN_MONS_COMPATIBLE_F
+	ld a, [wWildTalkHasMate]
+	and a
 	ret z
-; Whom does it like?
-	ld a, [wWildMonSlot]
-	cp WILD_HOME_1_SLOT
-	ld hl, wBreedMon2Nickname
-	jr z, .got_mate
-	ld hl, wBreedMon1Nickname
-.got_mate
-	ld de, wStringBuffer4
-	ld bc, MON_NAME_LENGTH
-	call CopyBytes
 	scf
 	ret
 
@@ -537,15 +520,11 @@ WildCheckGift:
 	jr .gift
 .home
 ; These have one every day.
-	ld hl, wWildHome1Day
-	cp WILD_HOME_1_SLOT
-	jr z, .got_day
-	ld hl, wWildHome2Day
-.got_day
-	ld a, [wCurDay]
+	ld a, [wWildHomeDay]
+	ld hl, wCurDay
 	cp [hl]
 	ret z
-	ld [hl], a
+	call WildSetHomeDay
 .gift
 	call Random
 	and 1
@@ -572,42 +551,17 @@ WildCheckGift:
 	ret
 
 WildTakeBack:
-; Put the Pokemon in slot [wWildMonSlot] back in the party. Set wScriptVar to 0, or to why that
-; isn't possible.
-	ld a, [wDayCareMan]
-	bit DAYCAREMAN_HAS_EGG_F, a
-	ld a, 2
-	jr nz, .done
+; Put the Pokemon in slot [wWildMonSlot] back in the party. Set wScriptVar if there was room.
+	xor a
+	ld [wScriptVar], a
 	ld a, [wPartyCount]
 	cp PARTY_LENGTH
-	ld a, 1
-	jr nc, .done
-	ld a, [wWildMonSlot]
-	cp WILD_HOME_1_SLOT
-	jr nz, .second
+	ret nc
+	ld a, [wWildHomeIndex]
+	ld de, wBreedMon1Nickname
+	call WildLoadHome
 	farcall RetrieveMonFromDayCareMan
-	ld hl, wDayCareMan
-	res DAYCAREMAN_HAS_MON_F, [hl]
-	jr .taken
-.second
-	farcall RetrieveMonFromDayCareLady
-	ld hl, wDayCareLady
-	res DAYCARELADY_HAS_MON_F, [hl]
-.taken
-	ld hl, wDayCareMan
-	res DAYCAREMAN_MONS_COMPATIBLE_F, [hl]
-	call WildRemoveResident
-	xor a
-.done
-	ld [wScriptVar], a
-	ret
-
-WildRemoveResident:
-	ld a, [wWildMonSlot]
-	ld c, a
-	call WildSetNotShown
-	farcall WildRemoveMon
-	ret
+	jr WildLeaveHome
 
 WildTakeEgg:
 ; Set wScriptVar if there was room for the egg.
@@ -616,11 +570,18 @@ WildTakeEgg:
 	ld a, [wPartyCount]
 	cp PARTY_LENGTH
 	ret nc
+	ld a, [wWildHomeIndex]
+	ld de, wEggMonNickname
+	call WildLoadHome
 	farcall DayCare_GiveEgg
-	ld hl, wDayCareMan
-	res DAYCAREMAN_HAS_EGG_F, [hl]
-	call WildRemoveResident
-	call WildCheckPair ; for the next one
+	; fallthrough
+
+WildLeaveHome:
+	call WildDeleteHome
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildSetNotShown
+	farcall WildRemoveMon
 	ld a, TRUE
 	ld [wScriptVar], a
 	ret
@@ -650,12 +611,6 @@ WildCameBackText:
 WildPartyIsFullText:
 	text "Your party is"
 	line "full!"
-	done
-
-WildWontLeaveEggText:
-	text_ram wStringBuffer3
-	text " won't"
-	line "leave its EGG."
 	done
 
 WildEggText:

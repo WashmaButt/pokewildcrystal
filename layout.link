@@ -373,6 +373,7 @@ SRAM $00
 	"Scratch"
 	org $a600
 	"SRAM Bank 0"
+	"SRAM Wild Homes"
 	org $b200
 	"Backup Save"
 SRAM $01

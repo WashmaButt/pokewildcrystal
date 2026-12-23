@@ -178,6 +178,7 @@ SaveGameData:
 	call SavePlayerData
 	call SavePokemonData
 	call SaveBox
+	farcall WildSaveHomes
 	call SaveChecksum
 	call ValidateBackupSave
 	call SaveBackupOptions
@@ -480,6 +481,7 @@ TryLoadSaveFile:
 	call LoadPlayerData
 	call LoadPokemonData
 	call LoadBox
+	farcall WildLoadHomes
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift
@@ -497,6 +499,7 @@ TryLoadSaveFile:
 	call LoadBackupPlayerData
 	call LoadBackupPokemonData
 	call LoadBox
+	farcall WildLoadHomes
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift

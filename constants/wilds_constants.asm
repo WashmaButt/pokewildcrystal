@@ -214,14 +214,29 @@ DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 ; wWildFollowerFlags
 	const_def
 	const WILD_FOLLOWER_F       ; 0: a Pokemon in the party follows the player
-	const WILD_EGG_SHOWN_F      ; 1: this one is on the map, and so are the next ones
-	const WILD_HOME_1_SHOWN_F   ; 2
-	const WILD_HOME_2_SHOWN_F   ; 3
+	const WILD_HOME_SHOWN_F     ; 1: the slot has a Pokemon that lives in the world
+	const_skip 2                ; for the other slots
 	const WILD_FOLLOWER_SHOWN_F ; 4
-; wWildHome*Flags
+; where they live, in sWildHomes (see engine/overworld/wildhomes.asm)
+DEF NUM_WILD_HOMES EQU 20
+rsreset
+DEF WILD_HOME_NICKNAME rb MON_NAME_LENGTH
+DEF WILD_HOME_OT       rb NAME_LENGTH
+DEF WILD_HOME_MON      rb BOXMON_STRUCT_LENGTH
+DEF WILD_HOME_X        rb ; block coordinates in the world
+DEF WILD_HOME_Y        rb
+DEF WILD_HOME_FLAGS    rb
+DEF WILD_HOME_DAY      rb ; of the last gift
+DEF WILD_HOME_LENGTH EQU _RS
+DEF WILD_HOMES_CHECK_VALUE EQU $4657
+; WILD_HOME_FLAGS
 	const_def
-	const WILD_HOME_RIGHT_F ; 0
+	const WILD_HOME_RIGHT_F ; 0: half of the block
 	const WILD_HOME_LOWER_F ; 1
+	const_skip 4
+	const WILD_HOME_EGG_F   ; 6
+	const WILD_HOME_USED_F  ; 7
+DEF WILD_HOME_KEEP_DISTANCE EQU 6 ; blocks; no wild Pokemon take their slots
 DEF WILD_PAIR_DISTANCE   EQU 4 ; blocks between two Pokemon that have an egg
 DEF WILD_HOME_RANGE      EQU 3 ; steps they walk away from home
 DEF WILD_GIFT_STEPS      EQU 512

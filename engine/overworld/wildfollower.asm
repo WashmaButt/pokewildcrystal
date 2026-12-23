@@ -1,15 +1,12 @@
-; Pokemon out of their balls, like in PokeWilds: one from the party follows the player, and up to
-; two can be left somewhere in the world, where they may have an egg.
+; Pokemon out of their balls, like in PokeWilds: one from the party follows the player, and others
+; can be left somewhere in the world, where they may have eggs (see wildhomes.asm).
 ;
-; They are visible wild Pokemon (see wildmons_visible.asm) in slots of their own, "residents".
-; Those in the world are kept in the variables of the Day-Care, which this game doesn't have
-; otherwise, so their data is the same as in the original game.
+; They are visible wild Pokemon (see wildmons_visible.asm), "residents". The follower has a slot of
+; its own. Those that live in the world use the others when they're close to the player.
 
 	assert NUM_WILD_MONS == 4
-DEF WILD_EGG_SLOT      EQU 0
-DEF WILD_HOME_2_SLOT   EQU 1
-DEF WILD_HOME_1_SLOT   EQU 2
 DEF WILD_FOLLOWER_SLOT EQU 3
+DEF NUM_HOME_SLOTS     EQU 3 ; 0 to 2
 
 WildFollowFunction::
 	call WildFindTalkedPartyMon
@@ -352,14 +349,11 @@ WildCheckCanDrop:
 	pop hl
 	ld a, 7
 	jp c, .done
-	ld a, [wDayCareMan]
-	bit DAYCAREMAN_HAS_MON_F, a
-	jr z, .room
-	ld a, [wDayCareLady]
-	bit DAYCARELADY_HAS_MON_F, a
+	push hl
+	call WildFindFreeHome
+	pop hl
 	ld a, 6
-	jp nz, .done
-.room
+	jp nc, .done
 ; Is there water in front of the player?
 	push hl
 	call GetFacingTileCoord
@@ -456,70 +450,28 @@ WildDropMon:
 	ld [wScriptVar], a
 	ld [wCurPartySpecies], a
 
-	ld hl, wDayCareMan
-	bit DAYCAREMAN_HAS_MON_F, [hl]
-	jr nz, .second
-	set DAYCAREMAN_HAS_MON_F, [hl]
-	farcall DepositMonWithDayCareMan
-	ld hl, wWildHome1
-	jr .got_home
-.second
-	ld hl, wDayCareLady
-	set DAYCARELADY_HAS_MON_F, [hl]
-	farcall DepositMonWithDayCareLady
-	ld hl, wWildHome2
-.got_home
-	push hl
+	farcall DepositMonWithDayCareMan ; to wBreedMon1Nickname
 	call GetFacingTileCoord
-	pop hl
+	ld hl, wWildHomeX
+	ld a, [wWildOriginX]
 	call .GetCoord
 	ld [hli], a
 	ld b, c
 	ld d, e
 	ld a, [wWildOriginY]
-	call .GetCoordFromOrigin
+	call .GetCoord
 	ld [hli], a
 	sla c
 	ld a, b
 	or c
-	ld [hli], a ; also not shown yet
+	or 1 << WILD_HOME_USED_F
+	ld [hli], a
 	ld a, [wCurDay]
 	ld [hl], a
-	; fallthrough
+	ld hl, wBreedMon1Nickname
+	jp WildAddHome
 
-WildCheckPair:
-; Get the two Pokemon to breed if they live close to each other.
-	ld hl, wDayCareMan
-	res DAYCAREMAN_MONS_COMPATIBLE_F, [hl]
-	bit DAYCAREMAN_HAS_MON_F, [hl]
-	ret z
-	ld a, [wDayCareLady]
-	bit DAYCARELADY_HAS_MON_F, a
-	ret z
-	ld a, [wWildHome1X]
-	ld hl, wWildHome2X
-	call .GetDistance
-	cp WILD_PAIR_DISTANCE + 1
-	ret nc
-	ld a, [wWildHome1Y]
-	ld hl, wWildHome2Y
-	call .GetDistance
-	cp WILD_PAIR_DISTANCE + 1
-	ret nc
-	farcall DayCare_InitBreeding
-	ret
-
-.GetDistance:
-	sub [hl]
-	bit 7, a
-	ret z
-	cpl
-	inc a
-	ret
-
-WildDropMon.GetCoord:
-	ld a, [wWildOriginX]
-WildDropMon.GetCoordFromOrigin:
+.GetCoord:
 ; Turn map coordinate d into a block of the world. a = that of the current area. Return the
 ; half of the block in c.
 	push af
@@ -535,12 +487,13 @@ WildDropMon.GetCoordFromOrigin:
 	ret
 
 WildGetHomeCoord:
-; Return the map coordinates of home hl in d, e, and carry if it's in the current area or close
-; to it.
-	push hl
+; Return the map coordinates of home wWildHomeX in d, e, and carry if it's in the current area or
+; close to it. Preserves c.
+	push bc
 	call WildCheckOutdoors
-	pop hl
+	pop bc
 	ret nc
+	ld hl, wWildHomeX
 	ld a, [wWildOriginX]
 	ld b, a
 	ld a, [hli]
@@ -577,29 +530,6 @@ WildGetHomeCoord:
 	scf
 	ret
 
-WildGetHome:
-; Point hl to the home of slot c, and return nz if someone is living there. The egg is with the
-; first Pokemon.
-	ld a, c
-	and a
-	jr z, .egg
-	cp WILD_HOME_1_SLOT
-	jr z, .first
-	ld hl, wWildHome2
-	ld a, [wDayCareLady]
-	bit DAYCARELADY_HAS_MON_F, a
-	ret
-.first
-	ld hl, wWildHome1
-	ld a, [wDayCareMan]
-	bit DAYCAREMAN_HAS_MON_F, a
-	ret
-.egg
-	ld hl, wWildHome1
-	ld a, [wDayCareMan]
-	bit DAYCAREMAN_HAS_EGG_F, a
-	ret
-
 WildIsSlotReserved::
 ; Return carry if no wild Pokemon should appear in slot c.
 	call .Check
@@ -611,20 +541,15 @@ WildIsSlotReserved::
 .Check:
 	ld a, c
 	cp WILD_FOLLOWER_SLOT
-	jr nz, .home
+	jp nz, WildCheckHomeSlots
 	ld a, [wWildFollowerFlags]
 	bit WILD_FOLLOWER_F, a
 	ret z
 	scf
 	ret
-.home
-	call WildGetHome
-	jr nz, WildGetHomeCoord
-	and a
-	ret
 
 WildIsResident::
-; Return carry if the Pokemon in slot c is one of the player's, or the egg. Preserves bc and de.
+; Return carry if the Pokemon in slot c is one of the player's, or an egg. Preserves bc and de.
 	push bc
 	push de
 	ld b, 0
@@ -645,9 +570,9 @@ WildIsResident::
 	ret
 
 .Bits:
-	db 1 << WILD_EGG_SHOWN_F
-	db 1 << WILD_HOME_2_SHOWN_F
-	db 1 << WILD_HOME_1_SHOWN_F
+	db 1 << (WILD_HOME_SHOWN_F + 0)
+	db 1 << (WILD_HOME_SHOWN_F + 1)
+	db 1 << (WILD_HOME_SHOWN_F + 2)
 	db 1 << WILD_FOLLOWER_SHOWN_F
 
 WildSetShown:
@@ -686,93 +611,9 @@ WildUpdateResidents::
 	ret z
 
 	call WildUpdateFollower
-	ld c, WILD_HOME_1_SLOT
-	call .UpdateHome
-	ld c, WILD_HOME_2_SLOT
-	call .UpdateHome
-	ld c, WILD_EGG_SLOT
-.UpdateHome:
-	call WildGetHome
-	jr z, .remove
-	push hl
-	call WildIsResident
-	pop hl
-	ret c
-	push bc
-	call WildGetHomeCoord
-	pop bc
-	ret nc
-	call .IsNearScreen
-	ret nc
-	ld a, c
-	and a ; WILD_EGG_SLOT
-	jr z, .egg
-	call .CheckFree
-	ret nc
-	jr .add
+	jp WildUpdateHomes
 
-.egg
-	ld hl, .EggOffsets
-	ld b, 4
-.egg_loop
-	push de
-	ld a, [hli]
-	add d
-	ld d, a
-	ld a, [hli]
-	add e
-	ld e, a
-	push hl
-	push bc
-	call .CheckFree
-	pop bc
-	pop hl
-	jr c, .got_egg
-	pop de
-	dec b
-	jr nz, .egg_loop
-	ret
-.got_egg
-	pop hl
-	ld b, SPRITEMOVEDATA_STANDING_DOWN
-	ld a, EGG
-	jp WildAddResident
-
-.add
-; Is it in the water?
-	push bc
-	push de
-	call GetCoordTileCollision
-	pop de
-	pop bc
-	cp COLL_WATER
-	ld b, SPRITEMOVEDATA_SWIMMING_WILD_MON
-	jr z, .got_movement
-	ld b, SPRITEMOVEDATA_WILD_MON
-.got_movement
-	ld a, c
-	cp WILD_HOME_1_SLOT
-	ld a, [wBreedMon1Species]
-	jr z, .got_species
-	ld a, [wBreedMon2Species]
-.got_species
-	jp WildAddResident
-
-.remove
-; It has just been taken away.
-	call WildIsResident
-	ret nc
-	call WildSetNotShown
-	farcall WildRemoveMon
-	ret
-
-.EggOffsets:
-	db  1,  0
-	db -1,  0
-	db  0,  1
-	db  0, -1
-
-.IsNearScreen:
+WildIsNearScreen:
 ; Return carry if an object at d, e wouldn't be deleted right away.
 	ld a, [wXCoord]
 	ld b, a
@@ -789,7 +630,7 @@ WildUpdateResidents::
 	cp MAPOBJECT_SCREEN_HEIGHT
 	ret
 
-.CheckFree:
+WildCheckFree:
 ; Return carry if there's room for a Pokemon at d, e. Preserves bc and de.
 	push bc
 	push de
@@ -1029,17 +870,12 @@ WildGetFollowerStep::
 WildGetHomeStep::
 ; Return carry if the Pokemon with object struct bc in slot [wWildMonSlot] should walk back to
 ; its home, and the direction in e.
-	ld a, [wWildMonSlot]
-	cp WILD_HOME_2_SLOT
-	jr z, .home
-	cp WILD_HOME_1_SLOT
-	jr nz, .no
-.home
 	push bc
+	ld a, [wWildMonSlot]
 	ld c, a
 	call WildIsResident
 	jr nc, .not_resident
-	call WildGetHome
+	call WildReadSlotHome
 	call WildGetHomeCoord
 	pop bc
 	ret nc
@@ -1054,13 +890,12 @@ WildGetHomeStep::
 
 .not_resident
 	pop bc
-.no
 	and a
 	ret
 
 WildLoadShinyPals::
 ; Shiny Pokemon of the player have other colors. The palettes of all slots are already loaded.
-	ld c, WILD_HOME_2_SLOT
+	ld c, 0
 .loop
 	push bc
 	call WildIsResident
@@ -1124,19 +959,20 @@ WildLoadShinyPals::
 	assert_table_length NUM_WILD_MON_PALS
 
 WildGetResidentMonStruct:
-; Point hl to the struct of the player's Pokemon in slot c. Return carry if there is one.
+; Point hl to the struct of the player's Pokemon in slot c. Return carry if there is one, and not
+; an egg. That of a Pokemon at home is copied to wBreedMon1 first.
 	ld a, c
+	cp WILD_FOLLOWER_SLOT
+	jp z, WildFindFollower
+	call WildReadSlotHome
+	and 1 << WILD_HOME_EGG_F
+	ret nz
+	ld a, [wWildHomeIndex]
+	ld de, wBreedMon1Nickname
+	call WildLoadHome
 	ld hl, wBreedMon1
-	cp WILD_HOME_1_SLOT
 	scf
-	ret z
-	ld hl, wBreedMon2
-	cp WILD_HOME_2_SLOT
-	scf
-	ret z
-	and a ; WILD_EGG_SLOT
-	ret z
-	jp WildFindFollower
+	ret
 
 WildCountResidentStep::
 ; Called for every step.
@@ -1152,6 +988,7 @@ WildCountResidentStep::
 	dec [hl]
 	ret
 
+INCLUDE "engine/overworld/wildhomes.asm"
 INCLUDE "engine/overworld/wildtalk.asm"
 INCLUDE "data/wild/shiny_colors.asm"
 
@@ -1249,7 +1086,7 @@ WildNeedsLandText:
 	done
 
 WildTooManyText:
-	text "Two #MON are"
+	text "{d:NUM_WILD_HOMES} #MON are"
 	line "already living"
 	cont "out here."
 	done

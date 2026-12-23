@@ -149,6 +149,8 @@ _ResetWRAM:
 	call .InitList
 	call CloseSRAM
 
+	farcall WildClearHomes
+
 	ld hl, wNumItems
 	call .InitList
 
