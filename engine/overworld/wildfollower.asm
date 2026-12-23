@@ -940,32 +940,6 @@ WildLoadShinyPals::
 	ld hl, wWildMonSpecies
 	add hl, bc
 	ld c, [hl]
-	ld a, c
-	cp CHIKORITA
-	jr c, .kanto
-	dec c
-	ld hl, WildShinyColors
-	add hl, bc
-	ld c, [hl]
-	sla c
-	ld hl, .Colors
-	add hl, bc
-	push hl
-	ld l, e
-	ld h, 0
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	ld de, wOBPals1 + 2 * COLOR_SIZE
-	add hl, de
-	ld d, h
-	ld e, l
-	pop hl
-	ld bc, COLOR_SIZE
-	ld a, BANK(wOBPals1)
-	jp FarCopyWRAM
-
-.kanto
 	ld l, e
 	ld h, 0
 	add hl, hl
@@ -975,23 +949,11 @@ WildLoadShinyPals::
 	add hl, de
 	ld d, h
 	ld e, l
-	farcall WildLoadKantoShinyColors
+	farcall WildLoadShinyColors
 	ret
 
 .ShinyBits:
 	db 1 << 4, 1 << 5, 1 << 6, 1 << 7
-
-.Colors:
-	table_width COLOR_SIZE
-	RGB 31, 07, 01 ; WILD_MON_RED
-	RGB 10, 09, 31 ; WILD_MON_BLUE
-	RGB 07, 23, 03 ; WILD_MON_GREEN
-	RGB 15, 10, 03 ; WILD_MON_BROWN
-	RGB 29, 02, 20 ; WILD_MON_PINK
-	RGB 06, 07, 05 ; WILD_MON_GRAY
-	RGB 15, 03, 12 ; WILD_MON_PURPLE
-	RGB 31, 28, 00 ; WILD_MON_YELLOW
-	assert_table_length NUM_WILD_MON_PALS
 
 WildGetResidentMonStruct:
 ; Point hl to the struct of the player's Pokemon in slot c. Return carry if there is one, and not
@@ -1025,7 +987,6 @@ WildCountResidentStep::
 
 INCLUDE "engine/overworld/wildhomes.asm"
 INCLUDE "engine/overworld/wildtalk.asm"
-INCLUDE "data/wild/shiny_colors.asm"
 
 WildSwimmingMons:
 ; These can't walk on land in PokeWilds.

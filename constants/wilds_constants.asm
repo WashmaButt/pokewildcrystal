@@ -168,19 +168,6 @@ DEF WILD_MON_SHY_DISTANCE    EQU 3 ; steps
 	const MOOD_AGGRESSIVE ; chases the player
 DEF MOOD_MASK EQU %11
 
-; WildMonColors indexes (see data/wild/wild_mons.asm)
-	const_def
-	const WILD_MON_RED
-	const WILD_MON_BLUE
-	const WILD_MON_GREEN
-	const WILD_MON_BROWN
-	const WILD_MON_PINK
-	const WILD_MON_GRAY
-	const WILD_MON_PURPLE
-	const WILD_MON_YELLOW
-DEF NUM_WILD_MON_PALS EQU const_value
-DEF WILD_MON_PAL_MASK EQU %111 << 2
-
 DEF ALWAYS_FRIENDLY EQU 1 << 5
 DEF GLOWS_AT_NIGHT_F EQU 7
 DEF GLOWS_AT_NIGHT  EQU 1 << GLOWS_AT_NIGHT_F

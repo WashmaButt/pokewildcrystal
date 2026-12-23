@@ -439,35 +439,9 @@ WildLoadMonPals::
 .LoadPal:
 ; Copy the two colors of species a to de.
 	ld c, a
-	cp CHIKORITA
-	jr nc, .johto
-	farcall WildLoadKantoMonColors
+	farcall WildLoadMonColors
 	ret
 
-.johto
-	dec c
-	ld b, 0
-	ld hl, WildMonAttributes
-	add hl, bc
-	ld a, [hl]
-	and WILD_MON_PAL_MASK
-	rrca ; the palette, times COLOR_SIZE
-	assert COLOR_SIZE == 2
-	ld c, a
-	ld hl, WildMonColors
-	add hl, bc
-	push hl
-	ld hl, .Skin
-	ld bc, COLOR_SIZE
-	ld a, BANK(wOBPals1)
-	call FarCopyWRAM
-	pop hl
-	ld bc, COLOR_SIZE
-	ld a, BANK(wOBPals1)
-	jp FarCopyWRAM
-
-.Skin:
-	RGB 31, 19, 10
 .Black:
 	RGB 00, 00, 00
 .CampfireColors:
