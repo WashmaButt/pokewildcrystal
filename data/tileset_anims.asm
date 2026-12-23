@@ -39,16 +39,22 @@ TilesetWildsRuinsAnim:
 	tileframe DoneTileAnimation
 
 TilesetWildsSkyAnim:
-for n, 4
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $15 ; waterfall
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $15
-	if n == 0
-		tileframe AnimateWildsWaterTile
-	else
-		tileframe WaitTileAnimation
-	endc
+; the waterfall and the water, at the pace of Pokemon Orange
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames4
+rept 4
+	tileframe WaitTileAnimation
 endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+rept 5
+	tileframe WaitTileAnimation
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 

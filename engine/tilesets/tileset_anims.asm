@@ -252,6 +252,44 @@ AnimateWildsWaterTile:
 .Frames:
 	INCBIN "gfx/tilesets/wilds/water.2bpp"
 
+AnimateWildsSkyWaterTile:
+; Input de points to the destination in VRAM, then the source tile frames.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld l, e
+	ld h, d
+	ld e, [hl]
+	inc hl
+	ld d, [hl]
+	inc hl
+
+; A cycle of 8 frames, updating every tick
+	ld a, [wTileAnimationTimer]
+	and %111
+	swap a
+	add [hl]
+	inc hl
+	ld h, [hl]
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld sp, hl
+	ld l, e
+	ld h, d
+	jp WriteTile
+
+; deep and shallow water, two tiles each
+WildsSkyWaterFrames1: dw vTiles2 tile $14, WildsSkyWaterTiles + 0 * 8 tiles
+WildsSkyWaterFrames2: dw vTiles2 tile $15, WildsSkyWaterTiles + 1 * 8 tiles
+WildsSkyWaterFrames3: dw vTiles2 tile $16, WildsSkyWaterTiles + 2 * 8 tiles
+WildsSkyWaterFrames4: dw vTiles2 tile $17, WildsSkyWaterTiles + 3 * 8 tiles
+
+WildsSkyWaterTiles:
+; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
+	INCBIN "gfx/tilesets/wilds/sky_water.2bpp"
+
 DEF NUM_WILDS_SHORE_FRAMES EQU 7
 
 AnimateWildsShoreTiles:
