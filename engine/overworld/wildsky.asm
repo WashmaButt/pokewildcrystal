@@ -19,8 +19,6 @@ DEF SKY_SAND    EQU $0f
 DEF SKY_CLEAR   EQU $10
 DEF SKY_CLOUDS  EQU $11 ; to $13
 DEF SKY_BIG     EQU $15
-DEF SKY_ROCK    EQU $16 ; southern edge of the land
-DEF SKY_HANG    EQU $17 ; below SKY_ROCK
 DEF SKY_GRASS   EQU $20 ; + mask of the corners with grass
 DEF SKY_GROUND  EQU SKY_GRASS + %1111
 DEF SKY_WATER   EQU $30 ; + mask of the corners with water
@@ -120,6 +118,7 @@ WildMakeSky::
 	ldh [rWBK], a
 	ret z
 
+	call .MakeCoarse
 	call .FindCorners
 	call .PlaceFalls
 	ld hl, wWildGenRows + SKY_CORNERS
@@ -151,6 +150,46 @@ WildMakeSky::
 	jr nz, .row
 	call .PlaceShrine
 	scf
+	ret
+
+.MakeCoarse:
+; Use the noise of one corner for 2x2 of them. Without this, most coasts would be stairs with small
+; steps. The noise is at the same place for all areas, because their size is even.
+	assert WILDS_AREA_SIZE % 2 == 0 && SKY_OFFSET_X % 2 == 0 && SKY_OFFSET_Y % 2 == 0
+	assert SKY_LAKE_NOISE == SKY_CORNERS + WILDS_BUFFER_SIZE + 1
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld c, (WILDS_BUFFER_SIZE + 1) / 2
+.coarse_row
+	push hl
+	call .coarse_columns
+	inc l ; the last column has no other
+	call .coarse_columns
+	pop hl
+	ld d, h
+	ld e, l
+	sky_next_row
+	push hl
+	ld b, (WILDS_BUFFER_SIZE + 1) * 2
+.coarse_copy
+	ld a, [de]
+	inc e
+	ld [hli], a
+	dec b
+	jr nz, .coarse_copy
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .coarse_row
+; the last row has no other either
+	call .coarse_columns
+	inc l
+.coarse_columns
+	ld b, (WILDS_BUFFER_SIZE + 1) / 2
+.coarse_column
+	ld a, [hli]
+	ld [hli], a
+	dec b
+	jr nz, .coarse_column
 	ret
 
 .FindCorners:
@@ -587,24 +626,6 @@ endr
 	ret
 
 .air
-; The rock of an island hangs into the block below.
-	ld hl, sp + 2
-	ld a, [hli] ; row
-	and a
-	jr z, .no_rock
-	inc hl
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ld de, -WILDS_BUFFER_SIZE
-	add hl, de
-	ld a, [hl]
-	cp %0011
-	jr nz, .no_rock
-	ld [hl], SKY_ROCK
-	ld a, SKY_HANG
-	ret
-.no_rock
 	call .GetPlace
 	ld a, d
 	ld de, .FewClouds
