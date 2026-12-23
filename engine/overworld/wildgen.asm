@@ -1615,13 +1615,25 @@ WildChooseMon:
 	ld b, a
 	jr .got_ring
 .outside
+	ld c, 0
 	ld a, d
 	cp WILDS_MID_DISTANCE
 	jr c, .got_ring
-	inc b
+	inc c
 	cp WILDS_FAR_DISTANCE
-	jr c, .got_ring
-	inc b
+	jr c, .closer_loop
+	inc c
+.closer_loop
+; Pokemon from closer to camp are here as well.
+	call Random
+	cp WILDS_CLOSER_CHANCE
+	jr nc, .got_outside_ring
+	dec c
+	jr nz, .closer_loop
+.got_outside_ring
+	ld a, c
+	add b
+	ld b, a
 .got_ring
 	sla b
 	ld a, [wTimeOfDay]

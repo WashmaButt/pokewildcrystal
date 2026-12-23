@@ -1,10 +1,12 @@
 ; Wild Pokemon of the generated world, by biome, distance from camp and time of day.
+; Those from closer to camp can also appear farther away, so a world doesn't need every
+; biome right next to the camp (see WildChooseMon in engine/overworld/wildgen.asm).
 ; The chance of each slot is in WildsSlotChances. Levels depend on distance alone
 ; (see ChooseWildsEncounter in engine/overworld/wildgen.asm).
 
 WildsSlotChances:
 ; running total out of 100
-	db 30, 60, 80, 90, 95, 99, 100
+	db 30, 58, 76, 86, 92, 97, 100
 	assert @ - WildsSlotChances == NUM_WILDS_SLOTS
 
 WildsFriendlyMons:
@@ -66,16 +68,16 @@ WildsMons:
 	db SWINUB, HOOTHOOT, RATTATA, TEDDIURSA, SMOOCHUM, CLEFFA, TOTODILE ; near, night
 	db SWINUB, DELIBIRD, FURRET, TEDDIURSA, GIRAFARIG, MR__MIME, EEVEE ; mid, day
 	db SNEASEL, RATICATE, GOLBAT, SWINUB, CLEFAIRY, MR__MIME, ABRA ; mid, night
-	db URSARING, SKARMORY, JYNX, DELIBIRD, SLOWKING, STEELIX, LAPRAS ; far, day
-	db SNEASEL, URSARING, JYNX, NOCTOWL, CLEFABLE, UMBREON, ALAKAZAM ; far, night
+	db URSARING, PILOSWINE, JYNX, DELIBIRD, SLOWKING, STEELIX, LAPRAS ; far, day
+	db SNEASEL, URSARING, JYNX, NOCTOWL, CLEFABLE, LARVITAR, ALAKAZAM ; far, night
 
 ; highlands
 	db GEODUDE, SPEAROW, MANKEY, MACHOP, DIGLETT, TYROGUE, RHYHORN ; near, day
 	db GEODUDE, ZUBAT, MACHOP, CLEFFA, DIGLETT, TYROGUE, ABRA ; near, night
 	db GEODUDE, MACHOP, ONIX, MAGNEMITE, SLUGMA, RHYHORN, SHUCKLE ; mid, day
 	db GOLBAT, GEODUDE, ONIX, MAGNEMITE, SLUGMA, ABRA, LARVITAR ; mid, night
-	db GRAVELER, FEAROW, PRIMEAPE, MACHOKE, MAGNETON, MACHAMP, AERODACTYL ; far, day
-	db GOLBAT, GRAVELER, RHYHORN, MACHOKE, STEELIX, GOLEM, LARVITAR ; far, night
+	db GRAVELER, FEAROW, SKARMORY, MACHOKE, MAGNETON, MACHAMP, AERODACTYL ; far, day
+	db GOLBAT, GRAVELER, RHYDON, MACHOKE, STEELIX, GOLEM, LARVITAR ; far, night
 
 ; savanna
 	db DODUO, SENTRET, PONYTA, MAREEP, HOPPIP, PHANPY, EEVEE ; near, day
@@ -96,7 +98,7 @@ WildsMons:
 ; swamp
 	db WOOPER, POLIWAG, PARAS, EKANS, LEDYBA, SLOWPOKE, YANMA ; near, day
 	db WOOPER, ZUBAT, ODDISH, SPINARAK, HOOTHOOT, PARAS, PICHU ; near, night
-	db POLIWAG, SLOWPOKE, YANMA, EKANS, EXEGGCUTE, QUAGSIRE, PIKACHU ; mid, day
+	db POLIWAG, SLOWPOKE, YANMA, FARFETCH_D, EXEGGCUTE, QUAGSIRE, PIKACHU ; mid, day
 	db WOOPER, MURKROW, GLOOM, ARIADOS, GRIMER, QUAGSIRE, DRATINI ; mid, night
 	db POLIWHIRL, PARASECT, ARBOK, SLOWBRO, YANMA, POLITOED, RAICHU ; far, day
 	db QUAGSIRE, MURKROW, NOCTOWL, ARIADOS, MUK, POLIWRATH, DRAGONAIR ; far, night

@@ -145,6 +145,7 @@ DEF NUM_WILDS_FRIENDLY_SLOTS EQU 3
 DEF NUM_WILDS_RINGS       EQU 3  ; near, mid, far
 DEF WILDS_MID_DISTANCE    EQU 24 ; blocks from the camp
 DEF WILDS_FAR_DISTANCE    EQU 72 ; blocks from the camp
+DEF WILDS_CLOSER_CHANCE   EQU 33 percent ; to get a Pokemon of the next closer ring
 DEF WILDS_MIN_LEVEL       EQU 3
 DEF WILDS_ENCOUNTER_RATE  EQU 5 percent ; half as often as on most routes
 
