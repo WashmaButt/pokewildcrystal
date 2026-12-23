@@ -18,6 +18,8 @@ LoadSpecialMapPalette:
 	jr z, .wilds_sea
 	cp TILESET_WILDS_SKY
 	jr z, .wilds_sky
+	cp TILESET_WILDS_PAVILION
+	jr z, .wilds_pavilion
 	cp TILESET_WILDS_CAVE
 	jr nc, .wilds_dungeon
 	jr .do_nothing
@@ -74,8 +76,14 @@ LoadSpecialMapPalette:
 	scf
 	ret
 
+.wilds_pavilion
+	ld hl, WildsPavilionPalette
+	call LoadWildsPalette
+	scf
+	ret
+
 .wilds_dungeon
-	assert TILESET_WILDS_CAVE + NUM_DUNGEON_TYPES == NUM_TILESETS
+	assert TILESET_WILDS_CAVE + NUM_DUNGEON_TYPES == TILESET_WILDS_SKY
 	sub TILESET_WILDS_CAVE
 	ld hl, WildsDungeonPalettes
 	ld bc, NUM_DAYTIMES * 8 palettes
@@ -197,6 +205,11 @@ INCLUDE "gfx/tilesets/wilds_sea.pal"
 WildsSkyPalette:
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_sky.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsPavilionPalette:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_pavilion.pal"
 	assert_table_length NUM_DAYTIMES
 
 WildsDungeonPalettes:

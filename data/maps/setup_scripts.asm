@@ -85,7 +85,7 @@ MapSetupScript_Connection:
 	mapsetup HandleNewMap
 	mapsetup RefreshPlayerCoords
 	mapsetup LoadBlockData
-	mapsetup LoadMapTileset
+	mapsetup LoadConnectedMapTileset
 	mapsetup SaveScreen
 	mapsetup LoadMapObjects
 	mapsetup FadeToMapMusic

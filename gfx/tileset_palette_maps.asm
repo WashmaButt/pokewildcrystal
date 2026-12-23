@@ -125,6 +125,9 @@ INCLUDE "gfx/tilesets/wilds_lava_cave_palette_map.asm"
 TilesetWildsSkyPalMap:
 INCLUDE "gfx/tilesets/wilds_sky_palette_map.asm"
 
+TilesetWildsPavilionPalMap:
+INCLUDE "gfx/tilesets/wilds_pavilion_palette_map.asm"
+
 TilesetWildsRuinsPalMap:
 INCLUDE "gfx/tilesets/wilds_ruins_palette_map.asm"
 

@@ -57,4 +57,5 @@ Tilesets::
 	tileset TilesetWildsLavaCave
 	tileset TilesetWildsRuins
 	tileset TilesetWildsSky
+	tileset TilesetWildsPavilion
 	assert_table_length NUM_TILESETS + 1

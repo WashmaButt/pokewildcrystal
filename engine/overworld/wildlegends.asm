@@ -370,27 +370,17 @@ WildGetLairStep::
 WildUpdateMew::
 ; Called all the time outside of dungeons. If the player is on the island of Mew, return carry while
 ; it's there, so that no other Pokemon appear. Put it there when it's about to come into view.
-	ld a, [wWildSky]
-	and a
-	ret z
-	ld a, [wWildOriginX]
-	and a ; clears carry
-	ret nz
-	ld a, [wWildOriginY]
-	sub SKY_PAVILION_Y & -WILDS_AREA_SIZE
-	jr z, .top
-	cp WILDS_AREA_SIZE
-	jr z, .is_around
-	and a
-	ret
-
-.is_around
-	ld c, LEGEND_MEW
-	jp WildIsLegendAround
-
-.top
-	call .is_around
+	farcall WildIsNearPavilion
 	ret nc
+	ld c, LEGEND_MEW
+	call WildIsLegendAround
+	ret nc
+	ld a, [wWildOriginX]
+	cp SKY_MEW_AREA_X
+	jr nz, .done
+	ld a, [wWildOriginY]
+	cp SKY_MEW_AREA_Y
+	jr nz, .done
 	ld a, [wPlayerMapY]
 	sub SKY_MEW_Y + 4 - WILD_LAIR_MON_RANGE
 	cp WILD_LAIR_MON_RANGE * 2 + 1

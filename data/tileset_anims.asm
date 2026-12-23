@@ -39,6 +39,7 @@ TilesetWildsRuinsAnim:
 	tileframe DoneTileAnimation
 
 TilesetWildsSkyAnim:
+TilesetWildsPavilionAnim:
 ; the waterfall and the water, at the pace of Pokemon Orange
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
 	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames1

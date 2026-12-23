@@ -402,14 +402,17 @@ DEF WILD_LAIR_MON_RANGE EQU 5  ; steps from the player
 DEF WILD_LAIR_STAIRS_X  EQU 8  ; block above the stairs, where the player arrives
 DEF WILD_LAIR_STAIRS_Y  EQU 10
 
-; the island of Mew above the clouds (see engine/overworld/wildsky.asm). Block coordinates in the world:
-DEF SKY_PAVILION_X      EQU 2
-DEF SKY_PAVILION_Y      EQU 214
-DEF SKY_PAVILION_WIDTH  EQU 12
-DEF SKY_PAVILION_HEIGHT EQU 21
-DEF SKY_MEW_X           EQU 2 * SKY_PAVILION_X + 11 ; steps
-DEF SKY_MEW_Y           EQU 2 * (SKY_PAVILION_Y % WILDS_AREA_SIZE) + 5 ; in its area
-	assert SKY_PAVILION_X < WILDS_AREA_SIZE
+; the pavilion of Mew above the clouds (see engine/overworld/wildsky.asm)
+DEF SKY_PAVILION_X      EQU 249 ; block coordinates in the world
+DEF SKY_PAVILION_Y      EQU 211
+DEF SKY_PAVILION_WIDTH  EQU 20
+DEF SKY_PAVILION_HEIGHT EQU 25
+DEF SKY_PAVILION_AREA_X EQU 240 ; first of 2x2 areas
+DEF SKY_PAVILION_AREA_Y EQU 208
+DEF SKY_MEW_AREA_X      EQU 0
+DEF SKY_MEW_AREA_Y      EQU 208
+DEF SKY_MEW_X           EQU 6 ; map coordinates
+DEF SKY_MEW_Y           EQU 14
 
 DEF WILD_BEAST_CHANCE   EQU 1  ; out of 256 wild Pokemon, plus some that aren't around
 DEF WILD_BEAST_DISTANCE EQU 40 ; blocks from the camp

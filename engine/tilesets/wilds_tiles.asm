@@ -50,7 +50,7 @@ _LoadTilesetGFX::
 
 	ld hl, wDecompressScratch + $60 tiles
 	ld de, vTiles5
-	ld bc, $60 tiles
+	ld bc, $80 tiles ; few tilesets have more than $60 here
 	call CopyBytes
 
 	pop af
@@ -69,6 +69,93 @@ _LoadTilesetGFX::
 	ret nz
 .load_roof
 	farcall LoadMapGroupRoof
+	ret
+
+LoadConnectedMapTileset::
+; When the player goes from the sky to the pavilion of Mew or back, replace the tiles while the
+; LCD is on. Only tiles that are the same in both are visible then.
+	ld hl, wTilesetAddress
+	ld a, [hli]
+	ld e, a
+	ld d, [hl]
+	push de
+	call LoadMapTileset
+	pop de
+	ld hl, wTilesetAddress
+	ld a, [hli]
+	cp e
+	jr nz, .changed
+	ld a, [hl]
+	cp d
+	ret z
+.changed
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY
+	jr z, .sky
+	cp TILESET_WILDS_PAVILION
+	ret nz
+.sky
+	ld hl, wTilesetAddress
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, [wTilesetBank]
+	ld e, a
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wDecompressScratch)
+	ldh [rWBK], a
+	ld a, e
+	ld de, wDecompressScratch
+	call FarDecompress
+
+	ldh a, [rVBK]
+	push af
+	ld a, BANK(vTiles2)
+	ldh [rVBK], a
+	ld hl, wDecompressScratch
+	ld de, vTiles2
+	ld c, $60
+	call .Transfer
+	ld a, BANK(vTiles5)
+	ldh [rVBK], a
+	ld hl, wDecompressScratch + $60 tiles
+	ld de, vTiles5
+	ld c, $80
+	call .Transfer
+	pop af
+	ldh [rVBK], a
+	pop af
+	ldh [rWBK], a
+	xor a
+	ldh [hTileAnimFrame], a
+	ret
+
+.Transfer:
+; Copy c tiles from hl to de, one in each line of a single frame.
+	ld a, h
+	ldh [rHDMA1], a
+	ld a, l
+	ldh [rHDMA2], a
+	ld a, d
+	and $1f
+	ldh [rHDMA3], a
+	ld a, e
+	ldh [rHDMA4], a
+	dec c
+	set 7, c ; one tile for each HBlank
+	di
+.wait_frame
+	ldh a, [rLY]
+	and a
+	jr nz, .wait_frame
+	ld a, c
+	ldh [rHDMA5], a
+.wait_transfer
+	ldh a, [rHDMA5]
+	inc a
+	jr nz, .wait_transfer
+	ei
 	ret
 
 WildReloadTiles:

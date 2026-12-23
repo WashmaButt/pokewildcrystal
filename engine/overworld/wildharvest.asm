@@ -119,7 +119,7 @@ WildGetHarvestID:
 	ld a, [wMapTileset]
 	ld de, -1
 	cp TILESET_WILDS_SKY
-	ret z
+	ret nc
 	sub TILESET_WILDS
 	jr z, .surface
 	ld e, [hl]

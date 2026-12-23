@@ -37,11 +37,11 @@ DEF SKY_FALLS   EQU $57 ; pairs: mouth of the lake, channel, edge, fall, mist
 DEF SKY_OFFSET_X EQU 8
 DEF SKY_OFFSET_Y EQU 2
 
-; Around the pavilion, in blocks (or corners) from its first one
-DEF SKY_ISLAND_LEFT   EQU 7
-DEF SKY_ISLAND_TOP    EQU 6
-DEF SKY_ISLAND_WIDTH  EQU 27
-DEF SKY_ISLAND_HEIGHT EQU 28
+; There's nothing else in the 2x2 areas of the pavilion, because they have another tileset, nor
+; in what's visible from them or of them.
+DEF SKY_EMPTY_X    EQU LOW(SKY_PAVILION_AREA_X - MAP_CONNECTION_PADDING_WIDTH)
+DEF SKY_EMPTY_Y    EQU LOW(SKY_PAVILION_AREA_Y - MAP_CONNECTION_PADDING_WIDTH)
+DEF SKY_EMPTY_SIZE EQU 2 * (WILDS_AREA_SIZE + MAP_CONNECTION_PADDING_WIDTH) + 1 ; corners
 
 ; Columns of a row in wWildGenRows. First there's a byte for each corner.
 	rsset 0
@@ -122,7 +122,7 @@ WildMakeSky::
 	ret z
 
 	call .MakeCoarse
-	call .MakeMewIsland
+	call .ClearSky
 	call .FindCorners
 	call .PlaceFalls
 	ld hl, wWildGenRows + SKY_CORNERS
@@ -682,74 +682,48 @@ endr
 	db 190, SKY_BIG
 	db 255, SKY_CLEAR
 
-.MakeMewIsland:
-; Mew's island is at the same place in every world. Change the noise there, and clear the sky
-; around it.
+.ClearSky:
+; Remove the land around the pavilion.
 	ld hl, wWildGenRows
 	ld c, 0
-.island_row
-	push hl
-	push bc
+.clear_row
 	ld a, [wWildGenY]
 	add c
-	add SKY_OFFSET_Y - (SKY_PAVILION_Y - SKY_ISLAND_TOP)
-	cp SKY_ISLAND_HEIGHT
-	jr nc, .next_island_row
+	add LOW(SKY_OFFSET_Y - SKY_EMPTY_Y)
+	cp SKY_EMPTY_SIZE
+	jr nc, .next_clear_row
 	push hl
-	ld c, a
 	ld b, 0
-	ld hl, .Island
-	add hl, bc
-	add hl, bc
-	add hl, bc
-	ld a, [hli]
-	ld d, a
-	ld a, [hli]
-	ld e, a
-	ld c, [hl]
-	pop hl
-.island_column
+.clear_column
 	ld a, [wWildGenX]
 	add b
-	add SKY_OFFSET_X - (SKY_PAVILION_X - SKY_ISLAND_LEFT)
-	cp SKY_ISLAND_WIDTH
-	jr nc, .next_island_column
-	ld [hl], 0
-	cp d
-	jr c, .got_elevation
-	cp e
-	jr nc, .got_elevation
-	ld [hl], c
-.got_elevation
+	add LOW(SKY_OFFSET_X - SKY_EMPTY_X)
+	cp SKY_EMPTY_SIZE
+	jr nc, .next_clear_column
 	push hl
+	ld [hl], 0
 	ld a, l
 	add SKY_LAKE_NOISE - SKY_CORNERS
 	ld l, a
 	ld [hl], 0
 	add SKY_THEME - SKY_LAKE_NOISE
 	ld l, a
-	ld [hl], SKY_MEADOW - 5
+	ld [hl], SKY_CLOUDY + 6
 	pop hl
-.next_island_column
+.next_clear_column
 	inc l
 	inc b
 	ld a, b
 	cp WILDS_BUFFER_SIZE + 1
-	jr nz, .island_column
-.next_island_row
-	pop bc
+	jr nz, .clear_column
 	pop hl
+.next_clear_row
 	sky_next_row
 	inc c
 	ld a, c
 	cp WILDS_BUFFER_SIZE + 1
-	jr nz, .island_row
+	jr nz, .clear_row
 	ret
-
-.Island:
-	table_width 3
-INCLUDE "data/wild/sky_pavilion_island.asm"
-	assert_table_length SKY_ISLAND_HEIGHT
 
 .PlacePavilion:
 	ld de, wOverworldMapBlocks
@@ -757,8 +731,8 @@ INCLUDE "data/wild/sky_pavilion_island.asm"
 .pavilion_row
 	ld a, [wWildGenY]
 	add c
-	add SKY_OFFSET_Y - SKY_PAVILION_Y
-	ld hl, .Pavilion
+	add LOW(SKY_OFFSET_Y - SKY_PAVILION_Y)
+	ld hl, SkyPavilionBlocks
 	cp SKY_PAVILION_HEIGHT
 	jr c, .got_pavilion_row
 	ld a, e
@@ -776,7 +750,7 @@ INCLUDE "data/wild/sky_pavilion_island.asm"
 .pavilion_column
 	ld a, [wWildGenX]
 	add b
-	add SKY_OFFSET_X - SKY_PAVILION_X
+	add LOW(SKY_OFFSET_X - SKY_PAVILION_X)
 	cp SKY_PAVILION_WIDTH
 	jr nc, .next_pavilion_column
 	push hl
@@ -785,7 +759,8 @@ INCLUDE "data/wild/sky_pavilion_island.asm"
 	jr nc, .pavilion_no_carry
 	inc h
 .pavilion_no_carry
-	ld a, [hl]
+	ld a, BANK(SkyPavilionBlocks)
+	call GetFarByte
 	pop hl
 	and a
 	jr z, .next_pavilion_column
@@ -802,11 +777,6 @@ INCLUDE "data/wild/sky_pavilion_island.asm"
 	cp WILDS_BUFFER_SIZE
 	jr nz, .pavilion_row
 	ret
-
-.Pavilion:
-	table_width SKY_PAVILION_WIDTH
-INCLUDE "data/wild/sky_pavilion.asm"
-	assert_table_length SKY_PAVILION_HEIGHT
 
 .PlaceFalls:
 ; Lakes flow off the island in the south, where the coast isn't far. This changes the corners so
@@ -1096,6 +1066,20 @@ endr
 	ld l, a
 	ld a, [hl]
 	pop bc
+	ret
+
+WildIsNearPavilion::
+; Return carry if the player is in one of the areas of the pavilion above the clouds.
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld a, [wWildOriginX]
+	sub SKY_PAVILION_AREA_X
+	cp 2 * WILDS_AREA_SIZE
+	ret nc
+	ld a, [wWildOriginY]
+	sub SKY_PAVILION_AREA_Y
+	cp 2 * WILDS_AREA_SIZE
 	ret
 
 WildSkyInput::

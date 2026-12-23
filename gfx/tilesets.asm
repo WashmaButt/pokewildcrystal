@@ -389,6 +389,9 @@ INCBIN "data/tilesets/wilds_sky_metatiles.bin"
 TilesetWildsSkyColl::
 INCLUDE "data/tilesets/wilds_sky_collision.asm"
 
+TilesetWildsPavilionColl::
+INCLUDE "data/tilesets/wilds_pavilion_collision.asm"
+
 TilesetWildsRuinsGFX::
 INCBIN "gfx/tilesets/wilds_ruins.2bpp.lz"
 
@@ -397,3 +400,17 @@ INCBIN "data/tilesets/wilds_ruins_metatiles.bin"
 
 TilesetWildsRuinsColl::
 INCLUDE "data/tilesets/wilds_ruins_collision.asm"
+
+
+SECTION "Tileset Data 10", ROMX
+
+TilesetWildsPavilionGFX::
+INCBIN "gfx/tilesets/wilds_pavilion.2bpp.lz"
+
+TilesetWildsPavilionMeta::
+INCBIN "data/tilesets/wilds_pavilion_metatiles.bin"
+
+SkyPavilionBlocks::
+	table_width SKY_PAVILION_WIDTH
+INCLUDE "data/wild/sky_pavilion.asm"
+	assert_table_length SKY_PAVILION_HEIGHT

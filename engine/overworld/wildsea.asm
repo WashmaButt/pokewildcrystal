@@ -48,9 +48,15 @@ WildGetTileset:
 	ret z
 	ld a, [wWildSky]
 	and a
-	ld a, TILESET_WILDS_SKY
-	ret nz
+	jr nz, .sky
 	ld a, TILESET_WILDS
+	ret
+
+.sky
+	farcall WildIsNearPavilion
+	ld a, TILESET_WILDS_PAVILION
+	ret c
+	ld a, TILESET_WILDS_SKY
 	ret
 
 WildMakeSeaFloor:

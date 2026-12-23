@@ -379,6 +379,7 @@ WildCheckPlayerStuck::
 	dw TilesetWildsLavaCaveColl
 	dw TilesetWildsRuinsColl
 	dw TilesetWildsSkyColl
+	dw TilesetWildsPavilionColl
 
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
