@@ -437,13 +437,13 @@ WildGenerateMap::
 	ld de, wWildGenSeed
 	ld bc, 4
 	call CopyBytes
-	farcall WildSkySeed
 	ld a, [wWildOriginX]
 	sub MAP_CONNECTION_PADDING_WIDTH
 	ld [wWildGenX], a
 	ld a, [wWildOriginY]
 	sub MAP_CONNECTION_PADDING_WIDTH
 	ld [wWildGenY], a
+	farcall WildSkySeed
 
 	ld hl, WildNoiseLayers
 	ld b, NUM_WILDS_LAYERS

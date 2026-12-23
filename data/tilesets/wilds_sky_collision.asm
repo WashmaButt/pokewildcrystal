@@ -85,8 +85,13 @@
 	tilecoll TALL_GRASS, TALL_GRASS, TALL_GRASS, TALL_GRASS ; 54
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 55
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 56
-	tilecoll WATER, WATER, WATER, WATER ; 57
-	tilecoll WATER, WATER, WATER, WATER ; 58
-	tilecoll WATER, WATER, WALL, WALL ; 59
-	tilecoll WALL, WALL, WALL, WALL ; 5a
-	tilecoll WALL, WALL, WALL, WALL ; 5b
+	tilecoll WATER, WATER, FLOOR, WATER ; 57
+	tilecoll WATER, WATER, WATER, FLOOR ; 58
+	tilecoll FLOOR, WATER, FLOOR, WATER ; 59
+	tilecoll WATER, FLOOR, WATER, FLOOR ; 5a
+	tilecoll FLOOR, WATER, WALL, WALL ; 5b
+	tilecoll WATER, FLOOR, WALL, WALL ; 5c
+	tilecoll WALL, WALL, WALL, WALL ; 5d
+	tilecoll WALL, WALL, WALL, WALL ; 5e
+	tilecoll WALL, WALL, WALL, WALL ; 5f
+	tilecoll WALL, WALL, WALL, WALL ; 60

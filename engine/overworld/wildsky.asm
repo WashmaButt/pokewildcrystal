@@ -33,13 +33,14 @@ DEF SKY_TALL_GRASS EQU $54
 DEF SKY_ROSES   EQU $55
 DEF SKY_TUFTS   EQU $56
 
-DEF SKY_MOUTH   EQU $57 ; where the water leaves a lake
-DEF SKY_CHANNEL EQU $58
-DEF SKY_FALL_TOP EQU $59 ; replaces SKY_ROCK
-DEF SKY_FALL    EQU $5a ; replaces SKY_HANG
-DEF SKY_MIST    EQU $5b
+DEF SKY_FALLS   EQU $57 ; pairs: mouth of the lake, channel, edge, fall, mist
 
 DEF SKY_SHRINE_SIZE EQU 4
+
+; Where the noise is, compared to the areas. With this, many lakes and the coasts to the south of
+; them are in the same area, so there can be waterfalls.
+DEF SKY_OFFSET_X EQU 8
+DEF SKY_OFFSET_Y EQU 2
 
 ; Columns of a row in wWildGenRows. First there's a byte for each corner.
 	rsset 0
@@ -60,13 +61,14 @@ DEF SKY_STRIDE EQU $80
 	const SKY_LAND_F
 	const SKY_WATER_F
 	const SKY_GRASS_F
+; The high nybble is the block of a waterfall, from 1.
 
 WildSkyPermutation:
 	assert LOW(WildSkyPermutation) == 0
 INCLUDE "engine/overworld/wildsky_permutation.asm"
 
 WildSkySeed::
-; Change the seed of the area that's about to be generated.
+; Change the seed and place of the area that's about to be generated.
 	ld a, [wWildSky]
 	and a
 	ret z
@@ -78,6 +80,12 @@ WildSkySeed::
 	ld [hli], a
 	dec c
 	jr nz, .loop
+	ld a, [wWildGenX]
+	sub SKY_OFFSET_X
+	ld [wWildGenX], a
+	ld a, [wWildGenY]
+	sub SKY_OFFSET_Y
+	ld [wWildGenY], a
 	ret
 
 MACRO sky_next_row
@@ -113,6 +121,7 @@ WildMakeSky::
 	ret z
 
 	call .FindCorners
+	call .PlaceFalls
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld de, wOverworldMapBlocks
 	ld c, 0 ; row
@@ -141,7 +150,6 @@ WildMakeSky::
 	cp WILDS_BUFFER_SIZE
 	jr nz, .row
 	call .PlaceShrine
-	call .PlaceFalls
 	scf
 	ret
 
@@ -502,6 +510,13 @@ endr
 .GetBlock:
 ; Return the block whose first corner is at hl. On the stack: column and row, place in
 ; wOverworldMapBlocks, hl.
+	ld a, [hl]
+	and $f0
+	jr z, .no_fall_block
+	swap a
+	add SKY_FALLS - 1
+	ret
+.no_fall_block
 	ld a, [hli]
 	ld e, a
 	ld a, [hld]
@@ -646,14 +661,14 @@ endr
 ; Two areas out of 2x2 can have a shrine: at the first place with enough grass, away from
 ; the border so that no other area sees it.
 	ld a, [wWildGenX]
-	add MAP_CONNECTION_PADDING_WIDTH
+	add MAP_CONNECTION_PADDING_WIDTH + SKY_OFFSET_X
 	swap a
 	and $f
 	ld d, a
 	srl a
 	ld b, a
 	ld a, [wWildGenY]
-	add MAP_CONNECTION_PADDING_WIDTH
+	add MAP_CONNECTION_PADDING_WIDTH + SKY_OFFSET_Y
 	swap a
 	and $f
 	ld e, a
@@ -731,115 +746,252 @@ DEF SKY_SHRINE_PLACES EQU WILDS_BUFFER_SIZE - 2 * SKY_SHRINE_FIRST - SKY_SHRINE_
 	ret
 
 .PlaceFalls:
-; A lake flows off the island if there's only land between its southern shore and a straight
-; coast. This goes from right to left, so the column to the left is still unchanged.
-	ld hl, wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE - 1
-	ld c, WILDS_BUFFER_SIZE - 1 ; row
+; Lakes flow off the island in the south, where the coast isn't far. This changes the corners so
+; that both the shore and the coast are straight there, and adds the blocks.
+	ld c, WILDS_BUFFER_SIZE - 2 ; row
 .falls_row
-	ld b, WILDS_BUFFER_SIZE - 1 ; column
+	ld b, WILDS_BUFFER_SIZE - 3 ; column
 .falls_column
 	call .FindFall
 	jr nc, .next_fall
-	ld a, b
-	and a
-	jr z, .draw_fall
-; Only one for each piece of shore.
+; Only one for each piece of shore: this goes from right to left.
 	push de
-	dec hl
-	call .FindFall
-	inc hl
-	pop de
-	jr c, .next_fall
-.draw_fall
-	push hl
-	push bc
-	ld bc, WILDS_BUFFER_SIZE
-	ld [hl], SKY_MOUTH
-.draw_channel
-	add hl, bc
-	dec e
-	jr z, .draw_edge
-	ld [hl], SKY_CHANNEL
-	jr .draw_channel
-.draw_edge
-	ld [hl], SKY_FALL_TOP
-	add hl, bc
-	ld [hl], SKY_FALL
-	add hl, bc
-	ld [hl], SKY_MIST
-	pop bc
-	pop hl
-.next_fall
-	dec hl
 	dec b
-	bit 7, b
-	jr z, .falls_column
+	call .FindFall
+	inc b
+	pop de
+	call nc, .DrawFall
+.next_fall
+	dec b
+	jr nz, .falls_column
 	dec c
 	bit 7, c
 	jr z, .falls_row
 	ret
 
 .FindFall:
-; Can the water flow down from the block at hl, in row c? Return carry if so, and how many
-; rows below the coast is in e.
-	ld a, [hl]
-	cp SKY_WATER + %0011
-	jr nz, .no_fall
-; All of it has to be visible from this area only, or from both this one and the next one.
+; Can the lake flow down from corners b to b + 2 of row c? Return carry if so, and the first row
+; that isn't all land in d.
 	ld a, c
-	ld d, MAP_CONNECTION_PADDING_WIDTH * 2 - 1
-	cp MAP_CONNECTION_PADDING_WIDTH * 2
-	jr c, .got_last_row
-	ld d, WILDS_AREA_SIZE - 1
-	cp WILDS_AREA_SIZE
-	jr c, .got_last_row
-	ld d, WILDS_BUFFER_SIZE - 1
-.got_last_row
-	ld a, d
-	sub c
-	sub 2 ; the fall and the mist
-	jr c, .no_fall
-	jr z, .no_fall
-	ld d, a ; rows to look at
-	ld e, 0
-	push hl
-	push bc
-	ld bc, WILDS_BUFFER_SIZE
+	call .GetThree
+	bit SKY_WATER_F, a
+	jp z, .no_fall
+	ld a, c
+	inc a
+	call .GetThree
+	bit SKY_WATER_F, a
+	jp nz, .no_fall
+; All of it has to be in the same part of the buffer: visible from this area only, or from both
+; this one and the next one.
+	ld a, b
+	dec a
+	bit 7, a
+	jp nz, .no_fall
+	call .GetLimit
+	sub b
+	jp c, .no_fall
+	cp 2
+	jp c, .no_fall
+	ld d, c
+	inc d
 .find_coast
-	add hl, bc
-	inc e
-	ld a, [hl]
-	cp SKY_ROCK
-	jr z, .found_coast
-	cp SKY_SAND
-	jr z, .is_land
-	cp SKY_GRASS
-	jr c, .blocked
-	cp SKY_WATER
-	jr c, .is_land
-	cp SKY_PALM
-	jr c, .blocked
-	cp SKY_TUFTS + 1
-	jr nc, .blocked
-.is_land
-	dec d
+	inc d
+	ld a, c
+	call .GetLimit
+	sub 2
+	cp d
+	jp c, .no_fall
+	ld a, d
+	call .GetThree
+	bit SKY_WATER_F, e
+	jp nz, .no_fall
+	bit SKY_LAND_F, a
 	jr nz, .find_coast
-.blocked
-	pop bc
-	pop hl
+
+; Not if this would remove too much land, or if there's another lake.
+	ld a, d
+	call .GetCorner
+	ld e, 0
+rept 3
+	rept 3
+		ld a, [hli]
+		and 1 << SKY_LAND_F
+		add e
+		ld e, a
+	endr
+	ld a, l
+	add SKY_STRIDE - 3
+	ld l, a
+	ld a, h
+	adc 0
+	ld h, a
+endr
+	ld a, e
+	cp 6
+	jp nc, .no_fall
+	ld a, d
+	dec a
+	call .GetCorner
+	dec l
+	ld e, 0
+rept 5
+	rept 5
+		ld a, [hli]
+		or e
+		ld e, a
+	endr
+	ld a, l
+	add SKY_STRIDE - 5
+	ld l, a
+	ld a, h
+	adc 0
+	ld h, a
+endr
+	bit SKY_WATER_F, e
+	jr nz, .no_fall
+; Not next to another one either.
+	ld a, c
+.find_other_fall
+	push af
+	call .GetCorner
+	dec l
+	ld a, e
+rept 5
+	or [hl]
+	inc l
+endr
+	ld e, a
+	pop af
+	inc a
+	cp d
+	jr nz, .find_other_fall
+	ld a, e
+	and $f0
+	jr nz, .no_fall
+	scf
+	ret
 .no_fall
 	and a
 	ret
 
-.found_coast
-	add hl, bc
-	add hl, bc
-	ld a, [hl]
+.GetLimit:
+; Return the last row or column of the part of the buffer that a is in.
+	cp MAP_CONNECTION_PADDING_WIDTH * 2
+	jr nc, .not_first_part
+	ld a, MAP_CONNECTION_PADDING_WIDTH * 2 - 1
+	ret
+.not_first_part
+	cp WILDS_AREA_SIZE
+	ld a, WILDS_AREA_SIZE - 1
+	ret c
+	ld a, WILDS_BUFFER_SIZE - 1
+	ret
+
+.GetCorner:
+; hl = the corner at column b, row a
+	ld h, a
+	xor a
+	srl h
+	rra
+	or b
+	ld l, a
+	ld a, h
+	add HIGH(wWildGenRows)
+	ld h, a
+	ret
+
+.GetThree:
+; Return the flags that all corners b to b + 2 of row a have in a, and those that any has in e.
+	call .GetCorner
+	ld a, [hli]
+	or [hl]
+	inc l
+	or [hl]
+	ld e, a
+	ld a, [hld]
+	and [hl]
+	dec l
+	and [hl]
+	ret
+
+.DrawFall:
+	push bc
+	ld a, c
+	inc a
+	call .GetCorner
+rept 3
+	res SKY_WATER_F, [hl]
+	inc l
+endr
+; the coast
+	ld a, d
+	call .GetCorner
+	ld e, 3
+.clear_land
+rept 3
+	res SKY_LAND_F, [hl]
+	inc l
+endr
+	dec l
+	dec l
+	dec l
+	sky_next_row
+	dec e
+	jr nz, .clear_land
+	ld a, d
+	dec a
+	call .GetCorner
+	dec l
+	ld e, 5
+.clear_grass
+rept 5
+	res SKY_GRASS_F, [hl]
+	inc l
+endr
+	ld a, l
+	sub 5
+	ld l, a
+	sky_next_row
+	dec e
+	jr nz, .clear_grass
+
+; the way from the lake to the coast
+	ld a, d
+	sub c
+	ld e, a ; rows
+	ld a, c
+	call .GetCorner
+	ld c, 1 << 4 ; mouth
+.draw_channel
+	call .DrawPair
+	ld c, 3 << 4 ; channel
+	dec e
+	ld a, e
+	dec a
+	jr nz, .draw_channel
+	ld c, 5 << 4 ; edge
+	call .DrawPair
+	ld c, 7 << 4 ; fall
+	call .DrawPair
+	ld c, 9 << 4 ; mist
+	call .DrawPair
 	pop bc
-	pop hl
-	cp SKY_CLEAR
-	jr c, .no_fall
-	cp SKY_BIG + 1
+	ret
+
+.DrawPair:
+	ld a, [hl]
+	and ~(1 << SKY_GRASS_F) & $f
+	or c
+	ld [hli], a
+	ld a, [hl]
+	and ~(1 << SKY_GRASS_F) & $f
+	or c
+	add 1 << 4
+	ld [hli], a
+	res SKY_GRASS_F, [hl]
+	dec l
+	dec l
+	sky_next_row
 	ret
 
 .HashPlace:
