@@ -6,7 +6,15 @@ WildLoadMonColors::
 	jr WildCopyMonColors
 
 WildLoadShinyColors::
-; Likewise, for a shiny Pokemon.
+; Likewise, for a shiny Pokemon. Shiny Unown are I, whose colors are in the table, or V.
+	ld a, c
+	cp UNOWN
+	jr nz, .got_species
+	ld a, [wUnownLetter]
+	cp UNOWN_V
+	jr nz, .got_species
+	ld c, CELEBI + 1 ; the entry of V
+.got_species
 	ld hl, WildMonColors + 2 * COLOR_SIZE
 	; fallthrough
 WildCopyMonColors:

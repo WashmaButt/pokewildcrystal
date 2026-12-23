@@ -449,8 +449,11 @@ WildLoadMonPals::
 	RGB 31, 11, 02
 
 WildGetMonSprite::
-; Return the sprite of species e like GetSprite does: address in de, bank in b, and
+; Return the sprite of species e in slot c like GetSprite does: address in de, bank in b, and
 ; length in tiles in c.
+	ld a, e
+	cp UNOWN
+	jr z, .unown
 	ld d, 0
 	ld hl, WildMonSprites - 3
 	add hl, de
@@ -462,6 +465,10 @@ WildGetMonSprite::
 	ld d, [hl]
 	ld e, a
 	ld c, 12
+	ret
+
+.unown
+	farcall WildGetUnownSprite
 	ret
 
 WildGetMonPalette:
