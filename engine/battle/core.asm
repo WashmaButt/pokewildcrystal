@@ -630,7 +630,7 @@ ParsePlayerAction:
 	ld [wFXAnimID], a
 	call MoveSelectionScreen
 	push af
-	call SafeLoadTempTilemapToTilemap
+	call CloseBattleTextbox
 	call UpdateBattleHuds
 	ld a, [wCurPlayerMove]
 	cp STRUGGLE
@@ -5451,6 +5451,7 @@ MoveSelectionScreen:
 
 .battle_player_moves
 	call MoveInfoBox
+	call CGBOnly_CopyTilemapAtOnce ; the box needs its own palette
 	ld a, [wSwappingMove]
 	and a
 	jr z, .interpret_joypad
@@ -5745,6 +5746,12 @@ MoveInfoBox:
 	lb bc, 1, 2
 	call PrintNum
 	ret
+
+CloseBattleTextbox:
+; Remove a text box that was over the Pokemon or the HP bars, and give them their palettes back.
+	farcall LoadBattleAttrmap
+	call SafeLoadTempTilemapToTilemap
+	jp CGBOnly_CopyTilemapAtOnce
 
 CheckPlayerHasUsableMoves:
 	ld a, STRUGGLE
@@ -7243,10 +7250,11 @@ GiveExperiencePoints:
 	hlcoord 11, 1
 	ld bc, 4
 	predef PrintTempMonStats
+	call CGBOnly_CopyTilemapAtOnce
 	ld c, 30
 	call DelayFrames
 	call WaitPressAorB_BlinkCursor
-	call SafeLoadTempTilemapToTilemap
+	call CloseBattleTextbox
 	xor a ; PARTYMON
 	ld [wMonType], a
 	ld a, [wCurSpecies]

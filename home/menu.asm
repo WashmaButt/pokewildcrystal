@@ -80,7 +80,7 @@ InitVerticalMenuCursor::
 CloseWindow::
 	push af
 	call ExitMenu
-	call ApplyTilemap
+	call ApplyMenuTilemap
 	call UpdateSprites
 	pop af
 	ret
@@ -371,7 +371,7 @@ VerticalMenu::
 	call MenuBox
 	call UpdateSprites
 	call PlaceVerticalMenuItems
-	call ApplyTilemap
+	call ApplyMenuTilemap
 	call CopyMenuData
 	ld a, [wMenuDataFlags]
 	bit STATICMENU_CURSOR_F, a

@@ -113,6 +113,16 @@ _CGB_BattleColors:
 	call ApplyPals
 _CGB_FinishBattleScreenLayout:
 	call InitPartyMenuBGPal7
+	call LoadBattleAttrmap
+	ld hl, BattleObjectPals
+	ld de, wOBPals1 palette PAL_BATTLE_OB_GRAY
+	ld bc, 6 palettes
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	call ApplyAttrmap
+	ret
+
+LoadBattleAttrmap::
 	hlcoord 0, 0, wAttrmap
 	ld bc, SCREEN_AREA
 	ld a, PAL_BATTLE_BG_ENEMY_HP
@@ -140,14 +150,7 @@ _CGB_FinishBattleScreenLayout:
 	hlcoord 0, 12, wAttrmap
 	ld bc, 6 * SCREEN_WIDTH
 	ld a, PAL_BATTLE_BG_TEXT
-	call ByteFill
-	ld hl, BattleObjectPals
-	ld de, wOBPals1 palette PAL_BATTLE_OB_GRAY
-	ld bc, 6 palettes
-	ld a, BANK(wOBPals1)
-	call FarCopyWRAM
-	call ApplyAttrmap
-	ret
+	jp ByteFill
 
 InitPartyMenuBGPal7:
 	farcall Function100dc0
