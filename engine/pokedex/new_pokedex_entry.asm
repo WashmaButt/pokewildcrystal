@@ -4,30 +4,22 @@ NewPokedexEntry:
 	xor a
 	ldh [hMapAnims], a
 	call LowVolume
-	call ClearBGPalettes
 	call ClearTilemap
 	call UpdateSprites
-	call ClearSprites
-	ld a, [wPokedexStatus]
-	push af
 	ldh a, [hSCX]
-	add POKEDEX_SCX
-	ldh [hSCX], a
-	xor a
-	ld [wPokedexStatus], a
-	farcall _NewPokedexEntry
-	call WaitPressAorB_BlinkCursor
-	ld a, 1 ; page 2
-	ld [wPokedexStatus], a
-	farcall DisplayDexEntry
-	call WaitPressAorB_BlinkCursor
+	push af
+	ldh a, [hInMenu]
+	push af
+	ld a, TRUE
+	ldh [hInMenu], a
+	farcall DexNotebook_ShowNewEntry
 	pop af
-	ld [wPokedexStatus], a
+	ldh [hInMenu], a
 	call MaxVolume
 	call RotateThreePalettesRight
-	ldh a, [hSCX]
-	add -POKEDEX_SCX
+	pop af
 	ldh [hSCX], a
+	call ClearSprites
 	call .ReturnFromDexRegistration
 	pop af
 	ldh [hMapAnims], a

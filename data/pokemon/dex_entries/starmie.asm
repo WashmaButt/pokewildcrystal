@@ -2,8 +2,8 @@
 	dw 307, 1760 ; height, weight
 
 	db   "It is said that it"
-	next "uses the seven-"
-	next "colored core of"
+	next "uses the seven-colored"
+	next "core of"
 
 	page "its body to send"
 	next "electric waves"

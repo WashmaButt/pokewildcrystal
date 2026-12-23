@@ -5,6 +5,6 @@
 	next "thunder. The space"
 	next "between its horns"
 
-	page "flickers bluish-"
-	next "white when it is"
+	page "flickers bluish-white"
+	next "when it is"
 	next "charging energy.@"

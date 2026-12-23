@@ -2,8 +2,8 @@
 	dw 603, 2650 ; height, weight
 
 	db   "By lightly spin-"
-	next "ning its drill-"
-	next "like horn, it can"
+	next "ning its drill-like"
+	next "horn, it can"
 
 	page "easily shatter"
 	next "even a diamond in"

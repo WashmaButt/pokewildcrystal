@@ -6,5 +6,5 @@
 	next "its slim body. The"
 
 	page "deeper the nests"
-	next "go, the more maze-"
-	next "like they become.@"
+	next "go, the more maze-like"
+	next "they become.@"

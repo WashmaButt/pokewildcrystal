@@ -6,5 +6,5 @@
 	next "flies around"
 
 	page "ceaselessly,"
-	next "making high-"
-	next "pitched cries.@"
+	next "making high-pitched"
+	next "cries.@"

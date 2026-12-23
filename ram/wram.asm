@@ -916,6 +916,14 @@ wWildSkin:: db
 wWildSlotQueueLength:: db
 wWildNextLowSlot:: db
 wWildNextHighSlot:: db
+NEXTU
+; the Pokedex (see engine/pokedex/notebook.asm)
+wDexCount:: db ; Pokemon in the list
+wDexGridSet:: db ; which tiles are shown
+wDexSingle:: db ; without a list
+wDexTab:: db
+wDexIconPalette:: db
+wDexVRAMBank:: db
 ENDU
 wWildGenColumn:: db
 wWildGenFractionX:: db

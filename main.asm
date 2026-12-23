@@ -723,3 +723,8 @@ INCLUDE "engine/gfx/mon_icon_palettes.asm"
 SECTION "Move Reminder", ROMX
 
 INCLUDE "engine/events/move_reminder.asm"
+
+
+SECTION "Pokedex Notebook", ROMX
+
+INCLUDE "engine/pokedex/notebook.asm"
