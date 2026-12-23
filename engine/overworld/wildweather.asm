@@ -65,6 +65,7 @@ WildUpdateWeather::
 	ld a, [wWildDungeonFloor]
 	and a
 	jr z, .outside
+.clear
 	ld hl, wWildWeather
 	ld a, [hl]
 	and a
@@ -76,6 +77,10 @@ WildUpdateWeather::
 .outside
 	call WildSetWeatherFront
 	call WildUpdateBiome
+; There's no bad weather above the clouds.
+	ld a, [wWildSky]
+	and a
+	jr nz, .clear
 	ld a, [wWildWetWeather]
 	and a ; WILD_FRONT_NONE
 	jr z, .got_weather

@@ -1896,23 +1896,73 @@ WildSkyChooseMon::
 	ld a, [wWildSky]
 	and a
 	ret z
-	call Random
-	and %111
-	ld c, a
-	ld b, 0
-	ld hl, .Mons
+	ld hl, .WaterMons
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
-	jr nz, .got_mons
-	ld hl, .WaterMons
+	jr z, .got_mons
+	ld hl, .NightMons
+	ld a, [wTimeOfDay]
+	cp NITE_F
+	jr nc, .got_mons
+	ld hl, .DayMons
 .got_mons
-	add hl, bc
-	ld a, [hl]
+	call Random
+	ld b, a
+.loop
+	ld a, [hli]
+	cp b
+	ld a, [hli]
+	jr c, .loop
 	ld [wTempWildMonSpecies], a
+	cp DRAGONITE
+	ret nz
+	ld a, [wCurPartyLevel]
+	cp SKY_DRAGONITE_LEVEL
+	ret nc
+	ld a, SKY_DRAGONITE_LEVEL
+	ld [wCurPartyLevel], a
 	ret
-.Mons:
-	db HOPPIP, SKIPLOOM, JUMPLUFF, NATU
-	db TOGETIC, DRATINI, CLEFAIRY, PIDGEOTTO
+
+DEF SKY_DRAGONITE_LEVEL EQU 55 ; at least
+
+MACRO sky_mon
+; species, chance out of 256
+	DEF sky_mon_total += \2
+	db sky_mon_total - 1, \1
+ENDM
+
+.DayMons:
+	DEF sky_mon_total = 0
+	sky_mon HOPPIP,    52
+	sky_mon SKIPLOOM,  42
+	sky_mon JUMPLUFF,  36
+	sky_mon NATU,      40
+	sky_mon PIDGEOTTO, 50
+	sky_mon TOGETIC,   16
+	sky_mon DRATINI,   12
+	sky_mon CLEFAIRY,  6
+	sky_mon DRAGONITE, 2
+	assert sky_mon_total == 256
+.NightMons:
+	DEF sky_mon_total = 0
+	sky_mon HOPPIP,    34
+	sky_mon SKIPLOOM,  32
+	sky_mon JUMPLUFF,  32
+	sky_mon NATU,      54
+	sky_mon PIDGEOTTO, 14
+	sky_mon TOGETIC,   16
+	sky_mon DRATINI,   12
+	sky_mon CLEFAIRY,  60
+	sky_mon DRAGONITE, 2
+	assert sky_mon_total == 256
 .WaterMons:
-	db GOLDEEN, SEAKING, MARILL, AZUMARILL
-	db DRATINI, DRAGONAIR, CORSOLA, MANTINE
+	DEF sky_mon_total = 0
+	sky_mon GOLDEEN,   60
+	sky_mon SEAKING,   40
+	sky_mon MARILL,    54
+	sky_mon AZUMARILL, 34
+	sky_mon CORSOLA,   30
+	sky_mon MANTINE,   22
+	sky_mon DRATINI,   12
+	sky_mon DRAGONAIR, 4
+	assert sky_mon_total == 256

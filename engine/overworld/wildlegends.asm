@@ -438,6 +438,9 @@ WildTryBeast::
 	ld a, [wWildDungeonFloor]
 	and a
 	ret nz
+	ld a, [wWildSky]
+	and a
+	ret nz
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ret z

@@ -2188,6 +2188,13 @@ GetMapMusic::
 	farcall Function8b342
 	ld e, c
 	ld d, 0
+; Above the clouds, the generated world has other music.
+	ld a, [wWildSky]
+	and a
+	jr z, .done
+	call CheckWilds
+	jr nc, .done
+	ld de, MUSIC_NATIONAL_PARK
 .done
 	pop bc
 	pop hl
