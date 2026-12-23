@@ -709,6 +709,11 @@ INCLUDE "engine/overworld/wildweather.asm"
 INCLUDE "engine/overworld/wildbattlepals.asm"
 
 
+SECTION "Wilds Attributes", ROMX
+
+INCLUDE "engine/tilesets/wilds_attributes.asm"
+
+
 SECTION "Mon Icon Palettes", ROMX
 
 INCLUDE "engine/gfx/mon_icon_palettes.asm"

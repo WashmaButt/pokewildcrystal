@@ -37,6 +37,7 @@ DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_PUDDLES       EQU $0c ; on grass, and $0d on bare soil
+DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
 DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
 DEF WILDS_BLOCK_BEACH         EQU $2d
@@ -62,7 +63,15 @@ DEF NUM_WILDS_CLIFF_SETS      EQU 3
 ; corners; see WildGrassMasks.
 DEF WILDS_GRASS_BLOCKS        EQU WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_SETS * NUM_WILDS_CLIFF_BLOCKS
 DEF NUM_WILDS_GRASS_BLOCKS    EQU 13
-	assert WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WILDS_GRASS_BLOCKS <= $100
+
+; large trees (see WildBiomeLargeTrees)
+DEF WILDS_LARGE_TREE_BLOCKS   EQU WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WILDS_GRASS_BLOCKS
+DEF NUM_WILDS_LARGE_TREES     EQU 6
+	assert WILDS_LARGE_TREE_BLOCKS + NUM_WILDS_LARGE_TREES <= $100
+
+; more tiles in VRAM bank 1, after the walking sprites
+DEF WILDS_EXTRA_TILES         EQU $c8
+DEF NUM_WILDS_EXTRA_TILES     EQU 32
 
 ; elevation (8-197)
 DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
@@ -155,6 +164,7 @@ DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 	const WILD_DIVE_F  ; 3
 
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
+	assert $80 + WILD_RIDER_TILE + 12 <= WILDS_EXTRA_TILES
 DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
 

@@ -2,6 +2,13 @@ _LoadOverworldAttrmapPals::
 ; Load wAttrmap palette numbers based on the tileset palettes of current map.
 ; This function is only used for the initial loading of the map; incremental
 ; loads while moving happen through ScrollBGMapPalettes.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .not_wilds
+	farcall _LoadWildsAttrmap
+	ret
+
+.not_wilds
 	hlcoord 0, 0
 	decoord 0, 0, wAttrmap
 	ld b, SCREEN_HEIGHT
@@ -15,6 +22,15 @@ _LoadOverworldAttrmapPals::
 	ret
 
 _ScrollBGMapPalettes::
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .not_wilds
+	ld d, h
+	ld e, l
+	farcall _ScrollWildsAttributes
+	ret
+
+.not_wilds
 	ld hl, wBGMapBuffer
 	ld de, wBGMapPalBuffer
 	; fallthrough

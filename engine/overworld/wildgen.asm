@@ -102,6 +102,21 @@ WildBiomeBerryTrees:
 	db 0                          ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
 
+WildBiomeLargeTrees:
+; block of the biome's large tree, which takes the place of every other pair of trees, or 0
+	table_width 1
+	db WILDS_LARGE_TREE_BLOCKS + 0 ; BIOME_GRASSLAND
+	db WILDS_LARGE_TREE_BLOCKS + 1 ; BIOME_FOREST
+	db 0                           ; BIOME_DESERT
+	db WILDS_BLOCK_SNOWY_TREE      ; BIOME_SNOWFIELD
+	db 0                           ; BIOME_HIGHLANDS
+	db WILDS_LARGE_TREE_BLOCKS + 3 ; BIOME_SAVANNA
+	db WILDS_LARGE_TREE_BLOCKS + 2 ; BIOME_DEEP_FOREST
+	db WILDS_LARGE_TREE_BLOCKS + 4 ; BIOME_SWAMP
+	db WILDS_LARGE_TREE_BLOCKS + 5 ; BIOME_GRAVEYARD
+	db 0                           ; BIOME_VOLCANO
+	assert_table_length NUM_BLOCK_BIOMES
+
 WildBiomePuddles:
 	table_width 1
 	db WILDS_BLOCK_PUDDLES + 0 ; BIOME_GRASSLAND
@@ -246,6 +261,8 @@ DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
 
 .IsOpen:
 ; Return whether most of block a can be walked on in a.
+	cp WILDS_LARGE_TREE_BLOCKS
+	jr nc, .closed
 	cp WILDS_GRASS_BLOCKS
 	jr nc, .open
 	cp WILDS_CLIFF_BLOCKS
@@ -1277,7 +1294,7 @@ DEF BORDER EQU 2 ; by this much to either side
 	ld a, [wWildGenHash]
 	ld b, WILDS_TREES
 	cp [hl]
-	jr c, .got_scatter
+	jr c, .trees
 	inc hl
 	ld b, WILDS_SINGLE_TREE
 	cp [hl]
@@ -1318,6 +1335,15 @@ DEF BORDER EQU 2 ; by this much to either side
 	jr .grass_loop
 .got_grass
 	add b
+	pop hl
+	jp .got_block
+
+.trees
+	rra
+	jr nc, .got_scatter
+	ld hl, WildBiomeLargeTrees
+	call .GetBiomeBlock
+	jr z, .got_scatter
 	pop hl
 	jp .got_block
 
@@ -1387,6 +1413,9 @@ DEF BORDER EQU 2 ; by this much to either side
 WildGetBlockBiome:
 ; Return the BIOME_* of block a, or carry if it doesn't belong to one.
 	cp WILDS_BLOCK_BEACH
+	ret c
+	cp WILDS_LARGE_TREE_BLOCKS
+	ccf
 	ret c
 	sub WILDS_BIOME_BLOCKS
 	jr c, .beach

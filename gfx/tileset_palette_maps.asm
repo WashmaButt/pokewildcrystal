@@ -108,8 +108,7 @@ INCLUDE "gfx/tilesets/battle_tower_inside_palette_map.asm"
 TilesetBattleTowerOutsidePalMap:
 INCLUDE "gfx/tilesets/battle_tower_outside_palette_map.asm"
 
-TilesetWildsPalMap:
-INCLUDE "gfx/tilesets/wilds_palette_map.asm"
+TilesetWildsPalMap: ; unused (see engine/tilesets/wilds_attributes.asm)
 
 TilesetWildsSeaPalMap:
 INCLUDE "gfx/tilesets/wilds_sea_palette_map.asm"
