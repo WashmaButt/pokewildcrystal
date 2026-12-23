@@ -1,7 +1,9 @@
 ; Overworld sprites of 16x16 pixels: standing down, up, left, then walking down, up, left.
-; The first 151 are the ones of pokered-custom, extracted there from a sprite sheet.
-; The others are from PokeWilds (https://github.com/sheerst/pokewilds; see its README for
-; credits), reduced to three colors.
+; The first 151 are the ones of pokered-custom, extracted there from a sprite sheet. The others,
+; and their colors, are by blumiau, galenorla, megamanomega, travelersnak, betsybugaboo,
+; internetgoblin, kattnip, thetruesadfish, rofflesia, queenkami, kyro909, Bicho_feo,
+; shaqtothefuture, scoobleblably, saltexplosion, sagedeoxys, ryastoise, pichiki, luxbeacon,
+; indieciphe, hades2906, adriandercube, .kedoshim, caseyyup, cookiesaregood, impl and smuglutena.
 ; Each section is small enough to fill gaps in the banks.
 
 

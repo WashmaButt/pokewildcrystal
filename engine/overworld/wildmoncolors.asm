@@ -1,15 +1,15 @@
-; Overworld sprites of the first 151 Pokemon have two colors of their own.
+; Colors of the overworld sprites of Pokemon.
 
-WildLoadKantoMonColors::
-; Copy the two colors of species c, below CHIKORITA, to de. de ends up after them.
-	ld hl, WildKantoMonColors
-	jr WildCopyKantoMonColors
+WildLoadMonColors::
+; Copy the two colors of species c to de. de ends up after them.
+	ld hl, WildMonColors
+	jr WildCopyMonColors
 
-WildLoadKantoShinyColors::
+WildLoadShinyColors::
 ; Likewise, for a shiny Pokemon.
-	ld hl, WildKantoMonColors + 2 * COLOR_SIZE
+	ld hl, WildMonColors + 2 * COLOR_SIZE
 	; fallthrough
-WildCopyKantoMonColors:
+WildCopyMonColors:
 	dec c
 	ld b, 0
 	assert 4 * COLOR_SIZE == 8
@@ -22,4 +22,4 @@ endr
 	ld a, BANK(wOBPals1)
 	jp FarCopyWRAM
 
-INCLUDE "data/wild/kanto_mon_colors.asm"
+INCLUDE "data/wild/mon_colors.asm"
