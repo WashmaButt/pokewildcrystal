@@ -28,6 +28,10 @@ InitMapNameSign::
 	add b
 	ld [wCurLandmark], a
 .not_wilds
+; The wilds have no signs: they'd make every change of biome slower.
+	ld a, [wMapGroup]
+	cp GROUP_WILDS
+	jp z, .dont_do_map_sign
 	call .CheckNationalParkGate
 	jr z, .gate
 

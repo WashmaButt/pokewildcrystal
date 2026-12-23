@@ -162,7 +162,7 @@ WildGetWeatherColor::
 
 .Colors:
 	table_width COLOR_SIZE
-	RGB 14, 20, 31 ; WILD_WEATHER_CLEAR (for splashes in what's left of the puddles)
+	RGB 14, 20, 31 ; WILD_WEATHER_CLEAR (for splashes)
 	RGB 14, 20, 31 ; WILD_WEATHER_RAIN
 	RGB 20, 24, 31 ; WILD_WEATHER_SNOW
 	RGB 22, 15, 05 ; WILD_WEATHER_SANDSTORM
@@ -447,7 +447,7 @@ WildGetParticle:
 	ret
 
 WildDrawSplash:
-; Water splashes to both sides when the player walks through a puddle.
+; Water splashes to both sides when the player walks through shallow water.
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	ret z
@@ -464,10 +464,7 @@ WildDrawSplash:
 	ld a, [wPlayerStruct + OBJECT_LAST_TILE]
 .got_tile
 	cp COLL_SHALLOW_WATER
-	jr z, .splash
-	cp COLL_PUDDLE
 	ret nz
-.splash
 	ld a, c
 	cp 3
 	jr nz, .no_sfx

@@ -117,20 +117,6 @@ WildBiomeLargeTrees:
 	db 0                           ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
 
-WildBiomePuddles:
-	table_width 1
-	db WILDS_BLOCK_PUDDLES + 0 ; BIOME_GRASSLAND
-	db WILDS_BLOCK_PUDDLES + 0 ; BIOME_FOREST
-	db 0                       ; BIOME_DESERT
-	db 0                       ; BIOME_SNOWFIELD
-	db WILDS_BLOCK_PUDDLES + 1 ; BIOME_HIGHLANDS
-	db 0                       ; BIOME_SAVANNA
-	db 0                       ; BIOME_DEEP_FOREST
-	db 0                       ; BIOME_SWAMP (always has some)
-	db 0                       ; BIOME_GRAVEYARD
-	db 0                       ; BIOME_VOLCANO
-	assert_table_length NUM_BLOCK_BIOMES
-
 WildGrassMasks:
 ; which block of tall grass to use for each mask of corners
 	db -1, 0, 1, 2, 3, 4, 5, 5, 6, 8, 7, 8, 9, 10, 11, 12
@@ -351,8 +337,6 @@ WildCheckPlayerStuck::
 	ret z
 	cp COLL_TALL_GRASS
 	ret z
-	cp COLL_PUDDLE
-	ret z
 	cp COLL_SHALLOW_WATER
 	ret z
 	cp COLL_CLIFF
@@ -446,8 +430,6 @@ WildGenerateMap::
 
 	ldh a, [rWBK]
 	push af
-	ld a, [wWildWetWeather]
-	push af
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 
@@ -465,8 +447,6 @@ WildGenerateMap::
 	jr nz, .layer_loop
 
 	call WildFindFeatures
-	pop af
-	ld [wWildGenWet], a
 	call WildPlaceBlocks
 
 	pop af
@@ -1417,29 +1397,12 @@ DEF BORDER EQU 2 ; by this much to either side
 .no_grass
 	ld a, d
 	cp BIOME_SNOWFIELD
-	jr nz, .no_cave
-	ld a, [wWildGenHash]
-	cp -WILDS_SNOWY_CAVE_CHANCE
-	jr c, .no_cave
-	pop hl
-	ld a, WILDS_BLOCK_SNOWY_CAVE
-	jp .got_block
-
-.no_cave
-; Bare ground can have puddles.
-	ld a, [wWildGenWet]
-	and a
-	jr z, .got_scatter
-	ld a, b
-	cp WILDS_GROUND
 	jr nz, .got_scatter
 	ld a, [wWildGenHash]
-	cp WILDS_PUDDLE_HASH
+	cp -WILDS_SNOWY_CAVE_CHANCE
 	jr c, .got_scatter
-	ld hl, WildBiomePuddles
-	call .GetBiomeBlock
-	jr z, .got_scatter
 	pop hl
+	ld a, WILDS_BLOCK_SNOWY_CAVE
 	jp .got_block
 
 .GetCornerMask:

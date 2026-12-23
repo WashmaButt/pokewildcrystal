@@ -10,8 +10,8 @@
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 09
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 0a
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 0b
-	tilecoll PUDDLE, FLOOR, FLOOR, PUDDLE ; 0c
-	tilecoll PUDDLE, FLOOR, FLOOR, PUDDLE ; 0d
+	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 0c
+	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 0d
 	tilecoll WALL, WALL, WALL, WALL ; 0e
 	tilecoll CAVE_74, WALL, FLOOR, FLOOR ; 0f
 	tilecoll SHALLOW_WATER, FLOOR, FLOOR, FLOOR ; 10
@@ -75,7 +75,7 @@
 	tilecoll WALL, WALL, WALL, WALL ; 4a
 	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 4b
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 4c
-	tilecoll PUDDLE, FLOOR, FLOOR, PUDDLE ; 4d
+	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 4d
 	tilecoll WALL, WALL, WALL, WALL ; 4e
 	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 4f
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 50

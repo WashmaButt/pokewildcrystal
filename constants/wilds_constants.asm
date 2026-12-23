@@ -40,7 +40,7 @@ DEF WILDS_BLOCK_WATER         EQU $01
 DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
-DEF WILDS_BLOCK_PUDDLES       EQU $0c ; on grass, and $0d on bare soil
+; $0c and $0d are free
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
 DEF WILDS_BLOCK_SNOWY_CAVE    EQU $0f ; an entrance away from cliffs
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
@@ -226,7 +226,6 @@ DEF WILD_WEATHER_DELAY     EQU 5 ; half seconds
 DEF WILD_WEATHER_PARTICLES EQU 36
 DEF WILD_BUBBLES           EQU 20
 DEF WILD_WEATHER_TILE      EQU $78 ; in VRAM bank 0
-DEF WILDS_PUDDLE_HASH      EQU 196 ; bare ground with a block hash from here up has puddles in wet weather
 
 ; block IDs in data/tilesets/wilds_sea_metatiles.bin (see engine/overworld/wildsea.asm)
 ; 1 to 14 are a mask of the open corners, like WILDS_SHORE.

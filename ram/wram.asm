@@ -919,7 +919,6 @@ wWildNextHighSlot:: db
 ENDU
 wWildGenColumn:: db
 wWildGenFractionX:: db
-wWildGenWet:: ; copy of wWildWetWeather, once the noise is done
 wWildGenFractionY:: db
 wWildGenCount:: db
 wWildGenRowHash:: db
