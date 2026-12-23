@@ -327,6 +327,14 @@ wSurroundingTiles:: ds SURROUNDING_WIDTH * SURROUNDING_HEIGHT
 
 SECTION UNION "Miscellaneous", WRAM0
 
+; one tile for VRAM DMA (see engine/tilesets/wilds_tiles.asm)
+	align 4, 8
+	ds 8
+wWildTileBuffer:: ds TILE_SIZE
+
+
+SECTION UNION "Miscellaneous", WRAM0
+
 ; box save buffer
 ; SaveBoxAddress uses this buffer in three steps because it
 ; needs more space than the buffer can hold.
@@ -899,6 +907,15 @@ wWildMonNewX:: db
 wWildMonNewY:: db
 wWildMonNewMovement:: db
 wWildNextMount:: db ; species
+NEXTU
+; tiles of the wilds, once the blocks are done (see engine/tilesets/wilds_tiles.asm)
+wWildPlainSkins:: db ; without variants?
+wWildNextSkin:: db
+wWildSkinsRemoved:: db
+wWildSkin:: db
+wWildSlotQueueLength:: db
+wWildNextLowSlot:: db
+wWildNextHighSlot:: db
 ENDU
 wWildGenColumn:: db
 wWildGenFractionX:: db
@@ -917,6 +934,14 @@ SECTION UNION "Overworld Map", WRAM0
 ; overworld map blocks
 wOverworldMapBlocks:: ds 1300
 wOverworldMapBlocksEnd::
+
+
+SECTION UNION "Overworld Map", WRAM0
+
+	ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; wOverworldMapBlocks in the wilds
+; indexes into wWildSkinTiles and wWildSkinAttributes for the same blocks. At first, this has
+; the blocks' hashes instead.
+wWildBlockSkins:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -3655,7 +3680,16 @@ wWildGenStatePointer:: db
 wWildGenLastColumn:: db
 
 
-SECTION "Battle Tower RAM", WRAMX
+SECTION UNION "Battle Tower RAM", WRAMX
+
+; tiles of the wilds; every entry is in both this bank and the next one
+wWildSkinAttributes:: ds NUM_WILDS_LOADED_SKINS * WILDS_SKIN_SIZE / 2
+wWildTileSlots:: ds NUM_WILDS_TILES ; the slot of every tile, or 0
+wWildSlotMarks:: ds $100 ; slots that the current area needs
+wWildSkinList:: ds 2 * $100 ; IDs of the loaded skins: low bytes, then high bytes
+
+
+SECTION UNION "Battle Tower RAM", WRAMX
 
 w3_d000:: ds 1
 w3_d001:: ds 1
@@ -3725,7 +3759,16 @@ w3_de00:: ds $200
 ENDU
 
 
-SECTION "News Script RAM", WRAMX
+SECTION UNION "News Script RAM", WRAMX
+
+wWildSkinTiles:: ds NUM_WILDS_LOADED_SKINS * WILDS_SKIN_SIZE / 2
+wWildSlotTiles:: ds 2 * $100 ; the tile in every slot, or 0: low bytes, then high bytes
+wWildSkinIndexes:: ds NUM_WILDS_SKINS ; the skin's place among the loaded ones, or 0
+wWildSlotQueue:: ds $100 ; slots with new tiles
+wWildSkinMarks:: ds $100 ; WILD_SKIN_*_F for the loaded skins
+
+
+SECTION UNION "News Script RAM", WRAMX
 
 w4_d000:: ds $1000
 

@@ -252,8 +252,6 @@ AnimateWildsWaterTile:
 .Frames:
 	INCBIN "gfx/tilesets/wilds/water.2bpp"
 
-DEF WILDS_SHORE_TILE       EQU $13 ; in vTiles5
-DEF NUM_WILDS_SHORE_TILES  EQU 16
 DEF NUM_WILDS_SHORE_FRAMES EQU 7
 
 AnimateWildsShoreTiles:

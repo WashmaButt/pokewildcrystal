@@ -438,6 +438,9 @@ WildMarkPickedTree:
 .got_offset
 	add [hl]
 	ld [hl], a
+	ld d, h
+	ld e, l
+	farcall WildUpdateSkin
 	pop de
 	call WildGetFacingBlock
 	ld a, [wWildBerryPickIndex]

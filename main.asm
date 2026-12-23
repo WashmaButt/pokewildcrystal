@@ -710,9 +710,9 @@ INCLUDE "engine/overworld/wildweather.asm"
 INCLUDE "engine/overworld/wildbattlepals.asm"
 
 
-SECTION "Wilds Attributes", ROMX
+SECTION "Wilds Skins", ROMX, ALIGN[8]
 
-INCLUDE "engine/tilesets/wilds_attributes.asm"
+INCLUDE "engine/tilesets/wilds_tiles.asm"
 
 
 SECTION "Mon Icon Palettes", ROMX

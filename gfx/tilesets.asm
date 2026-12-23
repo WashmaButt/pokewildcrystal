@@ -339,11 +339,7 @@ INCBIN "data/tilesets/aerodactyl_word_room_metatiles.bin"
 
 SECTION "Tileset Data 9", ROMX
 
-TilesetWildsGFX::
-INCBIN "gfx/tilesets/wilds.2bpp.lz"
-
-TilesetWildsMeta::
-INCBIN "data/tilesets/wilds_metatiles.bin"
+; TilesetWildsGFX and TilesetWildsMeta are in engine/tilesets/wilds_tiles.asm.
 
 TilesetWildsColl::
 INCLUDE "data/tilesets/wilds_collision.asm"

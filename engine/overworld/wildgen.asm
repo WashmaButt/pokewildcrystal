@@ -477,8 +477,9 @@ WildGenerateMap::
 
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
-	ret nz
-	; fallthrough
+	call z, WildPlaceCamp
+	farcall WildLoadSkins
+	ret
 
 DEF WILDS_CENTER_BLOCK EQU (WILDS_CAMP_Y + MAP_CONNECTION_PADDING_WIDTH) * WILDS_BUFFER_SIZE + WILDS_CAMP_X + MAP_CONNECTION_PADDING_WIDTH
 
@@ -1079,6 +1080,12 @@ WildPlaceBlocks:
 .got_block
 	pop de
 	ld [de], a
+	push hl
+	ld hl, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	ld a, [wWildGenHash]
+	ld [hl], a
+	pop hl
 	inc de
 	inc l
 	ld a, l

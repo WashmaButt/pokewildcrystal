@@ -100,9 +100,17 @@ LoadOverworldTilemap::
 	ldh a, [hROMBank]
 	push af
 
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .not_wilds
+	farcall LoadWildsMetatiles
+	jr .loaded
+
+.not_wilds
 	ld a, [wTilesetBlocksBank]
 	rst Bankswitch
 	call LoadMetatiles
+.loaded
 
 	ld a, '■'
 	hlcoord 0, 0
@@ -1357,44 +1365,7 @@ ClearBGMapBuffer:: ; unreferenced
 	ret
 
 LoadTilesetGFX::
-	ld hl, wTilesetAddress
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ld a, [wTilesetBank]
-	ld e, a
-
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wDecompressScratch)
-	ldh [rWBK], a
-
-	ld a, e
-	ld de, wDecompressScratch
-	call FarDecompress
-
-	ld hl, wDecompressScratch
-	ld de, vTiles2
-	ld bc, $60 tiles
-	call CopyBytes
-
-	ldh a, [rVBK]
-	push af
-	ld a, BANK(vTiles5)
-	ldh [rVBK], a
-
-	ld hl, wDecompressScratch + $60 tiles
-	ld de, vTiles5
-	ld bc, $80 tiles ; only the wilds have more than $60
-	call CopyBytes
-
-	pop af
-	ldh [rVBK], a
-
-	pop af
-	ldh [rWBK], a
-
-	farcall LoadExtraTilesetGFX
+	farcall _LoadTilesetGFX
 	xor a
 	ldh [hTileAnimFrame], a
 	ret
@@ -1475,6 +1446,9 @@ SaveScreen::
 	jr SaveScreen_LoadConnection
 
 LoadConnectionBlockData::
+; The wilds are complete already.
+	call CheckWilds
+	ret c
 	ld hl, wOverworldMapAnchor
 	ld a, [hli]
 	ld h, [hl]

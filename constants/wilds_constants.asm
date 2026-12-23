@@ -76,9 +76,30 @@ DEF WILDS_LARGE_TREE_BLOCKS   EQU WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WI
 DEF NUM_WILDS_LARGE_TREES     EQU 6
 	assert WILDS_LARGE_TREE_BLOCKS + NUM_WILDS_LARGE_TREES <= $100
 
-; more tiles in VRAM bank 1, after the walking sprites
-DEF WILDS_EXTRA_TILES         EQU $c8
-DEF NUM_WILDS_EXTRA_TILES     EQU 32
+; tiles of the wilds (see engine/tilesets/wilds_tiles.asm)
+DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
+DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
+DEF NUM_WILDS_SKINS           EQU $200 ; at most
+DEF NUM_WILDS_TILES           EQU $300 ; likewise
+DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
+DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
+; wWildSkinMarks
+	const_def
+	const WILD_SKIN_USED_F ; 0
+	const WILD_SKIN_NEW_F  ; 1
+; slots for tiles in VRAM: $00-$5f are the tiles with that ID in bank 0, then there are $00-$7f
+; in bank 1, and some more after the walking sprites
+DEF WILDS_BANK_1_SLOTS        EQU $60
+DEF WILDS_BLOCKED_SLOTS       EQU WILDS_BANK_1_SLOTS + $60 ; sprites are hidden on these
+DEF WILDS_EXTRA_SLOTS         EQU WILDS_BANK_1_SLOTS + $80
+DEF WILDS_EXTRA_TILES         EQU $c8 ; to $e7
+; tile IDs of the animated tiles in gfx/tilesets/wilds.png
+DEF WILDS_FLOWER_TILE         EQU $04
+DEF WILDS_WATER_TILE          EQU $15
+DEF WILDS_SHORE_TILES         EQU $74
+; where they are in VRAM
+DEF WILDS_SHORE_TILE          EQU $13 ; in vTiles5
+DEF NUM_WILDS_SHORE_TILES     EQU 16
 
 ; elevation (8-197)
 DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
