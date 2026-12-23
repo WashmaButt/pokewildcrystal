@@ -975,14 +975,24 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	adc HIGH(WildBiomeScatter)
 	sub l
 	ld h, a
-	ld a, [wWildGenHash]
-	ld b, WILDS_TREES
-	cp [hl]
-	jr c, .got_scatter
+	pop bc
+	push bc
+	push hl
+	push de
+	ld a, [wWildGenColumn]
+	add c
+	ld d, a
+	ld a, [wWildGenY]
+	dec a
+	ld e, a
+	ld hl, wWildGenSeed
+	call WildCheckBerrySpot
+	pop de
 	jr nz, .no_berries
 	ld hl, WildBiomeBerryTrees
 	call .GetBiomeBlock
-	jr z, .restore_scatter
+	jr z, .no_berries
+	pop hl
 	pop hl
 	jp .got_block
 
@@ -998,17 +1008,12 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	and a
 	ret
 
-.restore_scatter
-	ld a, d
-	add a
-	add a
-	add LOW(WildBiomeScatter)
-	ld l, a
-	adc HIGH(WildBiomeScatter)
-	sub l
-	ld h, a
-	ld a, [wWildGenHash]
 .no_berries
+	pop hl
+	ld a, [wWildGenHash]
+	ld b, WILDS_TREES
+	cp [hl]
+	jr c, .got_scatter
 	inc hl
 	ld b, WILDS_SINGLE_TREE
 	cp [hl]

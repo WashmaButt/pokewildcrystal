@@ -118,6 +118,10 @@ DEF NUM_WILD_BERRY_PICKS   EQU 8 ; how many picked trees the game remembers
 DEF NUM_WILD_BERRIES       EQU 8 ; per biome
 DEF WILD_BERRY_MIN_HARVEST EQU 2
 DEF WILD_BERRY_MAX_HARVEST EQU 5
+; The world is divided in cells of 8x8 blocks, with at most one tree each, in a corner. So
+; there's never more than one on the screen, which has a single palette for its berries.
+DEF WILD_BERRY_CELL_SIZE   EQU 8
+DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
 
 ; weather (see engine/overworld/wildweather.asm)
 	const_def
@@ -138,7 +142,7 @@ DEF WILD_WEATHER_CHANCE    EQU 40 ; out of 256, for every 8 minutes and region
 DEF WILD_WEATHER_DELAY     EQU 5 ; half seconds
 DEF WILD_WEATHER_PARTICLES EQU 36
 DEF WILD_BUBBLES           EQU 20
-DEF WILD_WEATHER_TILE      EQU $7a ; in VRAM bank 0
+DEF WILD_WEATHER_TILE      EQU $78 ; in VRAM bank 0
 DEF WILDS_PUDDLE_HASH      EQU 196 ; bare ground with a block hash from here up has puddles in wet weather
 
 ; block IDs in data/tilesets/wilds_sea_metatiles.bin (see engine/overworld/wildsea.asm)

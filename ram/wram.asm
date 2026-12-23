@@ -3326,6 +3326,8 @@ wWildRepel:: db ; TRUE while a Pokemon uses REPEL
 ; berry trees (see engine/overworld/wildberries.asm)
 wWildBerryPicks:: ds NUM_WILD_BERRY_PICKS * 2 ; block coordinates of the trees picked last
 wWildBerryPickIndex:: db
+wWildTreeBerry:: db ; item of the tree on the screen
+wWildTreeBerryChanged:: db ; TRUE until its color is loaded
 
 ; weather (see engine/overworld/wildweather.asm)
 wWildWetWeather:: db ; WILD_FRONT_* of the current area
@@ -3333,7 +3335,7 @@ wWildWeather:: db ; WILD_WEATHER_*
 wWildWeatherTimer:: db
 wWildWeatherDelay:: db ; before it changes
 
-	ds 12
+	ds 10
 
 wEventFlags:: flag_array NUM_EVENTS
 

@@ -354,9 +354,14 @@ WildPlaceMonMapObject:
 
 WildLoadMonPals::
 ; Give each visible wild Pokemon its own palette, and the one the player rides too.
-; Load the weather's color as well.
+; Load the colors of the weather and of the berries on the screen as well.
 	call WildGetWeatherColor
 	ld de, wOBPals1 palette PAL_OW_EMOTE color 2
+	ld bc, COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	call WildGetBerryColor
+	ld de, wOBPals1 palette PAL_OW_TREE color 3
 	ld bc, COLOR_SIZE
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM

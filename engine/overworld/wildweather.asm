@@ -193,9 +193,16 @@ WildDrawWeather::
 	inc [hl]
 	ld a, [hl]
 	and 16 - 1
-	jr nz, .no_update
+	jr nz, .check_berry
 	call WildUpdateWeather
+	jr nz, .load_colors
+.check_berry
+	ld a, [wWildTreeBerryChanged]
+	and a
 	jr z, .no_update
+.load_colors
+	xor a
+	ld [wWildTreeBerryChanged], a
 	call WildLoadMonPals
 	farcall ApplyWildMonPals
 .no_update
