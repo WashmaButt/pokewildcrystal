@@ -1,6 +1,6 @@
 ; Overworld sprites of 16x16 pixels: standing down, up, left, then walking down, up, left.
 ; The first 151 are the ones of pokered-custom, extracted there from a sprite sheet. The others,
-; and their colors, are by blumiau, galenorla, megamanomega, travelersnak, betsybugaboo,
+; and their colors, are from "Gen 2 fronts+backs+OWs Crystal filling gaps", by blumiau, galenorla, megamanomega, travelersnak, betsybugaboo,
 ; internetgoblin, kattnip, thetruesadfish, rofflesia, queenkami, kyro909, Bicho_feo,
 ; shaqtothefuture, scoobleblably, saltexplosion, sagedeoxys, ryastoise, pichiki, luxbeacon,
 ; indieciphe, hades2906, adriandercube, .kedoshim, caseyyup, cookiesaregood, impl and smuglutena.
@@ -309,7 +309,6 @@ MisdreavusWildSprite::   INCBIN "gfx/wild_mons/misdreavus.2bpp"
 
 SECTION "Wild Pokemon Sprites 26", ROMX
 
-UnownWildSprite::        INCBIN "gfx/wild_mons/unown.2bpp"
 WobbuffetWildSprite::    INCBIN "gfx/wild_mons/wobbuffet.2bpp"
 GirafarigWildSprite::    INCBIN "gfx/wild_mons/girafarig.2bpp"
 PinecoWildSprite::       INCBIN "gfx/wild_mons/pineco.2bpp"
@@ -385,3 +384,46 @@ LugiaWildSprite::        INCBIN "gfx/wild_mons/lugia.2bpp"
 HoOhWildSprite::         INCBIN "gfx/wild_mons/ho_oh.2bpp"
 CelebiWildSprite::       INCBIN "gfx/wild_mons/celebi.2bpp"
 EggWildSprite::          INCBIN "gfx/wild_mons/egg.2bpp"
+
+
+SECTION "Wild Unown Sprites 1", ROMX
+
+UnownAWildSprite:: INCBIN "gfx/wild_mons/unown_a.2bpp"
+UnownBWildSprite:: INCBIN "gfx/wild_mons/unown_b.2bpp"
+UnownCWildSprite:: INCBIN "gfx/wild_mons/unown_c.2bpp"
+UnownDWildSprite:: INCBIN "gfx/wild_mons/unown_d.2bpp"
+UnownEWildSprite:: INCBIN "gfx/wild_mons/unown_e.2bpp"
+UnownFWildSprite:: INCBIN "gfx/wild_mons/unown_f.2bpp"
+UnownGWildSprite:: INCBIN "gfx/wild_mons/unown_g.2bpp"
+
+
+SECTION "Wild Unown Sprites 2", ROMX
+
+UnownHWildSprite:: INCBIN "gfx/wild_mons/unown_h.2bpp"
+UnownIWildSprite:: INCBIN "gfx/wild_mons/unown_i.2bpp"
+UnownJWildSprite:: INCBIN "gfx/wild_mons/unown_j.2bpp"
+UnownKWildSprite:: INCBIN "gfx/wild_mons/unown_k.2bpp"
+UnownLWildSprite:: INCBIN "gfx/wild_mons/unown_l.2bpp"
+UnownMWildSprite:: INCBIN "gfx/wild_mons/unown_m.2bpp"
+UnownNWildSprite:: INCBIN "gfx/wild_mons/unown_n.2bpp"
+
+
+SECTION "Wild Unown Sprites 3", ROMX
+
+UnownOWildSprite:: INCBIN "gfx/wild_mons/unown_o.2bpp"
+UnownPWildSprite:: INCBIN "gfx/wild_mons/unown_p.2bpp"
+UnownQWildSprite:: INCBIN "gfx/wild_mons/unown_q.2bpp"
+UnownRWildSprite:: INCBIN "gfx/wild_mons/unown_r.2bpp"
+UnownSWildSprite:: INCBIN "gfx/wild_mons/unown_s.2bpp"
+UnownTWildSprite:: INCBIN "gfx/wild_mons/unown_t.2bpp"
+
+
+SECTION "Wild Unown Sprites 4", ROMX
+
+UnownUWildSprite:: INCBIN "gfx/wild_mons/unown_u.2bpp"
+UnownVWildSprite:: INCBIN "gfx/wild_mons/unown_v.2bpp"
+UnownWWildSprite:: INCBIN "gfx/wild_mons/unown_w.2bpp"
+UnownXWildSprite:: INCBIN "gfx/wild_mons/unown_x.2bpp"
+UnownYWildSprite:: INCBIN "gfx/wild_mons/unown_y.2bpp"
+UnownZWildSprite:: INCBIN "gfx/wild_mons/unown_z.2bpp"
+UnownQuestionWildSprite:: INCBIN "gfx/wild_mons/unown_question.2bpp"

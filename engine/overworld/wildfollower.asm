@@ -934,6 +934,9 @@ WildLoadShinyPals::
 .not_shiny
 	pop bc
 	ret nc
+	push bc
+	call WildGetSlotUnownLetter ; for its color
+	pop bc
 .LoadShinyPal:
 	farcall WildGetMonPalette ; in e
 	ld b, 0
@@ -954,6 +957,42 @@ WildLoadShinyPals::
 
 .ShinyBits:
 	db 1 << 4, 1 << 5, 1 << 6, 1 << 7
+
+WildGetUnownSprite::
+; Return the sprite of the Unown in slot c like WildGetMonSprite does.
+	call WildGetSlotUnownLetter
+	ld e, a
+	ld d, 0
+	ld hl, WildUnownSprites - 3
+	add hl, de
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld b, a
+	ld a, [hli]
+	ld d, [hl]
+	ld e, a
+	ld c, 12
+	ret
+
+INCLUDE "data/wild/unown_sprites.asm"
+
+WildGetSlotUnownLetter:
+; Return the letter that the Pokemon in slot c has if it's an Unown in a and wUnownLetter, or
+; NUM_UNOWN + 1 for a wild one: it only has DVs in battle.
+	call WildIsResident
+	ld a, NUM_UNOWN + 1
+	jr nc, .done
+	call WildGetResidentMonStruct
+	ld a, NUM_UNOWN + 1
+	jr nc, .done
+	ld bc, MON_DVS
+	add hl, bc
+	predef GetUnownLetter
+	ld a, [wUnownLetter]
+.done
+	ld [wUnownLetter], a
+	ret
 
 WildGetResidentMonStruct:
 ; Point hl to the struct of the player's Pokemon in slot c. Return carry if there is one, and not

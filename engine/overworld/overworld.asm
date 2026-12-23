@@ -238,6 +238,7 @@ GetMonSprite:
 	cp SPRITE_MOUNT
 	jr z, .Mount
 	sub SPRITE_WILD_MON_1
+	ld c, a
 	ld e, a
 	ld d, 0
 	ld hl, wWildMonSpecies

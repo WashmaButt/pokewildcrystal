@@ -200,7 +200,7 @@ WildMonSprites:
 	dba MurkrowWildSprite
 	dba SlowkingWildSprite
 	dba MisdreavusWildSprite
-	dba UnownWildSprite
+	dba UnownQuestionWildSprite ; see WildGetUnownSprite
 	dba WobbuffetWildSprite
 	dba GirafarigWildSprite
 	dba PinecoWildSprite
