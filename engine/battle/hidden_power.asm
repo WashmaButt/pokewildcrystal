@@ -1,5 +1,18 @@
 HiddenPowerDamage:
 ; Override Hidden Power's type and power based on the user's DVs.
+	call GetHiddenPowerTypeAndPower
+
+; Get the rest of the damage formula variables
+; based on the new type, but keep base power.
+	ld a, d
+	push af
+	farcall BattleCommand_DamageStats ; damagestats
+	pop af
+	ld d, a
+	ret
+
+GetHiddenPowerTypeAndPower:
+; Set the type of the current move, and return its power in d.
 
 	ld hl, wBattleMonDVs
 	ldh a, [hBattleTurn]
@@ -97,12 +110,4 @@ HiddenPowerDamage:
 	call GetBattleVarAddr
 	pop af
 	ld [hl], a
-
-; Get the rest of the damage formula variables
-; based on the new type, but keep base power.
-	ld a, d
-	push af
-	farcall BattleCommand_DamageStats ; damagestats
-	pop af
-	ld d, a
 	ret

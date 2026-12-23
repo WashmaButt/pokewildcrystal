@@ -4790,8 +4790,8 @@ BattleCommand_ForceSwitch:
 	call AnimateCurrentMove
 	ld c, 20
 	call DelayFrames
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 	ld c, 20
 	call DelayFrames
