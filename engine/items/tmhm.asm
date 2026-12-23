@@ -188,7 +188,7 @@ TMHM_PocketLoop:
 	call TMHM_DisplayPocketItems
 	ld a, 2
 	ld [w2DMenuCursorInitY], a
-	ld a, 7
+	ld a, 5
 	ld [w2DMenuCursorInitX], a
 	ld a, 1
 	ld [w2DMenuNumCols], a
@@ -246,13 +246,15 @@ TMHM_ShowTMMoveDescription:
 	call Textbox
 	ld a, [wCurItem]
 	cp NUM_TMS + NUM_HMS + 1
-	jr nc, TMHM_JoypadLoop
+	jr nc, .update
 	ld [wTempTMHM], a
 	predef GetTMHMMove
 	ld a, [wTempTMHM]
 	ld [wCurSpecies], a
 	hlcoord 1, 14
 	call PrintMoveDescription
+.update
+	farcall PackNotebook_UpdateStrip
 	jp TMHM_JoypadLoop
 
 TMHM_ChooseTMorHM:
@@ -335,8 +337,7 @@ TMHM_DisplayPocketItems:
 	jp z, Tutorial_TMHMPocket
 
 	hlcoord 5, 2
-	lb bc, 10, 15
-	ld a, ' '
+	lb bc, 10, PACK_LIST_RIGHT - 5 + 1
 	call ClearBox
 	call TMHM_GetCurrentPocketPosition
 	ld d, $5
@@ -355,55 +356,55 @@ TMHM_DisplayPocketItems:
 	push de
 	push bc
 	call TMHMPocket_GetCurrentLineCoord
+	pop bc
+	push bc
 	push hl
-	ld a, [wTempTMHM]
-	cp NUM_TMS + 1
-	jr nc, .HM
-	ld de, wTempTMHM
-	lb bc, PRINTNUM_LEADINGZEROS | 1, 2
-	call PrintNum
-	jr .okay
-
-.HM:
-	push af
-	sub NUM_TMS
-	ld [wTempTMHM], a
-	ld [hl], 'H'
-	inc hl
-	ld de, wTempTMHM
-	lb bc, PRINTNUM_LEFTALIGN | 1, 2
-	call PrintNum
-	pop af
-	ld [wTempTMHM], a
-.okay
+; the name of the move, then the number of the TM or HM below it
 	predef GetTMHMMove
 	ld a, [wNamedObjectIndex]
 	ld [wPutativeTMHMMove], a
 	call GetMoveName
 	pop hl
-	ld bc, 3
-	add hl, bc
 	push hl
 	call PlaceString
 	pop hl
-	pop bc
-	ld a, c
-	push bc
-	cp NUM_TMS + 1
-	jr nc, .hm2
-	ld bc, SCREEN_WIDTH + 9
+	ld bc, SCREEN_WIDTH
 	add hl, bc
+	pop bc
+	push bc
+	ld a, c
+	ld de, .TM
+	cp NUM_TMS + 1
+	jr c, .got_type
+	sub NUM_TMS
+	ld de, .HM
+.got_type
+	ld [wTempTMHM], a
+	push hl
+	call PlaceString
+	pop hl
+	inc hl
+	inc hl
+	push hl
+	ld de, wTempTMHM
+	lb bc, PRINTNUM_LEADINGZEROS | 1, 2
+	call PrintNum
+	pop hl
+	pop bc
+	push bc
+	ld a, c
+	cp NUM_TMS + 1
+	jr nc, .no_quantity
+	ld de, 7
+	add hl, de
 	ld [hl], '×'
 	inc hl
-	ld a, '0' ; why are we doing this?
-	pop bc
-	push bc
 	ld a, b
 	ld [wTempTMHM], a
 	ld de, wTempTMHM
 	lb bc, 1, 2
 	call PrintNum
-.hm2
+.no_quantity
 	pop bc
 	pop de
 	pop hl
@@ -413,9 +414,6 @@ TMHM_DisplayPocketItems:
 
 .NotTMHM:
 	call TMHMPocket_GetCurrentLineCoord
-	inc hl
-	inc hl
-	inc hl
 	push de
 	ld de, TMHM_CancelString
 	call PlaceString
@@ -423,8 +421,14 @@ TMHM_DisplayPocketItems:
 .done
 	ret
 
+.TM:
+	db "TM@"
+
+.HM:
+	db "HM@"
+
 TMHMPocket_GetCurrentLineCoord:
-	hlcoord 5, 0
+	hlcoord 6, 0
 	ld bc, 2 * SCREEN_WIDTH
 	ld a, 6
 	sub d
@@ -434,20 +438,6 @@ TMHMPocket_GetCurrentLineCoord:
 	add hl, bc
 	dec e
 	jr nz, .loop
-	ret
-
-PlaceMoveNameAfterTMHMName: ; unreferenced
-; Similar to a part of TMHM_DisplayPocketItems.
-	pop hl
-	ld bc, 3
-	add hl, bc
-	predef GetTMHMMove
-	ld a, [wTempTMHM]
-	ld [wPutativeTMHMMove], a
-	call GetMoveName
-	push hl
-	call PlaceString
-	pop hl
 	ret
 
 TMHM_CancelString:

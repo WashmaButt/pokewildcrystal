@@ -4,6 +4,10 @@ WaitBGMap::
 ; Tell VBlank to update BG Map
 	ld a, 1 ; BG Map 0 tiles
 	ldh [hBGMapMode], a
+; Pages with tiles in VRAM bank 1 also need their attributes
+	ld a, [wAttrmap]
+	bit B_BG_BANK1, a
+	jr nz, CopyTilemapAtOnce
 ; Wait for it to do its magic
 	ld c, 4
 	call DelayFrames
