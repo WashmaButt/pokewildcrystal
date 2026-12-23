@@ -33,8 +33,6 @@ Facings:
 	dw FacingBoulderDust2
 	dw FacingGrass1
 	dw FacingGrass2
-	dw FacingBigHoOh1
-	dw FacingBigHoOh2
 	assert_table_length NUM_FACINGS
 	dw 0 ; end
 
@@ -183,44 +181,6 @@ FacingBigDollSymmetric: ; big snorlax or lapras doll
 	db 16, 16, OAM_XFLIP, $05
 	db 24, 24, OAM_XFLIP, $06
 	db 24, 16, OAM_XFLIP, $07
-
-FacingBigHoOh1: ; wings up; its other colors come on top
-	db 16 ; #
-	db  9,  4, OAM_PAL1, $06
-	db 17,  4, OAM_PAL1, $07
-	db  9, 20, OAM_XFLIP | OAM_PAL1, $06
-	db 17, 20, OAM_XFLIP | OAM_PAL1, $07
-	db  8,  0, 0, $00
-	db  8,  8, 0, $01
-	db 16,  0, 0, $02
-	db 16,  8, 0, $03
-	db 24,  0, 0, $04
-	db 24,  8, 0, $05
-	db  8, 24, OAM_XFLIP, $00
-	db  8, 16, OAM_XFLIP, $01
-	db 16, 24, OAM_XFLIP, $02
-	db 16, 16, OAM_XFLIP, $03
-	db 24, 24, OAM_XFLIP, $04
-	db 24, 16, OAM_XFLIP, $05
-
-FacingBigHoOh2: ; wings down
-	db 16 ; #
-	db 16,  4, OAM_PAL1, $86
-	db 24,  4, OAM_PAL1, $87
-	db 16, 20, OAM_XFLIP | OAM_PAL1, $86
-	db 24, 20, OAM_XFLIP | OAM_PAL1, $87
-	db  8,  0, 0, $80
-	db  8,  8, 0, $81
-	db 16,  0, 0, $82
-	db 16,  8, 0, $83
-	db 24,  0, 0, $84
-	db 24,  8, 0, $85
-	db  8, 24, OAM_XFLIP, $80
-	db  8, 16, OAM_XFLIP, $81
-	db 16, 24, OAM_XFLIP, $82
-	db 16, 16, OAM_XFLIP, $83
-	db 24, 24, OAM_XFLIP, $84
-	db 24, 16, OAM_XFLIP, $85
 
 FacingWeirdTree1:
 	db 4 ; #

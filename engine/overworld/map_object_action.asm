@@ -264,14 +264,14 @@ SetFacingBigDoll:
 	ld [hl], d
 	ret
 
-SetFacingBigHoOh:
+SetFacingWildHoOh:
 	ld hl, OBJECT_STEP_FRAME
 	add hl, bc
 	inc [hl]
 	bit 4, [hl]
-	ld a, FACING_BIG_HO_OH_1
+	ld a, FACING_STEP_DOWN_0
 	jr z, .got_facing
-	assert FACING_BIG_HO_OH_1 + 1 == FACING_BIG_HO_OH_2
+	assert FACING_STEP_DOWN_0 + 1 == FACING_STEP_DOWN_1
 	inc a
 .got_facing
 	ld hl, OBJECT_FACING

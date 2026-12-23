@@ -41,9 +41,12 @@ NavelRockRoofHoOhScript:
 	end
 
 .Fight:
-; The player's double stays in place while the player moves the screen.
+; The player's double stays in place while the player moves the screen. Ho-Oh isn't on it yet.
 	readvar VAR_XCOORD
 	ifequal 7, .got_place
+	disappear NAVELROCKROOF_HO_OH
+	moveobject NAVELROCKROOF_HO_OH, 8, 2
+	appear NAVELROCKROOF_HO_OH
 	moveobject NAVELROCKROOF_CHRIS, 8, 8
 	moveobject NAVELROCKROOF_KRIS, 8, 8
 .got_place
@@ -167,6 +170,6 @@ NavelRockRoof_MapEvents:
 	bg_event  8,  7, BGEVENT_ITEM, NavelRockRoofHiddenSacredAsh
 
 	def_object_events
-	object_event  7,  1, SPRITE_BIG_HO_OH, SPRITEMOVEDATA_BIGDOLLSYM, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, ObjectEvent, EVENT_TIN_TOWER_ROOF_HO_OH
+	object_event  7,  2, SPRITE_WILD_HO_OH, SPRITEMOVEDATA_STANDING_DOWN, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, ObjectEvent, EVENT_TIN_TOWER_ROOF_HO_OH
 	object_event  7,  8, SPRITE_CHRIS, SPRITEMOVEDATA_STANDING_UP, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, ObjectEvent, EVENT_TEMPORARY_UNTIL_MAP_RELOAD_1
 	object_event  7,  8, SPRITE_KRIS, SPRITEMOVEDATA_STANDING_UP, 0, 0, -1, -1, 0, OBJECTTYPE_SCRIPT, 0, ObjectEvent, EVENT_TEMPORARY_UNTIL_MAP_RELOAD_2

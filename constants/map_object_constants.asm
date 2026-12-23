@@ -279,8 +279,6 @@ DEF NUM_OBJECT_ACTIONS EQU const_value
 	const FACING_BOULDER_DUST_2 ; 1d
 	const FACING_GRASS_1        ; 1e
 	const FACING_GRASS_2        ; 1f
-	const FACING_BIG_HO_OH_1    ; 20
-	const FACING_BIG_HO_OH_2    ; 21
 DEF NUM_FACINGS EQU const_value
 
 ; DoPlayerMovement.DoStep arguments (see engine/overworld/player_movement.asm)
