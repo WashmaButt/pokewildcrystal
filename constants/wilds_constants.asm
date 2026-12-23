@@ -26,7 +26,7 @@ DEF NUM_WILDS_HABITATS EQU const_value
 ; block IDs in data/tilesets/wilds_metatiles.bin
 DEF WILDS_BLOCK_WATER         EQU $01
 DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
-DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; the same without berries is at $09 to $0b
+DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_PUDDLES       EQU $0c ; on grass, and $0d on bare soil
 DEF WILDS_BIOME_BLOCKS        EQU $10 ; first block of the first biome

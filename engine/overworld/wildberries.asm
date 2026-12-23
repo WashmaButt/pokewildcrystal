@@ -173,7 +173,7 @@ WildPickBerries:
 	ret
 
 WildMarkPickedTree:
-; Remember the tree in front of the player, and take its berries off the map.
+; Remember the tree in front of the player, and replace its block with the picked one.
 	call GetFacingTileCoord
 	push de
 	call GetBlockLocation
