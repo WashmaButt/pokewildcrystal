@@ -10,6 +10,10 @@
 	const STARTMENUITEM_QUIT     ; 7
 	const STARTMENUITEM_MAP      ; 8
 
+; Tiles of the page (see gfx/font/font_extra.png)
+DEF STARTMENU_SPINE_TILE EQU $63 ; two rows
+DEF STARTMENU_ICON_FLIP  EQU BG_XFLIP | PAL_BG_TEXT
+
 StartMenu::
 	call ClearWindowData
 
@@ -29,8 +33,7 @@ StartMenu::
 	call .SetUpMenuItems
 	ld a, [wBattleMenuCursorPosition]
 	ld [wMenuCursorPosition], a
-	call .DrawMenuAccount
-	call DrawVariableLengthMenuBox
+	call .DrawPage
 	call .DrawBugContestStatusBox
 	call SafeUpdateSprites
 	call HDMATransferTilemapAndAttrmap_Menu
@@ -49,7 +52,6 @@ StartMenu::
 .Select:
 	call .GetInput
 	jr c, .Exit
-	call ._DrawMenuAccount
 	ld a, [wMenuCursorPosition]
 	ld [wBattleMenuCursorPosition], a
 	call PlayClickSFX
@@ -96,8 +98,14 @@ StartMenu::
 ; Return carry on exit, and no-carry on selection.
 	xor a
 	ldh [hBGMapMode], a
-	call ._DrawMenuAccount
-	call SetUpMenu
+	call .DrawPage
+	call MenuWriteText
+	call InitMenuCursorAndButtonPermissions
+	ld hl, w2DMenuFlags1
+	set _2DMENU_DISABLE_JOYPAD_FILTER_F, [hl]
+; the icons are between the cursor and the text
+	ld hl, w2DMenuCursorInitX
+	inc [hl]
 	ld a, $ff
 	ld [wMenuSelection], a
 .loop
@@ -147,8 +155,7 @@ StartMenu::
 	call ClearBGPalettes
 	call Call_ExitMenu
 	call ReloadTilesetAndPalettes
-	call .DrawMenuAccount
-	call DrawVariableLengthMenuBox
+	call .DrawPage
 	call .DrawBugContestStatus
 	call UpdateSprites
 	call GSReloadPalettes
@@ -157,13 +164,13 @@ StartMenu::
 
 .MenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 10, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	menu_coords 7, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
 	dw .MenuData
 	db 1 ; default selection
 
 .ContestMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 10, 2, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	menu_coords 7, 2, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
 	dw .MenuData
 	db 1 ; default selection
 
@@ -198,39 +205,39 @@ StartMenu::
 
 .PokedexDesc:
 	db   "#MON"
-	next "database@"
+	db   "<LF>database@"
 
 .PartyDesc:
 	db   "Party <PKMN>"
-	next "status@"
+	db   "<LF>status@"
 
 .PackDesc:
 	db   "Contains"
-	next "items@"
+	db   "<LF>items@"
 
 .PokegearDesc:
 	db   "Trainer's"
-	next "key device@"
+	db   "<LF>key device@"
 
 .SaveDesc:
 	db   "Save your"
-	next "progress@"
+	db   "<LF>progress@"
 
 .OptionDesc:
 	db   "Change"
-	next "settings@"
+	db   "<LF>settings@"
 
 .ExitDesc:
 	db   "Close this"
-	next "menu@"
+	db   "<LF>menu@"
 
 .QuitDesc:
 	db   "Quit and"
-	next "be judged.@"
+	db   "<LF>be judged.@"
 
 .MapDesc:
 	db   "Where you"
-	next "have been@"
+	db   "<LF>have been@"
 
 .OpenMenu:
 	ld a, [wMenuSelection]
@@ -250,8 +257,64 @@ StartMenu::
 	ld d, [hl]
 	ld e, a
 	pop hl
+	inc hl
+	inc hl
+	inc hl
+	push hl
 	call PlaceString
+	pop hl
+; The left half of the icon is on the left of the text, one row above it. The right half is
+; the same, flipped.
+	ld bc, -(SCREEN_WIDTH + 2)
+	add hl, bc
+	push hl
+	ld a, [wMenuSelection]
+	ld e, a
+	ld d, 0
+	ld hl, .Icons
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
+	pop hl
+	ld a, d
+	and a
+	ret z
+	ld [hli], a
+	ld [hl], a
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	ld a, e
+	ld [hld], a
+	ld [hl], a
+	ld bc, wAttrmap - wTilemap
+	add hl, bc
+	ld a, d
+	cp e ; symmetric
+	ld a, PAL_BG_TEXT
+	jr nz, .got_attributes
+	or BG_YFLIP
+.got_attributes
+	ld [hli], a
+	or BG_XFLIP
+	ld [hl], a
+	ld bc, -SCREEN_WIDTH
+	add hl, bc
+	ld [hl], STARTMENU_ICON_FLIP
 	ret
+
+.Icons: ; top and bottom tiles
+; entries correspond to STARTMENUITEM_* constants
+	db $65, $66 ; POKEDEX
+	db $67, $68 ; POKEMON
+	db $69, $6a ; PACK
+	db $6e, $6f ; SAVE
+	db $76, $77 ; OPTION
+	db $78, $78 ; EXIT
+	db 0, 0 ; POKEGEAR
+	db 0, 0 ; QUIT
+	db $6b, $6c ; MAP
 
 .MenuDesc:
 	push de
@@ -364,26 +427,51 @@ endr
 	inc c
 	ret
 
-.DrawMenuAccount:
-	jp ._DrawMenuAccount
+.DrawPage:
+; Draw a page of the notebook with its spine.
+	call CopyMenuData
+	call GetMenuIndexSet
+	call MenuBoxCoord2Tile
+	ld a, [wMenuBorderTopCoord]
+	ld b, a
+	ld a, SCREEN_HEIGHT
+	sub b
+	ld b, a
+	push hl
+	push bc
+	inc hl
+	dec b
+	dec b
+	ld c, SCREEN_WIDTH - 10
+	call Textbox
+	pop bc
+	pop hl
+	ld de, SCREEN_WIDTH
+.spine
+	ld a, b
+	and 1
+	add STARTMENU_SPINE_TILE
+	ld [hl], a
+	push hl
+	push de
+	ld de, wAttrmap - wTilemap
+	add hl, de
+	ld [hl], PAL_BG_TEXT
+	pop de
+	pop hl
+	add hl, de
+	dec b
+	jr nz, .spine
+	ret
 
 .PrintMenuAccount:
 	call .IsMenuAccountOn
 	ret z
-	call ._DrawMenuAccount
-	decoord 0, 14
-	jp .MenuDesc
-
-._DrawMenuAccount:
-	call .IsMenuAccountOn
-	ret z
-	hlcoord 0, 13
-	lb bc, 5, 10
+	hlcoord 9, 15
+	lb bc, 2, 10
 	call ClearBox
-	hlcoord 0, 13
-	ld b, 3
-	ld c, 8
-	jp TextboxPalette
+	decoord 9, 15
+	jp .MenuDesc
 
 .IsMenuAccountOn:
 	ld a, [wOptions2]

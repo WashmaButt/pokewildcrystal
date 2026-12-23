@@ -142,8 +142,7 @@ BuySellToss_UpdateQuantityDisplay:
 	ret
 
 NoPriceToDisplay:
-; Does nothing.
-	ret
+	jp WaitBGMap
 
 DisplayPurchasePrice:
 	call BuySell_MultiplyPrice

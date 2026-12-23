@@ -5,6 +5,8 @@
 DEF PACK_STRIP_SLOTS      EQU 3
 DEF PACK_STRIP_FIRST_TILE EQU $80 ; two sets, so the visible icons don't change while loading
 DEF PACK_ICON_TILES       EQU 3 * 3
+DEF PACK_PAGE_AREA        EQU 12 * SCREEN_WIDTH
+DEF SHOP_PAGE             EQU NUM_POCKETS ; as wCurPocket
 
 PackNotebook_LoadGFX::
 	ldh a, [rVBK]
@@ -53,12 +55,43 @@ PackNotebook_PlacePage::
 
 PackNotebook_GetPocketPage:
 	ld a, [wCurPocket]
-	maskbits NUM_POCKETS
 	ld hl, PackNotebookPages
 	ld bc, 2 * PACK_PAGE_AREA
 	jp AddNTimes
 
-DEF PACK_PAGE_AREA EQU 12 * SCREEN_WIDTH
+ShopNotebook_InitPage::
+	call ClearTilemap
+	ld a, SHOP_PAGE
+	ld [wCurPocket], a
+	call PackNotebook_LoadGFX
+; digits with a rule under them, for the money
+	ldh a, [rVBK]
+	push af
+	ld a, 1
+	ldh [rVBK], a
+	ld hl, vTiles1 tile ('¥' - $80)
+	ld de, RuledFontGFX + (1 + '¥' - $80) tiles
+	lb bc, BANK(RuledFontGFX), '9' - '¥' + 1
+	call Get2bppViaHDMA
+	pop af
+	ldh [rVBK], a
+	call PackNotebook_PlacePage
+	call SpeechTextbox
+	call PackNotebook_PrintMoney
+	call WaitBGMap
+	ld b, SCGB_PACKPALS
+	call GetSGBLayout
+	jp SetDefaultBGPAndOBP
+
+PackNotebook_PrintMoney:
+	hlcoord 11, 1
+	ld de, wMoney
+	lb bc, PRINTNUM_MONEY | 3, 6
+	call PrintNum
+	hlcoord 11, 1, wAttrmap
+	ld bc, 8
+	ld a, PAL_BG_TEXT | BG_BANK1
+	jp ByteFill
 
 PackNotebook_UpdateItem::
 ; Function 3 of the scrolling menus of the bag.
@@ -70,6 +103,9 @@ PackNotebook_UpdateItem::
 	decoord 5, 1
 	ld bc, 13
 	call CopyBytes
+	ld a, [wCurPocket]
+	cp SHOP_PAGE
+	call z, PackNotebook_PrintMoney
 	; fallthrough
 
 PackNotebook_UpdateStrip::
@@ -354,6 +390,8 @@ INCBIN "gfx/notebook/bag_3.tilemap"
 INCBIN "gfx/notebook/bag_3.attrmap"
 INCBIN "gfx/notebook/bag_4.tilemap"
 INCBIN "gfx/notebook/bag_4.attrmap"
+INCBIN "gfx/notebook/bag_5.tilemap" ; shop
+INCBIN "gfx/notebook/bag_5.attrmap"
 
 PackNotebookPals:
 INCLUDE "gfx/notebook/bag.pal"
