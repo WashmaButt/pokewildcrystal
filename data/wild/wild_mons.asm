@@ -3,14 +3,15 @@
 ; ALWAYS_FRIENDLY: joins the player when talked to. These are the ones whose aggression
 ; level is 0 in PokeWilds.
 ; CAN_BE_STARTER: not evolved, and knows a damaging move at level 5.
+; GLOWS_AT_NIGHT: lights up its surroundings (see engine/overworld/wildlight.asm).
 WildMonAttributes:
 	table_width 1
 	db MOOD_SHY        | WILD_MON_GREEN  << 2 | CAN_BE_STARTER                   ; BULBASAUR
 	db MOOD_CALM       | WILD_MON_GREEN  << 2                                    ; IVYSAUR
 	db MOOD_CALM       | WILD_MON_GREEN  << 2                                    ; VENUSAUR
-	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; CHARMANDER
-	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; CHARMELEON
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; CHARIZARD
+	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; CHARMANDER
+	db MOOD_CALM       | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; CHARMELEON
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; CHARIZARD
 	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; SQUIRTLE
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; WARTORTLE
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; BLASTOISE
@@ -29,8 +30,8 @@ WildMonAttributes:
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2                                    ; FEAROW
 	db MOOD_AGGRESSIVE | WILD_MON_PINK   << 2                                    ; EKANS
 	db MOOD_AGGRESSIVE | WILD_MON_PINK   << 2                                    ; ARBOK
-	db MOOD_SHY        | WILD_MON_RED    << 2                                    ; PIKACHU
-	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; RAICHU
+	db MOOD_SHY        | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; PIKACHU
+	db MOOD_CALM       | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; RAICHU
 	db MOOD_SHY        | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; SANDSHREW
 	db MOOD_CALM       | WILD_MON_BROWN  << 2                                    ; SANDSLASH
 	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; NIDORAN_F
@@ -41,8 +42,8 @@ WildMonAttributes:
 	db MOOD_AGGRESSIVE | WILD_MON_PINK   << 2                                    ; NIDOKING
 	db MOOD_SHY        | WILD_MON_RED    << 2                                    ; CLEFAIRY
 	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; CLEFABLE
-	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; VULPIX
-	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; NINETALES
+	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; VULPIX
+	db MOOD_CALM       | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; NINETALES
 	db MOOD_SHY        | WILD_MON_BLUE   << 2                                    ; JIGGLYPUFF
 	db MOOD_CALM       | WILD_MON_PINK   << 2                                    ; WIGGLYTUFF
 	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; ZUBAT
@@ -62,8 +63,8 @@ WildMonAttributes:
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; GOLDUCK
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; MANKEY
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2                                    ; PRIMEAPE
-	db MOOD_CALM       | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; GROWLITHE
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; ARCANINE
+	db MOOD_CALM       | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; GROWLITHE
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; ARCANINE
 	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; POLIWAG
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; POLIWHIRL
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; POLIWRATH
@@ -81,8 +82,8 @@ WildMonAttributes:
 	db MOOD_CALM       | WILD_MON_GRAY   << 2 | CAN_BE_STARTER                   ; GEODUDE
 	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2                                    ; GRAVELER
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2                                    ; GOLEM
-	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; PONYTA
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; RAPIDASH
+	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; PONYTA
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; RAPIDASH
 	db MOOD_CALM       | WILD_MON_PINK   << 2 | CAN_BE_STARTER                   ; SLOWPOKE
 	db MOOD_CALM       | WILD_MON_PINK   << 2                                    ; SLOWBRO
 	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; MAGNEMITE
@@ -96,16 +97,16 @@ WildMonAttributes:
 	db MOOD_AGGRESSIVE | WILD_MON_PINK   << 2                                    ; MUK
 	db MOOD_CALM       | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; SHELLDER
 	db MOOD_AGGRESSIVE | WILD_MON_PURPLE << 2                                    ; CLOYSTER
-	db MOOD_SHY        | WILD_MON_PINK   << 2 | CAN_BE_STARTER                   ; GASTLY
-	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2                                    ; HAUNTER
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; GENGAR
+	db MOOD_SHY        | WILD_MON_PINK   << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; GASTLY
+	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2 | GLOWS_AT_NIGHT                   ; HAUNTER
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; GENGAR
 	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2 | CAN_BE_STARTER                   ; ONIX
 	db MOOD_CALM       | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; DROWZEE
 	db MOOD_CALM       | WILD_MON_BROWN  << 2                                    ; HYPNO
 	db MOOD_CALM       | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; KRABBY
 	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; KINGLER
-	db MOOD_CALM       | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; VOLTORB
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; ELECTRODE
+	db MOOD_CALM       | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; VOLTORB
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; ELECTRODE
 	db MOOD_SHY        | WILD_MON_PINK   << 2                                    ; EXEGGCUTE
 	db MOOD_AGGRESSIVE | WILD_MON_GREEN  << 2                                    ; EXEGGUTOR
 	db MOOD_SHY        | WILD_MON_BROWN  << 2                                    ; CUBONE
@@ -130,7 +131,7 @@ WildMonAttributes:
 	db MOOD_AGGRESSIVE | WILD_MON_GREEN  << 2 | CAN_BE_STARTER                   ; SCYTHER
 	db MOOD_AGGRESSIVE | WILD_MON_PINK   << 2                                    ; JYNX
 	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2                                    ; ELECTABUZZ
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; MAGMAR
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; MAGMAR
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; PINSIR
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; TAUROS
 	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; MAGIKARP
@@ -139,8 +140,8 @@ WildMonAttributes:
 	db MOOD_CALM       | WILD_MON_PINK   << 2                                    ; DITTO
 	db MOOD_SHY        | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; EEVEE
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; VAPOREON
-	db MOOD_CALM       | WILD_MON_YELLOW << 2                                    ; JOLTEON
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; FLAREON
+	db MOOD_CALM       | WILD_MON_YELLOW << 2 | GLOWS_AT_NIGHT                   ; JOLTEON
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; FLAREON
 	db MOOD_CALM       | WILD_MON_PINK   << 2 | CAN_BE_STARTER                   ; PORYGON
 	db MOOD_SHY        | WILD_MON_BLUE   << 2                                    ; OMANYTE
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; OMASTAR
@@ -159,9 +160,9 @@ WildMonAttributes:
 	db MOOD_SHY        | WILD_MON_GREEN  << 2 | CAN_BE_STARTER                   ; CHIKORITA
 	db MOOD_CALM       | WILD_MON_GREEN  << 2                                    ; BAYLEEF
 	db MOOD_CALM       | WILD_MON_GREEN  << 2                                    ; MEGANIUM
-	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; CYNDAQUIL
-	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; QUILAVA
-	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; TYPHLOSION
+	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; CYNDAQUIL
+	db MOOD_CALM       | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; QUILAVA
+	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; TYPHLOSION
 	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; TOTODILE
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; CROCONAW
 	db MOOD_AGGRESSIVE | WILD_MON_BLUE   << 2                                    ; FERALIGATR
@@ -174,8 +175,8 @@ WildMonAttributes:
 	db MOOD_CALM       | WILD_MON_GREEN  << 2                                    ; SPINARAK
 	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2                                    ; ARIADOS
 	db MOOD_AGGRESSIVE | WILD_MON_BLUE   << 2                                    ; CROBAT
-	db MOOD_CALM       | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; CHINCHOU
-	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; LANTURN
+	db MOOD_CALM       | WILD_MON_BLUE   << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; CHINCHOU
+	db MOOD_CALM       | WILD_MON_BLUE   << 2 | GLOWS_AT_NIGHT                   ; LANTURN
 	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; PICHU
 	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; CLEFFA
 	db MOOD_SHY        | WILD_MON_RED    << 2                                    ; IGGLYBUFF
@@ -183,9 +184,9 @@ WildMonAttributes:
 	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; TOGETIC
 	db MOOD_SHY        | WILD_MON_GREEN  << 2 | CAN_BE_STARTER                   ; NATU
 	db MOOD_CALM       | WILD_MON_GREEN  << 2                                    ; XATU
-	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; MAREEP
-	db MOOD_CALM       | WILD_MON_PINK   << 2                                    ; FLAAFFY
-	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; AMPHAROS
+	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; MAREEP
+	db MOOD_CALM       | WILD_MON_PINK   << 2 | GLOWS_AT_NIGHT                   ; FLAAFFY
+	db MOOD_CALM       | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; AMPHAROS
 	db MOOD_CALM       | WILD_MON_GREEN  << 2 | ALWAYS_FRIENDLY                  ; BELLOSSOM
 	db MOOD_SHY        | WILD_MON_BLUE   << 2 | ALWAYS_FRIENDLY | CAN_BE_STARTER ; MARILL
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; AZUMARILL
@@ -204,7 +205,7 @@ WildMonAttributes:
 	db MOOD_CALM       | WILD_MON_GRAY   << 2                                    ; UMBREON
 	db MOOD_AGGRESSIVE | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; MURKROW
 	db MOOD_CALM       | WILD_MON_PINK   << 2                                    ; SLOWKING
-	db MOOD_SHY        | WILD_MON_GRAY   << 2                                    ; MISDREAVUS
+	db MOOD_SHY        | WILD_MON_GRAY   << 2 | GLOWS_AT_NIGHT                   ; MISDREAVUS
 	db MOOD_CALM       | WILD_MON_GRAY   << 2                                    ; UNOWN
 	db MOOD_SHY        | WILD_MON_BLUE   << 2                                    ; WOBBUFFET
 	db MOOD_SHY        | WILD_MON_PURPLE << 2 | CAN_BE_STARTER                   ; GIRAFARIG
@@ -222,8 +223,8 @@ WildMonAttributes:
 	db MOOD_AGGRESSIVE | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; SNEASEL
 	db MOOD_CALM       | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; TEDDIURSA
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2                                    ; URSARING
-	db MOOD_CALM       | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; SLUGMA
-	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; MAGCARGO
+	db MOOD_CALM       | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; SLUGMA
+	db MOOD_CALM       | WILD_MON_RED    << 2 | GLOWS_AT_NIGHT                   ; MAGCARGO
 	db MOOD_SHY        | WILD_MON_BROWN  << 2 | CAN_BE_STARTER                   ; SWINUB
 	db MOOD_CALM       | WILD_MON_BROWN  << 2                                    ; PILOSWINE
 	db MOOD_SHY        | WILD_MON_PINK   << 2 | CAN_BE_STARTER                   ; CORSOLA
@@ -232,8 +233,8 @@ WildMonAttributes:
 	db MOOD_SHY        | WILD_MON_RED    << 2                                    ; DELIBIRD
 	db MOOD_CALM       | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; MANTINE
 	db MOOD_AGGRESSIVE | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; SKARMORY
-	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2 | CAN_BE_STARTER                   ; HOUNDOUR
-	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2                                    ; HOUNDOOM
+	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; HOUNDOUR
+	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2 | GLOWS_AT_NIGHT                   ; HOUNDOOM
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; KINGDRA
 	db MOOD_SHY        | WILD_MON_BLUE   << 2 | CAN_BE_STARTER                   ; PHANPY
 	db MOOD_AGGRESSIVE | WILD_MON_GRAY   << 2                                    ; DONPHAN
@@ -244,7 +245,7 @@ WildMonAttributes:
 	db MOOD_AGGRESSIVE | WILD_MON_BLUE   << 2                                    ; HITMONTOP
 	db MOOD_SHY        | WILD_MON_PINK   << 2 | CAN_BE_STARTER                   ; SMOOCHUM
 	db MOOD_SHY        | WILD_MON_GRAY   << 2 | CAN_BE_STARTER                   ; ELEKID
-	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER                   ; MAGBY
+	db MOOD_SHY        | WILD_MON_RED    << 2 | CAN_BE_STARTER | GLOWS_AT_NIGHT  ; MAGBY
 	db MOOD_CALM       | WILD_MON_PINK   << 2 | CAN_BE_STARTER                   ; MILTANK
 	db MOOD_SHY        | WILD_MON_PINK   << 2 | ALWAYS_FRIENDLY                  ; BLISSEY
 	db MOOD_CALM       | WILD_MON_BROWN  << 2                                    ; RAIKOU

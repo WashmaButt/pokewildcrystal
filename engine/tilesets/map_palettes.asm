@@ -6,6 +6,7 @@ _LoadOverworldAttrmapPals::
 	cp TILESET_WILDS
 	jr nz, .not_wilds
 	farcall _LoadWildsAttrmap
+	farcall WildLightAttrmap
 	ret
 
 .not_wilds

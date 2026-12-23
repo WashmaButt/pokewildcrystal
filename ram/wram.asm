@@ -874,6 +874,17 @@ wc7d3:: ds 2
 ENDU
 
 
+SECTION "Wild Light Objects", WRAM0
+
+; the visible Pokemon and the player (see engine/overworld/wildlight.asm)
+wWildLightObjects:: ds NUM_WILD_LIGHTS * WILD_LIGHT_OBJECT_LENGTH
+wWildLitObjects:: db ; a bit for each if they're in the light
+wWildLightPlace:: dw ; coordinates of the player
+wWildLightAnchor:: dw ; copy of wBGMapAnchor
+wWildLightScreenX:: db ; its column and row
+wWildLightScreenY:: db
+
+
 SECTION "Unused Map Buffer", WRAM0
 
 ; This was a buffer for map-related pointers in the 1997 G/S prototype.
@@ -3812,7 +3823,7 @@ wLYOverridesBackup:: ds SCREEN_HEIGHT_PX
 wLYOverridesBackupEnd::
 
 
-SECTION "Battle Animations", WRAMX
+SECTION UNION "Battle Animations", WRAMX
 
 wBattleAnimTileDict::
 ; wBattleAnimTileDict pairs keys with values
@@ -3891,7 +3902,40 @@ wSurfWaveBGEffectEnd::
 ENDU
 
 
-SECTION "Mobile RAM", WRAMX
+SECTION UNION "Battle Animations", WRAMX
+
+; light at night (see engine/overworld/wildlight.asm); a byte for every tile on the background map
+	ds $100
+wWildNaturalAttributes:: ds TILEMAP_AREA ; without any light
+
+
+SECTION UNION "Mobile RAM", WRAMX
+
+	ds $400
+wWildLitTiles:: ds TILEMAP_AREA ; how many lights shine on it
+
+
+SECTION "Wild Light", WRAMX, ALIGN[5]
+
+wWildLightState::
+; by palette; nonzero if...
+wWildUsedPalettes:: ds 8 ; it's on the screen
+wWildLastUsedPalettes:: ds 8 ; it was, before the player's last step
+wWildLitPalettes:: ds 8 ; the palette for its lit version, or 0
+wWildLentPalettes:: ds 8 ; the light uses it instead
+wWildPaletteCounts:: ds 2 * 8 ; tiles on the screen: low bytes, then high bytes
+wWildNeededPalettes:: ds 8 ; there are lit tiles with it on the screen
+wWildLights:: ds NUM_WILD_LIGHTS * WILD_LIGHT_OBJECT_LENGTH ; copy of wWildLightObjects
+wWildLightFlags:: db
+wWildLightTimer:: db ; before it flickers
+wWildLightBrightness:: db
+wWildNextLight:: db ; index of the last one that moved
+wWildLightLastScreenX:: db ; wWildLightScreenX and Y before the player's last step
+wWildLightLastScreenY:: db
+wWildLightStateEnd::
+
+
+SECTION UNION "Mobile RAM", WRAMX
 
 w5_d800:: ds $200
 w5_da00:: ds $200

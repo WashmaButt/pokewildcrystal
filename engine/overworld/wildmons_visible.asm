@@ -405,7 +405,7 @@ WildLoadMonPals::
 	ld a, c
 	cp NUM_WILD_MONS
 	jr nz, .loop
-	ret
+	jp WildDarkenObjects
 
 .LoadPal:
 ; Copy the two colors of species a to de.

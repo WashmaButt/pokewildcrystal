@@ -179,6 +179,29 @@ DEF WILD_MON_PAL_MASK EQU %111 << 2
 
 DEF ALWAYS_FRIENDLY EQU 1 << 5
 DEF CAN_BE_STARTER  EQU 1 << 6
+DEF GLOWS_AT_NIGHT_F EQU 7
+DEF GLOWS_AT_NIGHT  EQU 1 << GLOWS_AT_NIGHT_F
+
+; light at night (see engine/overworld/wildlight.asm)
+DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 1 ; the last one is the player's mount
+DEF NUM_WILD_LIGHT_LEVELS EQU 3
+DEF WILD_LIGHT_WIDTH      EQU 8 ; tiles
+DEF WILD_LIGHT_HEIGHT     EQU 7
+; wWildLightObjects: flags, column and row on the background map
+DEF WILD_LIGHT_OBJECT_LENGTH EQU 3
+DEF WILD_LIGHT_OBJECT_F      EQU 0 ; there's someone
+DEF WILD_LIGHT_GLOWS_F       EQU 7
+; wWildNaturalAttributes
+DEF WILD_TILE_UNKNOWN_F EQU 4
+; wWildLightFlags
+	const_def
+	const WILD_LIGHT_ON_F       ; 0
+	const WILD_LIGHT_RELOAD_F   ; 1: the screen has been loaded again
+	const WILD_LIGHT_REDO_F     ; 2: the palettes for the tiles have changed
+	const WILD_LIGHT_FAILED_F   ; 3: there weren't enough palettes
+	const WILD_LIGHT_NEW_PALS_F ; 4
+	const WILD_LIGHT_EDGE_F     ; 5: the screen is still moving away from some tiles
+	const WILD_LIGHT_RETRY_F    ; 6: there may be enough palettes now
 
 DEF WILD_MON_GREET_DISTANCE     EQU 2 ; steps
 DEF WILD_STARTER_LEVEL          EQU 5

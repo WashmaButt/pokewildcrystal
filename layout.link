@@ -355,6 +355,8 @@ WRAMX 4
 WRAMX 5
 	align 8
 	"GBC Video"
+	align 5
+	"Wild Light"
 	org $d300
 	"Battle Animations"
 	org $d800

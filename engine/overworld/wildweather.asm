@@ -224,6 +224,7 @@ WildDrawWeather::
 	call WildLoadMonPals
 	farcall ApplyWildMonPals
 .no_update
+	call WildUpdateLight
 	call WildDrawSplash
 	ld c, WILD_BUBBLES
 	ld a, [wWildWeather]
