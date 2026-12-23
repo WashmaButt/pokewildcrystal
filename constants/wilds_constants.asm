@@ -80,7 +80,7 @@ DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
 DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
 DEF WILDS_SWAMP_LEVEL    EQU 88  ; below this, forests are swamps
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
-DEF WILDS_HIGHLAND_LEVEL EQU 122 ; from here up is highlands, unless cold or hot
+DEF WILDS_HIGHLAND_LEVEL EQU 126 ; from here up is highlands, unless cold or hot
 DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
 DEF WILDS_PLATEAU_LEVEL  EQU 146 ; from here up, highlands give way to other biomes again
 
@@ -98,15 +98,15 @@ DEF WILDS_BEACH_ROCK_HASH   EQU 14  ; below this: a rock
 DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 
 ; temperature and moisture (4-131)
-DEF WILDS_COLD EQU 44 ; below this is snowfield, without rivers
+DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
 DEF WILDS_HOT  EQU 94 ; from here up is desert
-DEF WILDS_COOL EQU 52 ; below this is a graveyard, if it's moist enough
-DEF WILDS_CHILLY EQU 54 ; below this, low ground is raised by twice the difference...
+DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
+DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...
 DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this
-DEF WILDS_DRY  EQU 48 ; below this is savanna
-DEF WILDS_WET  EQU 61 ; from here up is forest
+DEF WILDS_DRY  EQU 44 ; below this is savanna
+DEF WILDS_WET  EQU 69 ; from here up is forest
 DEF WILDS_MOIST EQU 74 ; from here up graveyards are possible
-DEF WILDS_VERY_WET EQU 78 ; from here up is deep forest
+DEF WILDS_VERY_WET EQU 82 ; from here up is deep forest
 
 ; a new world is rejected if fewer blocks than this can be walked to around the camp
 DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400
