@@ -312,11 +312,26 @@ TradeAnim_End:
 	set JUMPTABLE_EXIT_F, [hl]
 	ret
 
+TradeAnim_CheckPlayer1:
+; Return carry if the running script is the one of TradeAnimation, not of TradeAnimationPlayer2.
+	ld hl, wTradeAnimAddress
+	ld a, [hli]
+	sub LOW(TradeAnimationPlayer2)
+	ld a, [hl]
+	sbc HIGH(TradeAnimationPlayer2)
+	ret
+
 TradeAnim_TubeToOT1:
 	ld a, TRADEANIM_RIGHT_ARROW
 	call TradeAnim_PlaceTrademonStatsOnTubeAnim
 	ld a, [wLinkTradeSendmonSpecies]
 	ld [wTempIconSpecies], a
+	call TradeAnim_CheckPlayer1
+	ld hl, wPlayerTrademonDVs
+	jr c, .got_dvs
+	ld hl, wOTTrademonDVs
+.got_dvs
+	predef GetUnownLetter
 	xor a
 	depixel 5, 11, 4, 0
 	ld b, $0
@@ -327,6 +342,12 @@ TradeAnim_TubeToPlayer1:
 	call TradeAnim_PlaceTrademonStatsOnTubeAnim
 	ld a, [wLinkTradeGetmonSpecies]
 	ld [wTempIconSpecies], a
+	call TradeAnim_CheckPlayer1
+	ld hl, wOTTrademonDVs
+	jr c, .got_dvs
+	ld hl, wPlayerTrademonDVs
+.got_dvs
+	predef GetUnownLetter
 	ld a, TRADEANIMSTATE_2
 	depixel 9, 18, 4, 4
 	ld b, $4

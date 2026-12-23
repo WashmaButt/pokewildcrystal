@@ -1,46 +1,3 @@
-; IconPointers indexes (see data/icon_pointers.asm)
-	const_def
-	const ICON_NULL
-	const ICON_POLIWAG
-	const ICON_JIGGLYPUFF
-	const ICON_DIGLETT
-	const ICON_PIKACHU
-	const ICON_STARYU
-	const ICON_FISH
-	const ICON_BIRD
-	const ICON_MONSTER
-	const ICON_CLEFAIRY
-	const ICON_ODDISH
-	const ICON_BUG
-	const ICON_GHOST
-	const ICON_LAPRAS
-	const ICON_HUMANSHAPE
-	const ICON_FOX
-	const ICON_EQUINE
-	const ICON_SHELL
-	const ICON_BLOB
-	const ICON_SERPENT
-	const ICON_VOLTORB
-	const ICON_SQUIRTLE
-	const ICON_BULBASAUR
-	const ICON_CHARMANDER
-	const ICON_CATERPILLAR
-	const ICON_UNOWN
-	const ICON_GEODUDE
-	const ICON_FIGHTER
-	const ICON_EGG
-	const ICON_JELLYFISH
-	const ICON_MOTH
-	const ICON_BAT
-	const ICON_SNORLAX
-	const ICON_HO_OH
-	const ICON_LUGIA
-	const ICON_GYARADOS
-	const ICON_SLOWPOKE
-	const ICON_SUDOWOODO
-	const ICON_BIGMON
-DEF NUM_ICONS EQU const_value - 1
-
 ; LoadMenuMonIcon.Jumptable indexes (see engine/gfx/mon_icons.asm)
 	const_def
 	const MONICON_PARTYMENU
@@ -54,13 +11,8 @@ DEF NUM_ICONS EQU const_value - 1
 ; party menu icon palettes (see gfx/stats/party_menu_ob.pal)
 	const_def
 	const PAL_ICON_RED    ; 0
-	const PAL_ICON_BLUE   ; 1
-	const PAL_ICON_GREEN  ; 2
-	const PAL_ICON_BROWN  ; 3
-	const PAL_ICON_PINK   ; 4
-	const PAL_ICON_GRAY   ; 5
-	const PAL_ICON_TEAL   ; 6
-	const PAL_ICON_PURPLE ; 7
+
+DEF NAMED_MON_ICON_PAL EQU 7 ; in the naming screen
 
 ; OAM attribute of a sprite that uses its object's own icon palette
 DEF PAL_ICON_DYNAMIC EQU -1

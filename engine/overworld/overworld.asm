@@ -264,10 +264,12 @@ GetMonSprite:
 	jr .GotSprite
 
 .BreedMon1
+	ld hl, wBreedMon1DVs
 	ld a, [wBreedMon1Species]
 	jr .Mon
 
 .BreedMon2
+	ld hl, wBreedMon2DVs
 	ld a, [wBreedMon2Species]
 
 .Mon:
@@ -275,6 +277,12 @@ GetMonSprite:
 	and a
 	jr z, .NoBreedmon
 
+	cp UNOWN
+	jr nz, .GotLetter
+	push de
+	predef GetUnownLetter
+	pop de
+.GotLetter
 	farcall LoadOverworldMonIcon
 
 .GotSprite:

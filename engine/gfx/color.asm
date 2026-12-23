@@ -103,6 +103,7 @@ InitPartyMenuPalettes:
 	ld hl, PalPacket_PartyMenu + 1
 	call CopyFourPalettes
 	call InitPartyMenuOBPals
+	farcall LoadPartyIconPalettes
 	call WipeAttrmap
 	ret
 
@@ -659,6 +660,23 @@ InitPartyMenuOBPals:
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
 	ret
+
+CopyMonIconPalette:
+; Copy the two colors of species e with the DVs at bc to object palette d.
+	push de
+	ld a, e
+	call GetMonNormalOrShinyPalettePointer
+	pop af
+	add a
+	add a
+	add a
+	add LOW(wOBPals1 + COLOR_SIZE)
+	ld e, a
+	ld d, HIGH(wOBPals1 + COLOR_SIZE)
+	assert HIGH(wOBPals1 + COLOR_SIZE) == HIGH(wOBPals1 palette 7 color 2)
+	ld bc, 2 * COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	jp FarCopyWRAM
 
 GetBattlemonBackpicPalettePointer:
 	push de
