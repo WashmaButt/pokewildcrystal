@@ -12,6 +12,7 @@ DEF WILD_SCENE_CLIMAX       EQU 44
 DEF WILD_SCENE_LENGTH       EQU 66
 DEF WILD_BEAST_SCENE_LENGTH EQU 30
 DEF WILD_BEAST_SCENE_CRY    EQU 8
+DEF WILD_BEAST_SCENE_MARGIN EQU 8 ; pixels from the borders of the screen
 DEF WILD_BOLT_LENGTH        EQU 7
 
 DEF WILD_SCENE_FADE  EQU 1 ; for WildSetSceneColors
@@ -57,12 +58,14 @@ WildCheckBeast::
 	ld hl, OBJECT_SPRITE_X
 	add hl, bc
 	ld a, [hl]
-	cp SCREEN_WIDTH_PX - 2 * TILE_WIDTH + 1
+	sub WILD_BEAST_SCENE_MARGIN
+	cp SCREEN_WIDTH_PX - 2 * TILE_WIDTH - 2 * WILD_BEAST_SCENE_MARGIN + 1
 	jr nc, .not_yet
 	ld hl, OBJECT_SPRITE_Y
 	add hl, bc
 	ld a, [hl]
-	cp SCREEN_HEIGHT_PX - 2 * TILE_WIDTH + 1
+	sub WILD_BEAST_SCENE_MARGIN
+	cp SCREEN_HEIGHT_PX - 2 * TILE_WIDTH - 2 * WILD_BEAST_SCENE_MARGIN + 1
 	jr nc, .not_yet
 	ld a, BANK(.Script)
 	ld hl, .Script
