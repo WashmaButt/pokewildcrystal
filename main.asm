@@ -775,3 +775,8 @@ INCLUDE "engine/menus/notebook_ui.asm"
 SECTION "Bag Notebook", ROMX
 
 INCLUDE "engine/items/pack_notebook.asm"
+
+
+SECTION "Battle UI", ROMX
+
+INCLUDE "engine/battle/battle_ui.asm"
