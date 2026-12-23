@@ -23,6 +23,7 @@ WildSetTileset:
 .land
 	xor a
 	ld [wWildDungeonFloor], a
+	ld [wWildSky], a
 	call WildCheckSeaFloor
 	jr nz, .got_state
 	xor a ; PLAYER_NORMAL
@@ -45,6 +46,10 @@ WildGetTileset:
 	call WildCheckSeaFloor
 	ld a, TILESET_WILDS_SEA
 	ret z
+	ld a, [wWildSky]
+	and a
+	ld a, TILESET_WILDS_SKY
+	ret nz
 	ld a, TILESET_WILDS
 	ret
 

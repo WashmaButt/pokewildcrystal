@@ -380,6 +380,15 @@ INCBIN "data/tilesets/wilds_lava_cave_metatiles.bin"
 TilesetWildsLavaCaveColl::
 INCLUDE "data/tilesets/wilds_lava_cave_collision.asm"
 
+TilesetWildsSkyGFX::
+INCBIN "gfx/tilesets/wilds_sky.2bpp.lz"
+
+TilesetWildsSkyMeta::
+INCBIN "data/tilesets/wilds_sky_metatiles.bin"
+
+TilesetWildsSkyColl::
+INCLUDE "data/tilesets/wilds_sky_collision.asm"
+
 TilesetWildsRuinsGFX::
 INCBIN "gfx/tilesets/wilds_ruins.2bpp.lz"
 

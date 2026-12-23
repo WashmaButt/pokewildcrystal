@@ -117,6 +117,9 @@ WildLookUpHarvest:
 WildGetHarvestID:
 ; Return the ID for WildHarvests of the block at hl in de.
 	ld a, [wMapTileset]
+	ld de, -1
+	cp TILESET_WILDS_SKY
+	ret z
 	sub TILESET_WILDS
 	jr z, .surface
 	ld e, [hl]

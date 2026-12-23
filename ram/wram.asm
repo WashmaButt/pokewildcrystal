@@ -3456,7 +3456,9 @@ wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WIL
 
 wWildHarvestIndex:: db ; next entry of wWildHarvests
 
-	ds 2
+wWildSky:: db ; TRUE above the clouds
+
+	ds 1
 
 UNION
 wEventFlags:: flag_array NUM_EVENTS

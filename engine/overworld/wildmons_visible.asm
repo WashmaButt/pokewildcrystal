@@ -149,6 +149,7 @@ WildSpawnMon:
 	ld a, c
 	call WildChooseMon
 	farcall WildTryBeast
+	farcall WildSkyChooseMon
 	call WildAddMon
 	farcall WildRollShiny
 
@@ -956,6 +957,8 @@ WildCheckMonContact::
 	ret
 
 .got_starter
+	farcall WildSkyInput
+	ret c
 	call WildCheckGetOff
 	ret c
 	ld a, [wPlayerState]

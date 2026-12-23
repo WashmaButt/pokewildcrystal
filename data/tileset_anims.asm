@@ -39,6 +39,7 @@ TilesetWildsRuinsAnim:
 	tileframe DoneTileAnimation
 
 TilesetWildsCaveAnim:
+TilesetWildsSkyAnim:
 TilesetWildsIceCaveAnim:
 TilesetWildsLavaCaveAnim:
 	tileframe WaitTileAnimation

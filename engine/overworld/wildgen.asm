@@ -70,6 +70,10 @@ WildNoiseLayers:
 .End
 DEF NUM_WILDS_LAYERS EQU (WildNoiseLayers.End - WildNoiseLayers) / 8
 
+WildSkyNoiseLayers:
+	noise_layer 5, 2, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
+	noise_layer 3, 1, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
+
 WildBiomeScatter:
 ; For a block hash below the first value: trees. Below the second: a single tree.
 ; From the third up: a detail such as flowers.
@@ -368,6 +372,7 @@ WildCheckPlayerStuck::
 	dw TilesetWildsIceCaveColl
 	dw TilesetWildsLavaCaveColl
 	dw TilesetWildsRuinsColl
+	dw TilesetWildsSkyColl
 
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
@@ -418,12 +423,15 @@ WildGenerateMap::
 	ld [wWildOriginX], a
 	ld [wWildOriginY], a
 .got_origin
-	call WildMarkExplored
+	ld a, [wWildSky]
+	and a
+	call z, WildMarkExplored
 	call WildSetWeatherFront
 	ld hl, wWildSeed
 	ld de, wWildGenSeed
 	ld bc, 4
 	call CopyBytes
+	farcall WildSkySeed
 	ld a, [wWildOriginX]
 	sub MAP_CONNECTION_PADDING_WIDTH
 	ld [wWildGenX], a
@@ -431,13 +439,19 @@ WildGenerateMap::
 	sub MAP_CONNECTION_PADDING_WIDTH
 	ld [wWildGenY], a
 
+	ld hl, WildNoiseLayers
+	ld b, NUM_WILDS_LAYERS
+	ld a, [wWildSky]
+	and a
+	jr z, .got_layers
+	ld hl, WildSkyNoiseLayers
+	ld b, 2
+.got_layers
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 
-	ld hl, WildNoiseLayers
-	ld b, NUM_WILDS_LAYERS
 .layer_loop
 	push bc
 	push hl
@@ -449,6 +463,8 @@ WildGenerateMap::
 	dec b
 	jr nz, .layer_loop
 
+	farcall WildMakeSky
+	jr c, .sky
 	call WildFindFeatures
 	call WildPlaceBlocks
 
@@ -463,6 +479,11 @@ WildGenerateMap::
 	cp MAP_WILDS_CAMP
 	call z, WildPlaceCamp
 	farcall WildLoadSkins
+	ret
+
+.sky
+	pop af
+	ldh [rWBK], a
 	ret
 
 DEF WILDS_CENTER_BLOCK EQU (WILDS_CAMP_Y + MAP_CONNECTION_PADDING_WIDTH) * WILDS_BUFFER_SIZE + WILDS_CAMP_X + MAP_CONNECTION_PADDING_WIDTH
