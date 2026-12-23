@@ -427,17 +427,13 @@ WildPartClouds::
 	ret
 
 WildSkyRise::
-; Fly up, faster and faster, while the clouds come down.
+; Fly up, faster and faster. There's no mist above the ground, where it looks like snow.
 	call WildStartAnim
 	ld hl, WILD_FLY_MAX_HEIGHT << 8
 	call WildSetFlyHeight
 	xor a
 .loop
 	ld [wWildAnimTimer], a
-	ld c, 0 ; from the top
-	lb de, 0, 48
-	call WildAddCloudAcross
-	ld a, [wWildAnimTimer]
 	ld e, a
 	ld d, 0
 rept 4
@@ -545,13 +541,6 @@ WildSkyDiveOut::
 	ld a, WILD_DIVE_FRAMES
 .loop
 	ld [wWildAnimTimer], a
-	cp WILD_DIVE_FRAMES / 2
-	jr c, .no_cloud
-	ld c, 160 ; from the bottom
-	lb de, 0, -56
-	call WildAddCloudAcross
-.no_cloud
-	ld a, [wWildAnimTimer]
 	ld bc, -20
 	ld hl, wWildAnimHeight
 	push af
@@ -611,29 +600,6 @@ WildSetFlyHeight:
 	ld [wWildAnimHeight + 1], a
 	ld [wWildFlyHeight], a
 	ret
-
-WildAddCloudAcross:
-; Every few frames, add a wisp at height c with speed d, e.
-	ld a, [wWildAnimTimer]
-	and 4 - 1
-	ret nz
-	ld a, [wWildAnimTimer]
-	and 4
-	ld a, PARTICLE_WISP
-	jr z, .got_kind
-	ld a, PARTICLE_SMALL_WISP
-.got_kind
-	ld [wWildParticleKind], a
-	push bc
-	push de
-	call Random
-	pop de
-	pop bc
-	and $7f
-	add 24
-	ld b, a
-	ld a, 60
-	jr WildAddParticle
 
 WildAddRing:
 ; Add 8 particles around b, c, which move away at speed d. If they're wisps, every other one is
