@@ -1,7 +1,7 @@
 ; Animations of what happens above the clouds: Mew appears, the thick clouds open, and the player
 ; flies up and down through the clouds.
 ;
-; They have up to NUM_WILD_PARTICLES stars and puffs of cloud, which are drawn after the objects of
+; They have up to NUM_WILD_PARTICLES stars and wisps of mist, which are drawn after the objects of
 ; the map. Nothing else moves in the meantime.
 
 DEF WILD_PARTICLE_TILE EQU $f8 ; in VRAM bank 1, like the emotes
@@ -19,8 +19,11 @@ DEF PARTICLE_DY    rb
 
 	const_def
 	const PARTICLE_STAR       ; 0: twinkles
-	const PARTICLE_PUFF       ; 1: 16x16 pixels
-	const PARTICLE_SMALL_PUFF ; 2
+	const PARTICLE_WISP       ; 1: 16x8 pixels, gets smaller and fades away
+	const PARTICLE_SMALL_WISP ; 2
+
+DEF WISP_SMALL_FRAMES EQU 16 ; from here on it's small...
+DEF WISP_FADE_FRAMES  EQU 8  ; ...and blinks
 
 DEF MEW_CIRCLE_FRAMES EQU 128 ; twice around the player
 DEF MEW_BURST_FRAMES  EQU 40
@@ -275,18 +278,11 @@ WildPartClouds::
 	ldh [hBGMapMode], a
 	call LoadOverworldTilemapAndAttrmapPals
 	farcall HDMATransferTilemapAndAttrmap_Overworld
-	ld a, [wWildAnimTimer]
-	and 1
-	jr z, .no_ring
-	ld a, PARTICLE_PUFF
-	ld [wWildParticleKind], a
-	call WildGetPlayerPosition
-	ld d, 40
-	call WildAddRing
-.no_ring
-	ld c, 7
+	ld c, 8
 .frame_loop
 	push bc
+	bit 0, c
+	call z, .AddWisp
 	call WildAnimFrame
 	pop bc
 	dec c
@@ -296,6 +292,53 @@ WildPartClouds::
 	cp 11
 	jr nz, .loop
 	jp WildEndAnim
+
+.AddWisp:
+; Add a wisp about where the clouds are now, which moves away from the player.
+	call Random
+	ld c, a ; angle
+	ld a, [wWildParticleKind]
+	cp PARTICLE_WISP
+	ld a, PARTICLE_WISP
+	jr nz, .got_kind
+	ld a, PARTICLE_SMALL_WISP
+.got_kind
+	ld [wWildParticleKind], a
+	ld a, [wWildAnimTimer]
+	add a
+	add a
+	add a
+	ld b, a
+	ld d, a
+	ld a, c
+	call WildAnimSine
+	push af
+	ld d, b
+	ld a, c
+	add 16
+	call WildAnimSine
+	push af
+	ld d, 10
+	ld a, c
+	call WildAnimSine
+	ld b, a
+	ld d, 14
+	ld a, c
+	add 16
+	call WildAnimSine
+	ld d, a
+	ld e, b
+	push de
+	call WildGetPlayerPosition
+	pop de
+	pop af
+	add b
+	ld b, a
+	pop af
+	add c
+	ld c, a
+	ld a, 28
+	jp WildAddParticle
 
 .Clear:
 ; Remove the corners of clouds up to [wWildAnimTimer] blocks away.
@@ -445,7 +488,7 @@ WildSkyRiseOut::
 	jp WildEndAnim
 
 .Ring:
-	ld a, PARTICLE_PUFF
+	ld a, PARTICLE_WISP
 	ld [wWildParticleKind], a
 	call WildGetPlayerPosition
 	ld a, c
@@ -527,7 +570,7 @@ WildSkyDiveOut::
 WildSkySplash::
 ; The player fell into the water.
 	call WildStartAnim
-	ld a, PARTICLE_SMALL_PUFF
+	ld a, PARTICLE_SMALL_WISP
 	ld [wWildParticleKind], a
 	call WildGetPlayerPosition
 	ld a, c
@@ -570,15 +613,15 @@ WildSetFlyHeight:
 	ret
 
 WildAddCloudAcross:
-; Every few frames, add a puff at height c with speed d, e.
+; Every few frames, add a wisp at height c with speed d, e.
 	ld a, [wWildAnimTimer]
 	and 4 - 1
 	ret nz
 	ld a, [wWildAnimTimer]
 	and 4
-	ld a, PARTICLE_PUFF
+	ld a, PARTICLE_WISP
 	jr z, .got_kind
-	ld a, PARTICLE_SMALL_PUFF
+	ld a, PARTICLE_SMALL_WISP
 .got_kind
 	ld [wWildParticleKind], a
 	push bc
@@ -593,7 +636,7 @@ WildAddCloudAcross:
 	jr WildAddParticle
 
 WildAddRing:
-; Add 8 particles around b, c, which move away at speed d. If they're puffs, every other one is
+; Add 8 particles around b, c, which move away at speed d. If they're wisps, every other one is
 ; small.
 	xor a
 .loop
@@ -620,7 +663,7 @@ WildAddRing:
 	ld a, [wWildParticleKind]
 	and a
 	jr z, .next
-	xor PARTICLE_PUFF ^ PARTICLE_SMALL_PUFF
+	xor PARTICLE_WISP ^ PARTICLE_SMALL_WISP
 	ld [wWildParticleKind], a
 .next
 	pop de
@@ -856,47 +899,47 @@ WildAnimFrame:
 	cp OAM_YCOORD_HIDDEN + 8
 	jr nc, .outside
 	pop af
-	ld b, WILD_PARTICLE_TILE + 3
-	cp PARTICLE_SMALL_PUFF
-	jr z, .one_sprite
-	cp PARTICLE_PUFF
-	jr z, .puff
 	ld b, WILD_PARTICLE_TILE
+	and a
+	jr nz, .wisp
 	bit 2, c
 	jr z, .one_sprite
 	inc b
-.one_sprite
-	ld c, 0
-	jr .Draw
+	jr .one_sprite
 
 .outside
 	pop af
 	ret
 
-.puff
-	ld b, WILD_PARTICLE_TILE + 2
+.wisp
+	ld b, a
+	ld a, c
+	cp WISP_FADE_FRAMES
+	jr nc, .not_fading
+	rra
+	ret c
+.not_fading
+	ld a, b
+	ld b, WILD_PARTICLE_TILE + 3
+	cp PARTICLE_SMALL_WISP
+	jr z, .one_sprite
+	ld a, c
+	cp WISP_SMALL_FRAMES
+	jr c, .one_sprite
+	dec b
 	ld a, l
 	sub 4
 	ld l, a
-	ld a, h
-	sub 4
-	ld h, a
 	ld c, 0
 	call .Draw
 	ld a, l
 	add 8
 	ld l, a
 	ld c, OAM_XFLIP
-	call .Draw
-	ld a, h
-	add 8
-	ld h, a
-	ld c, OAM_XFLIP | OAM_YFLIP
-	call .Draw
-	ld a, l
-	sub 8
-	ld l, a
-	ld c, OAM_YFLIP
+	jr .Draw
+
+.one_sprite
+	ld c, 0
 
 .Draw:
 ; Draw tile b at l, h with attributes c.
