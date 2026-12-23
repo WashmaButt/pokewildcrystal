@@ -197,8 +197,6 @@ TryWildEncounter::
 	ld a, [wWildRepel]
 	cp WILD_USING_REPEL
 	jr z, .no_battle
-	cp WILD_USING_CHARM
-	jr z, .no_battle
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr z, .no_battle
@@ -208,6 +206,10 @@ TryWildEncounter::
 	jr nz, .no_battle
 	call CheckRepelEffect
 	jr nc, .no_battle
+	ld a, [wCurPartyLevel]
+	ld b, a
+	farcall WildIsCharmed
+	jr c, .no_battle
 	xor a
 	ret
 

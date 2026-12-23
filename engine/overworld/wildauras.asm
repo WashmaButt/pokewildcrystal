@@ -4,9 +4,8 @@
 ; The others last until another field move is used, or until the same one is chosen again. The
 ; one that's being used is in wWildRepel:
 ; - REPEL: wild Pokemon stay away.
-; - CHARM: they don't attack, don't run away, and come closer.
+; - CHARM: those of a lower level than the user don't attack, don't run away, and come closer.
 ; - FLASH: the player has a light at night.
-; - ATTACK: the battle starts with a wild Pokemon that's hurt, if the player walks into it.
 
 WildGetMoreFieldMoves::
 ; Return more field moves of species [wCurPartySpecies] in e, as a set of WILD_*_F bits.
@@ -41,13 +40,8 @@ WildGetMoreFieldMoves::
 .no_flash
 	ld hl, WildCharmMons
 	call .IsInList
-	jr nc, .no_charm
-	set WILD_CHARM_F, e
-.no_charm
-	ld a, DARK
-	call .IsType
 	ret nc
-	set WILD_ATTACK_F, e
+	set WILD_CHARM_F, e
 	ret
 
 .IsType:
@@ -82,9 +76,9 @@ WildAuraFunction::
 	cp PLAYER_RIDE
 	jr nc, .failed
 	ld a, c
-	cp WILD_USING_ATTACK
+	cp WILD_USING_CHARM
 	jr nz, .queue
-; Remember who attacks. It's not needed for riding now.
+; Remember who it is, because its level matters. It's not needed for riding now.
 	ld a, [wCurPartySpecies]
 	ld [wWildMount], a
 .queue
@@ -161,7 +155,6 @@ WildAuraScript:
 	li "REPEL"
 	li "CHARM"
 	li "FLASH"
-	li "ATTACK"
 	assert_list_length NUM_WILD_USING
 
 WildUsingText:
@@ -180,6 +173,107 @@ WildStoppedUsingText:
 	text " no"
 	cont "more."
 	done
+
+WildIsCharmed::
+; Return carry if the party has a Pokemon that uses CHARM well enough for a wild one at level b.
+; Preserves bc and de.
+	ld a, [wWildRepel]
+	cp WILD_USING_CHARM
+	jr nz, .no
+	push de
+	ld a, [wPartyCount]
+	ld d, a
+	ld hl, wPartyMon1Species
+.loop
+	ld a, [wWildMount]
+	cp [hl]
+	jr nz, .next
+	push hl
+	push de
+	ld de, MON_LEVEL
+	add hl, de
+	pop de
+	ld a, b
+	cp [hl]
+	pop hl
+	jr c, .done
+.next
+	push de
+	ld de, PARTYMON_STRUCT_LENGTH
+	add hl, de
+	pop de
+	dec d
+	jr nz, .loop
+	and a
+.done
+	pop de
+	ret
+
+.no
+	and a
+	ret
+
+WildFossilScript:
+; A Pokemon has come out of the ground: [wTempWildMonSpecies], at level [wCurPartyLevel].
+	callasm .Calm
+	iftrue .StaysCalm
+	randomwildmon ; uses wTempWildMonSpecies
+	startbattle
+	reloadmapafterbattle
+	end
+
+.StaysCalm:
+	callasm WildSetScriptVarToSlot
+	cry 0
+	end
+
+.Calm:
+; With CHARM, put it in front of the player instead. Set wScriptVar if that's possible.
+	xor a
+	ld [wScriptVar], a
+	ld a, [wCurPartyLevel]
+	ld b, a
+	call WildIsCharmed
+	ret nc
+	ld c, 0
+.slot_loop
+	push bc
+	farcall WildIsSlotReserved
+	pop bc
+	jr nc, .got_slot
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS
+	jr nz, .slot_loop
+	ret
+
+.got_slot
+	ld a, c
+	ld [wWildMonSlot], a
+	ld b, 0
+	ld hl, wWildMonSpecies
+	add hl, bc
+	ld a, [hl]
+	and a
+	jr z, .free
+	farcall WildRemoveMon
+.free
+	call GetFacingTileCoord
+	ld a, d
+	ld [wWildMonNewX], a
+	ld a, e
+	ld [wWildMonNewY], a
+	ld a, SPRITEMOVEDATA_WILD_MON
+	ld [wWildMonNewMovement], a
+	farcall WildAddMon
+	farcall WildRollShiny
+	ld a, TRUE
+	ld [wScriptVar], a
+	ret
+
+WildSetScriptVarToSlot:
+	farcall WildSetScriptVarToMon
+	ret
 
 WildHeadbuttFromMenu::
 ; Return carry if there's a tree in front of the player.
@@ -348,7 +442,7 @@ WildShinyBits:
 
 WildPrepareMon::
 ; Remember what's special about the visible Pokemon in slot c, before it's battled or joins the
-; player. b is TRUE if a Pokemon that uses ATTACK can surprise it.
+; player.
 	ld d, 1 << WILD_BATTLE_FIXED_F
 	ld a, c
 	ld hl, WildShinyBits
@@ -362,59 +456,12 @@ WildPrepareMon::
 	jr z, .not_shiny
 	set WILD_BATTLE_SHINY_F, d
 .not_shiny
-	ld a, b
-	and a
-	jr z, .no_ambush
-	ld a, [wWildRepel]
-	cp WILD_USING_ATTACK
-	jr nz, .no_ambush
-; Is it still in the party?
-	ld a, [wWildMount]
-	ld b, a
-	ld hl, wPartySpecies
-.loop
-	ld a, [hli]
-	cp -1
-	jr z, .no_ambush
-	cp b
-	jr nz, .loop
-	set WILD_BATTLE_AMBUSH_F, d
-.no_ambush
 	ld hl, wWildMonFriendly
 	ld a, [hl]
 	and WILD_MON_BITS
 	or d
 	ld [hl], a
 	ret
-
-WildAmbushScript:
-	callasm .Check
-	iffalse .Done
-	getmonname STRING_BUFFER_3, USE_SCRIPT_VAR
-	opentext
-	writetext .AttackedText
-	playsound SFX_TACKLE
-	waitsfx
-	pause 15
-	closetext
-.Done:
-	end
-
-.Check:
-	ld hl, wWildMonFriendly
-	bit WILD_BATTLE_AMBUSH_F, [hl]
-	ld a, 0
-	jr z, .got_mon
-	ld a, [wWildMount]
-.got_mon
-	ld [wScriptVar], a
-	ret
-
-.AttackedText:
-	text_ram wStringBuffer3
-	text ""
-	line "attacked!"
-	done
 
 WildAdjustDVs::
 ; Change the random DVs in bc if they're for a visible Pokemon, to make it shiny only if it was.
@@ -439,27 +486,6 @@ WildAdjustDVs::
 	cp WILD_SHINY_DVS
 	ret nz
 	inc c
-	ret
-
-WildHurtAmbushedMon::
-; It loses a quarter of its HP if it was attacked before the battle.
-	ld hl, wWildMonFriendly
-	bit WILD_BATTLE_AMBUSH_F, [hl]
-	ret z
-	ld hl, wEnemyMonHP
-	ld a, [hli]
-	ld b, a
-	ld c, [hl]
-	srl b
-	rr c
-	srl b
-	rr c
-	ld a, [hl]
-	sub c
-	ld [hld], a
-	ld a, [hl]
-	sbc b
-	ld [hl], a
 	ret
 
 INCLUDE "data/wild/wild_auras.asm"

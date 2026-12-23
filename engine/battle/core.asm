@@ -6279,7 +6279,6 @@ LoadEnemyMon:
 	ld [hli], a
 	ld a, [wEnemyMonMaxHP + 1]
 	ld [hl], a
-	farcall WildHurtAmbushedMon
 
 ; ..unless it's a RoamMon
 	ld a, [wBattleType]

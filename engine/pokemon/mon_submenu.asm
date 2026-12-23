@@ -235,9 +235,6 @@ AddWildFieldMoves:
 	bit WILD_CHARM_F, e
 	ld a, MONMENUITEM_CHARM
 	call nz, AddMonMenuItem
-	bit WILD_ATTACK_F, e
-	ld a, MONMENUITEM_ATTACK
-	call nz, AddMonMenuItem
 	ld a, MONMENUITEM_FOLLOW
 	jp AddMonMenuItem
 

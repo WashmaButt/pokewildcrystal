@@ -254,13 +254,11 @@ DEF WILD_RARE_GIFT_CHANCE EQU 20 percent
 	const WILD_HEADBUTT_F ; 0
 	const WILD_FLASH_F    ; 1
 	const WILD_CHARM_F    ; 2
-	const WILD_ATTACK_F   ; 3
 ; wWildRepel (see engine/overworld/wildauras.asm)
 	const_def 1
 	const WILD_USING_REPEL  ; 1
 	const WILD_USING_CHARM  ; 2
 	const WILD_USING_FLASH  ; 3
-	const WILD_USING_ATTACK ; 4
 DEF NUM_WILD_USING EQU const_value - 1
 
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
@@ -282,7 +280,6 @@ DEF WILD_MON_BITS EQU (1 << NUM_WILD_MONS) - 1
 	const_def 4
 	const WILD_BATTLE_FIXED_F  ; 4: it was visible, so it's already known if it's shiny
 	const WILD_BATTLE_SHINY_F  ; 5
-	const WILD_BATTLE_AMBUSH_F ; 6
 ; Attack and Defense DVs of shiny Pokemon (see CheckShininess)
 DEF WILD_SHINY_MASK EQU %00101111
 DEF WILD_SHINY_DVS  EQU %00101010

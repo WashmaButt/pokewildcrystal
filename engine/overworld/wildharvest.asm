@@ -367,10 +367,7 @@ WildHarvestScript:
 	waitbutton
 	closetext
 	callasm WildReviveFossil
-	randomwildmon ; uses wTempWildMonSpecies
-	startbattle
-	reloadmapafterbattle
-	end
+	farsjump WildFossilScript
 
 .PackIsFull:
 	writetext WildHarvestPackIsFullText

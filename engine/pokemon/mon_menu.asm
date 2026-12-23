@@ -154,7 +154,6 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_CAMPFIRE,   MonMenu_Campfire
 	dbw MONMENUITEM_FOLLOW,     MonMenu_Follow
 	dbw MONMENUITEM_CHARM,      MonMenu_Charm
-	dbw MONMENUITEM_ATTACK,     MonMenu_Attack
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!
@@ -673,10 +672,6 @@ MonMenu_Follow:
 
 MonMenu_Charm:
 	ld c, WILD_USING_CHARM
-	jr MonMenu_WildAura
-
-MonMenu_Attack:
-	ld c, WILD_USING_ATTACK
 	jr MonMenu_WildAura
 
 MonMenu_Repel:

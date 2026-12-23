@@ -716,8 +716,12 @@ WildGetMonStep::
 	ld a, [wWildRepel]
 	cp WILD_USING_REPEL
 	jr z, .repelled
-	cp WILD_USING_CHARM
-	jr z, .charmed
+	push bc
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildIsMonCharmed
+	pop bc
+	jr c, .charmed
 	ld a, [wRepelEffect]
 	and a
 	jr nz, .wander
@@ -1002,7 +1006,7 @@ WildCheckMonContact::
 	add hl, de
 	ldh a, [hJoyDown]
 	and [hl]
-	jr nz, .player_contact
+	jr nz, .contact
 	pop bc
 	push bc
 	call WildGetMonMapObject
@@ -1026,10 +1030,10 @@ WildCheckMonContact::
 	ld a, [wWildRepel]
 	cp WILD_USING_REPEL
 	jr z, .no_contact
-	cp WILD_USING_CHARM
-	jr z, .no_contact
 	pop bc
 	push bc
+	call WildIsMonCharmed
+	jr c, .no_contact
 	call WildGetMonFlag
 	and [hl]
 	jr nz, .contact
@@ -1044,14 +1048,8 @@ WildCheckMonContact::
 	and a
 	ret
 
-.player_contact
-	pop bc
-	ld b, TRUE
-	jr .got_contact
 .contact
 	pop bc
-	ld b, FALSE
-.got_contact
 	ld a, c
 	ld [wWildMonSlot], a
 	farcall WildPrepareMon
@@ -1133,8 +1131,18 @@ WildCheckMonContact::
 	scf
 	ret
 
+WildIsMonCharmed:
+; Return carry if the Pokemon in slot c is under the influence of CHARM. Preserves bc and de.
+	push bc
+	ld b, 0
+	ld hl, wWildMonLevels
+	add hl, bc
+	ld b, [hl]
+	farcall WildIsCharmed
+	pop bc
+	ret
+
 WildMonBattleScript:
-	farscall WildAmbushScript
 	randomwildmon ; uses wTempWildMonSpecies
 	startbattle
 	callasm WildRemoveTalkedMon
@@ -1242,7 +1250,6 @@ WildGiveMon:
 	add hl, bc
 	ld a, [hl]
 	ld [wCurPartyLevel], a
-	ld b, FALSE
 	farcall WildPrepareMon
 	xor a ; NO_ITEM
 	ld [wCurItem], a
