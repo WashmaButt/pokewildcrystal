@@ -109,6 +109,11 @@ Landmarks:
 	landmark  -8, -16, DesertName
 	landmark  -8, -16, SnowfieldName
 	landmark  -8, -16, HighlandsName
+	landmark  -8, -16, SavannaName
+	landmark  -8, -16, DeepForestName
+	landmark  -8, -16, SwampName
+	landmark  -8, -16, GraveyardName
+	landmark  -8, -16, VolcanoName
 	landmark  -8, -16, BeachName
 	assert_table_length NUM_LANDMARKS
 
@@ -219,4 +224,9 @@ ForestName:          db "FOREST@"
 DesertName:          db "DESERT@"
 SnowfieldName:       db "SNOWFIELD@"
 HighlandsName:       db "HIGHLANDS@"
+SavannaName:         db "SAVANNA@"
+DeepForestName:      db "DEEP FOREST@"
+SwampName:           db "SWAMP@"
+GraveyardName:       db "GRAVEYARD@"
+VolcanoName:         db "VOLCANO@"
 BeachName:           db "BEACH@"

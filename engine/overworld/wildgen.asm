@@ -76,6 +76,11 @@ WildBiomeScatter:
 	db   0,  22, 226,  90 ; BIOME_DESERT
 	db  30,  62, 246,  80 ; BIOME_SNOWFIELD
 	db   0,  34, 214,  84 ; BIOME_HIGHLANDS
+	db  14,  30, 236,  70 ; BIOME_SAVANNA
+	db  72, 100, 236,  78 ; BIOME_DEEP_FOREST
+	db  30,  52, 220,  74 ; BIOME_SWAMP
+	db  26,  54, 238,  80 ; BIOME_GRAVEYARD
+	db   8,  30, 255,  84 ; BIOME_VOLCANO (lava instead of grass)
 	assert_table_length NUM_BLOCK_BIOMES
 
 WildBiomeBerryTrees:
@@ -86,6 +91,11 @@ WildBiomeBerryTrees:
 	db 0                          ; BIOME_DESERT
 	db WILDS_BLOCK_BERRY_TREE + 2 ; BIOME_SNOWFIELD
 	db 0                          ; BIOME_HIGHLANDS
+	db 0                          ; BIOME_SAVANNA
+	db 0                          ; BIOME_DEEP_FOREST
+	db 0                          ; BIOME_SWAMP
+	db 0                          ; BIOME_GRAVEYARD
+	db 0                          ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
 
 WildBiomePuddles:
@@ -95,7 +105,16 @@ WildBiomePuddles:
 	db 0                       ; BIOME_DESERT
 	db 0                       ; BIOME_SNOWFIELD
 	db WILDS_BLOCK_PUDDLES + 1 ; BIOME_HIGHLANDS
+	db 0                       ; BIOME_SAVANNA
+	db 0                       ; BIOME_DEEP_FOREST
+	db 0                       ; BIOME_SWAMP (always has some)
+	db 0                       ; BIOME_GRAVEYARD
+	db 0                       ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
+
+WildGrassMasks:
+; which block of tall grass to use for each mask of corners
+	db -1, 0, 1, 2, 3, 4, 5, 5, 6, 8, 7, 8, 9, 10, 11, 12
 
 WildInitWorld::
 ; Pick a seed for a new game. Try again if the camp turns out to be shut in.
@@ -222,34 +241,33 @@ DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
 	ret
 
 .IsOpen:
-	sub WILDS_BIOME_BLOCKS
-	jr c, .not_biome
-.modulo
-	cp NUM_WILDS_BIOME_BLOCKS
-	jr c, .got_block
-	sub NUM_WILDS_BIOME_BLOCKS
-	jr .modulo
-.got_block
-	cp WILDS_GROUND
-	jr c, .closed
+; Return whether most of block a can be walked on in a.
+	cp WILDS_GRASS_BLOCKS
+	jr nc, .open
+	cp WILDS_CLIFF_BLOCKS
+	jr nc, .closed
+	cp WILDS_BIOME_BLOCKS + BIOME_VOLCANO * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
+	jr z, .closed ; lava
+	cp WILDS_BLOCK_BEACH
+	jr c, .shore
+	cp WILDS_BIOME_BLOCKS
+	jr c, .open
+	assert WILDS_BIOME_BLOCKS % NUM_WILDS_BIOME_BLOCKS == 0
+	and NUM_WILDS_BIOME_BLOCKS - 1
 	cp WILDS_TREES
 	jr z, .closed
 .open
 	ld a, 1
 	ret
-.closed
-	xor a
-	ret
 
-.not_biome
-	add WILDS_BIOME_BLOCKS
-	cp WILDS_BLOCK_BEACH
-	jr nc, .open
+.shore
 	cp WILDS_BLOCK_SHALLOWS + 1
 	jr nc, .closed
 	cp WILDS_BLOCK_SHORE + 1
 	jr nc, .open
-	jr .closed
+.closed
+	xor a
+	ret
 
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
@@ -963,40 +981,66 @@ WildPlaceBlocks:
 .not_beach
 	ld a, [wWildGenHash]
 
-; Choose the biome: d = BIOME_*, e = its first block.
+; Choose the biome: d = BIOME_*.
 ; The hash moves the borders around a bit to make them ragged.
 DEF BORDER EQU 4 ; blur borders by this much to either side
 	and BORDER * 2 - 1
 	ld c, a
 	push hl
+	ld e, [hl] ; WILDS_ELEVATION
 	ld a, l
 	add WILDS_TEMPERATURE
 	ld l, a
 	ld a, [hl]
 	add c
-	lb de, BIOME_SNOWFIELD, WILDS_BIOME_BLOCKS + BIOME_SNOWFIELD * NUM_WILDS_BIOME_BLOCKS
+	ld d, BIOME_SNOWFIELD
 	cp WILDS_COLD + BORDER
 	jr c, .got_biome
-	lb de, BIOME_DESERT, WILDS_BIOME_BLOCKS + BIOME_DESERT * NUM_WILDS_BIOME_BLOCKS
 	cp WILDS_HOT + BORDER
-	jr nc, .got_biome
+	jr c, .not_hot
+	ld d, BIOME_DESERT
+	ld a, e
+	cp WILDS_VOLCANO_LEVEL
+	jr c, .got_biome
+	ld d, BIOME_VOLCANO
+	jr .got_biome
+
+.not_hot
+	ld [wWildGenBlockBiome], a ; the temperature, for now
 	ld a, l
 	add WILDS_MOISTURE - WILDS_TEMPERATURE
 	ld l, a
 	ld a, [hl]
 	add c
 	ld c, a
-	pop hl
-	push hl
-	ld a, [hl] ; WILDS_ELEVATION
-	lb de, BIOME_HIGHLANDS, WILDS_BIOME_BLOCKS + BIOME_HIGHLANDS * NUM_WILDS_BIOME_BLOCKS
+	ld d, BIOME_HIGHLANDS
+	ld a, e
 	cp WILDS_HIGHLAND_LEVEL
 	jr nc, .got_biome
 	ld a, c
-	lb de, BIOME_FOREST, WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS
+	cp WILDS_MOIST + BORDER
+	jr c, .no_graveyard
+	ld a, [wWildGenBlockBiome]
+	cp WILDS_COOL + BORDER
+	ld d, BIOME_GRAVEYARD
+	jr c, .got_biome
+.no_graveyard
+	ld a, c
+	ld d, BIOME_SAVANNA
+	cp WILDS_DRY + BORDER
+	jr c, .got_biome
+	ld d, BIOME_GRASSLAND
 	cp WILDS_WET + BORDER
-	jr nc, .got_biome
-	lb de, BIOME_GRASSLAND, WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS
+	jr c, .got_biome
+	ld d, BIOME_SWAMP
+	ld a, e
+	cp WILDS_SWAMP_LEVEL
+	jr c, .got_biome
+	ld d, BIOME_FOREST
+	ld a, c
+	cp WILDS_VERY_WET + BORDER
+	jr c, .got_biome
+	ld d, BIOME_DEEP_FOREST
 .got_biome
 	pop hl
 
@@ -1004,8 +1048,23 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	swap a
 	and %1111
 	jr z, .no_cliff
-	add WILDS_CLIFF
-	add e
+	add WILDS_CLIFF_BLOCKS - 1
+	ld b, a
+	ld a, d
+	cp BIOME_SNOWFIELD
+	ld a, NUM_WILDS_CLIFF_BLOCKS
+	jr z, .got_cliffs
+	ld a, d
+	cp BIOME_VOLCANO
+	ld a, NUM_WILDS_CLIFF_BLOCKS * 2
+	jr z, .got_cliffs
+	ld a, d
+	cp BIOME_DESERT
+	ld a, NUM_WILDS_CLIFF_BLOCKS * 2
+	jr z, .got_cliffs
+	xor a
+.got_cliffs
+	add b
 	jp .got_block
 
 .no_cliff
@@ -1068,8 +1127,7 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	ld b, WILDS_GROUND
 .check_grass
 	inc hl
-	ld a, d
-	ld [wWildGenBlockBiome], a
+	ld e, d
 	ld d, [hl]
 	pop hl
 	push hl
@@ -1078,15 +1136,43 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	add WILDS_VEGETATION
 	ld l, a
 	call .GetCornerMask
+	ld d, e
 	ld a, c
 	and a
 	jr z, .no_grass
-	add WILDS_TALL_GRASS
-	ld b, a
+	ld a, d
+	cp BIOME_VOLCANO
+	jr z, .lava
+	ld hl, WildGrassMasks
+	ld b, 0
+	add hl, bc
+	ld b, [hl]
+	ld a, WILDS_GRASS_BLOCKS
+	inc d
+.grass_loop
+	dec d
+	jr z, .got_grass
+	add NUM_WILDS_GRASS_BLOCKS
+	jr .grass_loop
+.got_grass
+	add b
+	pop hl
+	jp .got_block
+
+.lava
+; Only whole blocks have lava.
+	ld a, c
+	cp %1111
+	jr nz, .got_scatter
+	ld b, WILDS_DETAIL
 .got_scatter
 	pop hl
-	ld a, b
-	add e
+	ld a, d
+	add a
+	add a
+	assert NUM_WILDS_BIOME_BLOCKS == 4
+	add WILDS_BIOME_BLOCKS
+	add b
 	jp .got_block
 
 .no_grass
@@ -1100,8 +1186,6 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	ld a, [wWildGenHash]
 	cp WILDS_PUDDLE_HASH
 	jr c, .got_scatter
-	ld a, [wWildGenBlockBiome]
-	ld d, a
 	ld hl, WildBiomePuddles
 	call .GetBiomeBlock
 	jr z, .got_scatter
@@ -1144,17 +1228,37 @@ WildGetBlockBiome:
 	ret c
 	sub WILDS_BIOME_BLOCKS
 	jr c, .beach
-	ld b, -1
-.loop
-	inc b
-	sub NUM_WILDS_BIOME_BLOCKS
-	jr nc, .loop
-	ld a, b
+	cp WILDS_CLIFF_BLOCKS - WILDS_BIOME_BLOCKS
+	jr nc, .not_ground
+	srl a
+	srl a
+	assert NUM_WILDS_BIOME_BLOCKS == 4
 	and a
 	ret
 
 .beach
 	ld a, BIOME_BEACH
+	and a
+	ret
+
+.not_ground
+	sub WILDS_CLIFF_BLOCKS - WILDS_BIOME_BLOCKS
+	ld b, BIOME_HIGHLANDS
+	sub NUM_WILDS_CLIFF_BLOCKS
+	jr c, .got_biome
+	ld b, BIOME_SNOWFIELD
+	sub NUM_WILDS_CLIFF_BLOCKS
+	jr c, .got_biome
+	ld b, BIOME_VOLCANO
+	sub NUM_WILDS_CLIFF_BLOCKS
+	jr c, .got_biome
+	ld b, -1
+.loop
+	inc b
+	sub NUM_WILDS_GRASS_BLOCKS
+	jr nc, .loop
+.got_biome
+	ld a, b
 	and a
 	ret
 

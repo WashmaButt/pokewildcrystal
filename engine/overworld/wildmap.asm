@@ -689,19 +689,59 @@ WildMapGetBiomeAtPoint:
 	cp WILDS_COLD
 	ld b, BIOME_SNOWFIELD
 	jr c, .done
-	cp WILDS_HOT
-	ld b, BIOME_DESERT
-	jr nc, .done
+	ld c, a
 	ld a, [wWildMapCenterElevation]
-	cp WILDS_HIGHLAND_LEVEL / 2
+	add a
+	jr nc, .got_elevation
+	ld a, $ff
+.got_elevation
+	ld h, a
+	ld a, c
+	cp WILDS_HOT
+	jr c, .not_hot
+	ld b, BIOME_DESERT
+	ld a, h
+	cp WILDS_VOLCANO_LEVEL
+	jr c, .done
+	ld b, BIOME_VOLCANO
+	jr .done
+
+.not_hot
+	ld a, h
+	cp WILDS_HIGHLAND_LEVEL
 	ld b, BIOME_HIGHLANDS
 	jr nc, .done
+	push hl
+	push bc
 	map_salts 0, $96, 3, $69
 	call .GetClimate
+	pop bc
+	pop hl
+	cp WILDS_MOIST
+	jr c, .no_graveyard
+	ld l, a
+	ld a, c
+	cp WILDS_COOL
+	ld a, l
+	ld b, BIOME_GRAVEYARD
+	jr c, .done
+.no_graveyard
+	cp WILDS_DRY
+	ld b, BIOME_SAVANNA
+	jr c, .done
 	cp WILDS_WET
-	ld b, BIOME_FOREST
-	jr nc, .done
 	ld b, BIOME_GRASSLAND
+	jr c, .done
+	ld l, a
+	ld a, h
+	cp WILDS_SWAMP_LEVEL
+	ld b, BIOME_SWAMP
+	jr c, .done
+	ld a, l
+	cp WILDS_VERY_WET
+	ld b, BIOME_FOREST
+	jr c, .done
+	ld b, BIOME_DEEP_FOREST
 .done
 	ld a, b
 	ret
@@ -946,7 +986,13 @@ endr
 	ret
 
 WildMapShowTile:
-; Copy wWildMapTile to tile [wWildGenCount] on the screen, and give it palette a.
+; Copy wWildMapTile to tile [wWildGenCount] on the screen, and give it biome a's palette.
+	add LOW(.Palettes)
+	ld l, a
+	adc HIGH(.Palettes)
+	sub l
+	ld h, a
+	ld a, [hl]
 	or OAM_BANK1
 	ld c, a
 
@@ -1013,6 +1059,21 @@ WildMapShowTile:
 	ldh [rVBK], a
 	ret
 
+.Palettes:
+; Some biomes share one, but use color 1 for the ground.
+	table_width 1
+	db 0 ; BIOME_GRASSLAND
+	db 1 ; BIOME_FOREST
+	db 2 ; BIOME_DESERT
+	db 3 ; BIOME_SNOWFIELD
+	db 4 ; BIOME_HIGHLANDS
+	db 6 ; BIOME_SAVANNA
+	db 1 ; BIOME_DEEP_FOREST
+	db 4 ; BIOME_SWAMP
+	db 3 ; BIOME_GRAVEYARD
+	db WILDS_MAP_TEXT ; BIOME_VOLCANO
+	assert_table_length NUM_BLOCK_BIOMES
+
 WildMapPatterns:
 ; grassland
 	db %00000000
@@ -1060,6 +1121,52 @@ WildMapPatterns:
 	db %10001000
 	db %00000000
 
+; savanna
+	db %00000000
+	db %01010000
+	db %00100000
+	db %00000000
+	db %00000000
+	db %00000101
+	db %00000010
+	db %00000000
+; deep forest
+	db %11111111
+	db %10111111
+	db %11111111
+	db %11111011
+	db %11111111
+	db %11011111
+	db %11111111
+	db %11111101
+; swamp
+	db %11111111
+	db %10011111
+	db %11111111
+	db %11111001
+	db %11111111
+	db %11001111
+	db %11111111
+	db %11111100
+; graveyard
+	db %11111111
+	db %11011111
+	db %10001111
+	db %11011111
+	db %11111111
+	db %11111101
+	db %11111000
+	db %11111101
+; volcano
+	db %11111111
+	db %11111111
+	db %11111111
+	db %11111111
+	db %11111111
+	db %11111111
+	db %11111111
+	db %11111111
+
 WildMapFogGFX:
 	dw `00000000
 	dw `00000000
@@ -1097,8 +1204,8 @@ WildMapPals:
 	RGB 31,31,31, 18,23,31, 09,15,29, 10,12,18 ; snowfield
 	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; highlands
 	RGB 12,12,14, 16,16,18, 12,12,14, 12,12,14 ; fog
-	RGB 31,31,31, 31,31,31, 31,31,31, 31,31,31 ; unused
-	RGB 31,31,31, 21,21,21, 10,10,10, 00,00,00 ; text
+	RGB 28,24,09, 20,15,04, 09,15,29, 13,09,05 ; savanna
+	RGB 31,31,31, 15,07,06, 09,15,29, 00,00,00 ; text, volcano
 
 WildMapObjectPal:
 	RGB 31,31,31, 31,31,31, 31,05,03, 00,00,00

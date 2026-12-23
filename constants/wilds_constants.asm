@@ -18,11 +18,17 @@ DEF WILDS_CELL_STATE_SIZE EQU 5 * 2
 	const BIOME_DESERT    ; 2
 	const BIOME_SNOWFIELD ; 3
 	const BIOME_HIGHLANDS ; 4
-DEF NUM_BLOCK_BIOMES EQU const_value ; these have their own set of blocks
-	const BIOME_BEACH     ; 5 (includes shallow water)
+	const BIOME_SAVANNA   ; 5
+	const BIOME_DEEP_FOREST ; 6
+	const BIOME_SWAMP     ; 7
+	const BIOME_GRAVEYARD ; 8
+DEF NUM_GRASS_BIOMES EQU const_value ; these have tall grass
+	const BIOME_VOLCANO   ; 9
+DEF NUM_BLOCK_BIOMES EQU const_value ; these have their own blocks
+	const BIOME_BEACH     ; 10 (includes shallow water)
 DEF NUM_BIOMES EQU const_value
-	const BIOME_WATER     ; 6 (for wild Pokemon only)
-	const BIOME_SEA       ; 7 (likewise)
+	const BIOME_WATER     ; 11 (for wild Pokemon only)
+	const BIOME_SEA       ; 12 (likewise)
 DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
@@ -36,24 +42,34 @@ DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 t
 DEF WILDS_BLOCK_BEACH         EQU $2d
 DEF WILDS_BLOCK_BEACH_DETAIL  EQU $2e
 DEF WILDS_BLOCK_BEACH_ROCK    EQU $2f
-DEF WILDS_BIOME_BLOCKS        EQU $30 ; first block of the first biome
-DEF NUM_WILDS_BIOME_BLOCKS    EQU 34  ; blocks per biome
+; every biome of NUM_BLOCK_BIOMES has these four
+DEF WILDS_BIOME_BLOCKS        EQU $30
+	const_def
+	const WILDS_GROUND      ; 0
+	const WILDS_DETAIL      ; 1
+	const WILDS_TREES       ; 2
+	const WILDS_SINGLE_TREE ; 3
+DEF NUM_WILDS_BIOME_BLOCKS EQU const_value
 
-; blocks within a biome
+; There are three sets of cliffs: for highlands, snowfield and volcano.
 ; "mask" has a bit set for each corner of the block that has the feature:
 ; bit 0: top left, bit 1: top right, bit 2: bottom left, bit 3: bottom right
-DEF WILDS_CLIFF       EQU 0 - 1  ; + mask (1 to 15)
-DEF WILDS_GROUND      EQU 15
-DEF WILDS_TALL_GRASS  EQU 16 - 1 ; + mask (1 to 15)
-DEF WILDS_DETAIL      EQU 31
-DEF WILDS_TREES       EQU 32
-DEF WILDS_SINGLE_TREE EQU 33
-	assert WILDS_BIOME_BLOCKS + NUM_BLOCK_BIOMES * NUM_WILDS_BIOME_BLOCKS <= $100
+DEF WILDS_CLIFF_BLOCKS        EQU WILDS_BIOME_BLOCKS + NUM_BLOCK_BIOMES * NUM_WILDS_BIOME_BLOCKS
+DEF NUM_WILDS_CLIFF_BLOCKS    EQU 15 ; mask - 1
+DEF NUM_WILDS_CLIFF_SETS      EQU 3
+
+; Tall grass for each biome of NUM_GRASS_BIOMES. There's nothing for two opposite
+; corners; see WildGrassMasks.
+DEF WILDS_GRASS_BLOCKS        EQU WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_SETS * NUM_WILDS_CLIFF_BLOCKS
+DEF NUM_WILDS_GRASS_BLOCKS    EQU 13
+	assert WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WILDS_GRASS_BLOCKS <= $100
 
 ; elevation (8-197)
 DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
 DEF WILDS_WATER_LEVEL    EQU 74  ; below this is water
 DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
+DEF WILDS_SWAMP_LEVEL    EQU 94  ; below this, forests are swamps
+DEF WILDS_VOLCANO_LEVEL  EQU 112 ; from here up, deserts are volcanoes
 DEF WILDS_HIGHLAND_LEVEL EQU 120 ; from here up is highlands, unless cold or hot
 DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is solid rock
 
@@ -64,7 +80,11 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 47 ; below this is snowfield
 DEF WILDS_HOT  EQU 89 ; from here up is desert
+DEF WILDS_COOL EQU 56 ; below this is a graveyard, if it's moist enough
+DEF WILDS_DRY  EQU 51 ; below this is savanna
+DEF WILDS_MOIST EQU 62 ; from here up graveyards are possible
 DEF WILDS_WET  EQU 67 ; from here up is forest
+DEF WILDS_VERY_WET EQU 80 ; from here up is deep forest
 
 ; a new world is rejected if fewer blocks than this can be walked to around the camp
 DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400

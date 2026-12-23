@@ -1285,6 +1285,7 @@ LoadMapPals:
 	call CheckWilds
 	jr nc, .got_ob_pals
 	farcall WildLoadMonPals
+	ret ; its tileset has no roofs
 .got_ob_pals
 
 	ld a, [wEnvironment]

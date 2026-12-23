@@ -1385,7 +1385,7 @@ LoadTilesetGFX::
 
 	ld hl, wDecompressScratch + $60 tiles
 	ld de, vTiles5
-	ld bc, $60 tiles
+	ld bc, $80 tiles ; only the wilds have more than $60
 	call CopyBytes
 
 	pop af

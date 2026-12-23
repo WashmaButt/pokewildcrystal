@@ -161,6 +161,7 @@ MapSetupScript_LinkReturn:
 	mapsetup EnableTextAcceleration
 	db -1 ; end
 
+; There is no LoadConnectionBlockData: the save may have blocks of an older version of the wilds.
 MapSetupScript_Continue:
 	mapsetup DisableLCD
 	mapsetup InitSound
@@ -168,7 +169,6 @@ MapSetupScript_Continue:
 	mapsetup GetMapScreenCoords
 	mapsetup HandleContinueMap
 	mapsetup LoadBlockData
-	mapsetup LoadConnectionBlockData
 	mapsetup BufferScreen
 	mapsetup LoadMapGraphics
 	mapsetup LoadMapTimeOfDay
