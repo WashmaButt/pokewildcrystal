@@ -39,10 +39,15 @@ TilesetWildsRuinsAnim:
 	tileframe DoneTileAnimation
 
 TilesetWildsSkyAnim:
-	tileframe WaitTileAnimation
-	tileframe AnimateWildsWaterTile
-rept 14
-	tileframe WaitTileAnimation
+for n, 4
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $15 ; waterfall
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $15
+	if n == 0
+		tileframe AnimateWildsWaterTile
+	else
+		tileframe WaitTileAnimation
+	endc
 endr
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation

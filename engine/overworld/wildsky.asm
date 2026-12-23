@@ -6,8 +6,9 @@
 
 DEF SKY_LAND_LEVEL  EQU 124 ; elevation of the land
 DEF SKY_ISLET_LEVEL EQU 90  ; from here up there can be islets
-DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass or water
-DEF SKY_LAKE_LEVEL  EQU 128 ; of the noise for the lakes
+DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
+DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
+DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
 
 DEF SKY_FOREST EQU 76 ; from here up there are palm forests
 DEF SKY_CLOUDY EQU 64 ; from here up there are many clouds
@@ -31,6 +32,12 @@ DEF SKY_FLOWERS EQU $53
 DEF SKY_TALL_GRASS EQU $54
 DEF SKY_ROSES   EQU $55
 DEF SKY_TUFTS   EQU $56
+
+DEF SKY_MOUTH   EQU $57 ; where the water leaves a lake
+DEF SKY_CHANNEL EQU $58
+DEF SKY_FALL_TOP EQU $59 ; replaces SKY_ROCK
+DEF SKY_FALL    EQU $5a ; replaces SKY_HANG
+DEF SKY_MIST    EQU $5b
 
 DEF SKY_SHRINE_SIZE EQU 4
 
@@ -134,6 +141,7 @@ WildMakeSky::
 	cp WILDS_BUFFER_SIZE
 	jr nz, .row
 	call .PlaceShrine
+	call .PlaceFalls
 	scf
 	ret
 
@@ -149,6 +157,10 @@ WildMakeSky::
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_LAKE
 	ld b, SKY_LAKE_LEVEL
 	call .Compare
+	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_ERODED
+	ld b, SKY_SHORE_LEVEL
+	call .Compare
+	sky_and SKY_LAKE, SKY_ERODED
 
 ; There's a beach along the edge of an island.
 	sky_erode SKY_LAND
@@ -716,6 +728,118 @@ DEF SKY_SHRINE_PLACES EQU WILDS_BUFFER_SIZE - 2 * SKY_SHRINE_FIRST - SKY_SHRINE_
 .shrine_next
 	dec c
 	jr nz, .shrine_row
+	ret
+
+.PlaceFalls:
+; A lake flows off the island if there's only land between its southern shore and a straight
+; coast. This goes from right to left, so the column to the left is still unchanged.
+	ld hl, wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE - 1
+	ld c, WILDS_BUFFER_SIZE - 1 ; row
+.falls_row
+	ld b, WILDS_BUFFER_SIZE - 1 ; column
+.falls_column
+	call .FindFall
+	jr nc, .next_fall
+	ld a, b
+	and a
+	jr z, .draw_fall
+; Only one for each piece of shore.
+	push de
+	dec hl
+	call .FindFall
+	inc hl
+	pop de
+	jr c, .next_fall
+.draw_fall
+	push hl
+	push bc
+	ld bc, WILDS_BUFFER_SIZE
+	ld [hl], SKY_MOUTH
+.draw_channel
+	add hl, bc
+	dec e
+	jr z, .draw_edge
+	ld [hl], SKY_CHANNEL
+	jr .draw_channel
+.draw_edge
+	ld [hl], SKY_FALL_TOP
+	add hl, bc
+	ld [hl], SKY_FALL
+	add hl, bc
+	ld [hl], SKY_MIST
+	pop bc
+	pop hl
+.next_fall
+	dec hl
+	dec b
+	bit 7, b
+	jr z, .falls_column
+	dec c
+	bit 7, c
+	jr z, .falls_row
+	ret
+
+.FindFall:
+; Can the water flow down from the block at hl, in row c? Return carry if so, and how many
+; rows below the coast is in e.
+	ld a, [hl]
+	cp SKY_WATER + %0011
+	jr nz, .no_fall
+; All of it has to be visible from this area only, or from both this one and the next one.
+	ld a, c
+	ld d, MAP_CONNECTION_PADDING_WIDTH * 2 - 1
+	cp MAP_CONNECTION_PADDING_WIDTH * 2
+	jr c, .got_last_row
+	ld d, WILDS_AREA_SIZE - 1
+	cp WILDS_AREA_SIZE
+	jr c, .got_last_row
+	ld d, WILDS_BUFFER_SIZE - 1
+.got_last_row
+	ld a, d
+	sub c
+	sub 2 ; the fall and the mist
+	jr c, .no_fall
+	jr z, .no_fall
+	ld d, a ; rows to look at
+	ld e, 0
+	push hl
+	push bc
+	ld bc, WILDS_BUFFER_SIZE
+.find_coast
+	add hl, bc
+	inc e
+	ld a, [hl]
+	cp SKY_ROCK
+	jr z, .found_coast
+	cp SKY_SAND
+	jr z, .is_land
+	cp SKY_GRASS
+	jr c, .blocked
+	cp SKY_WATER
+	jr c, .is_land
+	cp SKY_PALM
+	jr c, .blocked
+	cp SKY_TUFTS + 1
+	jr nc, .blocked
+.is_land
+	dec d
+	jr nz, .find_coast
+.blocked
+	pop bc
+	pop hl
+.no_fall
+	and a
+	ret
+
+.found_coast
+	add hl, bc
+	add hl, bc
+	ld a, [hl]
+	pop bc
+	pop hl
+	cp SKY_CLEAR
+	jr c, .no_fall
+	cp SKY_BIG + 1
 	ret
 
 .HashPlace:
