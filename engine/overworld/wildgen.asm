@@ -71,8 +71,14 @@ WildNoiseLayers:
 DEF NUM_WILDS_LAYERS EQU (WildNoiseLayers.End - WildNoiseLayers) / 8
 
 WildSkyNoiseLayers:
-	noise_layer 5, 2, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
-	noise_layer 3, 1, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
+; the land, the lakes, and what grows there
+	noise_layer 4, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
+	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
+	noise_layer 4, 1, 2, $3c, 3, $00, FALSE, WILDS_VEGETATION
+	noise_layer 3, 2, 3, $a5, 0, $00, TRUE,  WILDS_VEGETATION
+	noise_layer 4, 1, 3, $69, 1, $96, FALSE, WILDS_TEMPERATURE
+.End
+DEF NUM_WILDS_SKY_LAYERS EQU (WildSkyNoiseLayers.End - WildSkyNoiseLayers) / 8
 
 WildBiomeScatter:
 ; For a block hash below the first value: trees. Below the second: a single tree.
@@ -445,7 +451,7 @@ WildGenerateMap::
 	and a
 	jr z, .got_layers
 	ld hl, WildSkyNoiseLayers
-	ld b, 2
+	ld b, NUM_WILDS_SKY_LAYERS
 .got_layers
 	ldh a, [rWBK]
 	push af

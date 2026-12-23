@@ -38,8 +38,16 @@ TilesetWildsRuinsAnim:
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
-TilesetWildsCaveAnim:
 TilesetWildsSkyAnim:
+	tileframe WaitTileAnimation
+	tileframe AnimateWildsWaterTile
+rept 14
+	tileframe WaitTileAnimation
+endr
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+TilesetWildsCaveAnim:
 TilesetWildsIceCaveAnim:
 TilesetWildsLavaCaveAnim:
 	tileframe WaitTileAnimation
