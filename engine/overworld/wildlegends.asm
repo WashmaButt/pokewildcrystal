@@ -486,6 +486,9 @@ WildTryBeast::
 	ld c, a
 	call WildIsLegendAround
 	ret nc
+	ld a, [wWildMonSlot]
+	inc a
+	ld [wWildNewBeast], a
 	jp WildSetLegend
 
 .IsFar:
@@ -558,18 +561,6 @@ WildIsShinyBeast:
 .no
 	and a
 	ret
-
-WildLegendCry::
-; Before the battle starts
-	ld a, [wTempWildMonSpecies]
-	push af
-	call WildFindLegend
-	pop bc
-	ret nc
-	ld a, b
-	call PlayMonCry
-	ld c, 10
-	jp DelayFrames
 
 WildEndLegendBattle::
 ; Called at the end of every battle, while its variables are still there.

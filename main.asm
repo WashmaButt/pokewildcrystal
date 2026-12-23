@@ -737,6 +737,11 @@ INCLUDE "engine/overworld/wildlegends.asm"
 INCLUDE "engine/overworld/wildshrine.asm"
 
 
+SECTION "Wild Scenes", ROMX
+
+INCLUDE "engine/overworld/wildscenes.asm"
+
+
 SECTION "Wild Craft", ROMX
 
 INCLUDE "engine/overworld/wildcraft.asm"

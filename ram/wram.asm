@@ -897,6 +897,8 @@ wWildHomeY:: db
 wWildHomeFlags:: db
 wWildHomeDay:: db
 
+wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
+
 
 SECTION "Unused Map Buffer", WRAM0
 
@@ -940,6 +942,14 @@ wWildSkin:: db
 wWildSlotQueueLength:: db
 wWildNextLowSlot:: db
 wWildNextHighSlot:: db
+NEXTU
+; the scenes of legendary Pokemon (see engine/overworld/wildscenes.asm)
+wWildSceneLegend:: db ; LEGEND_*
+wWildSceneTimer:: db
+wWildSceneX:: db ; OAM coordinates of its center
+wWildSceneY:: db
+wWildSceneStruct:: dw
+wWildSceneScroll:: db ; hSCY
 NEXTU
 ; the Pokedex (see engine/pokedex/notebook.asm)
 wDexCount:: db ; Pokemon in the list
