@@ -252,6 +252,8 @@ DEF NUM_WILD_USING EQU const_value - 1
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
 	assert $80 + WILD_RIDER_TILE + 12 <= WILDS_EXTRA_TILES
 DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
+DEF NUM_WILD_PARTICLES  EQU 14 ; see engine/overworld/wildskyanims.asm
+DEF WILD_PARTICLE_SIZE  EQU 8
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
 
 ; HEADBUTT

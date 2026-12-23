@@ -549,6 +549,11 @@ WildLegendCry::
 	pop bc
 	ret nc
 	ld a, b
+	cp MEW
+	jr nz, .cry
+	farcall WildMewAppears
+	ld a, MEW
+.cry
 	call PlayMonCry
 	ld c, 10
 	jp DelayFrames

@@ -217,6 +217,19 @@ endr
 wSpriteAnimationStructsEnd::
 
 NEXTU
+; stars and puffs of cloud (see engine/overworld/wildskyanims.asm)
+wWildParticles:: ds NUM_WILD_PARTICLES * WILD_PARTICLE_SIZE
+wWildParticleKind:: db ; of the next one
+wWildAnimTimer:: db
+wWildAnimHeight:: dw
+wWildAnimObject:: dw ; object struct
+wWildAnimStartX:: db ; from the player
+wWildAnimStartY:: db
+wWildAnimAngle:: db
+wWildAnimNoShadow:: db
+wWildParticlesEnd::
+
+NEXTU
 ; mobile data
 wMobileWRAM::
 wMobileErrorCodeBuffer:: ds 3

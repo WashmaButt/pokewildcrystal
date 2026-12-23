@@ -1537,10 +1537,14 @@ WildFogScript:
 	step_end
 
 .Open:
+	playsound SFX_MOONLIGHT
+	callasm WildSkyMapGlow
 	opentext
 	writetext .OpenText
 	waitbutton
 	closetext
+	playsound SFX_WHIRLWIND
+	callasm WildPartClouds
 	playsound SFX_MASTER_BALL
 	callasm .Clear
 	newloadmap MAPSETUP_LINKRETURN
@@ -1596,7 +1600,7 @@ WildFogScript:
 	ret
 
 .Clear:
-	farcall FadeOutToWhite
+	farcall WildFadeOut
 	call WildFogAboveScript.SetOpen
 	farcall WildLeavePlace
 	ret
@@ -1642,6 +1646,7 @@ WildSkyFallScript:
 	callasm .Fall
 	newloadmap MAPSETUP_LINKRETURN
 	playsound SFX_WATER_GUN
+	callasm WildSkySplash
 	end
 .Text:
 	text "The current is too"
@@ -1671,7 +1676,7 @@ WildSkyFallScript:
 	ret
 
 .Fall:
-	farcall FadeOutToWhite
+	farcall WildFadeOut
 	xor a
 	ld [wPlayerStruct + OBJECT_SPRITE_Y_OFFSET], a
 	ld [wWildSky], a
@@ -1851,12 +1856,14 @@ WildSkyUpScript:
 	closetext
 	iffalse .end
 	playsound SFX_FLY
+	callasm WildSkyRise
 	callasm .Up
 	newloadmap MAPSETUP_LINKRETURN
+	callasm WildSkyRiseOut
 .end
 	end
 .Up:
-	farcall FadeOutToWhite
+	farcall WildFadeOut
 	ld a, TRUE
 	ld [wWildSky], a
 	farcall WildLeavePlace
@@ -1875,12 +1882,14 @@ WildSkyDownScript:
 	closetext
 	iffalse .end
 	playsound SFX_FLY
+	callasm WildSkyDive
 	callasm .Down
 	newloadmap MAPSETUP_LINKRETURN
+	callasm WildSkyDiveOut
 .end
 	end
 .Down:
-	farcall FadeOutToWhite
+	farcall WildFadeOut
 	xor a
 	ld [wWildSky], a
 	farcall WildLeavePlace
