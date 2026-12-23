@@ -1,0 +1,271 @@
+; What the player can harvest in the generated world (see engine/overworld/wildharvest.asm)
+
+WildHarvestTools:
+; type that always has the move, move, list of other species that have it, sound
+	table_width 5
+	db GRASS,  CUT
+	dw WildCutMons
+	db SFX_PLACE_PUZZLE_PIECE_DOWN
+	db ROCK,   ROCK_SMASH
+	dw WildSmashMons
+	db SFX_STRENGTH
+	db GROUND, DIG
+	dw WildDigMons
+	db SFX_SANDSTORM
+	assert_table_length NUM_HARVEST_TOOLS
+
+; from the wilds_data.asm files of PokeWilds
+WildCutMons:
+	db KRABBY
+	db KINGLER
+	db SCYTHER
+	db PINSIR
+	db SCIZOR
+	db SNEASEL
+	db -1 ; end
+
+WildSmashMons:
+	db -1 ; end
+
+WildDigMons:
+	db DUNSPARCE
+	db TYRANITAR
+	db -1 ; end
+
+MACRO harvest
+; ID, tool, loot
+	dw \1
+	db HARVEST_\2
+	db LOOT_\3
+ENDM
+
+DEF HARVEST_LENGTH EQU 4
+
+; On the surface, the ID is the skin of the block, because some blocks look like a tree in one
+; place and like a rock in another. Elsewhere, it's the block, plus one of these:
+DEF HARVEST_SEA     EQU $200
+DEF HARVEST_DUNGEON EQU $300 ; plus $20 * DUNGEON_*
+
+WildHarvests:
+; grassland
+	harvest $031, DIG,   MEADOW ; flowers
+	harvest $032, CUT,   TREE
+	harvest $107, CUT,   TREE
+	harvest $108, CUT,   TREE
+	harvest $0fa, CUT,   LARGE_TREE
+	harvest $033, CUT,   BUSH
+	harvest $109, CUT,   BUSH
+	harvest $10a, CUT,   BUSH
+; forest
+	harvest $035, DIG,   MEADOW
+	harvest $10f, DIG,   MEADOW
+	harvest $110, DIG,   MEADOW
+	harvest $036, CUT,   TREE
+	harvest $10b, CUT,   TREE
+	harvest $10c, CUT,   TREE
+	harvest $0fb, CUT,   LARGE_TREE
+	harvest $037, CUT,   BUSH
+	harvest $10d, CUT,   BUSH
+	harvest $10e, CUT,   BUSH
+; desert
+	harvest $039, DIG,   DESERT
+	harvest $118, DIG,   DESERT
+	harvest $119, DIG,   DESERT
+	harvest $03a, CUT,   CACTUS
+	harvest $111, CUT,   CACTUS
+	harvest $113, CUT,   CACTUS
+	harvest $03b, CUT,   CACTUS
+	harvest $114, CUT,   CACTUS
+	harvest $115, CUT,   CACTUS
+	harvest $112, CUT,   DRY_BUSH
+	harvest $116, CUT,   DRY_BUSH
+	harvest $117, SMASH, DESERT_ROCK
+; snowfield
+	harvest $03d, DIG,   SNOW
+	harvest $11d, DIG,   SNOW
+	harvest $11e, DIG,   SNOW
+	harvest $03e, CUT,   SNOWY_TREE
+	harvest $11a, CUT,   SNOWY_TREE
+	harvest $11b, CUT,   SNOWY_TREE
+	harvest $00e, CUT,   LARGE_SNOWY_TREE
+	harvest $03f, CUT,   DRY_BUSH
+	harvest $11c, SMASH, ICE_ROCK
+; highlands
+	harvest $041, DIG,   HIGHLANDS
+	harvest $042, SMASH, ROCKS
+	harvest $11f, SMASH, ROCKS
+	harvest $120, SMASH, ROCKS
+	harvest $043, SMASH, ROCK
+	harvest $121, SMASH, ROCK
+	harvest $122, SMASH, ROCK
+	harvest $123, SMASH, ROCK
+; savanna
+	harvest $045, CUT,   BUSH
+	harvest $126, CUT,   BUSH
+	harvest $127, CUT,   DRY_BUSH
+	harvest $046, CUT,   TREE
+	harvest $124, CUT,   TREE
+	harvest $125, CUT,   TREE
+	harvest $0fd, CUT,   LARGE_TREE
+	harvest $047, CUT,   BUSH
+	harvest $128, CUT,   BUSH
+	harvest $129, CUT,   DRY_BUSH
+	harvest $12a, SMASH, DESERT_ROCK
+; deep forest
+	harvest $049, CUT,   BUSH
+	harvest $12f, CUT,   BUSH
+	harvest $130, CUT,   BUSH
+	harvest $04a, CUT,   TREE
+	harvest $12b, CUT,   TREE
+	harvest $12c, CUT,   TREE
+	harvest $0fc, CUT,   LARGE_TREE
+	harvest $04b, CUT,   BUSH
+	harvest $12d, CUT,   BUSH
+	harvest $12e, CUT,   BUSH
+; swamp
+	harvest $04d, DIG,   MEADOW
+	harvest $137, DIG,   MEADOW
+	harvest $04e, CUT,   MUSHROOMS
+	harvest $131, CUT,   MUSHROOMS
+	harvest $132, CUT,   MUSHROOMS
+	harvest $0fe, CUT,   LARGE_TREE
+	harvest $04f, CUT,   MUSHROOMS
+	harvest $133, CUT,   MUSHROOMS
+	harvest $134, CUT,   BUSH
+; graveyard; the graves are left alone
+	harvest $051, DIG,   GRAVEYARD ; bones
+	harvest $13c, DIG,   GRAVEYARD
+	harvest $13d, DIG,   GRAVEYARD
+	harvest $052, CUT,   DARK_TREE
+	harvest $0ff, CUT,   LARGE_DARK_TREE
+	harvest $13b, SMASH, ROCK
+; volcano
+	harvest $056, SMASH, VOLCANIC_ROCK
+	harvest $13e, SMASH, VOLCANIC_ROCK
+	harvest $057, SMASH, VOLCANIC_ROCK
+; beach
+	harvest $02e, DIG,   BEACH
+	harvest $02f, SMASH, BEACH_ROCK
+	harvest $140, SMASH, BEACH_ROCK
+	harvest $141, SMASH, BEACH_ROCK
+; sea floor
+	harvest HARVEST_SEA + WILDS_SEA_BOULDER, SMASH, BEACH_ROCK
+	harvest HARVEST_SEA + WILDS_SEA_RIPPLES, DIG,   BEACH
+; dungeons
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_BOULDER,          SMASH, CAVE_ROCK
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_ROUGH_FLOOR,      DIG,   CAVE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_SPECIAL,          DIG,   CAVE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_ICE_CAVE + DUNGEON_BOULDER,      SMASH, ICE_ROCK
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_ICE_CAVE + DUNGEON_ROUGH_FLOOR,  DIG,   CAVE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_LAVA_CAVE + DUNGEON_BOULDER,     SMASH, VOLCANIC_ROCK
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_LAVA_CAVE + DUNGEON_ROUGH_FLOOR, DIG,   CAVE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_RUINS + DUNGEON_BOULDER,         SMASH, RUINS_ROCK
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_RUINS + DUNGEON_ROUGH_FLOOR,     DIG,   RUINS
+	dw -1 ; end
+
+; LOOT_* constants; every one has an entry in WildHarvestLoot
+	const_def
+	const LOOT_TREE
+	const LOOT_LARGE_TREE
+	const LOOT_BUSH
+	const LOOT_CACTUS
+	const LOOT_DRY_BUSH
+	const LOOT_SNOWY_TREE
+	const LOOT_LARGE_SNOWY_TREE
+	const LOOT_MUSHROOMS
+	const LOOT_DARK_TREE
+	const LOOT_LARGE_DARK_TREE
+	const LOOT_ROCK
+	const LOOT_ROCKS
+	const LOOT_DESERT_ROCK
+	const LOOT_ICE_ROCK
+	const LOOT_VOLCANIC_ROCK
+	const LOOT_BEACH_ROCK
+	const LOOT_CAVE_ROCK
+	const LOOT_RUINS_ROCK
+	const LOOT_MEADOW
+	const LOOT_DESERT
+	const LOOT_SNOW
+	const LOOT_HIGHLANDS
+	const LOOT_GRAVEYARD
+	const LOOT_BEACH
+	const LOOT_CAVE
+	const LOOT_RUINS
+DEF NUM_LOOTS EQU const_value
+
+MACRO loot
+; item that's always there (or 0), minimum and maximum quantity (they differ by 0, 1 or 3),
+; chance of another item
+	assert \3 - \2 == 0 || \3 - \2 == 1 || \3 - \2 == 3
+	db \1, \2, \3 - \2, \4
+ENDM
+
+DEF NUM_LOOT_ITEMS EQU 8 ; the other item is one of these
+DEF LOOT_LENGTH EQU 4 + NUM_LOOT_ITEMS
+
+WildHarvestLoot:
+	table_width LOOT_LENGTH
+; CUT
+	loot WOOD, 1, 2, 30 percent ; LOOT_TREE
+	db BERRY, BERRY, PSNCUREBERRY, SILVERPOWDER, SILVERPOWDER, MIRACLE_SEED, TINYMUSHROOM, LEAF_STONE
+	loot WOOD, 2, 5, 50 percent ; LOOT_LARGE_TREE
+	db BERRY, GOLD_BERRY, MYSTERYBERRY, SILVERPOWDER, MIRACLE_SEED, TINYMUSHROOM, LEAF_STONE, LEAF_STONE
+	loot WOOD, 1, 1, 25 percent ; LOOT_BUSH
+	db BERRY, BERRY, PRZCUREBERRY, MINT_BERRY, BITTER_BERRY, SILVERPOWDER, TINYMUSHROOM, MIRACLE_SEED
+	loot BERRY_JUICE, 1, 1, 25 percent ; LOOT_CACTUS
+	db BERRY_JUICE, BERRY_JUICE, POISON_BARB, POISON_BARB, ENERGYPOWDER, ENERGYPOWDER, ENERGY_ROOT, SUN_STONE
+	loot WOOD, 1, 1, 15 percent ; LOOT_DRY_BUSH
+	db BURNT_BERRY, BURNT_BERRY, ICE_BERRY, ICE_BERRY, MIRACLE_SEED, MIRACLE_SEED, SILVERPOWDER, SILVERPOWDER
+	loot WOOD, 1, 2, 30 percent ; LOOT_SNOWY_TREE
+	db ICE_BERRY, ICE_BERRY, BURNT_BERRY, BURNT_BERRY, MYSTERYBERRY, SILVERPOWDER, NEVERMELTICE, LEAF_STONE
+	loot WOOD, 2, 5, 50 percent ; LOOT_LARGE_SNOWY_TREE
+	db ICE_BERRY, BURNT_BERRY, GOLD_BERRY, MYSTERYBERRY, MIRACLEBERRY, NEVERMELTICE, NEVERMELTICE, LEAF_STONE
+	loot TINYMUSHROOM, 1, 1, 25 percent ; LOOT_MUSHROOMS
+	db TINYMUSHROOM, TINYMUSHROOM, TINYMUSHROOM, POISON_BARB, POISON_BARB, POISON_BARB, HEAL_POWDER, BIG_MUSHROOM
+	loot WOOD, 1, 2, 30 percent ; LOOT_DARK_TREE
+	db MINT_BERRY, MINT_BERRY, BITTER_BERRY, BITTER_BERRY, HEAL_POWDER, SPELL_TAG, SPELL_TAG, BLACKGLASSES
+	loot WOOD, 2, 5, 50 percent ; LOOT_LARGE_DARK_TREE
+	db MINT_BERRY, MIRACLEBERRY, HEAL_POWDER, REVIVAL_HERB, SPELL_TAG, SPELL_TAG, BLACKGLASSES, LEAF_STONE
+; SMASH
+	loot HARD_STONE, 1, 1, 25 percent ; LOOT_ROCK
+	db SOFT_SAND, SOFT_SAND, EVERSTONE, EVERSTONE, METAL_COAT, STARDUST, THUNDERSTONE, MOON_STONE
+	loot HARD_STONE, 1, 2, 40 percent ; LOOT_ROCKS
+	db SOFT_SAND, EVERSTONE, EVERSTONE, METAL_COAT, STARDUST, THUNDERSTONE, MOON_STONE, NUGGET
+	loot HARD_STONE, 1, 1, 25 percent ; LOOT_DESERT_ROCK
+	db SOFT_SAND, SOFT_SAND, SOFT_SAND, EVERSTONE, EVERSTONE, STARDUST, SUN_STONE, FIRE_STONE
+	loot HARD_STONE, 1, 1, 25 percent ; LOOT_ICE_ROCK
+	db NEVERMELTICE, NEVERMELTICE, NEVERMELTICE, EVERSTONE, EVERSTONE, STARDUST, WATER_STONE, MOON_STONE
+	loot HARD_STONE, 1, 1, 30 percent ; LOOT_VOLCANIC_ROCK
+	db EVERSTONE, EVERSTONE, METAL_COAT, METAL_COAT, STARDUST, FIRE_STONE, FIRE_STONE, CHARCOAL
+	loot HARD_STONE, 1, 1, 30 percent ; LOOT_BEACH_ROCK
+	db SOFT_SAND, SOFT_SAND, SOFT_SAND, PEARL, PEARL, STARDUST, WATER_STONE, KINGS_ROCK
+	loot HARD_STONE, 1, 1, 35 percent ; LOOT_CAVE_ROCK
+	db EVERSTONE, EVERSTONE, METAL_COAT, STARDUST, THUNDERSTONE, MOON_STONE, MOON_STONE, NUGGET
+	loot HARD_STONE, 1, 1, 40 percent ; LOOT_RUINS_ROCK
+	db PEARL, STARDUST, WATER_STONE, WATER_STONE, KINGS_ROCK, DRAGON_FANG, DRAGON_SCALE, NUGGET
+; DIG
+	loot 0, 1, 1, 60 percent ; LOOT_MEADOW
+	db BERRY, BERRY, BITTER_BERRY, MIRACLE_SEED, TINYMUSHROOM, ENERGYPOWDER, ENERGY_ROOT, STARDUST
+	loot 0, 1, 1, 60 percent ; LOOT_DESERT
+	db SOFT_SAND, SOFT_SAND, SOFT_SAND, HARD_STONE, HARD_STONE, STARDUST, SUN_STONE, HARVEST_FOSSIL
+	loot 0, 1, 1, 60 percent ; LOOT_SNOW
+	db ICE_BERRY, BURNT_BERRY, BURNT_BERRY, BURNT_BERRY, NEVERMELTICE, NEVERMELTICE, HARD_STONE, STARDUST
+	loot 0, 1, 1, 60 percent ; LOOT_HIGHLANDS
+	db HARD_STONE, HARD_STONE, SOFT_SAND, SOFT_SAND, EVERSTONE, METAL_COAT, STARDUST, HARVEST_FOSSIL
+	loot 0, 1, 1, 60 percent ; LOOT_GRAVEYARD
+	db BITTER_BERRY, HEAL_POWDER, SPELL_TAG, SPELL_TAG, STARDUST, THICK_CLUB, REVIVAL_HERB, HARVEST_FOSSIL
+	loot 0, 1, 1, 60 percent ; LOOT_BEACH
+	db SOFT_SAND, SOFT_SAND, SOFT_SAND, HARD_STONE, HARD_STONE, PEARL, PEARL, STARDUST
+	loot 0, 1, 1, 60 percent ; LOOT_CAVE
+	db HARD_STONE, HARD_STONE, SOFT_SAND, EVERSTONE, STARDUST, STAR_PIECE, HARVEST_FOSSIL, HARVEST_FOSSIL
+	loot 0, 1, 1, 60 percent ; LOOT_RUINS
+	db HARD_STONE, HARD_STONE, PEARL, PEARL, STARDUST, STAR_PIECE, HARVEST_FOSSIL, HARVEST_FOSSIL
+	assert_table_length NUM_LOOTS
+
+WildFossilMons:
+; one of these comes out of a fossil
+	db OMANYTE
+	db KABUTO
+	db KABUTO
+	db AERODACTYL
+	assert @ - WildFossilMons == 4

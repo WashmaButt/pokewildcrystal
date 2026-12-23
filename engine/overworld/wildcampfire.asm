@@ -413,10 +413,15 @@ INCBIN "gfx/overworld/wild_campfire.2bpp"
 .End
 
 WildTryCampfire::
-; Called when the player presses A. Return carry if there's a campfire in front of them.
+; Called when the player presses A. Return carry if there's a campfire in front of them, or
+; something to harvest.
 	call GetFacingTileCoord
 	call WildIsCampfireAt
-	ret nc
+	jr c, .campfire
+	farcall WildTryHarvest
+	ret
+
+.campfire
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr z, .no

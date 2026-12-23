@@ -151,7 +151,7 @@ ItemIcons:
 	item_icon  94, 13,23,00, 26,13,12 ; PASS
 	item_icon   0, 18,18,18, 10,10,10 ; ITEM_87
 	item_icon   0, 18,18,18, 10,10,10 ; ITEM_88
-	item_icon   0, 18,18,18, 10,10,10 ; ITEM_89
+	item_icon  95, 27,20,11, 17,09,03 ; WOOD
 	item_icon  95, 17,17,17, 08,08,08 ; CHARCOAL
 	item_icon  96, 21,23,12, 11,13,02 ; BERRY_JUICE
 	item_icon  97, 18,20,22, 29,24,09 ; SCOPE_LENS

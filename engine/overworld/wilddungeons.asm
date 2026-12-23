@@ -427,7 +427,9 @@ WildMakeDungeon:
 	jr c, .got_block
 	ld a, DUNGEON_FLOOR ; this is the last floor
 .got_block
-	jp .PlaceBlock
+	call .PlaceBlock
+	farcall WildRemoveHarvested
+	ret
 
 .GetStairs:
 ; Do the same as WildGetDungeonStairs, in any WRAM bank.

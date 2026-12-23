@@ -226,6 +226,15 @@ DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
 DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
 DEF WILD_WAKE_UP_HOUR   EQU 6
 
+; harvesting (see engine/overworld/wildharvest.asm)
+	const_def
+	const HARVEST_CUT   ; 0
+	const HARVEST_SMASH ; 1
+	const HARVEST_DIG   ; 2
+DEF NUM_HARVEST_TOOLS EQU const_value
+DEF NUM_WILD_HARVESTS EQU 20 ; how many harvested places the game remembers
+DEF HARVEST_FOSSIL    EQU -1 ; instead of an item: a Pokemon
+
 ; berry trees (see engine/overworld/wildberries.asm)
 DEF NUM_WILD_BERRY_PICKS   EQU 8 ; how many picked trees the game remembers
 DEF NUM_WILD_BERRIES       EQU 8 ; per biome

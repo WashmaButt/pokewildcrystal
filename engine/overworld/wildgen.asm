@@ -349,7 +349,7 @@ WildCheckPlayerStuck::
 	ret z
 	cp COLL_CAVE_74
 	ret z
-	scf
+	farcall WildClearPlayerSpot
 	ret
 
 .surfing

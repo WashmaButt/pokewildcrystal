@@ -715,6 +715,11 @@ SECTION "Wild Campfire", ROMX
 INCLUDE "engine/overworld/wildcampfire.asm"
 
 
+SECTION "Wild Harvest", ROMX
+
+INCLUDE "engine/overworld/wildharvest.asm"
+
+
 SECTION "Wilds Skins", ROMX, ALIGN[8]
 
 INCLUDE "engine/tilesets/wilds_tiles.asm"

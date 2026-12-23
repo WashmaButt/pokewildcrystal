@@ -2702,6 +2702,14 @@ wFishingResult:: db
 wFieldMoveDataEnd::
 
 NEXTU
+; harvesting (see engine/overworld/wildharvest.asm)
+wWildHarvestTool:: db ; HARVEST_*
+wWildHarvestLoot:: db ; LOOT_*
+wWildHarvestItem:: db ; or 0
+wWildHarvestQuantity:: db
+wWildHarvestOtherItem:: db ; or 0, or HARVEST_FOSSIL
+
+NEXTU
 ; hidden items
 wCurMapScriptBank:: db
 wRemainingBGEventCount:: db
@@ -3392,9 +3400,20 @@ wWildCampfireX:: db ; block coordinates in the world
 wWildCampfireY:: db
 wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WILD_CAMPFIRE_LIT_F
 
-	ds 3
+wWildHarvestIndex:: db ; next entry of wWildHarvests
 
+	ds 2
+
+UNION
 wEventFlags:: flag_array NUM_EVENTS
+NEXTU
+; The generated world has no trainers, so it uses the flags of the first ones.
+	assert EVENT_BEAT_SWIMMERF_ELAINE <= 1000 && EVENT_CYNDAQUIL_POKEBALL_IN_ELMS_LAB >= 1000 + NUM_WILD_HARVESTS * 3 * 8
+	ds 1000 / 8
+; places harvested last (see engine/overworld/wildharvest.asm): for each, the kind of place (0 if
+; there's none) and block coordinates
+wWildHarvests:: ds NUM_WILD_HARVESTS * 3
+ENDU
 
 wCurBox:: db
 

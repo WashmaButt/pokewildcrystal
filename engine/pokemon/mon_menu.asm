@@ -274,6 +274,11 @@ GiveTakePartyMonItem:
 
 TryGiveItemToPartymon:
 	call SpeechTextbox
+; Official games don't have WOOD, so it must not get there with a traded Pokemon.
+	ld a, [wCurItem]
+	cp WOOD
+	ld hl, ItemCantHeldText
+	jp z, MenuTextboxBackup
 	call PartyMonItemName
 	call GetPartyItemLocation
 	ld a, [hl]
@@ -598,7 +603,15 @@ OpenPartyStats:
 	ld a, 0
 	ret
 
+MonMenu_Harvest:
+	ld b, $4
+	ld a, $2
+	ret
+
 MonMenu_Cut:
+	ld c, HARVEST_CUT
+	farcall WildHarvestFromMenu
+	jp c, MonMenu_Harvest
 	farcall CutFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -743,6 +756,9 @@ MonMenu_Surf:
 	ret
 
 MonMenu_Dig:
+	ld c, HARVEST_DIG
+	farcall WildHarvestFromMenu
+	jp c, MonMenu_Harvest
 	farcall DigFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -810,6 +826,9 @@ MonMenu_Headbutt:
 	ret
 
 MonMenu_RockSmash:
+	ld c, HARVEST_SMASH
+	farcall WildHarvestFromMenu
+	jp c, MonMenu_Harvest
 	farcall RockSmashFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
