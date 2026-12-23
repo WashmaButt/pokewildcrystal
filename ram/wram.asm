@@ -3328,11 +3328,12 @@ wWildBerryPicks:: ds NUM_WILD_BERRY_PICKS * 2 ; block coordinates of the trees p
 wWildBerryPickIndex:: db
 
 ; weather (see engine/overworld/wildweather.asm)
-wWildWetWeather:: db ; does the current area have bad weather?
+wWildWetWeather:: db ; WILD_FRONT_* of the current area
 wWildWeather:: db ; WILD_WEATHER_*
 wWildWeatherTimer:: db
+wWildWeatherDelay:: db ; before it changes
 
-	ds 13
+	ds 12
 
 wEventFlags:: flag_array NUM_EVENTS
 

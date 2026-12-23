@@ -128,7 +128,14 @@ DEF WILD_BERRY_MAX_HARVEST EQU 5
 	const WILD_WEATHER_SUN       ; 4
 	const WILD_WEATHER_SEA       ; 5; bubbles on the sea floor
 DEF NUM_WILD_WEATHERS EQU const_value
-DEF WILD_WEATHER_CHANCE    EQU 80 ; out of 256
+
+; wWildWetWeather
+	const_def
+	const WILD_FRONT_NONE  ; 0
+	const WILD_FRONT_STORM ; 1: rain, snow or a sandstorm
+	const WILD_FRONT_HEAT  ; 2: the same, but strong sunlight in the desert by day
+DEF WILD_WEATHER_CHANCE    EQU 40 ; out of 256, for every 8 minutes and region
+DEF WILD_WEATHER_DELAY     EQU 5 ; half seconds
 DEF WILD_WEATHER_PARTICLES EQU 36
 DEF WILD_BUBBLES           EQU 20
 DEF WILD_WEATHER_TILE      EQU $7a ; in VRAM bank 0

@@ -1,24 +1,25 @@
 ; Weather in the generated world.
 ;
-; Bad weather covers regions of 4x4 areas and changes every 16 minutes. Like the world, it
-; only depends on the seed, the place and the time, so it doesn't need to be saved.
+; Bad weather covers regions of 4x4 areas. Now and then, one of them has it for 8 minutes of
+; play time, and it's clear the rest of the time. Like the world, it only depends on the
+; seed, the place and the time.
 ; What it looks like depends on the biome the player is in.
 ;
 ; The raindrops and so on aren't stored either: their places come from the timer.
 
 WildSetWeatherFront::
-; Set wWildWetWeather when an area is entered.
-	ldh a, [hMinutes]
-	swap a
-	and %11
+; Set wWildWetWeather to a WILD_FRONT_* for the current area and time.
+; The clock isn't used, because it stands still in some emulators.
+	ld a, [wGameTimeMinutes]
+	rrca
+	rrca
+	rrca
+	and %111
 	ld b, a
-	ldh a, [hHours]
+	ld a, [wGameTimeHours + 1]
 	add a
 	add a
-	add b
-	ld b, a
-	ld a, [wCurDay]
-	swap a
+	add a
 	add b
 	ld h, HIGH(WildPermutation)
 	ld l, a
@@ -44,8 +45,14 @@ WildSetWeatherFront::
 	ld l, a
 	ld a, [hl]
 	cp WILD_WEATHER_CHANCE
-	sbc a
-	and TRUE
+	jr nc, .clear
+	and 1
+	inc a
+	assert WILD_FRONT_STORM == 1 && WILD_FRONT_HEAT == 2
+	jr .got_front
+.clear
+	xor a ; WILD_FRONT_NONE
+.got_front
 	ld [wWildWetWeather], a
 	ret
 
@@ -55,46 +62,73 @@ WildUpdateWeather::
 	cp PLAYER_DIVE
 	ld a, WILD_WEATHER_SEA
 	jr z, .got_weather
+	call WildSetWeatherFront
 	call WildUpdateBiome
-	ld a, [wWildBiome]
-	ld c, a
-	ld b, 0
-	ld hl, .Wet
 	ld a, [wWildWetWeather]
-	and a
-	jr nz, .got_table
-	ld hl, .Dry
-.got_table
-	add hl, bc
-	ld a, [hl]
-	cp WILD_WEATHER_SUN
-	jr nz, .got_weather
+	and a ; WILD_FRONT_NONE
+	jr z, .got_weather
+	ld b, a
+	ld a, [wWildBiome]
+	cp BIOME_DESERT
+	jr nz, .not_heat
+	ld a, b
+	cp WILD_FRONT_HEAT
+	jr nz, .not_heat
 	ld a, [wTimeOfDay]
 	cp DAY_F
 	ld a, WILD_WEATHER_SUN
 	jr z, .got_weather
 	xor a ; WILD_WEATHER_CLEAR
+	jr .got_weather
+
+.not_heat
+	ld a, [wWildBiome]
+	ld c, a
+	ld b, 0
+	ld hl, .Weathers
+	add hl, bc
+	ld a, [hl]
+
 .got_weather
+	ld b, a
 	ld hl, wWildWeather
-	cp [hl]
-	ld [hl], a
+	ld a, [hl]
+	cp b
+	jr z, .no_change
+; Diving and surfacing change it at once. Otherwise, wait a bit, as biomes have ragged
+; borders and it would keep going back and forth there.
+	cp WILD_WEATHER_SEA
+	jr z, .change
+	ld a, b
+	cp WILD_WEATHER_SEA
+	jr z, .change
+	ld a, [wWildWeatherDelay]
+	inc a
+	ld [wWildWeatherDelay], a
+	cp WILD_WEATHER_DELAY
+	jr nc, .change
+	xor a
 	ret
 
-.Wet:
+.change
+	ld [hl], b
+	xor a
+	ld [wWildWeatherDelay], a
+	inc a
+	ret
+
+.no_change
+	xor a
+	ld [wWildWeatherDelay], a
+	ret
+
+.Weathers:
 	table_width 1
 	db WILD_WEATHER_RAIN      ; BIOME_GRASSLAND
 	db WILD_WEATHER_RAIN      ; BIOME_FOREST
 	db WILD_WEATHER_SANDSTORM ; BIOME_DESERT
 	db WILD_WEATHER_SNOW      ; BIOME_SNOWFIELD
 	db WILD_WEATHER_RAIN      ; BIOME_HIGHLANDS
-	assert_table_length NUM_BIOMES
-.Dry:
-	table_width 1
-	db WILD_WEATHER_CLEAR     ; BIOME_GRASSLAND
-	db WILD_WEATHER_CLEAR     ; BIOME_FOREST
-	db WILD_WEATHER_SUN       ; BIOME_DESERT
-	db WILD_WEATHER_CLEAR     ; BIOME_SNOWFIELD
-	db WILD_WEATHER_CLEAR     ; BIOME_HIGHLANDS
 	assert_table_length NUM_BIOMES
 
 WildGetWeatherColor::
@@ -448,7 +482,6 @@ WildStartBattleWeather::
 	ret nz
 	call CheckWilds
 	ret nc
-	call WildUpdateWeather
 	ld a, [wWildWeather]
 	ld b, WEATHER_RAIN
 	ld hl, BattleText_RainContinuesToFall
