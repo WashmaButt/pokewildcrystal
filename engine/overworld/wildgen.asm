@@ -430,9 +430,7 @@ WildGenerateMap::
 	ld [wWildOriginX], a
 	ld [wWildOriginY], a
 .got_origin
-	ld a, [wWildSky]
-	and a
-	call z, WildMarkExplored
+	call WildMarkExplored
 	call WildSetWeatherFront
 	ld hl, wWildSeed
 	ld de, wWildGenSeed

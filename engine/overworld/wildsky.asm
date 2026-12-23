@@ -1190,7 +1190,7 @@ WildFogRows:
 
 WildGetFogMask:
 ; Return the mask of the corners of block b, c in the thick clouds. It counts from the first corner
-; of the pavilion. Preserves de and hl.
+; of the pavilion, and z if none is. Preserves de and hl.
 	push de
 	ld d, 0
 	inc c
@@ -1198,6 +1198,7 @@ WildGetFogMask:
 	dec c
 	call .Row
 	ld a, d
+	and a
 	pop de
 	ret
 
@@ -1265,9 +1266,7 @@ WildIsBelowFog:
 	sub e
 	sub SKY_PAVILION_Y
 	ld c, a
-	call WildGetFogMask
-	and a
-	ret
+	jp WildGetFogMask
 
 WildIsNearPavilion::
 ; Return carry if the player is in one of the areas of the pavilion above the clouds, and it isn't

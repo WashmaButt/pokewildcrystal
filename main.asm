@@ -742,6 +742,11 @@ SECTION "Wild Sky", ROMX, ALIGN[8]
 INCLUDE "engine/overworld/wildsky.asm"
 
 
+SECTION "Wild Sky Map", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildskymap.asm"
+
+
 SECTION "Wild Craft", ROMX
 
 INCLUDE "engine/overworld/wildcraft.asm"

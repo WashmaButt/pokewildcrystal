@@ -3373,7 +3373,10 @@ ENDU
 wMobileTradeRoomSceneID::                         db
 wMobileBattleRoomSceneID::                        db
 
-	ds 49
+wWildSkyExplored:: flag_array 256 ; like wWildExplored, above the clouds
+wWildSkyExploredEnd::
+
+	ds 17
 
 ; fight counts
 wJackFightCount::    db
@@ -3777,6 +3780,13 @@ wWildMapPoints:: db ; per row
 wWildMapCenterElevation:: db
 wWildMapWeightX:: db ; of the right corners, out of 8
 wWildMapWeightY:: db ; of the bottom corners
+; above the clouds (see engine/overworld/wildskymap.asm)
+wWildSkyMapElevation:: ds 4 * 4 ; for every other block of an 8x8-block quarter
+wWildSkyMapLakes:: ds 4 * 4
+wWildSkyMapCells:: ds 8 * 8 ; colors
+wWildSkyMapX:: db ; of the block, for the noise
+wWildSkyMapY:: db
+wWildSkyMapOpen:: db ; nonzero if the pavilion isn't hidden
 NEXTU
 wWildMonGFX:: ds 2 * 12 tiles
 ENDU

@@ -6,6 +6,8 @@
 ;   is in the middle; as the world wraps around, that only takes flipping the top bit
 ;   of both coordinates.
 ; Areas are drawn from wWildSeed once the player has been there.
+;
+; Above the clouds it shows the islands instead (see engine/overworld/wildskymap.asm).
 
 DEF WILDS_MAP_COLUMN EQU 2
 DEF WILDS_MAP_ROW    EQU 1
@@ -60,7 +62,13 @@ WildGetExploredFlag:
 	rrca
 	rrca
 	and $1f
+	ld hl, wWildSky
+	inc [hl]
+	dec [hl]
 	ld hl, wWildExplored
+	jr z, .got_flags
+	ld hl, wWildSkyExplored
+.got_flags
 	add l
 	ld l, a
 	adc h
@@ -81,6 +89,7 @@ WildShowMap::
 	ld de, wWildGenSeed
 	ld bc, 4
 	call CopyBytes
+	farcall WildSkySeed
 	call WildMapGetPlayer
 	xor a ; near
 	ld [wWildMapWorldView], a
@@ -106,6 +115,11 @@ WildShowMap::
 	ldh [hBGMapMode], a
 
 	ld hl, WildMapPals
+	ld a, [wWildSky]
+	and a
+	jr z, .got_pals
+	ld hl, WildSkyMapPals
+.got_pals
 	ld de, wBGPals1
 	ld bc, 8 palettes
 	ld a, BANK(wBGPals1)
@@ -188,10 +202,20 @@ WildShowMap::
 	jp CopyBytes
 
 .PlaceText:
+	ld a, [wWildSky]
+	and a
+	jr nz, .sky_name
 	ld a, [wWildBiome]
 	add WILDS_LANDMARK
 	ld e, a
 	farcall GetLandmarkName
+	jr .got_name
+.sky_name
+	ld hl, .SkyName
+	ld de, wStringBuffer1
+	ld bc, .SkyNameEnd - .SkyName
+	call CopyBytes
+.got_name
 ; center it
 	ld hl, wStringBuffer1
 	ld c, 16 + 1
@@ -208,7 +232,8 @@ WildShowMap::
 	call PlaceString
 
 ; At least one area is always explored, so a count of 0 is 256.
-	ld hl, wWildExplored
+	xor a
+	call WildGetExploredFlag
 	ld b, wWildExploredEnd - wWildExplored
 	call CountSetBits
 	ld hl, wStringBuffer2
@@ -237,6 +262,9 @@ WildShowMap::
 	hlcoord WILDS_MAP_COLUMN, SCREEN_HEIGHT - 1
 	jp PlaceString
 
+.SkyName:
+	db "SKY ISLANDS@"
+.SkyNameEnd:
 .Total:
 	db "/256@"
 .WorldHint:
@@ -452,6 +480,9 @@ WildMapPlaceSprites:
 	ld b, a
 	ld a, d
 	call .GetCoord
+	ld b, a
+	call .GetSkyOffset
+	add b
 	add OAM_Y_OFS + WILDS_MAP_ROW * TILE_WIDTH - 4
 	ld [hli], a
 	ld a, [wWildMapPlayerX]
@@ -464,6 +495,19 @@ WildMapPlaceSprites:
 	ld [hli], a
 	xor a ; attributes
 	ld [hli], a
+	ret
+
+.GetSkyOffset:
+; Above the clouds, the noise starts SKY_OFFSET_Y blocks further down than the areas. The map
+; doesn't, so the markers have to move up by as much.
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld a, [wWildMapWorldView]
+	and a
+	ld a, -SKY_OFFSET_Y
+	ret z
+	sra a
 	ret
 
 .GetCoord:
@@ -537,6 +581,8 @@ WildDrawMap:
 	push af
 	ld a, BANK(wWildMapElevation)
 	ldh [rWBK], a
+	call WildMapDrawSkyTile
+	jr c, .show_sky
 	call WildMapGetNearFields
 	call WildMapGetNearBiome
 	push af
@@ -561,6 +607,8 @@ WildDrawMap:
 	push af
 	ld a, BANK(wWildMapElevation)
 	ldh [rWBK], a
+	call WildMapDrawSkyTile
+	jr c, .show_sky
 	call WildMapGetWorldFields
 	call WildMapGetBiome
 	push af
@@ -568,6 +616,13 @@ WildDrawMap:
 
 .show
 	pop af
+	add LOW(WildMapBiomePals)
+	ld l, a
+	adc HIGH(WildMapBiomePals)
+	sub l
+	ld h, a
+	ld a, [hl]
+.show_sky
 	call WildMapShowTile
 	pop af
 	ldh [rWBK], a
@@ -1169,13 +1224,7 @@ endr
 	ret
 
 WildMapShowTile:
-; Copy wWildMapTile to tile [wWildGenCount] on the screen, and give it biome a's palette.
-	add LOW(.Palettes)
-	ld l, a
-	adc HIGH(.Palettes)
-	sub l
-	ld h, a
-	ld a, [hl]
+; Copy wWildMapTile to tile [wWildGenCount] on the screen, and give it palette a.
 	or OAM_BANK1
 	ld c, a
 
@@ -1242,7 +1291,24 @@ WildMapShowTile:
 	ldh [rVBK], a
 	ret
 
-.Palettes:
+WildMapDrawSkyTile:
+; If the player is above the clouds, draw the tile to wWildMapTile, and return carry and its
+; palette in a.
+	ld a, BANK(wWildSky)
+	ldh [rWBK], a
+	ld hl, wWildShrineFlags
+	ld b, [hl]
+	ld a, [wWildSky]
+	and a
+	ld a, BANK(wWildMapTile)
+	ldh [rWBK], a
+	ret z
+	farcall WildDrawSkyMapTile
+	ld a, c
+	scf
+	ret
+
+WildMapBiomePals:
 ; Some biomes share one, but use color 1 for the ground.
 	table_width 1
 	db 0 ; BIOME_GRASSLAND
@@ -1443,6 +1509,17 @@ WildMapPals:
 	RGB 12,12,14, 16,16,18, 12,12,14, 12,12,14 ; fog
 	RGB 28,24,09, 20,15,04, 09,15,29, 13,09,05 ; savanna
 	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page, volcano
+
+WildSkyMapPals:
+; Land: grass, sand, lake, sky
+	RGB 16,26,12, 30,27,17, 08,14,28, 20,27,31 ; plain
+	RGB 06,18,08, 30,27,17, 08,14,28, 20,27,31 ; palm forest
+	RGB 31,28,16, 25,20,08, 09,15,29, 13,09,05 ; edge of the page
+	RGB 28,17,20, 30,27,17, 08,14,28, 20,27,31 ; flowers
+	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; spine
+	RGB 12,12,14, 16,16,18, 31,31,31, 20,27,31 ; fog, and tiles with only clouds
+	RGB 10,24,16, 30,27,17, 08,14,28, 20,27,31 ; tall grass
+	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page
 
 WildMapObjectPal:
 	RGB 31,31,31, 31,31,31, 31,05,03, 00,00,00
