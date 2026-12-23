@@ -1,25 +1,34 @@
-; TRIAL: islands above the clouds, a third layer of the generated world.
+; TRIAL: islands above the clouds, a third layer of the generated world. The tiles of the islands
+; are from Pokemon Orange (https://github.com/PiaCarrot/pokeorange).
 ;
 ; While wWildSky isn't 0, WildGenerateMap uses another seed, and WildMakeSky turns the
 ; corners with a high elevation into floating land.
 
 DEF WILDS_SKY_LEVEL EQU 126
 
+DEF SKY_SAND    EQU $0f
 DEF SKY_CLEAR   EQU $10
 DEF SKY_CLOUDS  EQU $11 ; to $13
 DEF SKY_BIG     EQU $15
 DEF SKY_DEEP    EQU $15 ; + mask 1 to 3
 DEF SKY_HANG    EQU $18 ; + mask of the block above
-DEF SKY_FLOWERS EQU $1c
-DEF SKY_TREES   EQU $1d
-DEF SKY_TREE    EQU $1e
-DEF SKY_GRASS   EQU $1f
-DEF SKY_RUINS   EQU $20
-DEF SKY_PAVING  EQU $21
-DEF SKY_POND    EQU $22
-DEF SKY_BUSH    EQU $23
-DEF SKY_TUFTS   EQU $24
-DEF SKY_GROUND  EQU $0f
+DEF SKY_GRASS   EQU $20 ; + mask of the corners with grass
+DEF SKY_GROUND  EQU SKY_GRASS + %1111
+DEF SKY_LAGOON  EQU $30 ; 2x2 blocks
+DEF SKY_TEMPLE  EQU $34 ; likewise
+DEF SKY_PALM    EQU $38
+DEF SKY_BEACH_PALM EQU $39
+DEF SKY_TREES   EQU $3a
+DEF SKY_FLOWERS EQU $3b
+DEF SKY_TALL_GRASS EQU $3c
+DEF SKY_ROSES   EQU $3d
+DEF SKY_TUFTS   EQU $3e
+
+; columns of a row in wWildGenRows, for each corner
+DEF SKY_LAND  EQU WILDS_BUFFER_SIZE + 1       ; is it land?
+DEF SKY_ROW   EQU (WILDS_BUFFER_SIZE + 1) * 2 ; is it land, as well as the corners next to it?
+DEF SKY_INNER EQU (WILDS_BUFFER_SIZE + 1) * 3 ; likewise, for all around it: there's grass
+DEF SKY_STRIDE EQU $80
 
 WildSkyPermutation:
 	assert LOW(WildSkyPermutation) == 0
@@ -51,6 +60,7 @@ WildMakeSky::
 	ldh [rWBK], a
 	ret z
 
+	call .FindLand
 	ld hl, wWildGenRows
 	ld de, wOverworldMapBlocks
 	ld c, 0 ; row
@@ -58,9 +68,6 @@ WildMakeSky::
 	ld b, 0 ; column
 	push hl
 .column
-	push bc
-	call .GetMask
-	pop bc
 	push hl
 	call .GetBlock
 	pop hl
@@ -73,83 +80,279 @@ WildMakeSky::
 	jr nz, .column
 	pop hl
 	push bc
-	ld bc, $80 ; WILDS_ROW_STRIDE
+	ld bc, SKY_STRIDE
 	add hl, bc
 	pop bc
 	inc c
 	ld a, c
 	cp WILDS_BUFFER_SIZE
 	jr nz, .row
+
+; Lagoons and temples take 2x2 blocks of grass, at even coordinates in the world.
+	ld c, 1
+.big_row
+	ld b, 1
+.big_column
+	call .TryBig
+	inc b
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE - 1
+	jr c, .big_column
+	inc c
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE - 1
+	jr c, .big_row
 	scf
 	ret
 
-.GetMask:
-; Return the corners of the block at hl that are land in a.
+.FindLand:
+	ld hl, wWildGenRows
+	ld c, WILDS_BUFFER_SIZE + 1
+.land_row
 	push hl
-	ld c, 0
+	ld b, WILDS_BUFFER_SIZE + 1
+.land_column
+	ld a, [hl]
+	cp WILDS_SKY_LEVEL
+	ccf
+	ld a, 0
+	rla
+	ld de, SKY_LAND
+	push hl
+	add hl, de
+	ld [hl], a
+	pop hl
+	inc hl
+	dec b
+	jr nz, .land_column
+	pop hl
+	ld de, SKY_STRIDE
+	add hl, de
+	dec c
+	jr nz, .land_row
+
+; What's outside counts as land.
+	ld hl, wWildGenRows + SKY_LAND
+	ld c, WILDS_BUFFER_SIZE + 1
+.inner_row
+	push hl
+	ld b, WILDS_BUFFER_SIZE + 1
+	ld e, 1 ; the corner to the left
+.inner_column
 	ld a, [hli]
-	cp WILDS_SKY_LEVEL
-	jr c, .no_top_left
-	set 0, c
-.no_top_left
-	ld a, [hld]
-	cp WILDS_SKY_LEVEL
-	jr c, .no_top_right
-	set 1, c
-.no_top_right
+	ld d, a
+	and e
+	ld e, d
+	ld d, a
+	ld a, b
+	dec a
+	ld a, 1
+	jr z, .got_right
+	ld a, [hl]
+.got_right
+	and d
+	push hl
+	push de
+	ld de, SKY_ROW - SKY_LAND - 1
+	add hl, de
+	pop de
+	ld [hl], a
+	pop hl
+	dec b
+	jr nz, .inner_column
+	pop hl
+	ld de, SKY_STRIDE
+	add hl, de
+	dec c
+	jr nz, .inner_row
+
+	ld b, WILDS_BUFFER_SIZE + 1
+	ld hl, wWildGenRows + SKY_ROW
+.inner_column_2
+	push hl
+	ld c, WILDS_BUFFER_SIZE + 1
+	ld e, 1 ; the corner above
+.inner_row_2
+	ld d, [hl]
+	ld a, d
+	and e
+	ld e, d
+	ld d, a
+	push hl
 	ld a, l
-	add $80
+	add SKY_STRIDE
+	ld l, a
+	jr nc, .no_carry_below
+	inc h
+.no_carry_below
+	ld a, c
+	dec a
+	ld a, 1
+	jr z, .got_below
+	ld a, [hl]
+.got_below
+	and d
+	pop hl
+	push hl
+	push de
+	ld de, SKY_INNER - SKY_ROW
+	add hl, de
+	pop de
+	ld [hl], a
+	pop hl
+	ld a, l
+	add SKY_STRIDE
+	ld l, a
+	jr nc, .no_carry_next
+	inc h
+.no_carry_next
+	dec c
+	jr nz, .inner_row_2
+	pop hl
+	inc hl
+	dec b
+	jr nz, .inner_column_2
+	ret
+
+.TryBig:
+; Put something large at column b, row c, if there's only grass.
+	push bc
+	call .Hash2x2
+	cp 40
+	jr nc, .big_done
+	push af
+; de = the corner
+	ld a, c
+	srl a
+	ld d, a
+	ld a, 0
+	rra
+	add b
+	add SKY_INNER
+	ld e, a
+	ld hl, wWildGenRows
+	add hl, de
+	ld de, SKY_STRIDE - 2
+	ld a, [hli]
+	and [hl]
+	inc hl
+	and [hl]
+	add hl, de
+	and [hl]
+	inc hl
+	and [hl]
+	inc hl
+	and [hl]
+	add hl, de
+	and [hl]
+	inc hl
+	and [hl]
+	inc hl
+	and [hl]
+	jr z, .big_pop
+	ld a, c
+	ld e, b
+	ld d, 0
+	ld hl, wOverworldMapBlocks
+	add hl, de
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	pop af
+	cp 24
+	ld a, SKY_LAGOON
+	jr c, .got_big
+	ld a, SKY_TEMPLE
+.got_big
+	ld [hli], a
+	inc a
+	ld [hld], a
+	inc a
+	add hl, bc
+	ld [hli], a
+	inc a
+	ld [hl], a
+	jr .big_done
+.big_pop
+	pop af
+.big_done
+	pop bc
+	ret
+
+.GetMask:
+; Return the corners of the block that are set in a. hl = the first one
+	push bc
+	ld a, [hli]
+	ld c, a
+	ld a, [hld]
+	add a
+	or c
+	ld c, a
+	ld a, l
+	add SKY_STRIDE
 	ld l, a
 	jr nc, .no_carry
 	inc h
 .no_carry
 	ld a, [hli]
-	cp WILDS_SKY_LEVEL
-	jr c, .no_bottom_left
-	set 2, c
-.no_bottom_left
+	ld b, a
 	ld a, [hl]
-	cp WILDS_SKY_LEVEL
-	jr c, .no_bottom_right
-	set 3, c
-.no_bottom_right
-	ld a, c
-	pop hl
+	add a
+	or b
+	add a
+	add a
+	or c
+	pop bc
 	ret
 
 .GetBlock:
-; Return the block for mask a at column b, row c. de = its place in wOverworldMapBlocks
+; Return the block at column b, row c. hl = its corner, de = its place in wOverworldMapBlocks
+	push hl
+	push bc
+	ld bc, SKY_LAND
+	add hl, bc
+	pop bc
+	call .GetMask
+	pop hl
 	and a
 	jr z, .air
-	cp SKY_GROUND
+	cp %1111
 	ret nz
 
 ; land
 	push bc
-	call .Hash2x2
-	cp 24
-	jr c, .ruins
-	cp 110
-	ld a, 0
-	rla
-	push af
-	call .Hash
-	ld b, a
-	pop af
+	ld bc, SKY_INNER
+	add hl, bc
+	pop bc
+	call .GetMask
 	and a
-	jr z, .no_grass
-	ld a, b
-	cp 150
-	ld a, SKY_GRASS
-	jr c, .got_block
-.no_grass
-	ld a, b
-	ld hl, .Land
+	jr z, .beach
+	cp %1111
+	jr z, .grass
+	add SKY_GRASS
+	ret
+
+.beach
+	push bc
+	call .Hash
+	ld hl, .Beach
 	jr .Find
 
-.ruins
+.grass
+	push bc
+	call .Hash2x2
+	cp 40
+	jr c, .no_tall_grass
+	cp 110
+	jr nc, .no_tall_grass
 	call .Hash
-	ld hl, .Ruins
+	cp 150
+	ld a, SKY_TALL_GRASS
+	jr c, .got_block
+.no_tall_grass
+	call .Hash
+	ld hl, .Land
 	jr .Find
 
 .air
@@ -183,17 +386,15 @@ WildMakeSky::
 
 ; highest hash, block
 .Land:
-	db 14, SKY_TREE
-	db 34, SKY_TREES
-	db 46, SKY_BUSH
-	db 54, SKY_POND
-	db 88, SKY_FLOWERS
-	db 108, SKY_TUFTS
+	db 26, SKY_PALM
+	db 48, SKY_TREES
+	db 80, SKY_FLOWERS
+	db 92, SKY_ROSES
+	db 116, SKY_TUFTS
 	db 255, SKY_GROUND
-.Ruins:
-	db 90, SKY_RUINS
-	db 210, SKY_PAVING
-	db 255, SKY_GROUND
+.Beach:
+	db 104, SKY_BEACH_PALM
+	db 255, SKY_SAND
 .Air:
 	db 40, SKY_CLOUDS
 	db 80, SKY_CLOUDS + 1
