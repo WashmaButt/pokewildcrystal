@@ -140,52 +140,9 @@ StepHappiness::
 	ret
 
 DayCareStep::
-; Raise the experience of Day-Care Pokémon every step cycle.
-
-	ld a, [wDayCareMan]
-	bit DAYCAREMAN_HAS_MON_F, a
-	jr z, .day_care_lady
-
-	ld a, [wBreedMon1Level] ; level
-	cp MAX_LEVEL
-	jr nc, .day_care_lady
-	ld hl, wBreedMon1Exp + 2 ; exp
-	inc [hl]
-	jr nz, .day_care_lady
-	dec hl
-	inc [hl]
-	jr nz, .day_care_lady
-	dec hl
-	inc [hl]
-	ld a, [hl]
-	cp HIGH(MAX_DAY_CARE_EXP >> 8)
-	jr c, .day_care_lady
-	ld a, HIGH(MAX_DAY_CARE_EXP >> 8)
-	ld [hl], a
-
-.day_care_lady
-	ld a, [wDayCareLady]
-	bit DAYCARELADY_HAS_MON_F, a
-	jr z, .check_egg
-
-	ld a, [wBreedMon2Level] ; level
-	cp MAX_LEVEL
-	jr nc, .check_egg
-	ld hl, wBreedMon2Exp + 2 ; exp
-	inc [hl]
-	jr nz, .check_egg
-	dec hl
-	inc [hl]
-	jr nz, .check_egg
-	dec hl
-	inc [hl]
-	ld a, [hl]
-	cp HIGH(MAX_DAY_CARE_EXP >> 8)
-	jr c, .check_egg
-	ld a, HIGH(MAX_DAY_CARE_EXP >> 8)
-	ld [hl], a
-
-.check_egg
+; Sometimes, two Pokemon that live together in the generated world have an egg. Unlike in the
+; Day-Care, they don't gain experience (see engine/overworld/wildfollower.asm).
+	farcall WildCountResidentStep
 	ld hl, wDayCareMan
 	bit DAYCAREMAN_MONS_COMPATIBLE_F, [hl]
 	ret z

@@ -2723,6 +2723,15 @@ wWildHarvestQuantity:: db
 wWildHarvestOtherItem:: db ; or 0, or HARVEST_FOSSIL
 
 NEXTU
+; the player's Pokemon outside of their balls (see engine/overworld/wildtalk.asm)
+wWildTalkPartyMon:: db
+wWildTalkStruct:: dw
+wWildTalkBiome:: db
+wWildTalkComfort:: db ; WILD_COMFORT_*
+wWildTalkCount:: db
+wWildTalkLine:: dw
+
+NEXTU
 ; hidden items
 wCurMapScriptBank:: db
 wRemainingBGEventCount:: db
@@ -3421,12 +3430,28 @@ UNION
 wEventFlags:: flag_array NUM_EVENTS
 NEXTU
 ; The generated world has no trainers, so it uses the flags of the first ones.
-	assert EVENT_BEAT_SWIMMERF_ELAINE <= 1000 && EVENT_CYNDAQUIL_POKEBALL_IN_ELMS_LAB >= 1000 + NUM_WILD_HARVESTS * 3 * 8
+	assert EVENT_BEAT_SWIMMERF_ELAINE <= 1000
 	ds 1000 / 8
 ; places harvested last (see engine/overworld/wildharvest.asm): for each, the kind of place (0 if
 ; there's none) and block coordinates
 wWildHarvests:: ds NUM_WILD_HARVESTS * 3
+; the player's Pokemon outside of their balls (see engine/overworld/wildfollower.asm)
+wWildFollowerFlags:: db ; WILD_FOLLOWER_F, and the others for those on the map
+wWildFollowerID:: ds 4 ; ID of the original trainer, and DVs
+wWildFollowerSteps:: db ; since its last gift, divided by 4
+; where the ones in the Day-Care's variables live
+MACRO wild_home
+\1::
+\1X:: db ; block coordinates in the world
+\1Y:: db
+\1Flags:: db ; bit 0: right half of the block, bit 1: lower half
+\1Day:: db ; of the last gift
+ENDM
+	wild_home wWildHome1
+	wild_home wWildHome2
+wWildFollowersEnd::
 ENDU
+	assert wWildFollowersEnd - wEventFlags <= EVENT_CYNDAQUIL_POKEBALL_IN_ELMS_LAB / 8
 
 wCurBox:: db
 

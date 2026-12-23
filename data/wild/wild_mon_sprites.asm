@@ -252,3 +252,6 @@ WildMonSprites:
 	dba HoOhWildSprite
 	dba CelebiWildSprite
 	assert_table_length NUM_POKEMON
+	dba EggWildSprite ; unused
+	dba EggWildSprite
+	assert @ - WildMonSprites == 3 * EGG

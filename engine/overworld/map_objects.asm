@@ -557,6 +557,7 @@ StepFunction_FromMovement:
 	dw MovementFunction_BoulderDust          ; 1a
 	dw MovementFunction_ShakingGrass         ; 1b
 	dw MovementFunction_WildMon              ; 1c
+	dw MovementFunction_Follower             ; 1d
 	assert_table_length NUM_SPRITEMOVEFN
 
 MovementFunction_Null:
@@ -830,6 +831,38 @@ MovementFunction_WildMon:
 	and %00001111
 	add 4
 	jp _SetRandomStepDuration
+
+MovementFunction_Follower:
+; Walk behind the player (see engine/overworld/wildfollower.asm). Be ready in the same frame.
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	ld e, [hl] ; OBJECT_MAP_Y
+	ld hl, OBJECT_INIT_X
+	add hl, bc
+	ld a, d
+	ld [hli], a
+	ld [hl], e ; OBJECT_INIT_Y
+	farcall WildGetFollowerStep
+	ld a, e
+	cp STANDING
+	jr z, .stand
+	call InitStep
+	call UpdateTallGrassFlags
+	ld hl, OBJECT_ACTION
+	add hl, bc
+	ld [hl], OBJECT_ACTION_STEP
+	ld hl, OBJECT_STEP_TYPE
+	add hl, bc
+	ld [hl], STEP_TYPE_NPC_WALK
+	ret
+.stand
+	call EndSpriteMovement
+	ld hl, OBJECT_ACTION
+	add hl, bc
+	ld [hl], OBJECT_ACTION_STAND
+	ret
 
 MovementFunction_SpinCounterclockwise:
 	call ObjectMovement_AnonJumptable

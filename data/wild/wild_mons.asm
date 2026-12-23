@@ -257,6 +257,9 @@ WildMonAttributes:
 	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; HO_OH
 	db MOOD_CALM       | WILD_MON_GREEN  << 2                                    ; CELEBI
 	assert_table_length NUM_POKEMON
+	db 0 ; unused
+	db MOOD_CALM       | WILD_MON_BROWN  << 2                                    ; EGG
+	assert @ - WildMonAttributes == EGG
 
 ; The other colors are the same as for people.
 WildMonColors:

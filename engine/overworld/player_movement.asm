@@ -817,6 +817,12 @@ ENDM
 	ld bc, wObjectStructs ; redundant
 	farcall IsNPCAtCoord
 	jr nc, .check_campfire
+; The player can change places with a Pokemon that follows.
+	ld hl, OBJECT_MOVEMENT_TYPE
+	add hl, bc
+	ld a, [hl]
+	cp SPRITEMOVEDATA_FOLLOWER
+	jr z, .check_campfire
 	call .CheckStrengthBoulder
 	jr c, .no_bump
 

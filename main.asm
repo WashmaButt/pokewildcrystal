@@ -720,6 +720,12 @@ SECTION "Wild Harvest", ROMX
 INCLUDE "engine/overworld/wildharvest.asm"
 
 
+SECTION "Wild Followers", ROMX
+
+INCLUDE "engine/overworld/wildfollower.asm"
+INCLUDE "engine/overworld/wildstarter.asm"
+
+
 SECTION "Wild Craft", ROMX
 
 INCLUDE "engine/overworld/wildcraft.asm"

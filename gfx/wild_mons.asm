@@ -381,3 +381,4 @@ SECTION "Wild Pokemon Sprites 32", ROMX
 LugiaWildSprite::        INCBIN "gfx/wild_mons/lugia.2bpp"
 HoOhWildSprite::         INCBIN "gfx/wild_mons/ho_oh.2bpp"
 CelebiWildSprite::       INCBIN "gfx/wild_mons/celebi.2bpp"
+EggWildSprite::          INCBIN "gfx/wild_mons/egg.2bpp"

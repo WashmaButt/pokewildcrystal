@@ -210,6 +210,23 @@ DEF WILD_STARTER_LEVEL          EQU 5
 DEF WILD_STARTER_LEFT_DISTANCE  EQU 5 ; steps; any farther and it would be deleted
 DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 
+; the player's Pokemon outside of their balls (see engine/overworld/wildfollower.asm)
+; wWildFollowerFlags
+	const_def
+	const WILD_FOLLOWER_F       ; 0: a Pokemon in the party follows the player
+	const WILD_EGG_SHOWN_F      ; 1: this one is on the map, and so are the next ones
+	const WILD_HOME_1_SHOWN_F   ; 2
+	const WILD_HOME_2_SHOWN_F   ; 3
+	const WILD_FOLLOWER_SHOWN_F ; 4
+; wWildHome*Flags
+	const_def
+	const WILD_HOME_RIGHT_F ; 0
+	const WILD_HOME_LOWER_F ; 1
+DEF WILD_PAIR_DISTANCE   EQU 4 ; blocks between two Pokemon that have an egg
+DEF WILD_HOME_RANGE      EQU 3 ; steps they walk away from home
+DEF WILD_GIFT_STEPS      EQU 512
+DEF WILD_RARE_GIFT_CHANCE EQU 20 percent
+
 ; field moves (see engine/overworld/wildfieldmoves.asm)
 	const_def
 	const WILD_RIDE_F  ; 0

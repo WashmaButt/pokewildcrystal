@@ -152,6 +152,7 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_REPEL,      MonMenu_Repel
 	dbw MONMENUITEM_DIVE,       MonMenu_Dive
 	dbw MONMENUITEM_CAMPFIRE,   MonMenu_Campfire
+	dbw MONMENUITEM_FOLLOW,     MonMenu_Follow
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!
@@ -662,6 +663,10 @@ MonMenu_Dive:
 
 MonMenu_Campfire:
 	farcall WildCampfireFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_Follow:
+	farcall WildFollowFunction
 	jr MonMenu_WildFieldMove
 
 MonMenu_Repel:
