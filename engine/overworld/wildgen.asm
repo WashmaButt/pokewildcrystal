@@ -122,7 +122,8 @@ WildGrassMasks:
 	db -1, 0, 1, 2, 3, 4, 5, 5, 6, 8, 7, 8, 9, 10, 11, 12
 
 WildInitWorld::
-; Pick a seed for a new game. Try again if the camp turns out to be shut in.
+; Pick a seed for a new game. Try again if the camp turns out to be shut in, or if there's too
+; little to make balls from.
 	ld a, GROUP_WILDS_CAMP
 	ld [wMapGroup], a
 	ld a, MAP_WILDS_CAMP
@@ -139,6 +140,8 @@ WildInitWorld::
 	call WildCountOpenBlocks
 	cp WILDS_MIN_OPEN_BLOCKS
 	jr c, .try
+	farcall WildCheckCampHarvests
+	jr nc, .try
 	ret
 
 WildCountOpenBlocks:

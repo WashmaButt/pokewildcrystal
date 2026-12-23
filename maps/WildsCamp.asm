@@ -36,7 +36,12 @@ WildsCampSuppliesText:
 	para "farther you go"
 	line "from camp."
 
-	para "Take these.”"
+	para "Take these. Smash"
+	line "rocks and pick"
+
+	para "APRICORNS from"
+	line "trees, then CRAFT"
+	cont "more BALLS.”"
 	done
 
 WildsCampGotSuppliesText:

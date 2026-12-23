@@ -17,6 +17,11 @@ WildTryHarvest::
 	ld a, [wWildHarvestTool]
 	cp HARVEST_DIG
 	jr z, .no
+; There's always an apricorn that the player can reach.
+	ld a, [wWildHarvestLoot]
+	cp NUM_APRICORN_LOOTS
+	ld hl, WildPickApricornScript
+	jr c, .script
 	ld hl, WildCantHarvestScript
 .script
 	ld a, BANK(WildHarvestScript)
@@ -61,27 +66,9 @@ WildFindHarvest:
 	push af
 	call GetBlockLocation
 	call WildGetHarvestID
+	call WildLookUpHarvest
 	pop bc ; b = collision
-	ld hl, WildHarvests
-.loop
-	ld a, [hli]
-	ld c, a
-	and [hl]
-	inc a
-	jr z, .no ; end
-	ld a, [hli]
-	cp d
-	jr nz, .next
-	ld a, c
-	cp e
-	jr z, .found
-.next
-	inc hl
-	inc hl
-	assert HARVEST_LENGTH == 4
-	jr .loop
-
-.found
+	jr nc, .no
 	ld a, [hli]
 	ld [wWildHarvestTool], a
 	ld c, a
@@ -100,6 +87,28 @@ WildFindHarvest:
 .no
 	and a
 	ret
+
+WildLookUpHarvest:
+; Point hl to the tool and loot for ID de. Return carry if there are any.
+	ld hl, WildHarvests
+.loop
+	ld a, [hli]
+	ld c, a
+	and [hl]
+	inc a
+	ret z ; end
+	ld a, [hli]
+	cp d
+	jr nz, .next
+	ld a, c
+	cp e
+	scf
+	ret z
+.next
+	inc hl
+	inc hl
+	assert HARVEST_LENGTH == 4
+	jr .loop
 
 WildGetHarvestID:
 ; Return the ID for WildHarvests of the block at hl in de.
@@ -233,6 +242,76 @@ WildCantHarvestScript:
 	waitbutton
 	closetext
 	end
+
+WildPickApricornScript:
+	opentext
+	callasm WildPickApricorn
+	iffalse .None
+	ifequal -1, .PackIsFull
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	writetext WildPickedApricornText
+	playsound SFX_ITEM
+	waitsfx
+	promptbutton
+	writetext WildCutForMoreText
+	waitbutton
+	closetext
+	end
+
+.None:
+	writetext WildNoApricornText
+	promptbutton
+	writetext WildCutForMoreText
+	waitbutton
+	closetext
+	end
+
+.PackIsFull:
+	writetext WildHarvestPackIsFullText
+	waitbutton
+	closetext
+	end
+
+WildPickApricorn:
+; Give one apricorn of the tree in front of the player, once a day. Set wScriptVar to it, to
+; FALSE if it was picked, or to -1 if there's no room.
+	call WildGetFacingHarvest
+	call WildGetHarvestCoords
+	ld hl, wWildHarvests
+	ld c, NUM_WILD_HARVESTS
+.loop
+	ld a, [hli]
+	cp HARVEST_PICKED
+	ld a, [hli]
+	jr nz, .next
+	cp d
+	jr nz, .next
+	ld a, [hl]
+	cp e
+	jr z, .picked
+.next
+	inc hl
+	dec c
+	jr nz, .loop
+	push de
+	ld a, [wWildHarvestLoot]
+	ld hl, WildHarvestLoot
+	ld bc, LOOT_LENGTH
+	call AddNTimes
+	ld a, [hl]
+	call WildTakeLoot.ReceiveOne
+	pop de
+	ld a, -1
+	jr nc, .done
+	ld b, HARVEST_PICKED
+	call WildRememberHarvest.got_coords
+	ld a, [wCurItem]
+	jr .done
+.picked
+	xor a
+.done
+	ld [wScriptVar], a
+	ret
 
 WildHarvestFromMenuScript:
 	refreshmap
@@ -426,6 +505,14 @@ WildRemoveHarvest:
 	ld e, [hl]
 	ld d, 0
 	call PlaySFX
+	call WildGetFacingHarvest
+	call WildRememberHarvest
+; This also loads the tiles of the ground, and what was harvested long ago can grow back.
+	farcall WildGenerateMap
+	ret
+
+WildGetFacingHarvest:
+; Return the block in front of the player in d, e.
 	call GetFacingTileCoord
 	ld a, d
 	sub 4
@@ -435,13 +522,10 @@ WildRemoveHarvest:
 	sub 4
 	sra a
 	ld e, a
-	call WildRememberHarvest
-; This also loads the tiles of the ground, and what was harvested long ago can grow back.
-	farcall WildGenerateMap
 	ret
 
-WildRememberHarvest:
-; Remember that block d, e of the current area or floor was harvested.
+WildGetHarvestCoords:
+; Turn block d, e of the current area or floor into the coordinates for wWildHarvests.
 	call WildGetHarvestOrigin
 	ld a, b
 	add d
@@ -449,6 +533,15 @@ WildRememberHarvest:
 	ld a, c
 	add e
 	ld e, a
+	ret
+
+WildRememberHarvest:
+; Remember that block d, e of the current area or floor was harvested.
+	call WildGetHarvestCoords
+	call WildGetHarvestPlace
+	ld b, a
+.got_coords
+	push bc
 	ld a, [wWildHarvestIndex]
 	cp NUM_WILD_HARVESTS
 	jr c, .got_index
@@ -462,7 +555,8 @@ WildRememberHarvest:
 	add hl, bc
 	add hl, bc
 	add hl, bc
-	call WildGetHarvestPlace
+	pop bc
+	ld a, b
 	ld [hli], a
 	ld a, d
 	ld [hli], a
@@ -498,7 +592,7 @@ WildGetHarvestPlace:
 	ld hl, wMapTileset
 	or [hl]
 	pop hl
-	assert DUNGEON_MIN_FLOORS + 1 < 4 && TILESET_WILDS_RUINS < 1 << 6
+	assert DUNGEON_MIN_FLOORS + 1 < 4 && TILESET_WILDS_RUINS < HARVEST_PICKED
 	ret
 
 WildRemoveHarvested::
@@ -703,6 +797,124 @@ WildClearPlayerSpot::
 	scf
 	ret
 
+WildCheckCampHarvests::
+; Return carry if the player can walk to enough rocks and trees near the camp to make a few
+; balls. Called after WildCountOpenBlocks, so blocks that can be reached are 2.
+	xor a
+	ld [wWildHarvestQuantity], a ; rocks
+	ld [wWildHarvestItem], a     ; trees
+	ld hl, wOverworldMapBlocks + WILDS_BUFFER_SIZE + 1
+	ld b, WILDS_BUFFER_SIZE - 2
+.row
+	ld c, WILDS_BUFFER_SIZE - 2
+.column
+	push bc
+	push hl
+	call .CountBlock
+	pop hl
+	pop bc
+	inc hl
+	dec c
+	jr nz, .column
+	inc hl
+	inc hl
+	dec b
+	jr nz, .row
+	ld a, [wWildHarvestQuantity]
+	cp WILDS_MIN_CAMP_ROCKS
+	ccf
+	ret nc
+	ld a, [wWildHarvestItem]
+	cp WILDS_MIN_CAMP_TREES
+	ccf
+	ret
+
+.CountBlock:
+	call .CanReach
+	ret nz
+	call WildGetHarvestID.surface
+	call WildLookUpHarvest
+	ret nc
+	ld a, [hli]
+	cp HARVEST_SMASH
+	jr z, .rock
+	ld a, [hl]
+	cp NUM_APRICORN_LOOTS
+	ret nc
+	ld hl, wWildHarvestItem
+	inc [hl]
+	ret
+.rock
+	ld hl, wWildHarvestQuantity
+	inc [hl]
+	ret
+
+.CanReach:
+; Return z if the block at hl, or one beside it, can be reached. Preserves hl.
+	ld a, [hl]
+	cp 2
+	ret z
+	push hl
+	dec hl
+	ld a, [hli]
+	cp 2
+	jr z, .can_reach
+	inc hl
+	ld a, [hl]
+	cp 2
+	jr z, .can_reach
+	ld bc, WILDS_BUFFER_SIZE - 1
+	add hl, bc
+	ld a, [hl]
+	cp 2
+	jr z, .can_reach
+	ld bc, -2 * WILDS_BUFFER_SIZE
+	add hl, bc
+	ld a, [hl]
+	cp 2
+.can_reach
+	pop hl
+	ret
+
+WildChooseStarter::
+; Choose the Pokemon that comes up to the player in a new game. It can smash rocks, so that the
+; player can make balls from the start. They all know a damaging move at WILD_STARTER_LEVEL.
+	farcall WildUpdateBiome
+	ld a, [wWildBiome]
+	assert BIOME_BEACH == NUM_CAMP_BIOMES - 1
+	cp NUM_CAMP_BIOMES
+	jr c, .got_biome
+	ld a, BIOME_BEACH
+.got_biome
+	add a
+	add a
+	ld c, a
+	call Random
+	and %11
+	add c
+	ld c, a
+	ld b, 0
+	ld hl, WildStarters
+	add hl, bc
+	ld a, [hl]
+	ld [wTempWildMonSpecies], a
+	ret
+
+WildStarters:
+	table_width 4
+	db GEODUDE,   RHYHORN,   SUDOWOODO,  LARVITAR   ; BIOME_GRASSLAND
+	db GEODUDE,   RHYHORN,   SUDOWOODO,  KABUTO     ; BIOME_FOREST
+	db GEODUDE,   RHYHORN,   SUDOWOODO,  LARVITAR   ; BIOME_DESERT
+	db GEODUDE,   RHYHORN,   ONIX,       LARVITAR   ; BIOME_SNOWFIELD
+	db GEODUDE,   RHYHORN,   ONIX,       AERODACTYL ; BIOME_HIGHLANDS
+	db GEODUDE,   RHYHORN,   SUDOWOODO,  AERODACTYL ; BIOME_SAVANNA
+	db GEODUDE,   ONIX,      SUDOWOODO,  KABUTO     ; BIOME_DEEP_FOREST
+	db GEODUDE,   ONIX,      SUDOWOODO,  KABUTO     ; BIOME_SWAMP
+	db GEODUDE,   ONIX,      LARVITAR,   AERODACTYL ; BIOME_GRAVEYARD
+	db GEODUDE,   RHYHORN,   ONIX,       AERODACTYL ; BIOME_VOLCANO
+	db GEODUDE,   ONIX,      CORSOLA,    KABUTO     ; BIOME_BEACH
+	assert_table_length NUM_CAMP_BIOMES
+
 WildUsedHarvestMoveText:
 	text_ram wStringBuffer3
 	text " used"
@@ -748,6 +960,24 @@ WildDugUpFossilText:
 
 WildHarvestPackIsFullText:
 	text "The PACK is full…"
+	done
+
+WildPickedApricornText:
+	text "<PLAYER> picked a"
+	line "@"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildNoApricornText:
+	text "There are no more"
+	line "APRICORNS within"
+	cont "reach today."
+	done
+
+WildCutForMoreText:
+	text "A GRASS-type could"
+	line "CUT it for more."
 	done
 
 WildCanBeCutText:

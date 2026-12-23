@@ -138,6 +138,9 @@ DEF WILDS_VERY_WET EQU 82 ; from here up is deep forest
 
 ; a new world is rejected if fewer blocks than this can be walked to around the camp
 DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400
+DEF WILDS_MIN_CAMP_ROCKS  EQU 3
+DEF WILDS_MIN_CAMP_TREES  EQU 3
+DEF NUM_CAMP_BIOMES       EQU BIOME_BEACH + 1
 
 ; wild Pokemon
 DEF NUM_WILDS_SLOTS       EQU 7
@@ -178,7 +181,6 @@ DEF NUM_WILD_MON_PALS EQU const_value
 DEF WILD_MON_PAL_MASK EQU %111 << 2
 
 DEF ALWAYS_FRIENDLY EQU 1 << 5
-DEF CAN_BE_STARTER  EQU 1 << 6
 DEF GLOWS_AT_NIGHT_F EQU 7
 DEF GLOWS_AT_NIGHT  EQU 1 << GLOWS_AT_NIGHT_F
 
@@ -236,6 +238,7 @@ DEF NUM_CRAFT_PAGES EQU 4
 	const HARVEST_DIG   ; 2
 DEF NUM_HARVEST_TOOLS EQU const_value
 DEF NUM_WILD_HARVESTS EQU 20 ; how many harvested places the game remembers
+DEF HARVEST_PICKED    EQU $3f ; as the place of a harvest: the tree is still there, without its apricorn
 DEF HARVEST_FOSSIL    EQU -1 ; instead of an item: a Pokemon
 
 ; berry trees (see engine/overworld/wildberries.asm)

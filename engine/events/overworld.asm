@@ -728,6 +728,10 @@ EscapeRopeOrDig:
 	dw .FailDig
 
 .CheckCanDig:
+	ld a, [wWildDungeonFloor]
+	and a
+	ld a, $1
+	ret nz
 	call GetMapEnvironment
 	cp CAVE
 	jr z, .incave
@@ -813,10 +817,19 @@ EscapeRopeOrDig:
 	closetext
 	playsound SFX_WARP_TO
 	applymovement PLAYER, .DigOut
+	readmem wWildDungeonFloor
+	iftrue .LeaveWildDungeon
 	farscall Script_AbortBugContest
 	special WarpToSpawnPoint
 	loadvar VAR_MOVEMENT, PLAYER_NORMAL
 	newloadmap MAPSETUP_DOOR
+	playsound SFX_WARP_FROM
+	applymovement PLAYER, .DigReturn
+	end
+
+.LeaveWildDungeon:
+	callasm WildEscapeDungeon
+	newloadmap MAPSETUP_LINKRETURN ; it doesn't restore the blocks on the screen
 	playsound SFX_WARP_FROM
 	applymovement PLAYER, .DigReturn
 	end

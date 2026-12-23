@@ -1282,17 +1282,7 @@ WildStarterScript:
 	ld [wWildMonSlot], a
 	ld a, SPRITEMOVEDATA_WILD_MON
 	ld [wWildMonNewMovement], a
-.choose
-	call ChooseWildsEncounter
-	ld a, [wTempWildMonSpecies]
-	dec a
-	ld c, a
-	ld b, 0
-	ld hl, WildMonAttributes
-	add hl, bc
-	ld a, [hl]
-	and CAN_BE_STARTER
-	jr z, .choose
+	farcall WildChooseStarter
 	ld a, WILD_STARTER_LEVEL
 	ld [wCurPartyLevel], a
 

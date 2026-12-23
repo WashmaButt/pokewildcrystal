@@ -76,28 +76,34 @@ WildCheckStairs::
 
 .DownScript:
 	playsound SFX_ENTER_DOOR
-	callasm .GoDown
+	callasm WildGoDown
 	newloadmap MAPSETUP_LINKRETURN ; it doesn't restore the blocks on the screen
 	end
 
 .UpScript:
 	playsound SFX_EXIT_BUILDING
-	callasm .GoUp
+	callasm WildGoUp
 	newloadmap MAPSETUP_LINKRETURN
 	end
 
-.GoDown:
+WildEscapeDungeon::
+; Go up from the first floor, whatever floor the player is on.
+	ld a, 1
+	ld [wWildDungeonFloor], a
+	jr WildGoUp
+
+WildGoDown:
 	farcall FadeOutToWhite
 	ld hl, wWildDungeonFloor
 	ld a, [hl]
 	and a
-	call z, .Enter
+	call z, WildEnterDungeon
 	ld hl, wWildDungeonFloor
 	inc [hl]
 	call WildGetDungeonStairs
-	jr .move
+	jr WildMovePlayerToBlock
 
-.GoUp:
+WildGoUp:
 	farcall FadeOutToWhite
 	ld hl, wWildDungeonFloor
 	dec [hl]
@@ -105,7 +111,7 @@ WildCheckStairs::
 	call WildGetDungeonStairs
 	ld d, b
 	ld e, c
-	jr .move
+	jr WildMovePlayerToBlock
 
 .leave
 	ld a, [wWildOriginX]
@@ -118,7 +124,7 @@ WildCheckStairs::
 	ld a, [wWildDungeonY]
 	sub b
 	ld e, a
-.move
+WildMovePlayerToBlock:
 ; Put the player in the lower left cell of block d, e. The stairs or the entrance are above it.
 	ld a, d
 	add a
@@ -134,7 +140,7 @@ WildCheckStairs::
 	farcall SpawnInFacingDown
 	jp WildLeavePlace
 
-.Enter:
+WildEnterDungeon:
 ; Find out where the player is.
 	ld a, [wXCoord]
 	srl a
