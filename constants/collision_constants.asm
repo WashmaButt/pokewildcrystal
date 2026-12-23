@@ -9,7 +9,8 @@ DEF TALK       EQU $10
 DEF COLL_FLOOR             EQU $00
 DEF COLL_01                EQU $01 ; garbage
 DEF COLL_PUDDLE            EQU $02
-DEF COLL_03                EQU $03 ; garbage
+DEF COLL_SHALLOW_WATER     EQU $03 ; can be walked through
+DEF COLL_03                EQU $03 ; the same (unused block)
 DEF COLL_04                EQU $04 ; garbage
 DEF COLL_WALL              EQU $07
 DEF COLL_BERRY_TREE        EQU $0e

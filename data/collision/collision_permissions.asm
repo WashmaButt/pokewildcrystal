@@ -4,7 +4,7 @@ CollisionPermissionTable::
 	db LAND_TILE         ; COLL_FLOOR
 	db LAND_TILE         ; COLL_01
 	db LAND_TILE         ; COLL_PUDDLE
-	db LAND_TILE         ; COLL_03
+	db LAND_TILE         ; COLL_SHALLOW_WATER
 	db LAND_TILE         ; COLL_04
 	db LAND_TILE         ; 05
 	db LAND_TILE         ; 06

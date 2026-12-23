@@ -231,6 +231,84 @@ AnimateWaterTile:
 .WaterTileFrames:
 	INCBIN "gfx/tilesets/water/water.2bpp"
 
+AnimateWildsWaterTile:
+; Like AnimateWaterTile, but in the colors of deep water.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld a, [wTileAnimationTimer]
+	and %110
+	add a
+	add a
+	add a
+	ld l, a
+	ld h, 0
+	ld de, .Frames
+	add hl, de
+	ld sp, hl
+	ld hl, vTiles2 tile $14
+	jp WriteTile
+
+.Frames:
+	INCBIN "gfx/tilesets/wilds/water.2bpp"
+
+DEF WILDS_SHORE_TILE       EQU $13 ; in vTiles5
+DEF NUM_WILDS_SHORE_TILES  EQU 16
+DEF NUM_WILDS_SHORE_FRAMES EQU 7
+
+AnimateWildsShoreTiles:
+; Waves roll onto the beach. Copy four tiles, starting at tile de of NUM_WILDS_SHORE_TILES.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld a, [wTileAnimationTimer]
+	and %111
+	cp NUM_WILDS_SHORE_FRAMES
+	jr c, .got_frame
+	xor a
+.got_frame
+	ld hl, .Frames
+	assert NUM_WILDS_SHORE_TILES * TILE_SIZE == $100
+	add h
+	ld h, a
+; hl = the frame's tiles, de = the place in VRAM
+	swap e ; tiles to bytes
+	ld a, l
+	add e
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, e
+	add LOW(vTiles5 tile WILDS_SHORE_TILE)
+	ld e, a
+	adc HIGH(vTiles5 tile WILDS_SHORE_TILE)
+	sub e
+	ld d, a
+
+	ld a, BANK(vTiles5)
+	ldh [rVBK], a
+	ld sp, hl
+	ld h, d
+	ld l, e
+rept 4 * TILE_SIZE / 2
+	pop de
+	ld a, e
+	ld [hli], a
+	ld a, d
+	ld [hli], a
+endr
+	ld h, b
+	ld l, c
+	ld sp, hl
+	xor a
+	ldh [rVBK], a
+	ret
+
+.Frames:
+	INCBIN "gfx/tilesets/wilds/shore.2bpp"
+	assert @ - .Frames == NUM_WILDS_SHORE_FRAMES * NUM_WILDS_SHORE_TILES * TILE_SIZE
+
 ForestTreeLeftAnimation:
 ; Save the stack pointer in bc for WriteTile to restore
 	ld hl, sp+0
@@ -722,46 +800,10 @@ AnimateWaterPalette:
 ; Copy one color from hl to rBGPI via rBGPD
 
 ; color1
-; In the wilds that's the color of the grass around puddles. Mix colors 0 and 2 instead.
-	pop af
-	push af
-	ldh [rWBK], a
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
-	ld a, BANK(wBGPals1)
-	ldh [rWBK], a
-	jr z, .mix
-
 	ld hl, wBGPals1 palette PAL_BG_WATER color 1
 	ld a, [hli]
 	ldh [rBGPD], a
 	ld a, [hli]
-	ldh [rBGPD], a
-	jr .end
-
-.mix
-	ld hl, wBGPals1 palette PAL_BG_WATER color 0
-	ld a, [hli]
-	and %11011110 ; so that no color's lowest bit ends up in the one below it
-	ld e, a
-	ld a, [hli]
-	and %01111011
-	ld d, a
-	inc hl
-	inc hl
-	ld a, [hli]
-	and %11011110
-	ld c, a
-	ld a, [hl]
-	and %01111011
-	ld h, a
-	ld l, c
-	add hl, de
-	srl h
-	rr l
-	ld a, l
-	ldh [rBGPD], a
-	ld a, h
 	ldh [rBGPD], a
 	jr .end
 

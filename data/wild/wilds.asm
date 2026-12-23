@@ -20,6 +20,7 @@ WildsFriendlyMons:
 	db  0, 0,         0, 0,          0, 0         ; desert
 	db  0, 0,         0, 0,          0, 0         ; snowfield
 	db  0, 0,         0, 0,          0, 0         ; highlands
+	db  9, MARILL,    9, 0,          9, 0         ; beach
 	db  9, MARILL,    9, 0,          9, 0         ; water
 	db  0, 0,         0, 0,          0, 0         ; sea floor
 	assert_table_length NUM_WILDS_HABITATS
@@ -66,6 +67,14 @@ WildsMons:
 	db GOLBAT, GEODUDE, ONIX, MAGNEMITE, SLUGMA, ABRA, LARVITAR ; mid, night
 	db GRAVELER, FEAROW, PRIMEAPE, MACHOKE, MAGNETON, MACHAMP, AERODACTYL ; far, day
 	db GOLBAT, GRAVELER, RHYHORN, MACHOKE, STEELIX, GOLEM, LARVITAR ; far, night
+
+; beach
+	db KRABBY, WOOPER, PSYDUCK, SHELLDER, SLOWPOKE, STARYU, SQUIRTLE ; near, day
+	db KRABBY, WOOPER, SLOWPOKE, STARYU, PSYDUCK, SHELLDER, TOTODILE ; near, night
+	db KRABBY, PSYDUCK, SLOWPOKE, STARYU, AZUMARILL, CORSOLA, SQUIRTLE ; mid, day
+	db KRABBY, SLOWPOKE, SHELLDER, QUAGSIRE, STARYU, CORSOLA, TOTODILE ; mid, night
+	db KINGLER, GOLDUCK, SLOWBRO, AZUMARILL, OCTILLERY, WARTORTLE, BLASTOISE ; far, day
+	db KINGLER, QUAGSIRE, SLOWBRO, STARMIE, OCTILLERY, CROCONAW, FERALIGATR ; far, night
 
 ; water
 	db MAGIKARP, POLIWAG, GOLDEEN, PSYDUCK, KRABBY, WOOPER, HORSEA ; near, day

@@ -108,6 +108,8 @@ WildSpawnMon:
 	ld b, SPRITEMOVEDATA_WILD_MON
 	cp COLL_FLOOR
 	jr z, .land
+	cp COLL_SHALLOW_WATER
+	jr z, .land
 	cp COLL_TALL_GRASS
 	ret nz
 .land

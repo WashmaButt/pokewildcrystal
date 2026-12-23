@@ -245,6 +245,9 @@ UpdateTallGrassFlags:
 	ret
 
 SetTallGrassFlags:
+; The legs also disappear in shallow water.
+	cp COLL_SHALLOW_WATER
+	jr z, .set
 	call CheckSuperTallGrassTile
 	jr z, .set
 	call CheckGrassTile

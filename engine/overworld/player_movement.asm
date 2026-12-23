@@ -489,6 +489,8 @@ DoPlayerMovement::
 	jr z, .free_tile
 	cp COLL_PUDDLE
 	jr z, .free_tile
+	cp COLL_SHALLOW_WATER
+	jr z, .free_tile
 	and a
 	ret
 .free_tile

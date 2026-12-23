@@ -113,6 +113,7 @@ DEF WILDS_LANDMARK EQU const_value
 	const LANDMARK_DESERT            ; 62
 	const LANDMARK_SNOWFIELD         ; 63
 	const LANDMARK_HIGHLANDS         ; 64
+	const LANDMARK_BEACH             ; 65
 
 DEF NUM_LANDMARKS EQU const_value
 

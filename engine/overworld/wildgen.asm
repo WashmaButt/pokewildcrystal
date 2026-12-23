@@ -76,7 +76,7 @@ WildBiomeScatter:
 	db   0,  22, 226,  90 ; BIOME_DESERT
 	db  30,  62, 246,  80 ; BIOME_SNOWFIELD
 	db   0,  34, 214,  84 ; BIOME_HIGHLANDS
-	assert_table_length NUM_BIOMES
+	assert_table_length NUM_BLOCK_BIOMES
 
 WildBiomeBerryTrees:
 ; block of the biome's berry tree, or 0
@@ -86,7 +86,7 @@ WildBiomeBerryTrees:
 	db 0                          ; BIOME_DESERT
 	db WILDS_BLOCK_BERRY_TREE + 2 ; BIOME_SNOWFIELD
 	db 0                          ; BIOME_HIGHLANDS
-	assert_table_length NUM_BIOMES
+	assert_table_length NUM_BLOCK_BIOMES
 
 WildBiomePuddles:
 	table_width 1
@@ -95,7 +95,7 @@ WildBiomePuddles:
 	db 0                       ; BIOME_DESERT
 	db 0                       ; BIOME_SNOWFIELD
 	db WILDS_BLOCK_PUDDLES + 1 ; BIOME_HIGHLANDS
-	assert_table_length NUM_BIOMES
+	assert_table_length NUM_BLOCK_BIOMES
 
 WildInitWorld::
 ; Pick a seed for a new game. Try again if the camp turns out to be shut in.
@@ -223,7 +223,7 @@ DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
 
 .IsOpen:
 	sub WILDS_BIOME_BLOCKS
-	jr c, .closed
+	jr c, .not_biome
 .modulo
 	cp NUM_WILDS_BIOME_BLOCKS
 	jr c, .got_block
@@ -234,11 +234,22 @@ DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
 	jr c, .closed
 	cp WILDS_TREES
 	jr z, .closed
+.open
 	ld a, 1
 	ret
 .closed
 	xor a
 	ret
+
+.not_biome
+	add WILDS_BIOME_BLOCKS
+	cp WILDS_BLOCK_BEACH
+	jr nc, .open
+	cp WILDS_BLOCK_SHALLOWS + 1
+	jr nc, .closed
+	cp WILDS_BLOCK_SHORE + 1
+	jr nc, .open
+	jr .closed
 
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
@@ -378,9 +389,10 @@ WildPlaceCamp:
 
 WildCampGround:
 	table_width 1
-for n, NUM_BIOMES
+for n, NUM_BLOCK_BIOMES
 	db WILDS_BIOME_BLOCKS + n * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
 endr
+	db WILDS_BLOCK_BEACH
 	assert_table_length NUM_BIOMES
 
 WildAddNoiseLayer:
@@ -898,10 +910,26 @@ WildPlaceBlocks:
 	ld l, a
 	ld a, b
 	and %1111
+	jr z, .land
 	cp %1111
-	ld a, WILDS_BLOCK_WATER
-	jr z, .got_block
+	jr z, .open_water
+	add WILDS_BLOCK_SHORE
+	jr .got_block
 
+.open_water
+	push hl
+	ld d, WILDS_DEEP_LEVEL
+	call .GetCornerMask
+	pop hl
+	ld a, c
+	xor %1111
+	add WILDS_BLOCK_SHALLOWS
+	cp WILDS_BLOCK_SHALLOWS + %1111
+	jr nz, .got_block
+	ld a, WILDS_BLOCK_WATER
+	jr .got_block
+
+.land
 	ld a, [wWildGenColumn]
 	add l
 	ld e, a
@@ -911,6 +939,29 @@ WildPlaceBlocks:
 	ld d, HIGH(WildPermutation)
 	ld a, [de]
 	ld [wWildGenHash], a
+
+; Low ground is a beach.
+	push hl
+	ld d, WILDS_BEACH_LEVEL
+	call .GetCornerMask
+	pop hl
+	ld a, c
+	cp %1111
+	jr z, .not_beach
+	ld a, [wWildGenHash]
+	cp WILDS_BEACH_ROCK_HASH
+	ld c, WILDS_BLOCK_BEACH_ROCK
+	jr c, .got_beach
+	cp WILDS_BEACH_DETAIL_HASH
+	ld c, WILDS_BLOCK_BEACH_DETAIL
+	jr nc, .got_beach
+	ld c, WILDS_BLOCK_BEACH
+.got_beach
+	ld a, c
+	jp .got_block
+
+.not_beach
+	ld a, [wWildGenHash]
 
 ; Choose the biome: d = BIOME_*, e = its first block.
 ; The hash moves the borders around a bit to make them ragged.
@@ -949,14 +1000,6 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 .got_biome
 	pop hl
 
-	ld a, b
-	and %1111
-	jr z, .no_shore
-	add WILDS_SHORE
-	add e
-	jp .got_block
-
-.no_shore
 	ld a, b
 	swap a
 	and %1111
@@ -1031,37 +1074,10 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	pop hl
 	push hl
 
-; c = corners with enough vegetation
-	ld c, 0
 	ld a, l
 	add WILDS_VEGETATION
 	ld l, a
-	ld a, [hli]
-	cp d
-	jr c, .not_top_left
-	set 0, c
-.not_top_left
-	ld a, [hl]
-	cp d
-	jr c, .not_top_right
-	set 1, c
-.not_top_right
-	ld a, l
-	add WILDS_ROW_STRIDE
-	ld l, a
-	jr nc, .no_carry
-	inc h
-.no_carry
-	ld a, [hld]
-	cp d
-	jr c, .not_bottom_right
-	set 3, c
-.not_bottom_right
-	ld a, [hl]
-	cp d
-	jr c, .not_bottom_left
-	set 2, c
-.not_bottom_left
+	call .GetCornerMask
 	ld a, c
 	and a
 	jr z, .no_grass
@@ -1092,16 +1108,53 @@ DEF BORDER EQU 4 ; blur borders by this much to either side
 	pop hl
 	jp .got_block
 
+.GetCornerMask:
+; Return in c which corners of the field at hl are d or more, as a mask (see WILDS_CLIFF).
+	ld c, 0
+	ld a, [hli]
+	cp d
+	jr c, .not_top_left
+	set 0, c
+.not_top_left
+	ld a, [hl]
+	cp d
+	jr c, .not_top_right
+	set 1, c
+.not_top_right
+	ld a, l
+	add WILDS_ROW_STRIDE
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, [hld]
+	cp d
+	jr c, .not_bottom_right
+	set 3, c
+.not_bottom_right
+	ld a, [hl]
+	cp d
+	ret c
+	set 2, c
+	ret
+
 WildGetBlockBiome:
 ; Return the BIOME_* of block a, or carry if it doesn't belong to one.
-	sub WILDS_BIOME_BLOCKS
+	cp WILDS_BLOCK_SHORE + 1
 	ret c
+	sub WILDS_BIOME_BLOCKS
+	jr c, .beach
 	ld b, -1
 .loop
 	inc b
 	sub NUM_WILDS_BIOME_BLOCKS
 	jr nc, .loop
 	ld a, b
+	and a
+	ret
+
+.beach
+	ld a, BIOME_BEACH
 	and a
 	ret
 

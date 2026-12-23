@@ -129,6 +129,7 @@ WildUpdateWeather::
 	db WILD_WEATHER_SANDSTORM ; BIOME_DESERT
 	db WILD_WEATHER_SNOW      ; BIOME_SNOWFIELD
 	db WILD_WEATHER_RAIN      ; BIOME_HIGHLANDS
+	db WILD_WEATHER_RAIN      ; BIOME_BEACH
 	assert_table_length NUM_BIOMES
 
 WildGetWeatherColor::
@@ -445,8 +446,11 @@ WildDrawSplash:
 	jr c, .got_tile
 	ld a, [wPlayerStruct + OBJECT_LAST_TILE]
 .got_tile
+	cp COLL_SHALLOW_WATER
+	jr z, .splash
 	cp COLL_PUDDLE
 	ret nz
+.splash
 	ld a, c
 	cp 3
 	jr nz, .no_sfx

@@ -1,8 +1,8 @@
 ; The sea floor of the generated world.
 ;
-; It's below every lake: while the player is in PLAYER_DIVE state, WildGenerateMap makes
-; the same area as always, and then WildMakeSeaFloor turns water into floor and land into
-; rock. Every open spot has water above it, so the player can surface anywhere.
+; It's below all deep water: while the player is in PLAYER_DIVE state, WildGenerateMap makes
+; the same area as always, and then WildMakeSeaFloor turns deep water into floor and the
+; rest into rock. Every open spot has water above it, so the player can surface anywhere.
 
 WildCheckSeaFloor::
 ; Return z if the player is on the sea floor.
@@ -79,16 +79,9 @@ WildMakeSeaFloor:
 ; Return the sea floor's block below block a at d, e in the world.
 	cp WILDS_BLOCK_WATER
 	jr z, .open
-	sub WILDS_BIOME_BLOCKS
-	jr c, .rock
-.modulo
-	cp NUM_WILDS_BIOME_BLOCKS
-	jr c, .got_block
-	sub NUM_WILDS_BIOME_BLOCKS
-	jr .modulo
-.got_block
-	inc a
-	cp WILDS_CLIFF - WILDS_SHORE + 1 ; the masks of shores
+	sub WILDS_BLOCK_SHALLOWS
+	jr z, .rock
+	cp %1111 ; the masks of deep water
 	ret c
 .rock
 	ld a, WILDS_SEA_ROCK

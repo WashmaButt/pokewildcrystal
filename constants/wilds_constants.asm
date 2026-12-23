@@ -18,9 +18,11 @@ DEF WILDS_CELL_STATE_SIZE EQU 5 * 2
 	const BIOME_DESERT    ; 2
 	const BIOME_SNOWFIELD ; 3
 	const BIOME_HIGHLANDS ; 4
+DEF NUM_BLOCK_BIOMES EQU const_value ; these have their own set of blocks
+	const BIOME_BEACH     ; 5 (includes shallow water)
 DEF NUM_BIOMES EQU const_value
-	const BIOME_WATER     ; 5 (for wild Pokemon only)
-	const BIOME_SEA       ; 6 (likewise)
+	const BIOME_WATER     ; 6 (for wild Pokemon only)
+	const BIOME_SEA       ; 7 (likewise)
 DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
@@ -29,25 +31,35 @@ DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_PUDDLES       EQU $0c ; on grass, and $0d on bare soil
-DEF WILDS_BIOME_BLOCKS        EQU $10 ; first block of the first biome
-DEF NUM_WILDS_BIOME_BLOCKS    EQU 48  ; blocks per biome
+DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
+DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
+DEF WILDS_BLOCK_BEACH         EQU $2d
+DEF WILDS_BLOCK_BEACH_DETAIL  EQU $2e
+DEF WILDS_BLOCK_BEACH_ROCK    EQU $2f
+DEF WILDS_BIOME_BLOCKS        EQU $30 ; first block of the first biome
+DEF NUM_WILDS_BIOME_BLOCKS    EQU 34  ; blocks per biome
 
 ; blocks within a biome
 ; "mask" has a bit set for each corner of the block that has the feature:
 ; bit 0: top left, bit 1: top right, bit 2: bottom left, bit 3: bottom right
-DEF WILDS_SHORE       EQU 0 - 1  ; + mask (1 to 14)
-DEF WILDS_CLIFF       EQU 14 - 1 ; + mask (1 to 15)
-DEF WILDS_GROUND      EQU 29
-DEF WILDS_TALL_GRASS  EQU 30 - 1 ; + mask (1 to 15)
-DEF WILDS_DETAIL      EQU 45
-DEF WILDS_TREES       EQU 46
-DEF WILDS_SINGLE_TREE EQU 47
-	assert WILDS_BIOME_BLOCKS + NUM_BIOMES * NUM_WILDS_BIOME_BLOCKS == $100
+DEF WILDS_CLIFF       EQU 0 - 1  ; + mask (1 to 15)
+DEF WILDS_GROUND      EQU 15
+DEF WILDS_TALL_GRASS  EQU 16 - 1 ; + mask (1 to 15)
+DEF WILDS_DETAIL      EQU 31
+DEF WILDS_TREES       EQU 32
+DEF WILDS_SINGLE_TREE EQU 33
+	assert WILDS_BIOME_BLOCKS + NUM_BLOCK_BIOMES * NUM_WILDS_BIOME_BLOCKS <= $100
 
 ; elevation (8-197)
+DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
 DEF WILDS_WATER_LEVEL    EQU 74  ; below this is water
+DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
 DEF WILDS_HIGHLAND_LEVEL EQU 120 ; from here up is highlands, unless cold or hot
 DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is solid rock
+
+; on beaches, for a block hash
+DEF WILDS_BEACH_ROCK_HASH   EQU 14  ; below this: a rock
+DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 47 ; below this is snowfield

@@ -109,6 +109,7 @@ Landmarks:
 	landmark  -8, -16, DesertName
 	landmark  -8, -16, SnowfieldName
 	landmark  -8, -16, HighlandsName
+	landmark  -8, -16, BeachName
 	assert_table_length NUM_LANDMARKS
 
 NewBarkTownName:     db "NEW BARK<BSP>TOWN@"
@@ -218,3 +219,4 @@ ForestName:          db "FOREST@"
 DesertName:          db "DESERT@"
 SnowfieldName:       db "SNOWFIELD@"
 HighlandsName:       db "HIGHLANDS@"
+BeachName:           db "BEACH@"

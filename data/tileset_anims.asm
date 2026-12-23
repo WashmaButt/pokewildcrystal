@@ -11,15 +11,16 @@ Tileset0Anim:
 TilesetJohtoModernAnim:
 TilesetKantoAnim:
 TilesetWildsAnim:
-	tileframe AnimateWaterTile,        vTiles2 tile $14
+for n, 0, 16, 4
+	tileframe AnimateWildsShoreTiles, n
+endr
 	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe AnimateWaterPalette
+	tileframe AnimateWildsWaterTile
 	tileframe WaitTileAnimation
 	tileframe AnimateFlowerTile
+rept 10
 	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
+endr
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
