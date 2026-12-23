@@ -212,6 +212,9 @@ AddWildFieldMoves:
 	bit WILD_REPEL_F, e
 	ld a, MONMENUITEM_REPEL
 	call nz, AddMonMenuItem
+	bit WILD_CAMPFIRE_F, e
+	ld a, MONMENUITEM_CAMPFIRE
+	call nz, AddMonMenuItem
 	ret
 
 IsFieldMove:

@@ -2783,6 +2783,7 @@ _UpdateSprites::
 	ldh [hOAMUpdate], a
 	call InitSprites
 	farcall WildDrawBerry
+	farcall WildDrawCampfire
 	call .fill
 	pop af
 	ldh [hOAMUpdate], a

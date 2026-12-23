@@ -1107,6 +1107,8 @@ LoadMemScript::
 	ret
 
 TryTileCollisionEvent::
+	farcall WildTryCampfire
+	jr c, .done
 	call GetFacingTileCoord
 	ld [wFacingTileID], a
 	ld c, a

@@ -1,0 +1,556 @@
+; Campfires, like in PokeWilds. A Fire-type Pokemon can light one on open ground, and it stays
+; there until the player puts it out or lights another. It gives light at night (see
+; wildlight.asm), and the player can sleep next to it: until the morning if it's night, or
+; until the night if it's not.
+
+WildCampfireFunction::
+; Called from the party menu.
+	ld hl, .NotHereText
+	call WildCheckCampfireSpot
+	jr nc, .failed
+	ld hl, .Script
+	call QueueScript
+	farcall GetPartyNickname
+	ld a, TRUE
+	ld [wFieldMoveSucceeded], a
+	ret
+
+.failed
+	call MenuTextboxBackup
+	xor a
+	ld [wFieldMoveSucceeded], a
+	ret
+
+.Script:
+	refreshmap
+	special UpdateTimePals
+	writetext .LitText
+	waitbutton
+	closetext
+	playsound SFX_EMBER
+	callasm WildLightCampfire
+	end
+
+.LitText:
+	text_ram wStringBuffer3
+	text " lit"
+	line "a campfire!"
+	done
+
+.NotHereText:
+	text "There's no room"
+	line "for a campfire"
+	cont "here."
+	prompt
+
+WildCheckCampfireSpot:
+; Return carry if there can be a campfire in front of the player.
+	call WildCheckAboveGround
+	ret nc
+	ld a, [wPlayerState]
+	and a
+	assert PLAYER_NORMAL == 0
+	jr z, .got_state
+	cp PLAYER_RIDE
+	jr nz, .no
+.got_state
+	call GetFacingTileCoord
+	cp COLL_FLOOR
+	jr z, .free
+	cp COLL_TALL_GRASS
+	jr nz, .no
+.free
+	xor a
+	ldh [hMapObjectIndex], a
+	farcall IsNPCAtCoord
+	jr c, .no
+	call WildIsCampfireAt
+	ccf
+	ret
+
+.no
+	and a
+	ret
+
+WildCheckAboveGround:
+; Return carry if the player is in the generated world, but not below its surface.
+	call CheckWilds
+	ret nc
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .no
+	scf
+	ret
+
+.no
+	and a
+	ret
+
+WildLightCampfire:
+; Put the campfire in front of the player.
+	call GetFacingTileCoord
+	ld a, [wWildOriginX]
+	ld b, d
+	call .GetBlock
+	ld [wWildCampfireX], a
+	ld a, [wWildOriginY]
+	ld b, e
+	call .GetBlock
+	ld [wWildCampfireY], a
+; the cell within that block
+	ld a, d
+	and 1
+	ld b, a
+	ld a, e
+	and 1
+	add a
+	or b
+	set WILD_CAMPFIRE_LIT_F, a
+	ld [wWildCampfireFlags], a
+	ret
+
+.GetBlock:
+; Return the block of map coordinate b in the world. a = that of the current area.
+	ld c, a
+	ld a, b
+	sub 4
+	sra a
+	add c
+	ret
+
+WildPutOutCampfire:
+	xor a
+	ld [wWildCampfireFlags], a
+	ret
+
+WildGetCampfire:
+; Return the map coordinates of the campfire in d, e, and carry if it's lit and in the current
+; area or close to it. Preserves bc.
+	ld a, [wWildCampfireFlags]
+	bit WILD_CAMPFIRE_LIT_F, a
+	jr z, .no
+	call WildCheckAboveGround
+	ret nc
+	ld a, [wWildCampfireX]
+	ld hl, wWildOriginX
+	sub [hl]
+	call .GetCoord
+	ret nc
+	ld d, a
+	ld a, [wWildCampfireY]
+	ld hl, wWildOriginY
+	sub [hl]
+	call .GetCoord
+	ret nc
+	ld e, a
+	ld a, [wWildCampfireFlags]
+	and 1
+	add d
+	ld d, a
+	ld a, [wWildCampfireFlags]
+	and 1 << 1
+	rrca
+	add e
+	ld e, a
+	scf
+	ret
+
+.GetCoord:
+; Turn block a of the area into a map coordinate. Return carry if it's not too far.
+	add MAP_CONNECTION_PADDING_WIDTH
+	cp WILDS_BUFFER_SIZE
+	ret nc
+	add a
+	add 4 - 2 * MAP_CONNECTION_PADDING_WIDTH
+	scf
+	ret
+
+.no
+	and a
+	ret
+
+WildIsCampfireAt::
+; Return carry if the campfire is at map coordinates d, e. Preserves bc and de.
+	push de
+	call WildGetCampfire
+	ld h, d
+	ld l, e
+	pop de
+	ret nc
+	ld a, h
+	cp d
+	jr nz, .no
+	ld a, l
+	cp e
+	scf
+	ret z
+.no
+	and a
+	ret
+
+WildGetCampfireOnScreen:
+; Return the coordinates of the campfire on the screen in d, e: 4, 4 is where the player is or
+; is walking to. Return carry if it's near the screen.
+	call WildGetCampfire
+	ret nc
+	ld a, [wPlayerMapX]
+	ld b, a
+	ld a, d
+	sub b
+	add 4
+	ld d, a
+	ld a, [wPlayerMapY]
+	ld b, a
+	ld a, e
+	sub b
+	add 4
+	ld e, a
+	add 4
+	cp 4 + SCREEN_HEIGHT / 2 + 4
+	ret nc
+	ld a, d
+	add 4
+	cp 4 + SCREEN_WIDTH / 2 + 4
+	ret
+
+WildGetCampfireTile::
+; Return the tile in the middle of the campfire on the background map, d, e. Return carry if
+; it's near the screen.
+	call WildGetCampfireOnScreen
+	ret nc
+	ld hl, wBGMapAnchor
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	and TILEMAP_WIDTH - 1
+	add d
+	add d
+	inc a
+	and TILEMAP_WIDTH - 1
+	ld d, a
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld a, h
+	add e
+	add e
+	inc a
+	and TILEMAP_HEIGHT - 1
+	ld e, a
+	scf
+	ret
+
+WildDrawCampfire::
+	call WildGetCampfireOnScreen
+	ret nc
+	ld a, [wBGMapAnchor]
+	and TILEMAP_WIDTH - 1
+	add a
+	add a
+	add a
+	ld b, a
+	ld a, d
+	swap a
+	and $f0
+	add b
+	ld hl, hSCX
+	sub [hl]
+	ld hl, wPlayerStepVectorX ; not added to hSCX yet
+	sub [hl]
+	add OAM_X_OFS
+	ld d, a
+	ld hl, wBGMapAnchor
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld a, h
+	add a
+	add a
+	add a
+	ld b, a
+	ld a, e
+	swap a
+	and $f0
+	add b
+	ld hl, hSCY
+	sub [hl]
+	ld hl, wPlayerStepVectorY
+	sub [hl]
+	add OAM_Y_OFS
+	ld e, a
+
+; The other frame is the same one, flipped.
+	ld hl, .Sprites
+	ldh a, [hVBlankCounter]
+	bit 3, a
+	jr z, .loop
+	ld hl, .FlippedSprites
+.loop
+	ld a, [hli]
+	cp $80
+	ret z
+	add e
+	ld b, a
+	ld a, [hli]
+	add d
+	ld c, a
+	push de
+	push hl
+	call .IsVisible
+	pop hl
+	jr nc, .hidden
+	ldh a, [hUsedSpriteIndex]
+	cp OAM_SIZE
+	jr nc, .hidden
+	ld e, a
+	ld d, HIGH(wShadowOAM)
+	ld a, b
+	ld [de], a
+	inc e
+	ld a, c
+	ld [de], a
+	inc e
+	ld a, [hli]
+	ld [de], a
+	inc e
+	ld a, [hld]
+	ld [de], a
+	inc e
+	ld a, e
+	ldh [hUsedSpriteIndex], a
+.hidden
+	inc hl
+	inc hl
+	pop de
+	jr .loop
+
+.IsVisible:
+; Return carry if the sprite at OAM coordinates b (y), c (x) is on the screen, and not on a menu
+; or a text box.
+	ld a, c
+	dec a
+	cp SCREEN_WIDTH_PX + OAM_X_OFS - 1
+	ret nc
+	ld a, b
+	sub OAM_Y_OFS - TILE_HEIGHT + 1
+	cp SCREEN_HEIGHT_PX + TILE_HEIGHT - 1
+	ret nc
+	ld a, [wStateFlags]
+	bit TEXT_STATE_F, a
+	scf
+	ret z
+; The screen doesn't scroll now. Menus and text use the tiles from FIRST_REGULAR_TEXT_CHAR up.
+	ld a, c
+	sub OAM_X_OFS
+	jr c, .yes
+	srl a
+	srl a
+	srl a
+	ld e, a
+	ld d, 0
+	ld a, b
+	sub OAM_Y_OFS
+	jr c, .yes
+	srl a
+	srl a
+	srl a
+	push bc
+	ld bc, SCREEN_WIDTH
+	hlcoord 0, 0
+	add hl, de
+	call AddNTimes
+	pop bc
+	ld a, [hl]
+	cp FIRST_REGULAR_TEXT_CHAR
+	ret
+
+.yes
+	scf
+	ret
+
+DEF CAMPFIRE_STONES EQU PAL_OW_EMOTE
+DEF CAMPFIRE_FLAMES EQU PAL_OW_TREE
+
+.Sprites:
+; y, x, tile, attributes; the logs and stones are in front of the flames
+	db  0, 0, WILD_CAMPFIRE_TILE + 6, CAMPFIRE_STONES
+	db  0, 8, WILD_CAMPFIRE_TILE + 7, CAMPFIRE_STONES
+	db  8, 0, WILD_CAMPFIRE_TILE + 8, CAMPFIRE_STONES
+	db  8, 8, WILD_CAMPFIRE_TILE + 9, CAMPFIRE_STONES
+	db -8, 0, WILD_CAMPFIRE_TILE + 0, CAMPFIRE_FLAMES
+	db -8, 8, WILD_CAMPFIRE_TILE + 1, CAMPFIRE_FLAMES
+	db  0, 0, WILD_CAMPFIRE_TILE + 2, CAMPFIRE_FLAMES
+	db  0, 8, WILD_CAMPFIRE_TILE + 3, CAMPFIRE_FLAMES
+	db  8, 0, WILD_CAMPFIRE_TILE + 4, CAMPFIRE_FLAMES
+	db  8, 8, WILD_CAMPFIRE_TILE + 5, CAMPFIRE_FLAMES
+	db $80
+
+.FlippedSprites:
+	db  0, 0, WILD_CAMPFIRE_TILE + 7, CAMPFIRE_STONES | OAM_XFLIP
+	db  0, 8, WILD_CAMPFIRE_TILE + 6, CAMPFIRE_STONES | OAM_XFLIP
+	db  8, 0, WILD_CAMPFIRE_TILE + 9, CAMPFIRE_STONES | OAM_XFLIP
+	db  8, 8, WILD_CAMPFIRE_TILE + 8, CAMPFIRE_STONES | OAM_XFLIP
+	db -8, 0, WILD_CAMPFIRE_TILE + 1, CAMPFIRE_FLAMES | OAM_XFLIP
+	db -8, 8, WILD_CAMPFIRE_TILE + 0, CAMPFIRE_FLAMES | OAM_XFLIP
+	db  0, 0, WILD_CAMPFIRE_TILE + 3, CAMPFIRE_FLAMES | OAM_XFLIP
+	db  0, 8, WILD_CAMPFIRE_TILE + 2, CAMPFIRE_FLAMES | OAM_XFLIP
+	db  8, 0, WILD_CAMPFIRE_TILE + 5, CAMPFIRE_FLAMES | OAM_XFLIP
+	db  8, 8, WILD_CAMPFIRE_TILE + 4, CAMPFIRE_FLAMES | OAM_XFLIP
+	db $80
+
+WildLoadCampfireGFX::
+	ld de, WildCampfireGFX
+	ld hl, vTiles0 tile WILD_CAMPFIRE_TILE
+	lb bc, BANK(WildCampfireGFX), (WildCampfireGFX.End - WildCampfireGFX) / TILE_SIZE
+	jp Get2bpp
+
+; from PokeWilds (https://github.com/sheerst/pokewilds)
+WildCampfireGFX:
+INCBIN "gfx/overworld/wild_campfire.2bpp"
+.End
+
+WildTryCampfire::
+; Called when the player presses A. Return carry if there's a campfire in front of them.
+	call GetFacingTileCoord
+	call WildIsCampfireAt
+	ret nc
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .no
+	ld a, BANK(.Script)
+	ld hl, .Script
+	call CallScript
+	scf
+	ret
+
+.no
+	and a
+	ret
+
+.Script:
+	opentext
+	callasm .CheckNight
+	iftrue .Night
+	writetext .SleepUntilNightText
+	yesorno
+	iftrue .Sleep
+	sjump .Stay
+
+.Night:
+	writetext .SleepUntilMorningText
+	yesorno
+	iftrue .Sleep
+.Stay:
+	writetext .PutOutText
+	yesorno
+	closetext
+	iffalse .End
+	playsound SFX_BURN
+	callasm WildPutOutCampfire
+.End:
+	end
+
+.Sleep:
+	closetext
+	special FadeOutToBlack
+	playmusic MUSIC_HEAL
+	special HealParty
+	callasm WildSleep
+	pause 60
+	special FadeInFromBlack
+	special RestartMapMusic
+	opentext
+	callasm .CheckNight
+	iftrue .GoodEvening
+	writetext .GoodMorningText
+	waitbutton
+	closetext
+	end
+
+.GoodEvening:
+	writetext .GoodEveningText
+	waitbutton
+	closetext
+	end
+
+.CheckNight:
+	ld a, [wTimeOfDay]
+	cp NITE_F
+	ld a, TRUE
+	jr z, .got_time
+	xor a
+.got_time
+	ld [wScriptVar], a
+	ret
+
+.SleepUntilNightText:
+	text "The campfire is"
+	line "nice and warm."
+
+	para "Sleep until the"
+	line "night?"
+	done
+
+.SleepUntilMorningText:
+	text "The campfire is"
+	line "nice and warm."
+
+	para "Sleep until the"
+	line "morning?"
+	done
+
+.PutOutText:
+	text "Put out the"
+	line "campfire?"
+	done
+
+.GoodMorningText:
+	text "Good morning!"
+
+	para "Your #MON are"
+	line "full of energy."
+	done
+
+.GoodEveningText:
+	text "It's dark already."
+
+	para "Your #MON are"
+	line "full of energy."
+	done
+
+WildSleep:
+; Set the time to the next morning or night, and load the palettes for it. The clock itself
+; keeps going, like when the player sets the time.
+	call UpdateTime
+	ld a, [wCurDay]
+	ld c, 7
+	call SimpleDivide
+	ld c, a
+	ldh a, [hHours]
+	ld b, WILD_WAKE_UP_HOUR
+	cp MORN_HOUR
+	jr c, .got_hour
+	cp NITE_HOUR
+	ld b, NITE_HOUR
+	jr c, .got_hour
+	ld b, WILD_WAKE_UP_HOUR
+	inc c ; the next day
+.got_hour
+	ld hl, wStringBuffer2
+	ld a, c
+	ld [hli], a
+	ld a, b
+	ld [hli], a
+	xor a
+	ld [hli], a
+	ld [hl], a
+	call InitTime
+	farcall UpdateTimeOfDayPal
+	ld b, SCGB_MAPPALS
+	call GetSGBLayout
+	ld a, WILD_MON_BATTLE_COOLDOWN
+	ld [wWildMonCooldown], a
+	ret

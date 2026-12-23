@@ -183,7 +183,7 @@ DEF GLOWS_AT_NIGHT_F EQU 7
 DEF GLOWS_AT_NIGHT  EQU 1 << GLOWS_AT_NIGHT_F
 
 ; light at night (see engine/overworld/wildlight.asm)
-DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 1 ; the last one is the player's mount
+DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 2 ; the last ones are the player's mount and the campfire
 DEF NUM_WILD_LIGHT_LEVELS EQU 3
 DEF WILD_LIGHT_WIDTH      EQU 8 ; tiles
 DEF WILD_LIGHT_HEIGHT     EQU 7
@@ -214,11 +214,17 @@ DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 	const WILD_FLY_F   ; 1
 	const WILD_REPEL_F ; 2
 	const WILD_DIVE_F  ; 3
+	const WILD_CAMPFIRE_F ; 4
 
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
 	assert $80 + WILD_RIDER_TILE + 12 <= WILDS_EXTRA_TILES
 DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
+
+; campfire (see engine/overworld/wildcampfire.asm)
+DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
+DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
+DEF WILD_WAKE_UP_HOUR   EQU 6
 
 ; berry trees (see engine/overworld/wildberries.asm)
 DEF NUM_WILD_BERRY_PICKS   EQU 8 ; how many picked trees the game remembers

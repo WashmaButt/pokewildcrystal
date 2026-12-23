@@ -168,6 +168,7 @@ LoadMiscTiles:
 	call CheckWilds
 	ret nc
 	farcall WildLoadWeatherGFX
+	farcall WildLoadCampfireGFX
 	ret
 
 SafeGetSprite:

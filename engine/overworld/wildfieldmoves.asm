@@ -5,6 +5,7 @@
 ;   there's a Pokemon that knows SURF in the party.
 ; - REPEL: wild Pokemon stay away.
 ; - DIVE: go down to the sea floor while surfing (see wildsea.asm).
+; - CAMPFIRE: light a campfire (see wildcampfire.asm). This one isn't undone by the others.
 ; B gets the player off a Pokemon, and so does choosing the move again. A lands too.
 
 WildGetFieldMoves::
@@ -36,6 +37,18 @@ WildGetFieldMoves::
 	ld [wCurSpecies], a
 	call GetBaseData
 	pop de
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .no_campfire
+	ld a, [wBaseType1]
+	cp FIRE
+	jr z, .campfire
+	ld a, [wBaseType2]
+	cp FIRE
+	jr nz, .no_campfire
+.campfire
+	set WILD_CAMPFIRE_F, e
+.no_campfire
 	ld a, [wBaseType1]
 	cp POISON
 	jr z, .repel
@@ -279,6 +292,8 @@ WildGetOffScript:
 	xor a
 	ldh [hMapObjectIndex], a
 	farcall IsNPCAtCoord
+	ret c
+	farcall WildIsCampfireAt
 	ret c
 	ld a, TRUE
 	ld [wScriptVar], a

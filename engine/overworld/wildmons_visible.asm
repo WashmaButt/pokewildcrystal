@@ -365,6 +365,11 @@ WildLoadMonPals::
 	ld bc, COLOR_SIZE
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
+	ld hl, .CampfireColors
+	ld de, wOBPals1 palette PAL_OW_TREE color 1
+	ld bc, 2 * COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
 	call WildGetBerryColor
 	ld de, wOBPals1 palette PAL_OW_TREE color 3
 	ld bc, COLOR_SIZE
@@ -435,6 +440,9 @@ WildLoadMonPals::
 	RGB 31, 19, 10
 .Black:
 	RGB 00, 00, 00
+.CampfireColors:
+	RGB 31, 28, 14
+	RGB 31, 11, 02
 
 WildGetMonSprite::
 ; Return the sprite of species e like GetSprite does: address in de, bank in b, and

@@ -514,6 +514,9 @@ DoPlayerMovement::
 	xor a
 	ldh [hMapObjectIndex], a
 	farcall IsNPCAtCoord
+	jr c, .not_free
+	farcall WildIsCampfireAt
+.not_free
 	ccf
 	ret
 
@@ -813,14 +816,17 @@ ENDM
 ; Find an object struct with coordinates equal to d,e
 	ld bc, wObjectStructs ; redundant
 	farcall IsNPCAtCoord
-	jr nc, .no_npc
+	jr nc, .check_campfire
 	call .CheckStrengthBoulder
 	jr c, .no_bump
 
+.campfire
 	xor a ; bump
 	ret
 
-.no_npc
+.check_campfire
+	farcall WildIsCampfireAt
+	jr c, .campfire
 	ld a, 1
 	ret
 

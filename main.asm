@@ -710,6 +710,11 @@ INCLUDE "engine/overworld/wildbattlepals.asm"
 INCLUDE "engine/overworld/wildlight.asm"
 
 
+SECTION "Wild Campfire", ROMX
+
+INCLUDE "engine/overworld/wildcampfire.asm"
+
+
 SECTION "Wilds Skins", ROMX, ALIGN[8]
 
 INCLUDE "engine/tilesets/wilds_tiles.asm"

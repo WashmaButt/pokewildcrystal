@@ -232,9 +232,11 @@ WildGetLightPlace:
 	ret
 
 WildGetLightObject:
-; Fill the entry at hl in wWildLightObjects for visible Pokemon c, or for the player.
+; Fill the entry at hl in wWildLightObjects for visible Pokemon c, the player or the campfire.
 	push hl
 	ld a, c
+	cp NUM_WILD_MONS + 1
+	jr z, .campfire
 	cp NUM_WILD_MONS
 	jr nz, .mon
 ; The one the player rides may glow.
@@ -262,6 +264,19 @@ WildGetLightObject:
 	pop hl
 	ld [hl], 0
 	ret
+
+.campfire
+	farcall WildGetCampfireTile
+	jr nc, .no_object
+	pop hl
+	push hl
+	inc hl
+	ld a, d
+	ld [hli], a
+	ld [hl], e
+	pop hl
+	ld [hl], 1 << WILD_LIGHT_OBJECT_F
+	jr .check_place
 
 .got_object
 	call GetObjectStruct
@@ -313,6 +328,7 @@ WildGetLightObject:
 	bit GLOWS_AT_NIGHT_F, [hl]
 	pop hl
 	ret z
+.check_place
 	call WildCheckIfDark
 	ret nz
 	ld a, [wWildLightScreenX]

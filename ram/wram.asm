@@ -3387,7 +3387,12 @@ wWildDungeonType:: db ; DUNGEON_*
 wWildDungeonX:: db ; block coordinates of the entrance in the world
 wWildDungeonY:: db
 
-	ds 6
+; campfire (see engine/overworld/wildcampfire.asm)
+wWildCampfireX:: db ; block coordinates in the world
+wWildCampfireY:: db
+wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WILD_CAMPFIRE_LIT_F
+
+	ds 3
 
 wEventFlags:: flag_array NUM_EVENTS
 
