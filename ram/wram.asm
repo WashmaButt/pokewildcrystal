@@ -2512,7 +2512,7 @@ wUsingItemWithSelect:: db
 UNION
 ; mart data
 wCurMartCount:: db
-wCurMartItems:: ds 15
+wCurMartItems:: ds 16
 
 NEXTU
 ; elevator data

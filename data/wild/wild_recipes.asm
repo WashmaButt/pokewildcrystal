@@ -32,7 +32,7 @@ ENDM
 MACRO craft_page
 	dw \1
 	db (\1End - \1) / RECIPE_LENGTH
-	assert (\1End - \1) / RECIPE_LENGTH < 15 ; wCurMartItems has room for 14 and the end
+	assert (\1End - \1) / RECIPE_LENGTH < 16 ; wCurMartItems has room for 15 and the end
 ENDM
 
 WildCraftPages:
@@ -84,7 +84,6 @@ WildRemedyRecipes:
 	recipe FULL_HEAL,    PRZCUREBERRY, 1, PSNCUREBERRY, 1, ICE_BERRY, 1, BURNT_BERRY, 1
 ; with what grows above the clouds
 	recipe FULL_RESTORE, SILVER_LEAF, 1, MIRACLEBERRY, 1
-	recipe SKY_MAP,      SILVER_LEAF, 1, GOLD_LEAF, 1, STAR_PIECE, 1 ; hidden once it's made
 WildRemedyRecipesEnd:
 
 WildToolRecipes:
@@ -102,4 +101,5 @@ WildToolRecipes:
 	recipe GUARD_SPEC,   EVERSTONE, 1, MIRACLE_SEED, 1
 	recipe DIRE_HIT,     TINYMUSHROOM, 2, POISON_BARB, 1
 	recipe STAR_PIECE,   STARDUST, 5
+	recipe SKY_MAP,      SILVER_LEAF, 1, GOLD_LEAF, 1, STAR_PIECE, 1 ; hidden once it's made
 WildToolRecipesEnd:

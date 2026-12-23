@@ -107,7 +107,7 @@ WildInitCraftPage:
 	ld a, [wWildCraftPage]
 	and a
 	jr z, .balls
-	cp 2 ; remedies
+	cp 3 ; tools
 	jr nz, .got_length
 	ld a, [wWildShrineFlags]
 	bit WILD_SKY_MAP_F, a
