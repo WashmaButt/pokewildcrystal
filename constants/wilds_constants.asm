@@ -40,7 +40,8 @@ DEF WILDS_BLOCK_WATER         EQU $01
 DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
-; $0c and $0d are free
+DEF WILDS_BLOCK_SHRINE        EQU $0c
+; $0d is free
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
 DEF WILDS_BLOCK_SNOWY_CAVE    EQU $0f ; an entrance away from cliffs
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
@@ -406,6 +407,17 @@ DEF DUNGEON_BOULDER_HASH EQU 26
 DEF DUNGEON_ROUGH_HASH   EQU 70
 DEF DUNGEON_SPECIAL_HASH EQU 110
 DEF DUNGEON_WEED_HASH    EQU 130 ; in the ruins
+
+; Celebi's shrine (see engine/overworld/wildshrine.asm)
+DEF WILDS_SHRINE_TREES  EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+DEF WILDS_SHRINE_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+DEF WILD_SHRINE_DISTANCE  EQU 3 * WILDS_AREA_SIZE ; from the camp's area
+DEF WILD_SHRINE_HASH_MASK EQU %11 ; one in four areas with room for it...
+DEF WILD_SHRINE_TRIES     EQU 4   ; ...or the one after this many
+; wWildShrineFlags
+	const_def
+	const WILD_SHRINE_FOUND_F  ; 0
+	const WILD_CELEBI_CAUGHT_F ; 1
 
 ; for the hash of a corner
 DEF DUNGEON_GAP_HASH  EQU 56 ; a gap in the wall between two cells of the maze

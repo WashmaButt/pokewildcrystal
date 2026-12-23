@@ -729,6 +729,7 @@ SECTION "Wild Auras", ROMX
 
 INCLUDE "engine/overworld/wildauras.asm"
 INCLUDE "engine/overworld/wildlegends.asm"
+INCLUDE "engine/overworld/wildshrine.asm"
 
 
 SECTION "Wild Craft", ROMX

@@ -418,6 +418,8 @@ WildTryCampfire::
 	call GetFacingTileCoord
 	call WildIsCampfireAt
 	jr c, .campfire
+	farcall WildTryShrine
+	ret c
 	farcall WildTryHarvest
 	ret
 

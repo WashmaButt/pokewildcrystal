@@ -11,7 +11,8 @@
 ; - King's Leaf: ENERGY_ROOT
 ; Items that can't be made there have a recipe in the same spirit.
 
-DEF ANY_APRICORN EQU -1
+DEF ANY_APRICORN  EQU -1
+DEF EACH_APRICORN EQU -2 ; one of each color
 
 DEF NUM_MATERIALS EQU 4 ; at most
 DEF RECIPE_LENGTH EQU 1 + 2 * NUM_MATERIALS
@@ -55,6 +56,7 @@ WildBallRecipes:
 	recipe FRIEND_BALL,  GRN_APRICORN, 1, HARD_STONE, 1, METAL_POWDER, 1
 	recipe FAST_BALL,    WHT_APRICORN, 1, HARD_STONE, 1, METAL_POWDER, 1
 	recipe LOVE_BALL,    PNK_APRICORN, 1, HARD_STONE, 1, METAL_POWDER, 1
+	recipe GS_BALL,      EACH_APRICORN, 1 ; hidden at first (see WildCanMakeGSBall)
 WildBallRecipesEnd:
 
 WildMedicineRecipes:

@@ -456,6 +456,7 @@ WildGenerateMap::
 	ldh [rWBK], a
 	call WildCheckSeaFloor
 	jp z, WildMakeSeaFloor
+	farcall WildPlaceShrine
 	call WildRemovePickedBerries
 
 	ld a, [wMapNumber]

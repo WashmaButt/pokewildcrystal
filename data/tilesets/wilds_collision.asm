@@ -10,7 +10,7 @@
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 09
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 0a
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 0b
-	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 0c
+	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 0c
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 0d
 	tilecoll WALL, WALL, WALL, WALL ; 0e
 	tilecoll CAVE_74, WALL, FLOOR, FLOOR ; 0f

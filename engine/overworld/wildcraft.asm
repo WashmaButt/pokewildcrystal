@@ -53,7 +53,12 @@ WildCraftMenu::
 	cp PAD_RIGHT
 	jr z, .right
 	call WildCraftItem
-	jr .menu
+; There's only one GS BALL at a time.
+	ld a, [wWildCraftedItem]
+	cp GS_BALL
+	jr nz, .menu
+	ld a, [wWildCraftPage]
+	jr .page
 
 .left
 	ld b, NUM_CRAFT_PAGES - 1
@@ -92,6 +97,13 @@ WildInitCraftPage:
 	ld a, [hli]
 	ld d, a
 	ld b, [hl]
+	ld a, [wWildCraftPage]
+	and a
+	jr nz, .got_length
+	farcall WildCanMakeGSBall
+	jr c, .got_length
+	dec b ; it's the last one
+.got_length
 	ld hl, wCurMartCount
 	ld [hl], b
 	inc hl
@@ -221,6 +233,9 @@ WildPrintMaterials:
 	ld de, .AnyApricornString
 	cp ANY_APRICORN
 	jr z, .got_name
+	ld de, .EachApricornString
+	cp EACH_APRICORN
+	jr z, .got_name
 	ld [wNamedObjectIndex], a
 	push hl
 	call GetItemName
@@ -257,6 +272,8 @@ WildPrintMaterials:
 
 .AnyApricornString:
 	db "ANY APRICORN@"
+.EachApricornString:
+	db "EACH APRICORN@"
 
 WildCraftItem:
 ; Let the player choose how many of wCurItem to make.
@@ -382,6 +399,26 @@ WildGetCraftable:
 WildCountMaterial:
 ; Return in a how many of material a the player has, at most MAX_ITEM_STACK.
 ; Preserves de and hl.
+	cp EACH_APRICORN
+	jr nz, .Count
+; the lowest number of the seven, but no more than one, for the only GS BALL
+	push hl
+	ld hl, WildApricorns
+.each_loop
+	ld a, [hli]
+	and a
+	jr z, .all
+	call .Count
+	and a
+	jr nz, .each_loop
+	pop hl
+	ret
+.all
+	pop hl
+	ld a, 1
+	ret
+
+.Count:
 	push de
 	push hl
 	ld c, a
@@ -469,6 +506,21 @@ WildUseMaterials:
 	ret
 
 .UseOne:
+	ld a, c
+	cp EACH_APRICORN
+	jr nz, .UseMaterial
+	ld hl, WildApricorns
+.each_loop
+	ld a, [hli]
+	and a
+	ret z
+	ld c, a
+	push hl
+	call .UseMaterial
+	pop hl
+	jr .each_loop
+
+.UseMaterial:
 ; Take from the largest stack, so that apricorns of a rare color are left for last.
 	ld hl, wItems
 	lb de, 0, 0 ; quantity, index
@@ -498,6 +550,16 @@ WildUseMaterials:
 	ld [wItemQuantityChange], a
 	ld hl, wNumItems
 	jp TossItem
+
+WildApricorns:
+	db RED_APRICORN
+	db BLU_APRICORN
+	db YLW_APRICORN
+	db GRN_APRICORN
+	db WHT_APRICORN
+	db BLK_APRICORN
+	db PNK_APRICORN
+	db 0 ; end
 
 WildNotEnoughMaterialsText:
 	text "You don't have"

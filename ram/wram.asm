@@ -3361,6 +3361,12 @@ wWildLairs:: ds NUM_WILD_LAIRS * 2 ; block coordinates of the dungeons they're i
 wWildLegends:: ds NUM_WILD_LEGENDS ; 0, WILD_LEGEND_CAUGHT, or the day of the last battle plus one
 wWildLairTries:: ds NUM_DUNGEON_TYPES ; dungeons without a lair
 wWildLastTry:: ds 2 ; coordinates of the last one
+; Celebi's shrine (see engine/overworld/wildshrine.asm)
+wWildShrineX:: db ; block coordinates in the world, once that's known
+wWildShrineY:: db
+wWildShrineFlags:: db ; WILD_SHRINE_FOUND_F, WILD_CELEBI_CAUGHT_F
+wWildShrineTries:: db ; areas that could have had it
+wWildShrineLastArea:: db ; the last one: x and y in areas
 wWildLegendsEnd::
 ENDU
 	assert wWildLegendsEnd <= wJohtoSceneIDsEnd
