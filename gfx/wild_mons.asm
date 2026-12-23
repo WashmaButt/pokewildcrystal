@@ -1,9 +1,10 @@
 ; Overworld sprites of 16x16 pixels: standing down, up, left, then walking down, up, left.
 ; The first 151 are the ones of pokered-custom, extracted there from a sprite sheet. The others,
-; and their colors, are from "Gen 2 fronts+backs+OWs Crystal filling gaps", by blumiau, galenorla, megamanomega, travelersnak, betsybugaboo,
-; internetgoblin, kattnip, thetruesadfish, rofflesia, queenkami, kyro909, Bicho_feo,
-; shaqtothefuture, scoobleblably, saltexplosion, sagedeoxys, ryastoise, pichiki, luxbeacon,
-; indieciphe, hades2906, adriandercube, .kedoshim, caseyyup, cookiesaregood, impl and smuglutena.
+; and their colors, are from "Gen 2 fronts+backs+OWs Crystal filling gaps", by blumiau, galenorla,
+; megamanomega, travelersnak, betsybugaboo, internetgoblin, kattnip, thetruesadfish, rofflesia,
+; queenkami, kyro909, Bicho_feo, shaqtothefuture, scoobleblably, saltexplosion, sagedeoxys,
+; ryastoise, pichiki, luxbeacon, indieciphe, hades2906, adriandercube, .kedoshim, caseyyup,
+; cookiesaregood, impl and smuglutena.
 ; Each section is small enough to fill gaps in the banks.
 
 
