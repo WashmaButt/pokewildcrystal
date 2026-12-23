@@ -138,6 +138,15 @@ WildDrawWeather::
 ; Add the weather to the sprites. Called on every overworld update.
 	call CheckWilds
 	ret nc
+; A flying player is above the treetops and roofs that cover everyone else.
+; Without this bit of rLCDC, all sprites are above all tiles.
+	ld hl, rLCDC
+	set B_LCDC_PRIO, [hl]
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr nz, .got_priority
+	res B_LCDC_PRIO, [hl]
+.got_priority
 	ld a, [wStateFlags]
 	bit SPRITE_UPDATES_DISABLED_F, a
 	ret z
