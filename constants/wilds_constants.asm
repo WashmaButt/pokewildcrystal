@@ -228,6 +228,9 @@ DEF WILD_WEATHER_PARTICLES EQU 36
 DEF WILD_BUBBLES           EQU 20
 DEF WILD_WEATHER_TILE      EQU $78 ; in VRAM bank 0
 
+; The player can't dive where the sea floor would be smaller than this.
+DEF WILDS_MIN_SEA_BLOCKS   EQU 25
+
 ; block IDs in data/tilesets/wilds_sea_metatiles.bin (see engine/overworld/wildsea.asm)
 ; 1 to 14 are a mask of the open corners, like WILDS_SHORE.
 DEF WILDS_SEA_ROCK         EQU $17 ; not $00, which stands for the border block

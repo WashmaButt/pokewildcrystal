@@ -23,7 +23,7 @@ WildGetFieldMoves::
 	jr nc, .no_fly
 	set WILD_FLY_F, e
 .no_fly
-; DIVE is only for the water.
+; DIVE is only for deep water with enough room below.
 	call WildCheckDiveState
 	jr nz, .no_dive
 	ld hl, WildDiveMons

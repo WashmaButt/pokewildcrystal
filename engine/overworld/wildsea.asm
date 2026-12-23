@@ -3,6 +3,7 @@
 ; It's below all deep water: while the player is in PLAYER_DIVE state, WildGenerateMap makes
 ; the same area as always, and then WildMakeSeaFloor turns deep water into floor and the
 ; rest into rock. Every open spot has water above it, so the player can surface anywhere.
+; Small ponds have no room for this (see WildCheckSeaRoom).
 
 WildCheckSeaFloor::
 ; Return z if the player is on the sea floor.
@@ -165,13 +166,129 @@ WildMakeSeaFloor:
 	ret
 
 WildCheckDiveState:
-; Return z if the player is surfing or already on the sea floor.
+; Return z if the player is surfing where they can dive, or already on the sea floor.
 	ld a, [wPlayerState]
-	cp PLAYER_SURF
-	ret z
-	cp PLAYER_SURF_PIKA
-	ret z
 	cp PLAYER_DIVE
+	ret z
+	cp PLAYER_SURF
+	jr z, WildCheckSeaRoom
+	cp PLAYER_SURF_PIKA
+	ret nz
+	; fallthrough
+
+WildCheckSeaRoom:
+; Return z if at least WILDS_MIN_SEA_BLOCKS blocks of deep water are connected to the one that
+; the player is on. Only the area and its border are searched.
+; Preserves de.
+	push de
+; Start from the four blocks at the corner closest to the player: at the edge of deep water, only
+; that corner of the player's block is deep.
+	ld a, [wXCoord]
+	inc a
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld d, a
+	ld a, [wYCoord]
+	inc a
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld e, a
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildGenRows) ; free until the next area is generated
+	ldh [rWBK], a
+	assert LOW(wWildGenRows) == 0
+
+; b = blocks found, c = blocks whose neighbors were checked
+; The x of each block is in the first page of wWildGenRows, and the y in the second one.
+	ld bc, 0
+	call .TryBlock
+	dec d
+	call .TryBlock
+	dec e
+	call .TryBlock
+	inc d
+	call .TryBlock
+
+.loop
+	ld a, b
+	cp WILDS_MIN_SEA_BLOCKS
+	ld l, 0
+	jr nc, .done
+	ld a, c
+	cp b
+	ld l, 1
+	jr z, .done
+	ld l, c
+	inc c
+	ld h, HIGH(wWildGenRows)
+	ld d, [hl]
+	inc h
+	ld e, [hl]
+	inc d
+	call .TryBlock
+	dec d
+	dec d
+	call .TryBlock
+	inc d
+	inc e
+	call .TryBlock
+	dec e
+	dec e
+	call .TryBlock
+	jr .loop
+
+.done
+	pop af
+	ldh [rWBK], a
+	pop de
+	ld a, l
+	and a
+	ret
+
+.TryBlock:
+; Add the block at d, e in wOverworldMapBlocks to the list if it's deep water. Preserves c and de.
+	ld a, d
+	cp WILDS_BUFFER_SIZE
+	ret nc
+	ld a, e
+	cp WILDS_BUFFER_SIZE
+	ret nc
+	push bc
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	ld c, d
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	pop bc
+	cp WILDS_BLOCK_WATER
+	ret nz
+	ld l, b
+	inc l
+.list_loop
+	dec l
+	jr z, .new
+	dec l
+	ld h, HIGH(wWildGenRows)
+	ld a, [hl]
+	inc h
+	cp d
+	jr nz, .next
+	ld a, [hl]
+	cp e
+	ret z
+.next
+	inc l
+	jr .list_loop
+.new
+	ld l, b
+	ld h, HIGH(wWildGenRows)
+	ld [hl], d
+	inc h
+	ld [hl], e
+	inc b
 	ret
 
 WildDiveFunction::
