@@ -494,6 +494,15 @@ _CGB_PartyMenu:
 	farcall LoadPartyIconPalettes
 	ret
 
+WipeAttrmapAroundTextbox:
+; The frame of the text box is gold, whatever the colors of the picture.
+	call InitPartyMenuBGPal7
+	call WipeAttrmap
+	hlcoord 0, 12, wAttrmap
+	ld bc, 6 * SCREEN_WIDTH
+	ld a, PAL_BATTLE_BG_TEXT
+	jp ByteFill
+
 _CGB_Evolution:
 	ld de, wBGPals1
 	ld a, c
@@ -521,7 +530,12 @@ _CGB_Evolution:
 	call FarCopyWRAM
 
 .got_palette
-	call WipeAttrmap
+	call WipeAttrmapAroundTextbox
+; the question about the nickname of a hatched Pokemon
+	hlcoord 14, 7, wAttrmap
+	lb bc, 5, 6
+	ld a, PAL_BATTLE_BG_TEXT
+	call FillBoxCGB
 	call ApplyAttrmap
 	call ApplyPals
 	ld a, TRUE
@@ -748,7 +762,7 @@ _CGB_TrainerOrMonFrontpicPals:
 	ld bc, wTempMonDVs
 	call GetFrontpicPalettePointer
 	call LoadPalette_White_Col1_Col2_Black
-	call WipeAttrmap
+	call WipeAttrmapAroundTextbox
 	call ApplyAttrmap
 	call ApplyPals
 	ret
