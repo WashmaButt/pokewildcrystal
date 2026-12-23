@@ -1,6 +1,6 @@
 ; The world map in the start menu.
 ;
-; It is 16x16 tiles and has two views:
+; It is 16x16 tiles, glued on a page of the notebook, and has two views:
 ; - near: a pixel is one block. The player is in the middle.
 ; - world: a pixel is two blocks, so each 16x16-block area is one tile. The camp's area
 ;   is in the middle; as the world wraps around, that only takes flipping the top bit
@@ -8,11 +8,29 @@
 ; Areas are drawn from wWildSeed once the player has been there.
 
 DEF WILDS_MAP_COLUMN EQU 2
-DEF WILDS_MAP_ROW    EQU 2
+DEF WILDS_MAP_ROW    EQU 1
 DEF WILDS_MAP_FLIP   EQU $88 ; from area numbers (%yyyyxxxx) to tiles
 
 DEF WILDS_MAP_FOG  EQU 5 ; palette of unexplored areas
-DEF WILDS_MAP_TEXT EQU 7 ; palette of everything else
+DEF WILDS_MAP_EDGE EQU 2 ; palette of the edge of the page, shared with deserts
+DEF WILDS_MAP_RING EQU 4 ; palette of the spine, shared with highlands
+DEF WILDS_MAP_TEXT EQU 7 ; palette of the rest of the page
+
+; Tiles of the page, in VRAM bank 0
+	const_def
+	const WILDS_MAP_SPINE_TILE        ; 0
+	const WILDS_MAP_RING_TILE         ; 1
+	const WILDS_MAP_EDGE_TILE         ; 2
+	const WILDS_MAP_LEFT_TILE         ; 3
+	const WILDS_MAP_RIGHT_TILE        ; 4
+	const WILDS_MAP_TOP_LEFT_TILE     ; 5
+	const WILDS_MAP_TOP_RIGHT_TILE    ; 6
+	const WILDS_MAP_BOTTOM_LEFT_TILE  ; 7
+	const WILDS_MAP_BOTTOM_RIGHT_TILE ; 8
+DEF NUM_WILDS_MAP_PAGE_TILES EQU const_value
+; Text with a line on the side of the map
+DEF WILDS_MAP_TITLE_TILE  EQU $10 ; 16 tiles
+DEF WILDS_MAP_FOOTER_TILE EQU $20 ; 16 tiles
 
 WildMarkExplored:
 ; Remember that the player has been in the current area.
@@ -78,11 +96,11 @@ WildShowMap::
 	ld a, SCREEN_HEIGHT_PX
 	ldh [hWY], a
 	call .LoadGFX
+	call .PlaceText
+	call .MakeTextTiles
+	call .PlaceTiles
 	ld a, LCDC_DEFAULT
 	ldh [rLCDC], a
-
-	call .PlaceText
-	call .PlaceTiles
 	call WaitBGMap2
 	xor a
 	ldh [hBGMapMode], a
@@ -163,6 +181,10 @@ WildShowMap::
 	ld hl, WildMapMarkersGFX
 	ld de, vTiles0
 	ld bc, 2 tiles
+	call CopyBytes
+	ld hl, WildMapPageGFX
+	ld de, vTiles2
+	ld bc, NUM_WILDS_MAP_PAGE_TILES tiles
 	jp CopyBytes
 
 .PlaceText:
@@ -170,8 +192,19 @@ WildShowMap::
 	add WILDS_LANDMARK
 	ld e, a
 	farcall GetLandmarkName
+; center it
+	ld hl, wStringBuffer1
+	ld c, 16 + 1
+.length_loop
+	dec c
+	ld a, [hli]
+	cp '@'
+	jr nz, .length_loop
+	srl c
+	ld b, 0
+	hlcoord WILDS_MAP_COLUMN, 0
+	add hl, bc
 	ld de, wStringBuffer1
-	hlcoord 1, 0
 	call PlaceString
 
 ; At least one area is always explored, so a count of 0 is 256.
@@ -188,11 +221,11 @@ WildShowMap::
 	ld [hld], a
 	ld d, h
 	ld e, l
-	hlcoord 12, 0
+	hlcoord 11, SCREEN_HEIGHT - 1
 	lb bc, 2, 3
 	call PrintNum
 	ld de, .Total
-	hlcoord 15, 0
+	hlcoord 14, SCREEN_HEIGHT - 1
 	call PlaceString
 
 	ld de, .WorldHint
@@ -201,21 +234,128 @@ WildShowMap::
 	jr z, .got_hint
 	ld de, .NearHint
 .got_hint
-	hlcoord 1, 1
+	hlcoord WILDS_MAP_COLUMN, SCREEN_HEIGHT - 1
 	jp PlaceString
 
 .Total:
 	db "/256@"
 .WorldHint:
-	db "A: WORLD@"
+	db "A:WORLD@"
 .NearHint:
-	db "A: NEARBY@"
+	db "A:NEARBY@"
+
+.MakeTextTiles:
+; Copy the letters above and below the map, and draw its border next to them.
+	hlcoord WILDS_MAP_COLUMN, 0
+	ld de, vTiles2 tile WILDS_MAP_TITLE_TILE
+	ld a, WILDS_MAP_TITLE_TILE
+.title_loop
+	push af
+	call .GetLetter
+	call .CopyLetter
+	call .DrawLine
+	pop hl
+	pop af
+	ld [hli], a
+	inc a
+	cp WILDS_MAP_TITLE_TILE + 16
+	jr nz, .title_loop
+
+	hlcoord WILDS_MAP_COLUMN, SCREEN_HEIGHT - 1
+	ld de, vTiles2 tile WILDS_MAP_FOOTER_TILE
+	ld a, WILDS_MAP_FOOTER_TILE
+.footer_loop
+	push af
+	call .GetLetter
+	call .DrawLine
+	call .CopyLetter
+	pop hl
+	pop af
+	ld [hli], a
+	inc a
+	cp WILDS_MAP_FOOTER_TILE + 16
+	jr nz, .footer_loop
+	ret
+
+.GetLetter:
+; Push hl, and point it to the graphics of the tile that was there.
+	pop bc
+	push hl
+	push bc
+	ld a, [hl]
+	swap a
+	ld l, a
+	and $f
+	ld h, a
+	ld a, l
+	and $f0
+	ld l, a
+	ld bc, vTiles2
+	bit 3, h
+	jr z, .got_tiles
+	ld bc, vTiles0
+.got_tiles
+	add hl, bc
+	ret
+
+.CopyLetter:
+; The last row of letters is empty.
+	ld bc, TILE_SIZE - 2
+	jp CopyBytes
+
+.DrawLine:
+; It's color 1, as the letters touch it.
+	ld a, $ff
+	ld [de], a
+	inc de
+	xor a
+	ld [de], a
+	inc de
+	ret
 
 .PlaceTiles:
 	hlcoord 0, 0, wAttrmap
 	ld bc, SCREEN_AREA
 	ld a, WILDS_MAP_TEXT
 	call ByteFill
+
+; the sides of the page
+	hlcoord 0, 0
+	ld bc, SCREEN_WIDTH - 3
+	ld e, SCREEN_HEIGHT
+.side_loop
+	ld a, e
+	and 1 ; a ring every other row
+	assert WILDS_MAP_RING_TILE == WILDS_MAP_SPINE_TILE + 1
+	add WILDS_MAP_SPINE_TILE
+	ld [hli], a
+	ld a, WILDS_MAP_LEFT_TILE
+	ld [hli], a
+	dec bc
+	add hl, bc
+	inc bc
+	ld a, WILDS_MAP_RIGHT_TILE
+	ld [hli], a
+	ld a, WILDS_MAP_EDGE_TILE
+	ld [hli], a
+	dec e
+	jr nz, .side_loop
+	ld a, WILDS_MAP_TOP_LEFT_TILE
+	ldcoord_a 1, 0
+	ld a, WILDS_MAP_TOP_RIGHT_TILE
+	ldcoord_a 18, 0
+	ld a, WILDS_MAP_BOTTOM_LEFT_TILE
+	ldcoord_a 1, SCREEN_HEIGHT - 1
+	ld a, WILDS_MAP_BOTTOM_RIGHT_TILE
+	ldcoord_a 18, SCREEN_HEIGHT - 1
+	hlcoord 0, 0, wAttrmap
+	lb bc, SCREEN_HEIGHT, 1
+	ld a, WILDS_MAP_RING
+	call FillBoxWithByte
+	hlcoord SCREEN_WIDTH - 1, 0, wAttrmap
+	lb bc, SCREEN_HEIGHT, 1
+	ld a, WILDS_MAP_EDGE
+	call FillBoxWithByte
 
 	hlcoord WILDS_MAP_COLUMN, WILDS_MAP_ROW, wAttrmap
 	ld a, OAM_BANK1 | WILDS_MAP_FOG
@@ -1210,6 +1350,51 @@ WildMapFogGFX:
 	dw `00000001
 	dw `00000000
 
+WildMapPageGFX:
+MACRO map_page_rows
+	rept 4
+		dw \1
+		dw \2
+	endr
+ENDM
+; spine
+	map_page_rows `00013100, `00013100
+; ring
+	dw `11111111
+	dw `11111111
+	dw `33333333
+	dw `00013100
+	dw `00013100
+	dw `00013100
+	dw `00013100
+	dw `00013100
+; edge
+	map_page_rows `11110101, `11111010
+; left
+	map_page_rows `00000001, `00000001
+; right
+	map_page_rows `10000000, `10000000
+; top left
+	rept 7
+		dw `00000000
+	endr
+	dw `00000001
+; top right
+	rept 7
+		dw `00000000
+	endr
+	dw `10000000
+; bottom left
+	dw `00000001
+	rept 7
+		dw `00000000
+	endr
+; bottom right
+	dw `10000000
+	rept 7
+		dw `00000000
+	endr
+
 WildMapMarkersGFX:
 ; player
 	dw `00333300
@@ -1238,7 +1423,7 @@ WildMapPals:
 	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; highlands
 	RGB 12,12,14, 16,16,18, 12,12,14, 12,12,14 ; fog
 	RGB 28,24,09, 20,15,04, 09,15,29, 13,09,05 ; savanna
-	RGB 31,31,31, 15,07,06, 09,15,29, 00,00,00 ; text, volcano
+	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page, volcano
 
 WildMapObjectPal:
 	RGB 31,31,31, 31,31,31, 31,05,03, 00,00,00

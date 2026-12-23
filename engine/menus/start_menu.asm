@@ -109,7 +109,6 @@ StartMenu::
 	ld a, $ff
 	ld [wMenuSelection], a
 .loop
-	call .PrintMenuAccount
 	call GetScrollingMenuJoypad
 	ld a, [wMenuJoypad]
 	cp PAD_B
@@ -183,15 +182,15 @@ StartMenu::
 
 .Items:
 ; entries correspond to STARTMENUITEM_* constants
-	dw StartMenu_Pokedex,  .PokedexString,  .PokedexDesc
-	dw StartMenu_Pokemon,  .PartyString,    .PartyDesc
-	dw StartMenu_Pack,     .PackString,     .PackDesc
-	dw StartMenu_Save,     .SaveString,     .SaveDesc
-	dw StartMenu_Option,   .OptionString,   .OptionDesc
-	dw StartMenu_Exit,     .ExitString,     .ExitDesc
-	dw StartMenu_Pokegear, .PokegearString, .PokegearDesc
-	dw StartMenu_Quit,     .QuitString,     .QuitDesc
-	dw StartMenu_Map,      .MapString,      .MapDesc
+	dw StartMenu_Pokedex,  .PokedexString
+	dw StartMenu_Pokemon,  .PartyString
+	dw StartMenu_Pack,     .PackString
+	dw StartMenu_Save,     .SaveString
+	dw StartMenu_Option,   .OptionString
+	dw StartMenu_Exit,     .ExitString
+	dw StartMenu_Pokegear, .PokegearString
+	dw StartMenu_Quit,     .QuitString
+	dw StartMenu_Map,      .MapString
 
 .PokedexString:  db "#DEX@"
 .PartyString:    db "#MON@"
@@ -203,45 +202,9 @@ StartMenu::
 .QuitString:     db "QUIT@"
 .MapString:      db "MAP@"
 
-.PokedexDesc:
-	db   "#MON"
-	db   "<LF>database@"
-
-.PartyDesc:
-	db   "Party <PKMN>"
-	db   "<LF>status@"
-
-.PackDesc:
-	db   "Contains"
-	db   "<LF>items@"
-
-.PokegearDesc:
-	db   "Trainer's"
-	db   "<LF>key device@"
-
-.SaveDesc:
-	db   "Save your"
-	db   "<LF>progress@"
-
-.OptionDesc:
-	db   "Change"
-	db   "<LF>settings@"
-
-.ExitDesc:
-	db   "Close this"
-	db   "<LF>menu@"
-
-.QuitDesc:
-	db   "Quit and"
-	db   "<LF>be judged.@"
-
-.MapDesc:
-	db   "Where you"
-	db   "<LF>have been@"
-
 .OpenMenu:
 	ld a, [wMenuSelection]
-	call .GetMenuAccountTextPointer
+	call .GetMenuItemPointer
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -250,7 +213,7 @@ StartMenu::
 .MenuString:
 	push de
 	ld a, [wMenuSelection]
-	call .GetMenuAccountTextPointer
+	call .GetMenuItemPointer
 	inc hl
 	inc hl
 	ld a, [hli]
@@ -316,33 +279,14 @@ StartMenu::
 	db 0, 0 ; QUIT
 	db $6b, $6c ; MAP
 
-.MenuDesc:
-	push de
-	ld a, [wMenuSelection]
-	cp $ff
-	jr z, .none
-	call .GetMenuAccountTextPointer
-rept 4
-	inc hl
-endr
-	ld a, [hli]
-	ld d, [hl]
-	ld e, a
-	pop hl
-	call PlaceString
-	ret
-.none
-	pop de
-	ret
-
-.GetMenuAccountTextPointer:
+.GetMenuItemPointer:
 	ld e, a
 	ld d, 0
 	ld hl, wMenuDataPointerTableAddr
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
-rept 6
+rept 4
 	add hl, de
 endr
 	ret
@@ -428,15 +372,14 @@ endr
 	ret
 
 .DrawPage:
-; Draw a page of the notebook with its spine.
+; Draw a page of the notebook with its spine, as tall as the list.
 	call CopyMenuData
 	call GetMenuIndexSet
 	call MenuBoxCoord2Tile
-	ld a, [wMenuBorderTopCoord]
-	ld b, a
-	ld a, SCREEN_HEIGHT
-	sub b
-	ld b, a
+	ld a, [wMenuItemsList]
+	inc a
+	add a
+	ld b, a ; two rows for each item, and the borders
 	push hl
 	push bc
 	inc hl
@@ -462,20 +405,6 @@ endr
 	add hl, de
 	dec b
 	jr nz, .spine
-	ret
-
-.PrintMenuAccount:
-	call .IsMenuAccountOn
-	ret z
-	hlcoord 9, 15
-	lb bc, 2, 10
-	call ClearBox
-	decoord 9, 15
-	jp .MenuDesc
-
-.IsMenuAccountOn:
-	ld a, [wOptions2]
-	and 1 << MENU_ACCOUNT
 	ret
 
 .DrawBugContestStatusBox:
