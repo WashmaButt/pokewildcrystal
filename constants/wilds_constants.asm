@@ -20,6 +20,8 @@ DEF WILDS_CELL_STATE_SIZE EQU 5 * 2
 	const BIOME_HIGHLANDS ; 4
 DEF NUM_BIOMES EQU const_value
 	const BIOME_WATER     ; 5 (for wild Pokemon only)
+	const BIOME_SEA       ; 6 (likewise)
+DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
 DEF WILDS_BLOCK_WATER         EQU $01
@@ -105,6 +107,7 @@ DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 	const WILD_RIDE_F  ; 0
 	const WILD_FLY_F   ; 1
 	const WILD_REPEL_F ; 2
+	const WILD_DIVE_F  ; 3
 
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
 DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
@@ -123,8 +126,21 @@ DEF WILD_BERRY_MAX_HARVEST EQU 5
 	const WILD_WEATHER_SNOW      ; 2
 	const WILD_WEATHER_SANDSTORM ; 3
 	const WILD_WEATHER_SUN       ; 4
+	const WILD_WEATHER_SEA       ; 5; bubbles on the sea floor
 DEF NUM_WILD_WEATHERS EQU const_value
 DEF WILD_WEATHER_CHANCE    EQU 80 ; out of 256
 DEF WILD_WEATHER_PARTICLES EQU 36
+DEF WILD_BUBBLES           EQU 20
 DEF WILD_WEATHER_TILE      EQU $7a ; in VRAM bank 0
 DEF WILDS_PUDDLE_HASH      EQU 196 ; bare ground with a block hash from here up has puddles in wet weather
+
+; block IDs in data/tilesets/wilds_sea_metatiles.bin (see engine/overworld/wildsea.asm)
+; 1 to 14 are a mask of the open corners, like WILDS_SHORE.
+DEF WILDS_SEA_ROCK         EQU $17 ; not $00, which stands for the border block
+DEF WILDS_SEA_FLOOR        EQU $0f
+DEF WILDS_SEA_RIPPLES      EQU $10
+DEF WILDS_SEA_WEED         EQU $11
+DEF WILDS_SEA_SPARSE_WEED  EQU $12
+DEF WILDS_SEA_CORAL        EQU $13
+DEF WILDS_SEA_BOULDER      EQU $14
+DEF WILDS_SEA_CLAM         EQU $15 ; the empty one is next

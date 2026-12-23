@@ -278,6 +278,7 @@ WildMoveToNextArea::
 
 WildGenerateMap::
 ; Fill wOverworldMapBlocks with the current area and the blocks around it.
+	call WildSetTileset
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
 	jr nz, .got_origin
@@ -325,6 +326,8 @@ WildGenerateMap::
 
 	pop af
 	ldh [rWBK], a
+	call WildCheckSeaFloor
+	jp z, WildMakeSeaFloor
 	call WildRemovePickedBerries
 
 	ld a, [wMapNumber]
@@ -1099,7 +1102,10 @@ WildGetBlockBiome:
 
 WildUpdateBiome::
 ; Set wWildBiome from the block the player is on.
-; It stays the same on blocks without a biome, such as open water.
+; It stays the same on blocks without a biome, such as open water, and on the sea floor.
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ret z
 	ld a, [wYCoord]
 	srl a
 	add MAP_CONNECTION_PADDING_WIDTH
@@ -1120,6 +1126,10 @@ WildUpdateBiome::
 ChooseWildsEncounter::
 ; Choose a wild Pokemon by the player's biome, time of day and distance from the camp.
 	call WildUpdateBiome
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld a, BIOME_SEA
+	jr z, WildChooseMon
 	call CheckOnWater
 	ld a, BIOME_WATER
 	jr z, WildChooseMon
@@ -1127,7 +1137,7 @@ ChooseWildsEncounter::
 	; fallthrough
 
 WildChooseMon:
-; Likewise, but for biome a (or BIOME_WATER).
+; Likewise, but for biome a (or BIOME_WATER or BIOME_SEA).
 	push af
 	call .GetDistance
 	ld d, a

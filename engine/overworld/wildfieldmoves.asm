@@ -4,6 +4,7 @@
 ; - FLY: go anywhere. The Pokemon can land on open ground, on cliffs, and on water if
 ;   there's a Pokemon that knows SURF in the party.
 ; - REPEL: wild Pokemon stay away.
+; - DIVE: go down to the sea floor while surfing (see wildsea.asm).
 ; B gets the player off a Pokemon, and so does choosing the move again. A lands too.
 
 WildGetFieldMoves::
@@ -19,6 +20,14 @@ WildGetFieldMoves::
 	jr nc, .no_fly
 	set WILD_FLY_F, e
 .no_fly
+; DIVE is only for the water.
+	call WildCheckDiveState
+	jr nz, .no_dive
+	ld hl, WildDiveMons
+	call .IsInList
+	jr nc, .no_dive
+	set WILD_DIVE_F, e
+.no_dive
 	push de
 	ld a, [wCurPartySpecies]
 	ld [wCurSpecies], a
@@ -50,6 +59,8 @@ WildRideFunction::
 	jr z, WildFieldMoveFailed
 	cp PLAYER_SURF_PIKA
 	jr z, WildFieldMoveFailed
+	cp PLAYER_DIVE
+	jr z, WildFieldMoveFailed
 	ld hl, WildRideScript
 	cp PLAYER_RIDE
 	jr nz, WildQueueMountScript
@@ -58,6 +69,8 @@ WildRideFunction::
 WildFlyFunction::
 	ld hl, WildFlyScript
 	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	jr z, WildFieldMoveFailed
 	cp PLAYER_FLY
 	jr nz, WildQueueMountScript
 	; fallthrough
@@ -170,6 +183,8 @@ WildCheckGetOff:
 	cp PLAYER_RIDE
 	ccf
 	ret nc
+	cp PLAYER_DIVE
+	jp z, WildCheckSurface
 	cp PLAYER_FLY
 	ld b, PAD_B
 	jr nz, .got_buttons

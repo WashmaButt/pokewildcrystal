@@ -542,6 +542,8 @@ CheckAPressOW:
 	ret c
 	call TryTileCollisionEvent
 	ret c
+	farcall WildTryDiveOW
+	ret c
 	xor a
 	ret
 

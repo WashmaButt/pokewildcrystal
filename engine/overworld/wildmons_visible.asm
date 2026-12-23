@@ -111,6 +111,10 @@ WildSpawnMon:
 	cp COLL_TALL_GRASS
 	ret nz
 .land
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld c, BIOME_SEA
+	jr z, .got_biome
 	push bc
 	call GetBlockLocation
 	ld a, [hl]

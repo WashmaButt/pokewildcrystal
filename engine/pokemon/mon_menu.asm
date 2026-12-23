@@ -150,6 +150,7 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_RIDE,       MonMenu_Ride
 	dbw MONMENUITEM_WILD_FLY,   MonMenu_WildFly
 	dbw MONMENUITEM_REPEL,      MonMenu_Repel
+	dbw MONMENUITEM_DIVE,       MonMenu_Dive
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!
@@ -639,6 +640,10 @@ MonMenu_Ride:
 
 MonMenu_WildFly:
 	farcall WildFlyFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_Dive:
+	farcall WildDiveFunction
 	jr MonMenu_WildFieldMove
 
 MonMenu_Repel:

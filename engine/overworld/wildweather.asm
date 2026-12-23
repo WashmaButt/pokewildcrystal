@@ -51,6 +51,10 @@ WildSetWeatherFront::
 
 WildUpdateWeather::
 ; Set wWildWeather for the place where the player is. Return nz if it changed.
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld a, WILD_WEATHER_SEA
+	jr z, .got_weather
 	call WildUpdateBiome
 	ld a, [wWildBiome]
 	ld c, a
@@ -111,6 +115,7 @@ WildGetWeatherColor::
 	RGB 20, 24, 31 ; WILD_WEATHER_SNOW
 	RGB 22, 15, 05 ; WILD_WEATHER_SANDSTORM
 	RGB 14, 20, 31 ; WILD_WEATHER_SUN
+	RGB 24, 30, 31 ; WILD_WEATHER_SEA
 	assert_table_length NUM_WILD_WEATHERS
 
 WildLoadWeatherGFX::
@@ -161,7 +166,12 @@ WildDrawWeather::
 	farcall ApplyWildMonPals
 .no_update
 	call WildDrawSplash
+	ld c, WILD_BUBBLES
 	ld a, [wWildWeather]
+	ld hl, WildDrawBubble
+	cp WILD_WEATHER_SEA
+	jr z, .got_function
+	ld c, WILD_WEATHER_PARTICLES
 	ld hl, WildDrawSnowflake
 	cp WILD_WEATHER_SNOW
 	jr z, .got_function
@@ -173,13 +183,12 @@ WildDrawWeather::
 	ret nz
 .got_function
 	ld a, l
-	ld [wWildGenCellX], a
+	ld [wWildGenColumn], a
 	ld a, h
-	ld [wWildGenCellY], a
-	ld c, WILD_WEATHER_PARTICLES
+	ld [wWildGenFractionX], a
 .loop
 	push bc
-	ld hl, wWildGenCellX
+	ld hl, wWildGenColumn
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -270,6 +279,32 @@ WildDrawSnowflake:
 	sub b
 	ld d, a
 .no_wind
+	ld a, WILD_SNOW_TILE
+	jr WildDrawParticle
+
+WildDrawBubble:
+; Bubbles rise from the sea floor, and sway a little.
+	call WildGetParticle
+	ld b, a ; timer
+	cpl
+	inc a
+	bit 0, c
+	jr z, .slow
+	add a
+.slow
+	add e
+	ld e, a
+	ld a, b
+	rrca
+	rrca
+	add c
+	and %11
+	cp %11
+	jr nz, .got_sway
+	ld a, 1
+.got_sway
+	add d
+	ld d, a
 	ld a, WILD_SNOW_TILE
 	jr WildDrawParticle
 

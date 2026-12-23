@@ -6,6 +6,10 @@ WildTintBattlePals::
 	ret nz
 	call CheckWilds
 	ret nc
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld b, BIOME_SEA
+	jr z, .got_place
 	ld a, [wWildWeather]
 	cp WILD_WEATHER_RAIN
 	ld b, NUM_WILDS_BATTLE_PLACES - 1
@@ -109,6 +113,7 @@ WildTintBattlePals::
 	RGB 31,28,29, 27,30,31, 18,20,27, 18,20,27 ; BIOME_SNOWFIELD
 	RGB 31,26,21, 30,27,22, 18,17,21, 18,17,21 ; BIOME_HIGHLANDS
 	RGB 30,27,28, 23,29,31, 13,17,26, 13,17,26 ; BIOME_WATER
-DEF NUM_WILDS_BATTLE_PLACES EQU 7
+	RGB 16,22,26, 15,23,28, 08,12,20, 08,12,20 ; BIOME_SEA
+DEF NUM_WILDS_BATTLE_PLACES EQU NUM_WILDS_HABITATS + 1
 	RGB 23,23,26, 22,25,27, 12,14,21, 12,14,21 ; in the rain
 	assert_table_length NUM_WILDS_BATTLE_PLACES

@@ -14,6 +14,8 @@ LoadSpecialMapPalette:
 	jr z, .mansion_mobile
 	cp TILESET_WILDS
 	jr z, .wilds
+	cp TILESET_WILDS_SEA
+	jr z, .wilds_sea
 	jr .do_nothing
 
 .pokecom_2f
@@ -51,6 +53,13 @@ LoadSpecialMapPalette:
 	ret
 
 .wilds
+	ld hl, WildsPalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_sea
+	ld hl, WildsSeaPalette
 	call LoadWildsPalette
 	scf
 	ret
@@ -144,10 +153,10 @@ MansionPalette2:
 INCLUDE "gfx/tilesets/mansion_2.pal"
 
 LoadWildsPalette:
+; Load the palettes for the time of day from the table at hl.
 	ld a, [wTimeOfDayPal]
 	maskbits NUM_DAYTIMES
 	ld bc, 8 palettes
-	ld hl, WildsPalette
 	call AddNTimes
 	ld a, BANK(wBGPals1)
 	ld de, wBGPals1
@@ -158,4 +167,9 @@ LoadWildsPalette:
 WildsPalette:
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsSeaPalette:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_sea.pal"
 	assert_table_length NUM_DAYTIMES

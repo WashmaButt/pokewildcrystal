@@ -111,6 +111,9 @@ INCLUDE "gfx/tilesets/battle_tower_outside_palette_map.asm"
 TilesetWildsPalMap:
 INCLUDE "gfx/tilesets/wilds_palette_map.asm"
 
+TilesetWildsSeaPalMap:
+INCLUDE "gfx/tilesets/wilds_sea_palette_map.asm"
+
 MapGroupPalettes: ; unreferenced
 ; entries correspond to MAPGROUP_* constants
 rept NUM_MAP_GROUPS

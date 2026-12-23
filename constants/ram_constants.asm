@@ -304,6 +304,7 @@ DEF PLAYER_RUN       EQU 3
 DEF PLAYER_SURF      EQU 4
 DEF PLAYER_SURF_PIKA EQU 8
 DEF PLAYER_RIDE      EQU 16 ; on [wWildMount]; everything from here up is
+DEF PLAYER_DIVE      EQU 24 ; on the sea floor of the generated world
 DEF PLAYER_FLY       EQU 32
 
 ; wCelebiEvent::

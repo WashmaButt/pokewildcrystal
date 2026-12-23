@@ -23,6 +23,19 @@ TilesetWildsAnim:
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
+TilesetWildsSeaAnim:
+	tileframe AnimateSeaweedTile
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
 TilesetParkAnim:
 	tileframe AnimateWaterTile,        vTiles2 tile $14
 	tileframe WaitTileAnimation

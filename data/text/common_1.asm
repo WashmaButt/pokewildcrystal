@@ -7,6 +7,14 @@ _WildBerryHarvestText::
 	text "!"
 	done
 
+_WildEmptyClamText::
+	text "The shell is"
+	line "empty."
+
+	para "Come back"
+	line "tomorrow."
+	done
+
 _WildBerryPickedText::
 	text "The berries were"
 	line "picked already."

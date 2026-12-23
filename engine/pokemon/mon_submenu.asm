@@ -202,6 +202,9 @@ AddWildFieldMoves:
 	call CheckWilds
 	ret nc
 	farcall WildGetFieldMoves
+	bit WILD_DIVE_F, e
+	ld a, MONMENUITEM_DIVE
+	call nz, AddMonMenuItem
 	bit WILD_RIDE_F, e
 	ld a, MONMENUITEM_RIDE
 	call nz, AddMonMenuItem

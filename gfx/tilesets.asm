@@ -347,3 +347,12 @@ INCBIN "data/tilesets/wilds_metatiles.bin"
 
 TilesetWildsColl::
 INCLUDE "data/tilesets/wilds_collision.asm"
+
+TilesetWildsSeaGFX::
+INCBIN "gfx/tilesets/wilds_sea.2bpp.lz"
+
+TilesetWildsSeaMeta::
+INCBIN "data/tilesets/wilds_sea_metatiles.bin"
+
+TilesetWildsSeaColl::
+INCLUDE "data/tilesets/wilds_sea_collision.asm"

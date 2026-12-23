@@ -21,7 +21,8 @@ WildsFriendlyMons:
 	db  0, 0,         0, 0,          0, 0         ; snowfield
 	db  0, 0,         0, 0,          0, 0         ; highlands
 	db  9, MARILL,    9, 0,          9, 0         ; water
-	assert_table_length NUM_BIOMES + 1
+	db  0, 0,         0, 0,          0, 0         ; sea floor
+	assert_table_length NUM_WILDS_HABITATS
 
 WildsMons:
 	table_width NUM_WILDS_SLOTS
@@ -73,4 +74,12 @@ WildsMons:
 	db TENTACOOL, CHINCHOU, KRABBY, STARYU, QWILFISH, SHELLDER, KABUTO ; mid, night
 	db TENTACRUEL, GOLDUCK, SEADRA, MANTINE, POLITOED, KINGDRA, VAPOREON ; far, day
 	db LANTURN, QUAGSIRE, CLOYSTER, STARMIE, POLIWRATH, DRAGONAIR, LAPRAS ; far, night
-	assert_table_length (NUM_BIOMES + 1) * NUM_WILDS_RINGS * 2
+
+; sea floor
+	db HORSEA, SHELLDER, STARYU, CHINCHOU, REMORAID, QWILFISH, CORSOLA ; near, day
+	db CHINCHOU, STARYU, TENTACOOL, SHELLDER, KRABBY, HORSEA, OMANYTE ; near, night
+	db HORSEA, CORSOLA, SEEL, SEAKING, STARYU, MANTINE, OMANYTE ; mid, day
+	db CHINCHOU, SHELLDER, QWILFISH, KINGLER, REMORAID, STARMIE, KABUTO ; mid, night
+	db SEADRA, MANTINE, OCTILLERY, DEWGONG, CORSOLA, GYARADOS, OMASTAR ; far, day
+	db LANTURN, CLOYSTER, STARMIE, TENTACRUEL, KINGLER, KINGDRA, KABUTOPS ; far, night
+	assert_table_length NUM_WILDS_HABITATS * NUM_WILDS_RINGS * 2

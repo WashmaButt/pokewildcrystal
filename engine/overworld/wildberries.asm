@@ -1,4 +1,4 @@
-; Berry trees in the generated world.
+; Berry trees in the generated world, and clams on the sea floor.
 ;
 ; Which berry a tree bears only depends on the world and the place. The last trees that
 ; were picked are remembered until the daily reset, or until too many others were picked.
@@ -36,10 +36,31 @@ WildTryBerryTree::
 	end
 
 .Picked:
+	callasm .CheckClam
+	iftrue .EmptyClam
 	writetext .PickedText
 	waitbutton
 	closetext
 	end
+
+.EmptyClam:
+	writetext .EmptyClamText
+	waitbutton
+	closetext
+	end
+
+.CheckClam:
+	xor a
+	ld [wScriptVar], a
+	call WildCheckSeaFloor
+	ret nz
+	inc a
+	ld [wScriptVar], a
+	ret
+
+.EmptyClamText:
+	text_far _WildEmptyClamText
+	text_end
 
 .HarvestText:
 	text_far _WildBerryHarvestText
@@ -65,10 +86,18 @@ WildGetBerryTree:
 	push de
 	call GetBlockLocation
 	pop de
+	call WildCheckSeaFloor
 	ld a, [hl]
+	jr z, .sea_floor
 	sub WILDS_BLOCK_BERRY_TREE
 	cp NUM_WILDS_BERRY_TREES
 	ret nc
+	jr .got_row
+.sea_floor
+	cp WILDS_SEA_CLAM
+	ret nz
+	ld a, NUM_WILDS_BERRY_TREES
+.got_row
 	add a
 	add a
 	add a
@@ -119,12 +148,16 @@ WildPickBerries:
 ; Give a few of item [wScriptVar] to the player. Set wScriptVar to FALSE if there's no room.
 	ld a, [wScriptVar]
 	ld [wCurItem], a
+	call WildCheckSeaFloor
+	ld a, 1
+	jr z, .got_quantity
 .random
 	call Random
 	and 3
 	cp WILD_BERRY_MAX_HARVEST - WILD_BERRY_MIN_HARVEST + 1
 	jr nc, .random
 	add WILD_BERRY_MIN_HARVEST
+.got_quantity
 	ld [wItemQuantityChange], a
 	ld hl, wStringBuffer4
 	add '0'
@@ -144,8 +177,12 @@ WildMarkPickedTree:
 	call GetFacingTileCoord
 	push de
 	call GetBlockLocation
-	ld a, [hl]
-	add NUM_WILDS_BERRY_TREES
+	call WildCheckSeaFloor
+	ld a, NUM_WILDS_BERRY_TREES
+	jr nz, .got_offset
+	ld a, 1
+.got_offset
+	add [hl]
 	ld [hl], a
 	pop de
 	call WildGetFacingBlock
@@ -198,12 +235,19 @@ WildRemovePickedBerries:
 	ld c, d
 	ld b, 0
 	add hl, bc
+	call WildCheckSeaFloor
 	ld a, [hl]
+	jr z, .sea_floor
 	sub WILDS_BLOCK_BERRY_TREE
 	cp NUM_WILDS_BERRY_TREES
 	jr nc, .next
 	add WILDS_BLOCK_BERRY_TREE + NUM_WILDS_BERRY_TREES
 	ld [hl], a
+	jr .next
+.sea_floor
+	cp WILDS_SEA_CLAM
+	jr nz, .next
+	inc [hl]
 .next
 	pop hl
 	pop bc
@@ -216,4 +260,5 @@ WildBerries:
 	db BERRY, BERRY, BERRY, PSNCUREBERRY, PRZCUREBERRY, BITTER_BERRY, MINT_BERRY, GOLD_BERRY         ; BIOME_GRASSLAND
 	db BERRY, BERRY, MYSTERYBERRY, MYSTERYBERRY, PSNCUREBERRY, MINT_BERRY, MIRACLEBERRY, GOLD_BERRY ; BIOME_FOREST
 	db ICE_BERRY, ICE_BERRY, BURNT_BERRY, BURNT_BERRY, BERRY, MYSTERYBERRY, MIRACLEBERRY, GOLD_BERRY ; BIOME_SNOWFIELD
-	assert_table_length NUM_WILDS_BERRY_TREES
+	db PEARL, PEARL, PEARL, STARDUST, STARDUST, BIG_PEARL, STAR_PIECE, WATER_STONE                  ; clams
+	assert_table_length NUM_WILDS_BERRY_TREES + 1

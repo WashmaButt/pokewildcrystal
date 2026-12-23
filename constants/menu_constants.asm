@@ -81,6 +81,7 @@
 	const MONMENUITEM_RIDE       ; 22
 	const MONMENUITEM_WILD_FLY   ; 23
 	const MONMENUITEM_REPEL      ; 24
+	const MONMENUITEM_DIVE       ; 25
 DEF NUM_MONMENUITEMS EQU const_value - 1
 
 ; MonMenuOptions categories

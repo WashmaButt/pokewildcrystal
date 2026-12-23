@@ -451,6 +451,32 @@ AnimateFlowerTile:
 	INCBIN "gfx/tilesets/flower/dmg_2.2bpp"
 	INCBIN "gfx/tilesets/flower/cgb_2.2bpp"
 
+AnimateSeaweedTile:
+; Save the stack pointer in bc for WriteTile to restore
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+
+; A cycle of 2 frames, updating every 4 ticks
+	ld a, [wTileAnimationTimer]
+	and %100
+	add a
+	add a
+	add LOW(.SeaweedTileFrames)
+	ld l, a
+	adc HIGH(.SeaweedTileFrames)
+	sub l
+	ld h, a
+
+; Write the tile graphic from hl (now sp) to tile $03 (now hl)
+	ld sp, hl
+	ld hl, vTiles2 tile $03
+	jp WriteTile
+
+.SeaweedTileFrames:
+	INCBIN "gfx/tilesets/seaweed/1.2bpp"
+	INCBIN "gfx/tilesets/seaweed/2.2bpp"
+
 AnimateLavaBubbleTile1:
 ; Save the stack pointer in bc for WriteTile to restore
 	ld hl, sp+0

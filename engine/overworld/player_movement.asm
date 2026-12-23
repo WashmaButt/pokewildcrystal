@@ -45,6 +45,8 @@ DoPlayerMovement::
 	jr z, .Ice
 	cp PLAYER_RIDE
 	jr z, .Ride
+	cp PLAYER_DIVE
+	jr z, .Ride
 	cp PLAYER_FLY
 	jr z, .Fly
 
@@ -891,6 +893,8 @@ ENDM
 	cp PLAYER_BIKE
 	ret z
 	cp PLAYER_RIDE
+	ret z
+	cp PLAYER_DIVE
 	ret z
 	cp PLAYER_SKATE
 	ret

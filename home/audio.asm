@@ -427,6 +427,8 @@ SpecialMapMusic::
 	jr z, .surf
 	cp PLAYER_SURF_PIKA
 	jr z, .surf
+	cp PLAYER_DIVE
+	jr z, .surf
 
 	ld a, [wStatusFlags2]
 	bit STATUSFLAGS2_BUG_CONTEST_TIMER_F, a
@@ -434,11 +436,6 @@ SpecialMapMusic::
 
 .no
 	and a
-	ret
-
-.bike ; unreferenced
-	ld de, MUSIC_BICYCLE
-	scf
 	ret
 
 .surf
