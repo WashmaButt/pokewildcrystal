@@ -70,6 +70,10 @@ PlayBattleMusic:
 	and a
 	jr nz, .trainermusic
 
+	farcall WildIsLegendBattle
+	ld de, MUSIC_SUICUNE_BATTLE
+	jp c, .done
+
 	farcall RegionCheck
 	ld a, e
 	and a

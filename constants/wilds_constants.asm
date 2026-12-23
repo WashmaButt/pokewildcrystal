@@ -372,6 +372,34 @@ DEF DUNGEON_BOULDER     EQU $12
 DEF DUNGEON_STAIRS_UP   EQU $13
 DEF DUNGEON_STAIRS_DOWN EQU $14
 DEF DUNGEON_SPECIAL     EQU $15 ; pebbles, ice, lava or seaweed
+DEF DUNGEON_VEIN        EQU $16 ; at the bottom of dungeons without a lair
+DEF DUNGEON_LAIR_BLOCK  EQU $17 ; lava or a statue
+
+; legendary Pokemon (see engine/overworld/wildlegends.asm)
+	const_def
+	const LEGEND_ARTICUNO ; 0
+	const LEGEND_ZAPDOS   ; 1
+	const LEGEND_MOLTRES  ; 2
+	const LEGEND_MEWTWO   ; 3
+	const LEGEND_LUGIA    ; 4
+DEF NUM_WILD_LAIRS EQU const_value
+	const LEGEND_RAIKOU   ; 5
+	const LEGEND_ENTEI    ; 6
+	const LEGEND_SUICUNE  ; 7
+DEF NUM_WILD_LEGENDS EQU const_value
+DEF WILD_LEGEND_CAUGHT EQU -1 ; in wWildLegends
+DEF WILD_LEGEND_DAYS   EQU 3
+DEF WILD_LAIR_DISTANCE     EQU 40 ; blocks from the camp
+DEF WILD_FAR_LAIR_DISTANCE EQU 72 ; for Mewtwo
+DEF WILD_LAIR_TRIES        EQU 1  ; dungeons of a type in vain before one has a lair for sure
+DEF WILD_OTHER_LAIR_TRIES  EQU 4  ; caves before one has the lair of another type
+DEF WILD_LAIR_MON_X     EQU 15 ; map coordinates
+DEF WILD_LAIR_MON_Y     EQU 10
+DEF WILD_LAIR_MON_RANGE EQU 5  ; steps from the player
+DEF WILD_LAIR_STAIRS_X  EQU 6  ; blocks
+DEF WILD_LAIR_STAIRS_Y  EQU 13
+DEF WILD_BEAST_CHANCE   EQU 1  ; out of 256 wild Pokemon, plus some that aren't around
+DEF WILD_BEAST_DISTANCE EQU 40 ; blocks from the camp
 
 ; for a block hash, up to these
 DEF DUNGEON_BOULDER_HASH EQU 26

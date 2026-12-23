@@ -6112,14 +6112,17 @@ LoadEnemyMon:
 
 ; If it hasn't, we need to initialize the DVs
 ; (HP is initialized at the end of the battle)
-	call GetRoamMonDVs
-	inc hl
 	call BattleRandom
-	ld [hld], a
-	ld c, a
-	call BattleRandom
-	ld [hl], a
 	ld b, a
+	call BattleRandom
+	ld c, a
+	farcall WildAdjustDVs
+	push bc
+	call GetRoamMonDVs
+	pop bc
+	ld a, b
+	ld [hli], a
+	ld [hl], c
 ; We're done with DVs
 	jr .UpdateDVs
 
@@ -8553,6 +8556,7 @@ ReadAndPrintLinkBattleRecord:
 	db "TOTAL  WIN LOSE DRAW@"
 
 BattleEnd_HandleRoamMons:
+	farcall WildEndLegendBattle
 	ld a, [wBattleType]
 	cp BATTLETYPE_ROAMING
 	jr nz, .not_roaming

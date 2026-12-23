@@ -419,6 +419,13 @@ WildRollShiny::
 	ld a, [hl]
 	cp UNOWN ; the shape may not be possible yet
 	ret z
+	push bc
+	call WildIsShinyBeast
+	pop bc
+	jr nc, .roll
+	jr z, .shiny
+	ret
+.roll
 	call Random
 	cp SPDSPCDV_SHINY
 	ret nz
@@ -426,6 +433,7 @@ WildRollShiny::
 	and WILD_SHINY_MASK
 	cp WILD_SHINY_DVS
 	ret nz
+.shiny
 	ld hl, WildShinyBits
 	add hl, bc
 	ld a, [wWildMonAlert]

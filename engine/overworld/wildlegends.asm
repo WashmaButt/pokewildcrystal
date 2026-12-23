@@ -1,0 +1,537 @@
+; Legendary Pokemon of the generated world. There's one of each.
+;
+; Five of them live in a lair: a single room below the last floor of a dungeon. The dungeon is
+; chosen when the player enters it for the first time, by a hash of its place in the world. The
+; hash decides less and less the more dungeons were in vain, so every world has all lairs.
+; While the Pokemon is there, the floor above is empty and silent.
+;
+; The three beasts wander about the surface. They rarely show up, run from the player, and keep
+; their HP and DVs like the roaming Pokemon of Johto, in the same variables.
+;
+; wWildLegends has a byte for each: 0 if it's there, WILD_LEGEND_CAUGHT, or the day it was last
+; battled plus one. It comes back WILD_LEGEND_DAYS later.
+
+WildGetLair::
+; Return carry if the current dungeon has a lair, and its LEGEND_* in c.
+	ld hl, wWildDungeonX
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
+	ld hl, wWildLairs
+	ld c, 0
+.loop
+	ld a, [hli]
+	cp d
+	ld a, [hli]
+	jr nz, .next
+	cp e
+	jr z, .found
+.next
+	inc c
+	ld a, c
+	cp NUM_WILD_LAIRS
+	jr nz, .loop
+	and a
+	ret
+.found
+	scf
+	ret
+
+WildIsLairOccupied::
+; Return carry if the current dungeon has a lair and its Pokemon is there. It's LEGEND_* c.
+	call WildGetLair
+	ret nc
+	; fallthrough
+
+WildIsLegendAround:
+; Return carry if LEGEND_* c can be found in the world. Preserves bc.
+	push bc
+	ld b, 0
+	ld hl, wWildLegends
+	add hl, bc
+	pop bc
+	ld a, [hl]
+	and a
+	jr z, .yes
+	assert WILD_LEGEND_CAUGHT == -1
+	inc a
+	ret z
+	push bc
+	ld b, a ; the day plus two
+	ld a, [wCurDay]
+	add 2
+	sub b
+	jr nc, .got_days
+	add 20 * 7 ; wCurDay is never more than that
+.got_days
+	pop bc
+	cp WILD_LEGEND_DAYS
+	ccf
+	ret nc
+	ld [hl], 0
+.yes
+	scf
+	ret
+
+WildChooseLair::
+; Called when the player enters a dungeon. Decide if it has a lair.
+	call WildGetLair
+	ret c
+; It stays the same when they come back later. Another dungeon must have been in vain since then
+; for it to have another chance.
+	call .IsLastTry
+	ret z
+	call .GetDistance
+	cp WILD_LAIR_DISTANCE
+	ret c
+	ld b, a
+	call .GetHash
+	ld e, a
+	ld a, [wWildDungeonType]
+	and a
+	jr z, .cave
+	ld hl, .Lairs
+	ld c, a
+	add l
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld c, [hl]
+	call .IsFree
+	jr nz, .nothing
+	ld a, c
+	cp LEGEND_MOLTRES ; there are few volcanoes
+	jr z, .take
+	jr .try
+
+.cave
+; Two of them live in these.
+	ld c, LEGEND_MEWTWO
+	ld a, b
+	cp WILD_FAR_LAIR_DISTANCE
+	jr c, .not_far
+	bit 1, e
+	jr z, .not_far
+	call .IsFree
+	jr z, .try
+.not_far
+	ld c, LEGEND_ZAPDOS
+	call .IsFree
+	jr z, .try
+	ld c, LEGEND_MEWTWO
+	ld a, b
+	cp WILD_FAR_LAIR_DISTANCE
+	jr c, .nothing
+	call .IsFree
+	jr z, .try
+; Not every world has all kinds of caves.
+	ld a, [wWildLairTries + DUNGEON_CAVE]
+	cp WILD_OTHER_LAIR_TRIES
+	jr c, .nothing
+	ld a, [wWildLairTries + DUNGEON_ICE_CAVE]
+	and a
+	ld c, LEGEND_ARTICUNO
+	call z, .IsFree
+	jr z, .take
+	ld a, [wWildLairTries + DUNGEON_LAVA_CAVE]
+	and a
+	ld c, LEGEND_MOLTRES
+	call z, .IsFree
+	jr z, .take
+	jr .nothing
+
+.try
+	bit 0, e
+	jr nz, .take
+	call .GetTries
+	ld a, [hl]
+	cp WILD_LAIR_TRIES
+	jr c, .nothing
+.take
+	ld b, 0
+	ld hl, wWildLairs
+	add hl, bc
+	add hl, bc
+	jr .CopyPlace
+
+.nothing
+	call .GetTries
+	ld a, [hl]
+	cp WILD_OTHER_LAIR_TRIES
+	jr nc, .enough
+	inc [hl]
+.enough
+	ld hl, wWildLastTry
+.CopyPlace:
+	ld a, [wWildDungeonX]
+	ld [hli], a
+	ld a, [wWildDungeonY]
+	ld [hl], a
+	ret
+
+.Lairs:
+	table_width 1
+	db LEGEND_ZAPDOS   ; DUNGEON_CAVE
+	db LEGEND_ARTICUNO ; DUNGEON_ICE_CAVE
+	db LEGEND_MOLTRES  ; DUNGEON_LAVA_CAVE
+	db LEGEND_LUGIA    ; DUNGEON_RUINS
+	assert_table_length NUM_DUNGEON_TYPES
+
+.IsLastTry:
+; Return z if this is the last dungeon that was in vain.
+	ld hl, wWildLastTry
+	ld a, [wWildDungeonX]
+	cp [hl]
+	ret nz
+	inc hl
+	ld a, [wWildDungeonY]
+	cp [hl]
+	ret
+
+.GetTries:
+; Point hl to the dungeons of this type that were in vain. Preserves bc and de.
+	ld a, [wWildDungeonType]
+	add LOW(wWildLairTries)
+	ld l, a
+	adc HIGH(wWildLairTries)
+	sub l
+	ld h, a
+	ret
+
+.IsFree:
+; Return z if there's no lair yet for LEGEND_* c. Preserves bc and de.
+	push bc
+	ld b, 0
+	ld hl, wWildLairs
+	add hl, bc
+	add hl, bc
+	pop bc
+	ld a, [hli]
+	or [hl]
+	ret
+
+.GetDistance:
+; Return the blocks from the camp to the dungeon in a, along the longer axis.
+	ld a, [wWildDungeonX]
+	sub WILDS_CAMP_X
+	call .Absolute
+	ld b, a
+	ld a, [wWildDungeonY]
+	sub WILDS_CAMP_Y
+	call .Absolute
+	cp b
+	ret nc
+	ld a, b
+	ret
+
+.Absolute:
+	bit 7, a
+	ret z
+	cpl
+	inc a
+	ret
+
+.GetHash:
+; Return a hash of the seed and of the dungeon's place in a. Preserves b.
+	ld hl, wWildSeed
+	ld c, 0
+	ld a, [wWildDungeonX]
+	call .Mix
+	ld a, [wWildDungeonY]
+	xor c
+	call .Mix
+	xor a
+	call .Mix
+	xor a
+.Mix:
+; c = (c + a + the next byte of the seed) * 5, with its halves swapped
+	add c
+	add [hl]
+	inc hl
+	ld c, a
+	add a
+	add a
+	add c
+	swap a
+	ld c, a
+	ret
+
+WildUpdateLair::
+; Called all the time in dungeons with a lair. If the player is there, return carry and put its
+; Pokemon there when it's about to come into view.
+	farcall WildIsLairFloor
+	ret nc
+	call WildIsLairOccupied
+	jr nc, .done
+	ld a, [wWildMonSpecies]
+	and a
+	jr nz, .done
+	ld a, [wPlayerMapY]
+	sub WILD_LAIR_MON_Y + 4 - WILD_LAIR_MON_RANGE
+	cp WILD_LAIR_MON_RANGE * 2 + 1
+	jr nc, .done
+	ld a, [wPlayerMapX]
+	sub WILD_LAIR_MON_X + 4 - WILD_LAIR_MON_RANGE
+	cp WILD_LAIR_MON_RANGE * 2 + 1
+	jr nc, .done
+	call WildSetLegend
+	xor a
+	ld [wWildMonSlot], a
+	ld a, WILD_LAIR_MON_X + 4
+	ld [wWildMonNewX], a
+	ld a, WILD_LAIR_MON_Y + 4
+	ld [wWildMonNewY], a
+	ld a, SPRITEMOVEDATA_WILD_MON
+	ld [wWildMonNewMovement], a
+	farcall WildAddMon
+	call WildRollShiny
+.done
+	scf
+	ret
+
+WildSetLegend:
+; Choose LEGEND_* c as the next wild Pokemon.
+	ld b, 0
+	ld hl, WildLegends
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld [wTempWildMonSpecies], a
+	ld a, [hl]
+	ld [wCurPartyLevel], a
+	ret
+
+WildFindLegend:
+; Return carry if species a is a legendary Pokemon, and its LEGEND_* in c.
+	ld b, a
+	ld c, 0
+	ld hl, WildLegends
+.loop
+	ld a, [hli]
+	inc hl
+	cp b
+	scf
+	ret z
+	inc c
+	ld a, c
+	cp NUM_WILD_LEGENDS
+	jr nz, .loop
+	and a
+	ret
+
+WildIsSlotLegend::
+; Return carry if the Pokemon in slot c is a legendary one. Preserves bc.
+	push bc
+	ld b, 0
+	ld hl, wWildMonSpecies
+	add hl, bc
+	ld a, [hl]
+	call WildFindLegend
+	pop bc
+	ret
+
+WildIsLegendBattle::
+; Return carry if a legendary Pokemon is about to be battled.
+	ld a, [wTempWildMonSpecies]
+	jr WildFindLegend
+
+WildGetLairStep::
+; Return carry and STANDING in e if the wild Pokemon are in a lair. Preserves bc.
+	push bc
+	farcall WildIsLairFloor
+	pop bc
+	ret nc
+	ld e, STANDING
+	ret
+
+WildTryBeast::
+; A wild Pokemon is about to appear: [wTempWildMonSpecies], at level [wCurPartyLevel]. Rarely,
+; make it a beast instead.
+	call Random
+	cp WILD_BEAST_CHANCE
+	ret nc
+	ld a, [wWildDungeonFloor]
+	and a
+	ret nz
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ret z
+	ld a, [wWildMonNewMovement]
+	cp SPRITEMOVEDATA_WILD_MON
+	ret nz
+	ld a, [wXCoord]
+	ld b, a
+	ld a, [wWildOriginX]
+	sub WILDS_CAMP_X
+	call .IsFar
+	jr c, .far
+	ld a, [wYCoord]
+	ld b, a
+	ld a, [wWildOriginY]
+	sub WILDS_CAMP_Y
+	call .IsFar
+	ret nc
+.far
+	call Random
+	and %11
+	cp NUM_WILD_LEGENDS - NUM_WILD_LAIRS
+	ret nc
+	add NUM_WILD_LAIRS
+	ld c, a
+	call WildIsLegendAround
+	ret nc
+	jp WildSetLegend
+
+.IsFar:
+; Return carry if a + b / 2 is at least WILD_BEAST_DISTANCE blocks away from 0.
+	srl b
+	add b
+	add WILD_BEAST_DISTANCE - 1
+	cp WILD_BEAST_DISTANCE * 2 - 1
+	ccf
+	ret
+
+WildGetBeast:
+; Return carry if species a is a beast, and point hl to its roam_struct.
+	sub RAIKOU
+	cp SUICUNE - RAIKOU + 1
+	ret nc
+	ld hl, wRoamMon1
+	ld bc, wRoamMon2 - wRoamMon1
+	call AddNTimes
+	scf
+	ret
+
+WildPrepareLegend::
+; Set wBattleType for the visible Pokemon that's about to be battled: [wTempWildMonSpecies], at
+; level [wCurPartyLevel].
+	xor a ; BATTLETYPE_NORMAL
+	ld [wBattleType], a
+	ld a, [wTempWildMonSpecies]
+	call WildGetBeast
+	ret nc
+	ld a, BATTLETYPE_ROAMING
+	ld [wBattleType], a
+	ld a, [wTempWildMonSpecies]
+	cp [hl]
+	ret z ; it has HP and DVs from the last time
+	ld [hli], a
+	ld a, [wCurPartyLevel]
+	ld [hli], a
+	ld a, GROUP_N_A
+	ld [hli], a
+	assert GROUP_N_A == MAP_N_A
+	ld [hli], a
+	ld [hl], 0
+	ret
+
+WildIsShinyBeast:
+; If the Pokemon with species a is a beast that was battled before, return carry, and z if it's
+; shiny.
+	push af
+	call WildGetBeast
+	pop bc
+	ret nc
+	ld a, b
+	cp [hl]
+	jr nz, .no
+	ld bc, wRoamMon1HP - wRoamMon1
+	add hl, bc
+	ld a, [hli]
+	and a
+	ret z
+	ld a, [hli]
+	and WILD_SHINY_MASK
+	cp WILD_SHINY_DVS
+	scf
+	ret nz
+	ld a, [hl]
+	cp SPDSPCDV_SHINY
+	scf
+	ret
+.no
+	and a
+	ret
+
+WildLegendCry::
+; Before the battle starts
+	ld a, [wTempWildMonSpecies]
+	push af
+	call WildFindLegend
+	pop bc
+	ret nc
+	ld a, b
+	call PlayMonCry
+	ld c, 10
+	jp DelayFrames
+
+WildEndLegendBattle::
+; Called at the end of every battle, while its variables are still there.
+	ld a, [wLinkMode]
+	and a
+	ret nz
+	ld a, [wBattleMode]
+	dec a ; WILD_BATTLE
+	ret nz
+	ld a, [wTempEnemyMonSpecies]
+	call WildFindLegend
+	ret nc
+	ld b, 0
+	ld hl, wWildLegends
+	add hl, bc
+	ld a, [wBattleResult]
+	and ~BATTLERESULT_BITMASK
+	jr nz, .not_won
+	assert WIN == 0
+	ld a, [wEnemyMonHP]
+	ld b, a
+	ld a, [wEnemyMonHP + 1]
+	or b
+	jr z, .leaves
+	ld [hl], WILD_LEGEND_CAUGHT
+	ret
+
+.not_won
+	cp LOSE
+	ret z
+	ld a, c
+	cp NUM_WILD_LAIRS
+	ret nc ; beasts just run somewhere else
+.leaves
+	ld a, [wCurDay]
+	inc a
+	ld [hl], a
+	ret
+
+WildMakeLair::
+; Fill wOverworldMapBlocks with the lair below the current dungeon.
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+	ld a, DUNGEON_ROCK
+	call ByteFill
+	call WildGetLair
+	ld a, c
+	ld hl, WildLairBlocks
+	assert WILDS_AREA_SIZE * WILDS_AREA_SIZE == $100
+	add h
+	ld h, a
+	ld de, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * (WILDS_BUFFER_SIZE + 1)
+	ld a, WILDS_AREA_SIZE
+.row
+	push af
+	ld bc, WILDS_AREA_SIZE
+	call CopyBytes
+	ld a, e
+	add WILDS_BUFFER_SIZE - WILDS_AREA_SIZE
+	ld e, a
+	jr nc, .no_carry
+	inc d
+.no_carry
+	pop af
+	dec a
+	jr nz, .row
+	ret
+
+INCLUDE "data/wild/legends.asm"
+INCLUDE "data/wild/lairs.asm"

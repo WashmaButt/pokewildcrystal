@@ -20,3 +20,5 @@
 	tilecoll STAIRCASE_73, FLOOR, FLOOR, FLOOR ; 13
 	tilecoll LADDER, FLOOR, FLOOR, FLOOR ; 14
 	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 15
+	tilecoll WALL, WALL, FLOOR, FLOOR ; 16
+	tilecoll WALL, WALL, WALL, WALL ; 17

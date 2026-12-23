@@ -575,7 +575,8 @@ WildGetHarvestOrigin:
 
 WildGetHarvestPlace:
 ; Return a different number in a for the surface, the sea floor, and each floor of each type of
-; dungeon. It's never 0. Preserves bc, de and hl.
+; dungeon. It's never 0, but the lair below three floors may be like the surface: nothing can be
+; harvested in there. Preserves bc, de and hl.
 	ld a, [wWildDungeonFloor]
 	rrca
 	rrca
@@ -686,6 +687,8 @@ WildGetBareGround:
 	cp DUNGEON_BOULDER
 	jr z, .floor
 	cp DUNGEON_ROUGH_FLOOR
+	jr z, .floor
+	cp DUNGEON_VEIN
 	jr z, .floor
 	cp DUNGEON_SPECIAL
 	jr nz, .no

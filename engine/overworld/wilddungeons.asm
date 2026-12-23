@@ -24,6 +24,9 @@ WildGetDungeonHabitat:
 
 WildGetDungeonMusic::
 ; Return the music of the current dungeon in de.
+	call WildIsQuiet
+	ld de, MUSIC_NONE
+	ret c
 	ld a, [wWildDungeonType]
 	add a
 	add LOW(.Music)
@@ -180,6 +183,42 @@ WildEnterDungeon:
 	ld a, b
 .got_type
 	ld [wWildDungeonType], a
+	farcall WildChooseLair
+	ret
+
+WildGetDungeonFloors:
+; Return the number of floors in a, without the lair. Preserves de.
+	call WildStartDungeonHash
+	and 1
+	add DUNGEON_MIN_FLOORS
+	ret
+
+WildIsLairFloor::
+; Return carry if the player is in the lair below a dungeon.
+	ld a, [wWildDungeonFloor]
+	cp DUNGEON_MIN_FLOORS + 1
+	ccf
+	ret nc
+	call WildGetDungeonFloors
+	ld hl, wWildDungeonFloor
+	cp [hl]
+	ret
+
+WildIsQuiet::
+; Return carry if there are no wild Pokemon because of a legendary one: in its lair, or above it.
+	ld a, [wWildDungeonFloor]
+	cp DUNGEON_MIN_FLOORS
+	ccf
+	ret nc
+	call WildGetDungeonFloors
+	ld hl, wWildDungeonFloor
+	cp [hl]
+	ret c
+	jr z, .last_floor
+	and a
+	ret
+.last_floor
+	farcall WildIsLairOccupied
 	ret
 
 WildStartDungeonHash:
@@ -233,6 +272,9 @@ WildHashDungeon:
 
 WildGetDungeonStairs:
 ; Return the blocks with the stairs of the current floor: up in d, e and down in b, c.
+	call WildIsLairFloor
+	lb de, WILD_LAIR_STAIRS_X, WILD_LAIR_STAIRS_Y
+	ret c
 	call WildStartDungeonHash
 	lb bc, 1, 0
 	call .GetColumn
@@ -284,6 +326,11 @@ WildMakeDungeon:
 ; Fill wOverworldMapBlocks with the current floor.
 	xor a
 	ld [wWildWetWeather], a
+	call WildIsLairFloor
+	jr nc, .not_lair
+	farcall WildMakeLair
+	ret
+.not_lair
 ; Get everything from WRAM bank 1 first.
 	ld a, [wWildDungeonType]
 	ld [wWildGenBlockBiome], a
@@ -423,15 +470,18 @@ WildMakeDungeon:
 	ld a, DUNGEON_STAIRS_UP
 	call .PlaceBlock
 	pop de
-	call WildStartDungeonHash
-	and 1
-	add DUNGEON_MIN_FLOORS
-	ld b, a
-	ld a, [wWildDungeonFloor]
-	cp b
+	call WildGetDungeonFloors
+	ld hl, wWildDungeonFloor
+	cp [hl]
+	jr nz, .stairs_down
+; This is the last floor, unless there's a lair below it.
+	push de
+	farcall WildGetLair
+	pop de
+	ld a, DUNGEON_VEIN
+	jr nc, .got_block
+.stairs_down
 	ld a, DUNGEON_STAIRS_DOWN
-	jr c, .got_block
-	ld a, DUNGEON_FLOOR ; this is the last floor
 .got_block
 	call .PlaceBlock
 	farcall WildRemoveHarvested

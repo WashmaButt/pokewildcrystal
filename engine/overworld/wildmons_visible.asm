@@ -38,6 +38,12 @@ WildUpdateMons::
 	cp NUM_WILD_MONS
 	jr nz, .prune_loop
 
+	ld a, [wWildDungeonFloor]
+	cp DUNGEON_MIN_FLOORS + 1
+	jr c, .no_lair
+	farcall WildUpdateLair
+	ret c
+.no_lair
 	ld hl, wWildMonTimer
 	ld a, [hl]
 	and a
@@ -52,6 +58,8 @@ WildUpdateMons::
 	ld a, [wPartyCount]
 	and a
 	ret z
+	call WildIsQuiet
+	ret c
 
 	ld c, 0
 .find_loop
@@ -140,6 +148,7 @@ WildSpawnMon:
 	ld [wWildMonNewMovement], a
 	ld a, c
 	call WildChooseMon
+	farcall WildTryBeast
 	call WildAddMon
 	farcall WildRollShiny
 
@@ -690,6 +699,8 @@ WildGetMonStep::
 
 	farcall WildGetHomeStep
 	ret c
+	farcall WildGetLairStep
+	ret c
 
 ; distance to the player: d to the right, e down
 	ld hl, OBJECT_MAP_X
@@ -1045,8 +1056,7 @@ WildCheckMonContact::
 	add hl, bc
 	ld a, [hl]
 	ld [wCurPartyLevel], a
-	xor a ; BATTLETYPE_NORMAL
-	ld [wBattleType], a
+	farcall WildPrepareLegend
 	ld a, BANK(WildMonBattleScript)
 	ld hl, WildMonBattleScript
 	call CallScript
@@ -1054,6 +1064,10 @@ WildCheckMonContact::
 	ret
 
 .talk
+	pop bc
+	push bc
+	farcall WildIsSlotLegend
+	jr c, .contact
 	pop bc
 	ld a, c
 	ld [wWildMonSlot], a
@@ -1126,6 +1140,7 @@ WildIsMonCharmed:
 	ret
 
 WildMonBattleScript:
+	callasm WildLegendCry
 	randomwildmon ; uses wTempWildMonSpecies
 	startbattle
 	callasm WildRemoveTalkedMon

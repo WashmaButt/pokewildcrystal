@@ -149,7 +149,7 @@ WildMonAttributes:
 	db MOOD_AGGRESSIVE | WILD_MON_BROWN  << 2                                    ; AERODACTYL
 	db MOOD_CALM       | WILD_MON_GRAY   << 2                                    ; SNORLAX
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; ARTICUNO
-	db MOOD_CALM       | WILD_MON_GRAY   << 2                                    ; ZAPDOS
+	db MOOD_CALM       | WILD_MON_YELLOW << 2                                    ; ZAPDOS
 	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; MOLTRES
 	db MOOD_SHY        | WILD_MON_BLUE   << 2                                    ; DRATINI
 	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; DRAGONAIR
@@ -247,9 +247,9 @@ WildMonAttributes:
 	db MOOD_SHY        | WILD_MON_RED    << 2                   | GLOWS_AT_NIGHT ; MAGBY
 	db MOOD_CALM       | WILD_MON_PINK   << 2                                    ; MILTANK
 	db MOOD_SHY        | WILD_MON_PINK   << 2 | ALWAYS_FRIENDLY                  ; BLISSEY
-	db MOOD_CALM       | WILD_MON_BROWN  << 2                                    ; RAIKOU
-	db MOOD_CALM       | WILD_MON_RED    << 2                                    ; ENTEI
-	db MOOD_CALM       | WILD_MON_BLUE   << 2                                    ; SUICUNE
+	db MOOD_SHY        | WILD_MON_BROWN  << 2                                    ; RAIKOU
+	db MOOD_SHY        | WILD_MON_RED    << 2                                    ; ENTEI
+	db MOOD_SHY        | WILD_MON_BLUE   << 2                                    ; SUICUNE
 	db MOOD_SHY        | WILD_MON_GREEN  << 2                                    ; LARVITAR
 	db MOOD_AGGRESSIVE | WILD_MON_BLUE   << 2                                    ; PUPITAR
 	db MOOD_AGGRESSIVE | WILD_MON_GREEN  << 2                                    ; TYRANITAR

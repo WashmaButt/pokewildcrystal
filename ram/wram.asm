@@ -3319,6 +3319,7 @@ wEcruteakGymSceneID::                             db
 wMahoganyTownSceneID::                            db
 wRoute42SceneID::                                 db
 wCianwoodCitySceneID::                            db
+UNION
 wBattleTower1FSceneID::                           db
 wBattleTowerBattleRoomSceneID::                   db
 wBattleTowerElevatorSceneID::                     db
@@ -3352,6 +3353,17 @@ wVermilionPortSceneID::                           db
 wFastShip1FSceneID::                              db
 wFastShipB1FSceneID::                             db
 wMountMoonSquareSceneID::                         db
+wJohtoSceneIDsEnd::
+NEXTU
+; The generated world doesn't have these maps, so it uses their variables.
+; legendary Pokemon (see engine/overworld/wildlegends.asm)
+wWildLairs:: ds NUM_WILD_LAIRS * 2 ; block coordinates of the dungeons they're in, once that's known
+wWildLegends:: ds NUM_WILD_LEGENDS ; 0, WILD_LEGEND_CAUGHT, or the day of the last battle plus one
+wWildLairTries:: ds NUM_DUNGEON_TYPES ; dungeons without a lair
+wWildLastTry:: ds 2 ; coordinates of the last one
+wWildLegendsEnd::
+ENDU
+	assert wWildLegendsEnd <= wJohtoSceneIDsEnd
 wMobileTradeRoomSceneID::                         db
 wMobileBattleRoomSceneID::                        db
 
