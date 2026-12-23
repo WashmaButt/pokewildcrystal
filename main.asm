@@ -725,6 +725,11 @@ INCLUDE "engine/overworld/wildfollower.asm"
 INCLUDE "engine/overworld/wildstarter.asm"
 
 
+SECTION "Wild Pokemon Colors", ROMX
+
+INCLUDE "engine/overworld/wildmoncolors.asm"
+
+
 SECTION "Wild Auras", ROMX
 
 INCLUDE "engine/overworld/wildauras.asm"

@@ -433,8 +433,14 @@ WildLoadMonPals::
 
 .LoadPal:
 ; Copy the two colors of species a to de.
-	dec a
 	ld c, a
+	cp CHIKORITA
+	jr nc, .johto
+	farcall WildLoadKantoMonColors
+	ret
+
+.johto
+	dec c
 	ld b, 0
 	ld hl, WildMonAttributes
 	add hl, bc
