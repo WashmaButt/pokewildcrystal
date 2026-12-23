@@ -894,12 +894,27 @@ WildGetHomeStep::
 	ret
 
 WildLoadShinyPals::
-; Shiny Pokemon of the player have other colors. The palettes of all slots are already loaded.
+; Shiny Pokemon have other colors, the player's as well as wild ones. The palettes of all slots are already loaded.
 	ld c, 0
 .loop
 	push bc
 	call WildIsResident
-	call c, .LoadPal
+	jr nc, .wild
+	call .LoadPal
+	jr .next
+.wild
+	ld b, 0
+	ld hl, wWildMonSpecies
+	add hl, bc
+	ld a, [hl]
+	and a
+	jr z, .next
+	ld hl, .ShinyBits
+	add hl, bc
+	ld a, [wWildMonAlert]
+	and [hl]
+	call nz, .LoadShinyPal
+.next
 	pop bc
 	inc c
 	ld a, c
@@ -919,6 +934,7 @@ WildLoadShinyPals::
 .not_shiny
 	pop bc
 	ret nc
+.LoadShinyPal:
 	farcall WildGetMonPalette ; in e
 	ld b, 0
 	ld hl, wWildMonSpecies
@@ -945,6 +961,9 @@ WildLoadShinyPals::
 	ld bc, COLOR_SIZE
 	ld a, BANK(wOBPals1)
 	jp FarCopyWRAM
+
+.ShinyBits:
+	db 1 << 4, 1 << 5, 1 << 6, 1 << 7
 
 .Colors:
 	table_width COLOR_SIZE

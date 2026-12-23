@@ -242,8 +242,15 @@ WildGetLightObject:
 ; The one the player rides may glow.
 	ld a, [wPlayerState]
 	cp PLAYER_RIDE
+	jr nc, .mounted
+; Someone in the party may be using FLASH.
+	ld a, [wWildRepel]
+	cp WILD_USING_FLASH
 	ld a, 0
-	jr c, .got_mount
+	jr nz, .got_mount
+	ld a, PIKACHU ; anyone who glows
+	jr .got_mount
+.mounted
 	ld a, [wWildMount]
 .got_mount
 	push af

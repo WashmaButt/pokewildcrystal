@@ -6076,6 +6076,8 @@ LoadEnemyMon:
 	farcall GetTrainerDVs
 ; These are the DVs we'll use if we're actually in a trainer battle
 	ld a, [wBattleMode]
+	and a
+	jp z, .GenerateDVs ; a gift for the box
 	dec a
 	jr nz, .UpdateDVs
 
@@ -6139,6 +6141,7 @@ LoadEnemyMon:
 	ld b, a
 	call BattleRandom
 	ld c, a
+	farcall WildAdjustDVs
 
 .UpdateDVs:
 ; Input DVs in register bc
@@ -6276,6 +6279,7 @@ LoadEnemyMon:
 	ld [hli], a
 	ld a, [wEnemyMonMaxHP + 1]
 	ld [hl], a
+	farcall WildHurtAmbushedMon
 
 ; ..unless it's a RoamMon
 	ld a, [wBattleType]

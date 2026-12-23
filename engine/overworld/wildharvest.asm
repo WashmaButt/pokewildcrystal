@@ -22,7 +22,11 @@ WildTryHarvest::
 	cp NUM_APRICORN_LOOTS
 	ld hl, WildPickApricornScript
 	jr c, .script
-	ld hl, WildCantHarvestScript
+; The player finds out about other plants without help.
+	ld a, [wWildHarvestTool]
+	cp HARVEST_SMASH
+	jr nz, .no
+	ld hl, WildCantSmashScript
 .script
 	ld a, BANK(WildHarvestScript)
 	call CallScript
@@ -230,15 +234,9 @@ WildGetHarvestTool:
 	ld bc, 5
 	jp AddNTimes
 
-WildCantHarvestScript:
+WildCantSmashScript:
 	opentext
-	readmem wWildHarvestTool
-	ifequal HARVEST_SMASH, .Rock
-	writetext WildCanBeCutText
-	sjump .Done
-.Rock:
 	writetext WildCanBeSmashedText
-.Done:
 	waitbutton
 	closetext
 	end
@@ -588,7 +586,8 @@ WildGetHarvestPlace:
 	ld hl, wMapTileset
 	or [hl]
 	pop hl
-	assert DUNGEON_MIN_FLOORS + 1 < 4 && TILESET_WILDS_RUINS < HARVEST_PICKED
+	assert DUNGEON_MIN_FLOORS + 1 < 4 && TILESET_WILDS_RUINS < HARVEST_SHAKEN
+	assert HARVEST_SHAKEN < HARVEST_PICKED
 	ret
 
 WildRemoveHarvested::
@@ -969,14 +968,6 @@ WildNoApricornText:
 	text "There are no more"
 	line "APRICORNS within"
 	cont "reach today."
-	done
-
-WildCanBeCutText:
-	text "A #MON could"
-	line "CUT this."
-
-	para "Any GRASS-type"
-	line "can do it."
 	done
 
 WildCanBeSmashedText:

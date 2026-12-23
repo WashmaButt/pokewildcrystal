@@ -249,11 +249,43 @@ DEF WILD_RARE_GIFT_CHANCE EQU 20 percent
 	const WILD_REPEL_F ; 2
 	const WILD_DIVE_F  ; 3
 	const WILD_CAMPFIRE_F ; 4
+; the ones from WildGetMoreFieldMoves
+	const_def
+	const WILD_HEADBUTT_F ; 0
+	const WILD_FLASH_F    ; 1
+	const WILD_CHARM_F    ; 2
+	const WILD_ATTACK_F   ; 3
+; wWildRepel (see engine/overworld/wildauras.asm)
+	const_def 1
+	const WILD_USING_REPEL  ; 1
+	const WILD_USING_CHARM  ; 2
+	const WILD_USING_FLASH  ; 3
+	const WILD_USING_ATTACK ; 4
+DEF NUM_WILD_USING EQU const_value - 1
 
 DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
 	assert $80 + WILD_RIDER_TILE + 12 <= WILDS_EXTRA_TILES
 DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
+DEF WILD_CHARM_DISTANCE EQU 5 ; steps
+
+; HEADBUTT
+DEF WILD_TREE_MON         EQU -1 ; in wScriptVar, instead of an item
+DEF WILD_TREE_MON_CHANCE  EQU 50 percent
+DEF WILD_TREE_ITEM_CHANCE EQU 30 percent
+
+; visible Pokemon: the lower bits of wWildMonAlert and wWildMonFriendly are for the slots, and the
+; upper bits of wWildMonAlert are set if they're shiny
+DEF WILD_MON_BITS EQU (1 << NUM_WILD_MONS) - 1
+	assert NUM_WILD_MONS == 4
+; upper bits of wWildMonFriendly: about the one that's being battled
+	const_def 4
+	const WILD_BATTLE_FIXED_F  ; 4: it was visible, so it's already known if it's shiny
+	const WILD_BATTLE_SHINY_F  ; 5
+	const WILD_BATTLE_AMBUSH_F ; 6
+; Attack and Defense DVs of shiny Pokemon (see CheckShininess)
+DEF WILD_SHINY_MASK EQU %00101111
+DEF WILD_SHINY_DVS  EQU %00101010
 
 ; campfire (see engine/overworld/wildcampfire.asm)
 DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
@@ -271,6 +303,7 @@ DEF NUM_CRAFT_PAGES EQU 4
 DEF NUM_HARVEST_TOOLS EQU const_value
 DEF NUM_WILD_HARVESTS EQU 20 ; how many harvested places the game remembers
 DEF HARVEST_PICKED    EQU $3f ; as the place of a harvest: the tree is still there, without its apricorn
+DEF HARVEST_SHAKEN    EQU $3e ; likewise, after HEADBUTT
 DEF HARVEST_FOSSIL    EQU -1 ; instead of an item: a Pokemon
 
 ; berry trees (see engine/overworld/wildberries.asm)

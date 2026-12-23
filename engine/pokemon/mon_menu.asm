@@ -153,6 +153,8 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_DIVE,       MonMenu_Dive
 	dbw MONMENUITEM_CAMPFIRE,   MonMenu_Campfire
 	dbw MONMENUITEM_FOLLOW,     MonMenu_Follow
+	dbw MONMENUITEM_CHARM,      MonMenu_Charm
+	dbw MONMENUITEM_ATTACK,     MonMenu_Attack
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!
@@ -669,8 +671,20 @@ MonMenu_Follow:
 	farcall WildFollowFunction
 	jr MonMenu_WildFieldMove
 
+MonMenu_Charm:
+	ld c, WILD_USING_CHARM
+	jr MonMenu_WildAura
+
+MonMenu_Attack:
+	ld c, WILD_USING_ATTACK
+	jr MonMenu_WildAura
+
 MonMenu_Repel:
-	farcall WildRepelFunction
+	ld c, WILD_USING_REPEL
+	; fallthrough
+
+MonMenu_WildAura:
+	farcall WildAuraFunction
 	; fallthrough
 
 MonMenu_WildFieldMove:
@@ -683,6 +697,8 @@ MonMenu_WildFieldMove:
 	ret
 
 MonMenu_Flash:
+	farcall WildFlashFunction
+	jr c, MonMenu_WildFieldMove
 	farcall FlashFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -818,6 +834,8 @@ MonMenu_Softboiled_MilkDrink:
 	ret
 
 MonMenu_Headbutt:
+	farcall WildHeadbuttFromMenu
+	jp c, MonMenu_Harvest
 	farcall HeadbuttFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1

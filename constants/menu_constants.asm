@@ -84,6 +84,8 @@
 	const MONMENUITEM_DIVE       ; 25
 	const MONMENUITEM_CAMPFIRE   ; 26
 	const MONMENUITEM_FOLLOW     ; 27
+	const MONMENUITEM_CHARM      ; 28
+	const MONMENUITEM_ATTACK     ; 29
 DEF NUM_MONMENUITEMS EQU const_value - 1
 
 ; MonMenuOptions categories

@@ -3,7 +3,7 @@
 ; - RIDE: move faster, and jump up and down cliffs (see .TryCliff in player_movement.asm).
 ; - FLY: go anywhere. The Pokemon can land on open ground, on cliffs, and on water if
 ;   there's a Pokemon that can SURF in the party.
-; - REPEL: wild Pokemon stay away.
+; - REPEL, and the ones from WildGetMoreFieldMoves: see wildauras.asm.
 ; - DIVE: go down to the sea floor while surfing (see wildsea.asm).
 ; - CAMPFIRE: light a campfire (see wildcampfire.asm). This one isn't undone by the others.
 ; B gets the player off a Pokemon, and so does choosing the move again. A lands too.
@@ -113,17 +113,6 @@ WildQueueFieldMove:
 	ld [wFieldMoveSucceeded], a
 	ret
 
-WildRepelFunction::
-	ld hl, WildStopRepelScript
-	ld a, [wWildRepel]
-	and a
-	jr nz, WildQueueFieldMove
-	ld hl, WildRepelScript
-	ld a, [wPlayerState]
-	cp PLAYER_RIDE
-	jr c, WildQueueFieldMove
-	; fallthrough
-
 WildFieldMoveFailed:
 	ld hl, WildCantUseText
 	call MenuTextboxBackup
@@ -164,34 +153,6 @@ WildGetOn:
 	call UpdatePlayerSprite
 	ld a, [wWildMount]
 	jp PlayMonCry2
-
-WildRepelScript:
-	refreshmap
-	special UpdateTimePals
-	writetext WildRepelText
-	waitbutton
-	closetext
-	callasm .Start
-	end
-
-.Start:
-	ld a, TRUE
-	ld [wWildRepel], a
-	ret
-
-WildStopRepelScript:
-	refreshmap
-	special UpdateTimePals
-	writetext WildStopRepelText
-	waitbutton
-	closetext
-	callasm .Stop
-	end
-
-.Stop:
-	xor a
-	ld [wWildRepel], a
-	ret
 
 WildCheckGetOff:
 ; Return carry if the player gets off a Pokemon by pressing B, or lands by pressing A.
@@ -345,19 +306,6 @@ WildFlyText:
 	text_ram wStringBuffer3
 	text " is"
 	line "using FLY!"
-	done
-
-WildRepelText:
-	text_ram wStringBuffer3
-	text " is"
-	line "using REPEL!"
-	done
-
-WildStopRepelText:
-	text_ram wStringBuffer3
-	text " is"
-	line "using REPEL no"
-	cont "more."
 	done
 
 WildCantUseText:

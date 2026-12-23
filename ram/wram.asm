@@ -3399,19 +3399,19 @@ wWildExploredEnd::
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none
 wWildMonLevels:: ds NUM_WILD_MONS
-wWildMonAlert:: db ; bit set if it has noticed the player
+wWildMonAlert:: db ; bit set if it has noticed the player; upper bits: if it's shiny
 wWildMonTimer:: db
 wWildMonCooldown:: db
 wWildMonSlot:: db ; the one being handled or battled
 wWildMonX:: ds NUM_WILD_MONS ; while moving to the next area
 wWildMonY:: ds NUM_WILD_MONS
 wWildMonMovements:: ds NUM_WILD_MONS
-wWildMonFriendly:: db ; bit set if it wants to join the player
+wWildMonFriendly:: db ; bit set if it wants to join the player; upper bits: WILD_BATTLE_*
 
 ; field moves (see engine/overworld/wildfieldmoves.asm)
 wWildMount:: db ; species the player rides or flies on
 wWildFlyHeight:: db ; in pixels
-wWildRepel:: db ; TRUE while a Pokemon uses REPEL
+wWildRepel:: db ; WILD_USING_* while a Pokemon uses REPEL or another field move like that
 
 ; berry trees (see engine/overworld/wildberries.asm)
 wWildBerryPicks:: ds NUM_WILD_BERRY_PICKS * 2 ; block coordinates of the trees picked last

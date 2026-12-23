@@ -195,8 +195,10 @@ TryWildEncounter::
 	and a
 	jr z, .no_battle
 	ld a, [wWildRepel]
-	and a
-	jr nz, .no_battle
+	cp WILD_USING_REPEL
+	jr z, .no_battle
+	cp WILD_USING_CHARM
+	jr z, .no_battle
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr z, .no_battle

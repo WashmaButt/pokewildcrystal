@@ -89,6 +89,7 @@ WildStarterScript:
 .got_x
 	ld [wWildMonNewX], a
 	farcall WildAddMon
+	farcall WildRollShiny
 	pop af
 	ld [wScriptVar], a
 	ret

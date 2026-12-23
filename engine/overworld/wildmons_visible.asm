@@ -141,6 +141,7 @@ WildSpawnMon:
 	ld a, c
 	call WildChooseMon
 	call WildAddMon
+	farcall WildRollShiny
 
 	ld a, [wWildMonSlot]
 	ld c, a
@@ -172,6 +173,8 @@ WildAddMon:
 	call WildGetMonFlag
 	cpl
 	ld b, a
+	swap a ; not shiny, either
+	and b
 	and [hl]
 	ld [hl], a
 	ld hl, wWildMonFriendly
@@ -555,8 +558,7 @@ endr
 WildStartMap::
 ; Called when a map is entered. When walking to the next area, the Pokemon that are
 ; still in range come along. Otherwise, there are none yet.
-	ld a, WILD_MON_BATTLE_COOLDOWN
-	ld [wWildMonCooldown], a
+	call WildResetCooldown
 	ldh a, [hMapEntryMethod]
 	cp MAPSETUP_CONNECTION
 	jr nz, .clear
@@ -712,8 +714,10 @@ WildGetMonStep::
 	cp PLAYER_FLY
 	jr z, .wander
 	ld a, [wWildRepel]
-	and a
-	jr nz, .repelled
+	cp WILD_USING_REPEL
+	jr z, .repelled
+	cp WILD_USING_CHARM
+	jr z, .charmed
 	ld a, [wRepelEffect]
 	and a
 	jr nz, .wander
@@ -728,7 +732,7 @@ WildGetMonStep::
 	ld a, [hl]
 	and MOOD_MASK
 	cp MOOD_AGGRESSIVE
-	jr z, .aggressive
+	jp z, .aggressive
 	cp MOOD_SHY
 	jr z, .shy
 
@@ -759,6 +763,7 @@ WildGetMonStep::
 	pop bc
 	cp WILD_MON_GREET_DISTANCE + 1
 	jr nc, .wander
+.look
 	push bc
 	call .GetMainDirectionToPlayer
 	pop bc
@@ -768,6 +773,22 @@ WildGetMonStep::
 	add hl, bc
 	ld [hl], a
 	ld e, STANDING
+	ret
+
+.charmed
+; Come closer, in no hurry.
+	push bc
+	call .GetDistance
+	pop bc
+	cp WILD_CHARM_DISTANCE + 1
+	jr nc, .wander
+	cp 2
+	jr c, .look
+	call Random
+	cp 40 percent
+	ld a, STANDING
+	call c, .GetDirectionToPlayer
+	ld e, a
 	ret
 
 .repelled
@@ -807,7 +828,7 @@ WildGetMonStep::
 	jr nc, .lost
 	ld a, [wWildMonCooldown]
 	and a
-	jr nz, .wander
+	jp nz, .wander
 	ld a, [wWildMonSlot]
 	ld c, a
 	call WildGetMonFlag
@@ -967,7 +988,7 @@ WildCheckMonContact::
 	jr nz, .not_facing
 	ldh a, [hJoyPressed]
 	and PAD_A
-	jr nz, .talk
+	jp nz, .talk
 	pop bc
 	push bc
 	push de
@@ -981,7 +1002,7 @@ WildCheckMonContact::
 	add hl, de
 	ldh a, [hJoyDown]
 	and [hl]
-	jr nz, .contact
+	jr nz, .player_contact
 	pop bc
 	push bc
 	call WildGetMonMapObject
@@ -1000,9 +1021,13 @@ WildCheckMonContact::
 	and a
 	jr nz, .no_contact
 	ld a, [wRepelEffect]
-	ld hl, wWildRepel
-	or [hl]
+	and a
 	jr nz, .no_contact
+	ld a, [wWildRepel]
+	cp WILD_USING_REPEL
+	jr z, .no_contact
+	cp WILD_USING_CHARM
+	jr z, .no_contact
 	pop bc
 	push bc
 	call WildGetMonFlag
@@ -1019,10 +1044,17 @@ WildCheckMonContact::
 	and a
 	ret
 
+.player_contact
+	pop bc
+	ld b, TRUE
+	jr .got_contact
 .contact
 	pop bc
+	ld b, FALSE
+.got_contact
 	ld a, c
 	ld [wWildMonSlot], a
+	farcall WildPrepareMon
 	call WildUpdateBiome
 	ld a, [wWildMonSlot]
 	ld c, a
@@ -1102,6 +1134,7 @@ WildCheckMonContact::
 	ret
 
 WildMonBattleScript:
+	farscall WildAmbushScript
 	randomwildmon ; uses wTempWildMonSpecies
 	startbattle
 	callasm WildRemoveTalkedMon
@@ -1209,6 +1242,8 @@ WildGiveMon:
 	add hl, bc
 	ld a, [hl]
 	ld [wCurPartyLevel], a
+	ld b, FALSE
+	farcall WildPrepareMon
 	xor a ; NO_ITEM
 	ld [wCurItem], a
 	ld b, FALSE ; not a trainer's
@@ -1220,8 +1255,16 @@ WildRemoveTalkedMon:
 	ld a, [wWildMonSlot]
 	ld c, a
 	call WildRemoveMon
+	; fallthrough
+
+WildResetCooldown:
+; The battle is over, or there was none.
 	ld a, WILD_MON_BATTLE_COOLDOWN
 	ld [wWildMonCooldown], a
+	ld hl, wWildMonFriendly
+	ld a, [hl]
+	and WILD_MON_BITS
+	ld [hl], a
 	ret
 
 WildMonOnGuardText:

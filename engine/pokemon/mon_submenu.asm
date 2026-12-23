@@ -141,6 +141,16 @@ GetMonSubmenuItems:
 	ld a, [wMonSubmenuCount]
 	cp NUM_MOVES
 	jr nc, .next
+; It may have the same field move already.
+	push hl
+	push de
+	ld a, d
+	ld hl, wMonSubmenuItems
+	ld de, 1
+	call IsInArray
+	pop de
+	pop hl
+	jr c, .next
 	ld a, d
 	call AddMonMenuItem
 
@@ -214,6 +224,19 @@ AddWildFieldMoves:
 	call nz, AddMonMenuItem
 	bit WILD_CAMPFIRE_F, e
 	ld a, MONMENUITEM_CAMPFIRE
+	call nz, AddMonMenuItem
+	farcall WildGetMoreFieldMoves
+	bit WILD_HEADBUTT_F, e
+	ld a, MONMENUITEM_HEADBUTT
+	call nz, AddMonMenuItem
+	bit WILD_FLASH_F, e
+	ld a, MONMENUITEM_FLASH
+	call nz, AddMonMenuItem
+	bit WILD_CHARM_F, e
+	ld a, MONMENUITEM_CHARM
+	call nz, AddMonMenuItem
+	bit WILD_ATTACK_F, e
+	ld a, MONMENUITEM_ATTACK
 	call nz, AddMonMenuItem
 	ld a, MONMENUITEM_FOLLOW
 	jp AddMonMenuItem

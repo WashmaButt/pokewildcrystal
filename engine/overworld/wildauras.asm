@@ -1,0 +1,465 @@
+; More field moves from PokeWilds, for the generated world. A Pokemon has them because of its
+; species or type, whatever moves it knows.
+; - HEADBUTT: shake a tree. A Pokemon or a berry may fall out, once a day for each tree.
+; The others last until another field move is used, or until the same one is chosen again. The
+; one that's being used is in wWildRepel:
+; - REPEL: wild Pokemon stay away.
+; - CHARM: they don't attack, don't run away, and come closer.
+; - FLASH: the player has a light at night.
+; - ATTACK: the battle starts with a wild Pokemon that's hurt, if the player walks into it.
+
+WildGetMoreFieldMoves::
+; Return more field moves of species [wCurPartySpecies] in e, as a set of WILD_*_F bits.
+; e has the ones from WildGetFieldMoves, which also loaded the base data.
+	ld b, e
+	ld e, 0
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .no_flash
+	ld hl, WildHeadbuttMons
+	call .IsInList
+	jr nc, .no_headbutt
+	set WILD_HEADBUTT_F, e
+.no_headbutt
+; Fire types that the player can ride glow already.
+	bit WILD_RIDE_F, b
+	jr nz, .no_flash
+	push bc
+	push de
+	farcall WildCheckIfDark
+	pop de
+	pop bc
+	jr nz, .no_flash
+	ld a, FIRE
+	call .IsType
+	jr c, .flash
+	ld hl, WildFlashMons
+	call .IsInList
+	jr nc, .no_flash
+.flash
+	set WILD_FLASH_F, e
+.no_flash
+	ld hl, WildCharmMons
+	call .IsInList
+	jr nc, .no_charm
+	set WILD_CHARM_F, e
+.no_charm
+	ld a, DARK
+	call .IsType
+	ret nc
+	set WILD_ATTACK_F, e
+	ret
+
+.IsType:
+; Return carry if it has type a.
+	ld hl, wBaseType1
+	cp [hl]
+	scf
+	ret z
+	inc hl
+	cp [hl]
+	scf
+	ret z
+	and a
+	ret
+
+.IsInList:
+	push bc
+	push de
+	ld a, [wCurPartySpecies]
+	ld de, 1
+	call IsInArray
+	pop de
+	pop bc
+	ret
+
+WildAuraFunction::
+; Start or stop using the WILD_USING_* in c.
+	ld a, [wWildRepel]
+	cp c
+	jr z, .queue
+	ld a, [wPlayerState]
+	cp PLAYER_RIDE
+	jr nc, .failed
+	ld a, c
+	cp WILD_USING_ATTACK
+	jr nz, .queue
+; Remember who attacks. It's not needed for riding now.
+	ld a, [wCurPartySpecies]
+	ld [wWildMount], a
+.queue
+	ld a, c
+	ld [wWildNextMount], a
+	ld hl, WildAuraScript
+	call QueueScript
+	farcall GetPartyNickname
+	ld a, TRUE
+	ld [wFieldMoveSucceeded], a
+	ret
+
+.failed
+	farcall WildFieldMoveFailed
+	ret
+
+WildFlashFunction::
+; For the move, too. Return carry if it can be used here: at night, outside.
+	call CheckWilds
+	ret nc
+	farcall WildCheckIfDark
+	jr nz, .no
+	ld c, WILD_USING_FLASH
+	call WildAuraFunction
+	scf
+	ret
+
+.no
+	and a
+	ret
+
+WildAuraScript:
+	refreshmap
+	special UpdateTimePals
+	callasm .Switch
+	iffalse .Stopped
+	writetext WildUsingText
+	playsound SFX_SQUEAK
+	sjump .Done
+.Stopped:
+	writetext WildStoppedUsingText
+.Done:
+	waitbutton
+	closetext
+	end
+
+.Switch:
+; Set wScriptVar if it has started, and get its name.
+	ld a, [wWildNextMount]
+	ld b, a
+	dec a
+	ld hl, .Names
+	push bc
+	call GetNthString
+	ld d, h
+	ld e, l
+	ld hl, wStringBuffer4
+	call CopyName2
+	pop bc
+	ld hl, wWildRepel
+	ld a, [hl]
+	cp b
+	ld a, b
+	jr nz, .got_state
+	xor a
+.got_state
+	ld [hl], a
+	ld [wScriptVar], a
+	ret
+
+.Names:
+; entries correspond to WILD_USING_* constants
+	list_start
+	li "REPEL"
+	li "CHARM"
+	li "FLASH"
+	li "ATTACK"
+	assert_list_length NUM_WILD_USING
+
+WildUsingText:
+	text_ram wStringBuffer3
+	text " is"
+	line "using @"
+	text_ram wStringBuffer4
+	text "!"
+	done
+
+WildStoppedUsingText:
+	text_ram wStringBuffer3
+	text " is"
+	line "using @"
+	text_ram wStringBuffer4
+	text " no"
+	cont "more."
+	done
+
+WildHeadbuttFromMenu::
+; Return carry if there's a tree in front of the player.
+	farcall WildFindHarvest
+	ret nc
+	ld a, [wWildHarvestLoot]
+	cp NUM_APRICORN_LOOTS
+	ret nc
+	ld hl, WildHeadbuttScript
+	call QueueScript
+	ld a, TRUE
+	ld [wFieldMoveSucceeded], a
+	scf
+	ret
+
+WildHeadbuttScript:
+	refreshmap
+	special UpdateTimePals
+	callasm .GetNickname
+	writetext .UsedText
+	closetext
+	playsound SFX_HEADBUTT
+	earthquake 16
+	waitsfx
+	callasm WildShakeTree
+	ifequal WILD_TREE_MON, .Pokemon
+	opentext
+	iffalse .Nothing
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	writetext .ItemText
+	playsound SFX_ITEM
+	waitsfx
+	waitbutton
+	closetext
+	end
+
+.Nothing:
+	writetext .NothingText
+	waitbutton
+	closetext
+	end
+
+.Pokemon:
+	randomwildmon ; uses wTempWildMonSpecies
+	startbattle
+	reloadmapafterbattle
+	end
+
+.GetNickname:
+	farcall GetPartyNickname
+	ret
+
+.UsedText:
+	text_far _UseHeadbuttText
+	text_end
+
+.NothingText:
+	text_far _HeadbuttNothingText
+	text_end
+
+.ItemText:
+	text "A @"
+	text_ram wStringBuffer3
+	text ""
+	line "fell from a tree!"
+	done
+
+WildShakeTree:
+; Set wScriptVar to WILD_TREE_MON, to an item, or to FALSE if there's nothing left today.
+	xor a
+	ld [wScriptVar], a
+	farcall WildGetFacingHarvest
+	farcall WildGetHarvestCoords
+	ld hl, wWildHarvests
+	ld c, NUM_WILD_HARVESTS
+.loop
+	ld a, [hli]
+	cp HARVEST_SHAKEN
+	ld a, [hli]
+	jr nz, .next
+	cp d
+	jr nz, .next
+	ld a, [hl]
+	cp e
+	ret z
+.next
+	inc hl
+	dec c
+	jr nz, .loop
+	ld b, HARVEST_SHAKEN
+	farcall WildRememberHarvest.got_coords
+
+	call Random
+	cp WILD_TREE_MON_CHANCE
+	jr c, .pokemon
+	cp WILD_TREE_MON_CHANCE + WILD_TREE_ITEM_CHANCE
+	ret nc
+	ld hl, WildTreeItems
+	call .Choose
+	ld [wCurItem], a
+	ld a, 1
+	ld [wItemQuantityChange], a
+	ld hl, wNumItems
+	call ReceiveItem
+	ret nc
+	ld a, [wCurItem]
+	ld [wScriptVar], a
+	ret
+
+.pokemon
+	farcall ChooseWildsEncounter ; for the level
+	ld hl, WildTreeMons
+	ld a, [wTimeOfDay]
+	cp NITE_F
+	jr nz, .got_mons
+	ld hl, WildNightTreeMons
+.got_mons
+	call .Choose
+	ld [wTempWildMonSpecies], a
+	ld a, BATTLETYPE_TREE
+	ld [wBattleType], a
+	ld a, WILD_TREE_MON
+	ld [wScriptVar], a
+	ret
+
+.Choose:
+	call Random
+	and %111
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	ret
+
+WildRollShiny::
+; Decide if the new wild Pokemon in slot [wWildMonSlot] is shiny, with the same odds as in a
+; battle. If so, it has other colors, and the player hears it.
+	ld a, [wWildMonSlot]
+	ld c, a
+	ld b, 0
+	ld hl, wWildMonSpecies
+	add hl, bc
+	ld a, [hl]
+	cp UNOWN ; the shape may not be possible yet
+	ret z
+	call Random
+	cp SPDSPCDV_SHINY
+	ret nz
+	call Random
+	and WILD_SHINY_MASK
+	cp WILD_SHINY_DVS
+	ret nz
+	ld hl, WildShinyBits
+	add hl, bc
+	ld a, [wWildMonAlert]
+	or [hl]
+	ld [wWildMonAlert], a
+	ld de, SFX_SHINE
+	call PlaySFX
+	farcall WildLoadMonPals
+	farcall ApplyWildMonPals
+	ret
+
+WildShinyBits:
+	db 1 << 4, 1 << 5, 1 << 6, 1 << 7
+
+WildPrepareMon::
+; Remember what's special about the visible Pokemon in slot c, before it's battled or joins the
+; player. b is TRUE if a Pokemon that uses ATTACK can surprise it.
+	ld d, 1 << WILD_BATTLE_FIXED_F
+	ld a, c
+	ld hl, WildShinyBits
+	add l
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, [wWildMonAlert]
+	and [hl]
+	jr z, .not_shiny
+	set WILD_BATTLE_SHINY_F, d
+.not_shiny
+	ld a, b
+	and a
+	jr z, .no_ambush
+	ld a, [wWildRepel]
+	cp WILD_USING_ATTACK
+	jr nz, .no_ambush
+; Is it still in the party?
+	ld a, [wWildMount]
+	ld b, a
+	ld hl, wPartySpecies
+.loop
+	ld a, [hli]
+	cp -1
+	jr z, .no_ambush
+	cp b
+	jr nz, .loop
+	set WILD_BATTLE_AMBUSH_F, d
+.no_ambush
+	ld hl, wWildMonFriendly
+	ld a, [hl]
+	and WILD_MON_BITS
+	or d
+	ld [hl], a
+	ret
+
+WildAmbushScript:
+	callasm .Check
+	iffalse .Done
+	getmonname STRING_BUFFER_3, USE_SCRIPT_VAR
+	opentext
+	writetext .AttackedText
+	playsound SFX_TACKLE
+	waitsfx
+	pause 15
+	closetext
+.Done:
+	end
+
+.Check:
+	ld hl, wWildMonFriendly
+	bit WILD_BATTLE_AMBUSH_F, [hl]
+	ld a, 0
+	jr z, .got_mon
+	ld a, [wWildMount]
+.got_mon
+	ld [wScriptVar], a
+	ret
+
+.AttackedText:
+	text_ram wStringBuffer3
+	text ""
+	line "attacked!"
+	done
+
+WildAdjustDVs::
+; Change the random DVs in bc if they're for a visible Pokemon, to make it shiny only if it was.
+	ld hl, wWildMonFriendly
+	bit WILD_BATTLE_FIXED_F, [hl]
+	ret z
+	bit WILD_BATTLE_SHINY_F, [hl]
+	jr z, .not_shiny
+	ld a, b
+	and ~WILD_SHINY_MASK
+	or WILD_SHINY_DVS
+	ld b, a
+	ld c, SPDSPCDV_SHINY
+	ret
+
+.not_shiny
+	ld a, c
+	cp SPDSPCDV_SHINY
+	ret nz
+	ld a, b
+	and WILD_SHINY_MASK
+	cp WILD_SHINY_DVS
+	ret nz
+	inc c
+	ret
+
+WildHurtAmbushedMon::
+; It loses a quarter of its HP if it was attacked before the battle.
+	ld hl, wWildMonFriendly
+	bit WILD_BATTLE_AMBUSH_F, [hl]
+	ret z
+	ld hl, wEnemyMonHP
+	ld a, [hli]
+	ld b, a
+	ld c, [hl]
+	srl b
+	rr c
+	srl b
+	rr c
+	ld a, [hl]
+	sub c
+	ld [hld], a
+	ld a, [hl]
+	sbc b
+	ld [hl], a
+	ret
+
+INCLUDE "data/wild/wild_auras.asm"

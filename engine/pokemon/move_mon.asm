@@ -206,6 +206,9 @@ endr
 	ld b, a
 	call Random
 	ld c, a
+	push de
+	farcall WildAdjustDVs
+	pop de
 .initializeDVs
 	ld a, b
 	ld [de], a
