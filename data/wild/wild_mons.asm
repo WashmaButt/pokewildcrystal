@@ -2,6 +2,7 @@
 
 ; ALWAYS_FRIENDLY: joins the player when talked to. These are the ones whose aggression
 ; level is 0 in PokeWilds.
+; The colors are only used from CHIKORITA on. The others have WildKantoMonColors.
 ; GLOWS_AT_NIGHT: lights up its surroundings (see engine/overworld/wildlight.asm).
 WildMonAttributes:
 	table_width 1

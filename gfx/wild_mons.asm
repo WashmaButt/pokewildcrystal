@@ -1,7 +1,8 @@
-; Overworld sprites from PokeWilds (https://github.com/sheerst/pokewilds; see its README for
-; credits), reduced to three colors: standing down, up, left, then walking down, up, left.
-; Clefable has none there, so it uses its Minidex icon by Chamber, Solo0993, Blue Emerald,
-; Lake, Neslug, Pikachu25 and Ryta. Each section is small enough to fill gaps in the banks.
+; Overworld sprites of 16x16 pixels: standing down, up, left, then walking down, up, left.
+; The first 151 are the ones of pokered-custom, extracted there from a sprite sheet.
+; The others are from PokeWilds (https://github.com/sheerst/pokewilds; see its README for
+; credits), reduced to three colors.
+; Each section is small enough to fill gaps in the banks.
 
 
 SECTION "Wild Pokemon Sprites 1", ROMX

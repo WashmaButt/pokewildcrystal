@@ -940,6 +940,9 @@ WildLoadShinyPals::
 	ld hl, wWildMonSpecies
 	add hl, bc
 	ld c, [hl]
+	ld a, c
+	cp CHIKORITA
+	jr c, .kanto
 	dec c
 	ld hl, WildShinyColors
 	add hl, bc
@@ -961,6 +964,19 @@ WildLoadShinyPals::
 	ld bc, COLOR_SIZE
 	ld a, BANK(wOBPals1)
 	jp FarCopyWRAM
+
+.kanto
+	ld l, e
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld de, wOBPals1 + COLOR_SIZE
+	add hl, de
+	ld d, h
+	ld e, l
+	farcall WildLoadKantoShinyColors
+	ret
 
 .ShinyBits:
 	db 1 << 4, 1 << 5, 1 << 6, 1 << 7
