@@ -53,7 +53,6 @@ CGBLayoutJumptable:
 	dw _CGB_MagnetTrain
 	dw _CGB_PackPals
 	dw _CGB_PokedexUnownMode
-	dw _CGB_BillsPC
 	dw _CGB_UnownPuzzle
 	dw _CGB_GamefreakLogo
 	dw _CGB_PlayerOrMonFrontpicPals
@@ -294,71 +293,20 @@ INCLUDE "gfx/pokedex/question_mark.pal"
 PokedexCursorPalette:
 INCLUDE "gfx/pokedex/cursor.pal"
 
-_CGB_BillsPC:
-	ld de, wBGPals1
-	ld a, PREDEFPAL_POKEDEX
-	call GetPredefPal
-	call LoadHLPaletteIntoDE
+LoadStoragePicPalette:
+; Colors of the picture in the storage system
 	ld a, [wCurPartySpecies]
-	cp $ff
-	jr nz, .GetMonPalette
-	ld hl, BillsPCOrangePalette
-	call LoadHLPaletteIntoDE
-	jr .GotPalette
-
-.GetMonPalette:
-	ld bc, wTempMonDVs
+	ld bc, wBufferMonDVs
 	call GetPlayerOrMonPalettePointer
+	push hl
+	ld de, wBGPals1 palette 6
 	call LoadPalette_White_Col1_Col2_Black
-.GotPalette:
-	call WipeAttrmap
-	hlcoord 1, 4, wAttrmap
-	lb bc, 7, 7
-	ld a, $1 ; mon palette
-	call FillBoxCGB
-	call InitPartyMenuOBPals
-	call ApplyAttrmap
-	call ApplyPals
+	pop hl
+	ld de, wBGPals2 palette 6
+	call LoadPalette_White_Col1_Col2_Black
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
 	ret
-
-LoadBillsPCPicPalette:
-; Show the selected Pokemon in its own colors while browsing the list.
-	ld a, [wCurPartySpecies]
-	ld bc, wTempMonDVs
-	call GetPlayerOrMonPalettePointer
-	ld de, wBGPals1 palette 1
-	call LoadPalette_White_Col1_Col2_Black
-	call ApplyPals
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
-
-_CGB_Unknown: ; unreferenced
-	ld hl, BillsPCOrangePalette
-	call LoadHLPaletteIntoDE
-	jr .GotPalette
-
-.GetMonPalette: ; unreferenced
-	ld bc, wTempMonDVs
-	call GetPlayerOrMonPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-.GotPalette:
-	call WipeAttrmap
-	hlcoord 1, 1, wAttrmap
-	lb bc, 7, 7
-	ld a, $1 ; mon palette
-	call FillBoxCGB
-	call InitPartyMenuOBPals
-	call ApplyAttrmap
-	call ApplyPals
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
-
-BillsPCOrangePalette:
-INCLUDE "gfx/pc/orange.pal"
 
 _CGB_PokedexUnownMode:
 	ld de, wBGPals1

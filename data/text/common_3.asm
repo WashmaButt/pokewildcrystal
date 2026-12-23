@@ -205,18 +205,6 @@ _SaveFileCorruptedText::
 	line "corrupted!"
 	prompt
 
-_ChangeBoxSaveText::
-	text "When you change a"
-	line "#MON BOX, data"
-	cont "will be saved. OK?"
-	done
-
-_MoveMonWOMailSaveText::
-	text "Each time you move"
-	line "a #MON, data"
-	cont "will be saved. OK?"
-	done
-
 _WindowAreaExceededErrorText:: ; unreferenced
 	text "The window save"
 	line "area was exceeded."

@@ -37,32 +37,6 @@ InsertPokemonIntoBox:
 	farcall RestorePPOfDepositedPokemon
 	jp CloseSRAM
 
-InsertPokemonIntoParty:
-	ld hl, wPartyCount
-	call InsertSpeciesIntoBoxOrParty
-	ld a, [wPartyCount]
-	dec a
-	ld [wNextBoxOrPartyIndex], a
-	ld hl, wPartyMonNicknames
-	ld bc, MON_NAME_LENGTH
-	ld de, wBufferMonNickname
-	call InsertDataIntoBoxOrParty
-	ld a, [wPartyCount]
-	dec a
-	ld [wNextBoxOrPartyIndex], a
-	ld hl, wPartyMonOTs
-	ld bc, NAME_LENGTH
-	ld de, wBufferMonOT
-	call InsertDataIntoBoxOrParty
-	ld a, [wPartyCount]
-	dec a
-	ld [wNextBoxOrPartyIndex], a
-	ld hl, wPartyMons
-	ld bc, PARTYMON_STRUCT_LENGTH
-	ld de, wBufferMon
-	call InsertDataIntoBoxOrParty
-	ret
-
 InsertSpeciesIntoBoxOrParty:
 	inc [hl]
 	inc hl

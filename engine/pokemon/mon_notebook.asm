@@ -100,6 +100,8 @@ MonNotebook_GetStripMon:
 	ld a, [wCurPartySpecies]
 	ret z
 	ld a, [wMonType]
+	cp TEMPMON
+	jr z, .box
 	assert PARTYMON == 0 && OTPARTYMON == 1
 	cp OTPARTYMON + 1
 	jr nc, .none
@@ -123,6 +125,9 @@ MonNotebook_GetStripMon:
 .none
 	xor a
 	ret
+.box
+	ld hl, wStorageBoxCount
+	jr .got_party
 
 MonNotebook_Update:
 ; Return carry when it's time to leave.

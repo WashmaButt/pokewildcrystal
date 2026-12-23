@@ -37,27 +37,16 @@ SaveAfterLinkTrade:
 	ret
 
 ChangeBoxSaveGame:
-	push de
-	ld hl, ChangeBoxSaveText
-	call MenuTextbox
-	call YesNoBox
-	call ExitMenu
-	jr c, .refused
-	call AskOverwriteSaveFile
-	jr c, .refused
+; Change the current box to e and save the game.
 	call PauseGameLogic
+	push de
 	call SaveBox
 	pop de
 	ld a, e
 	ld [wCurBox], a
 	call LoadBox
-	call SavedTheGame
-	call ResumeGameLogic
-	and a
-	ret
-.refused
-	pop de
-	ret
+	call SaveGameData
+	jp ResumeGameLogic
 
 Link_SaveGame:
 	call AskOverwriteSaveFile
@@ -68,64 +57,6 @@ Link_SaveGame:
 	and a
 
 .refused
-	ret
-
-MoveMonWOMail_SaveGame:
-	call PauseGameLogic
-	push de
-	call SaveBox
-	pop de
-	ld a, e
-	ld [wCurBox], a
-	call LoadBox
-	call ResumeGameLogic
-	ret
-
-MoveMonWOMail_InsertMon_SaveGame:
-	call PauseGameLogic
-	push de
-	call SaveBox
-	pop de
-	ld a, e
-	ld [wCurBox], a
-	ld a, TRUE
-	ld [wSaveFileExists], a
-	farcall StageRTCTimeForSave
-	farcall BackupMysteryGift
-	call ValidateSave
-	call SaveOptions
-	call SavePlayerData
-	call SavePokemonData
-	call SaveChecksum
-	call ValidateBackupSave
-	call SaveBackupOptions
-	call SaveBackupPlayerData
-	call SaveBackupPokemonData
-	call SaveBackupChecksum
-	farcall BackupPartyMonMail
-	farcall BackupGSBallFlag
-	farcall SaveRTC
-	call LoadBox
-	call ResumeGameLogic
-	ld de, SFX_SAVE
-	jp PlaySFX
-
-StartMoveMonWOMail_SaveGame:
-	ld hl, MoveMonWOMailSaveText
-	call MenuTextbox
-	call YesNoBox
-	call ExitMenu
-	jr c, .refused
-	call AskOverwriteSaveFile
-	jr c, .refused
-	call PauseGameLogic
-	call SavedTheGame
-	call ResumeGameLogic
-	and a
-	ret
-
-.refused
-	scf
 	ret
 
 PauseGameLogic:
@@ -1063,12 +994,4 @@ AnotherSaveFileText:
 
 SaveFileCorruptedText:
 	text_far _SaveFileCorruptedText
-	text_end
-
-ChangeBoxSaveText:
-	text_far _ChangeBoxSaveText
-	text_end
-
-MoveMonWOMailSaveText:
-	text_far _MoveMonWOMailSaveText
 	text_end

@@ -989,21 +989,34 @@ wGameboyPrinterRAMEnd::
 
 SECTION UNION "Overworld Map", WRAM0
 
-; bill's pc data
-wBillsPCData::
-wBillsPCPokemonList:: ds BOXLIST_SIZE * MONS_PER_BOX_JP
-	ds 720
-wBillsPC_ScrollPosition:: db
-wBillsPC_CursorPosition:: db
-wBillsPC_NumMonsInBox:: db
-wBillsPC_NumMonsOnScreen:: db
-wBillsPC_LoadedBox:: db ; 0 if party, 1 - 14 if box, 15 if active box
-wBillsPC_BackupScrollPosition:: db
-wBillsPC_BackupCursorPosition:: db
-wBillsPC_BackupLoadedBox:: db
-wBillsPC_MonHasMail:: db
-	ds 5
-wBillsPCDataEnd::
+; pokemon storage system
+wStorageData::
+; the box that is loaded
+wStorageLoadedBox:: db
+wStorageBoxCount:: db
+wStorageBoxSpecies:: ds MONS_PER_BOX + 1
+; for each: a species, then everything from wBufferMonNickname
+wStorageMonA:: ds STORAGE_MON_LENGTH
+wStorageMonB:: ds STORAGE_MON_LENGTH
+wStorageView:: db ; box on the screen
+wStorageCursor:: db ; slot
+wStorageColumn:: db ; to go back to from the name of the box
+wStorageHeld:: db ; slot + 1 of the Pokemon being moved, or 0
+wStorageHeldBox:: db
+wStorageHeldName:: ds MON_NAME_LENGTH
+wStorageHeldPalette:: db
+wStorageSourceSlot:: db
+wStorageSourceBox:: db
+wStorageDestSlot:: db
+wStorageDestBox:: db
+wStorageSlot:: db
+wStorageCanSave:: db ; the player agreed to save the game
+wStorageDirty:: db ; a box that isn't the current one is changing
+wStorageAnimFrame:: db
+wStorageFrameCounter:: db
+wStoragePicTimer:: db
+wStorageTappedKeys:: db
+wStorageDataEnd::
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -1743,10 +1756,6 @@ wBattleTransitionSineWaveOffset::
 wBattleTransitionSpinQuadrant:: db
 
 NEXTU
-; bill's pc
-wUnusedBillsPCData:: ds 3
-
-NEXTU
 ; debug mon color picker
 wDebugColorRGBJumptableIndex:: db
 wDebugColorCurColor:: db
@@ -2162,14 +2171,8 @@ wMonMailMessageBuffer:: ds MAIL_MSG_LENGTH + 1
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
-; bill's pc
-UNION
+; naming a box
 wBoxNameBuffer:: ds BOX_NAME_LENGTH
-NEXTU
-	ds 1
-wBillsPCTempListIndex:: db
-wBillsPCTempBoxCount:: db
-ENDU
 
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
