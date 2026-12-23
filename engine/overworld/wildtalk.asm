@@ -58,6 +58,7 @@ WildHomeTalkScript:
 	iffalse .NoGift
 	scall WildGiftScript
 .NoGift:
+	callasm WildCopyHomeNickname ; the name of the pocket may be in its place
 	writetext WildTakeBackText
 	yesorno
 	iffalse .Done
@@ -151,16 +152,7 @@ WildPrepareTalk:
 	pop hl
 	jr .got_name
 .home
-	ld hl, wBreedMon1Nickname
-	cp WILD_HOME_1_SLOT
-	jr z, .got_nickname
-	ld hl, wBreedMon2Nickname
-.got_nickname
-	push bc
-	ld de, wStringBuffer3
-	ld bc, MON_NAME_LENGTH
-	call CopyBytes
-	pop bc
+	call WildCopyHomeNickname
 	call WildGetResidentMonStruct
 .got_name
 	ld a, l
@@ -189,6 +181,23 @@ WildPrepareTalk:
 .first
 	ld a, b
 	ld [wWildTalkComfort], a
+	ret
+
+WildCopyHomeNickname:
+; Copy the nickname of the Pokemon at home in slot [wWildMonSlot] to wStringBuffer3, and return
+; the slot in c.
+	ld a, [wWildMonSlot]
+	ld c, a
+	ld hl, wBreedMon1Nickname
+	cp WILD_HOME_1_SLOT
+	jr z, .got_nickname
+	ld hl, wBreedMon2Nickname
+.got_nickname
+	push bc
+	ld de, wStringBuffer3
+	ld bc, MON_NAME_LENGTH
+	call CopyBytes
+	pop bc
 	ret
 
 WildGetHabitat:
