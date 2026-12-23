@@ -706,7 +706,6 @@ INCLUDE "engine/overworld/wildsea.asm"
 INCLUDE "engine/overworld/wilddungeons.asm"
 INCLUDE "engine/overworld/wildberries.asm"
 INCLUDE "engine/overworld/wildweather.asm"
-INCLUDE "engine/overworld/wildbattlepals.asm"
 INCLUDE "engine/overworld/wildlight.asm"
 
 

@@ -141,6 +141,12 @@ WildMovePlayerToBlock:
 	farcall RefreshPlayerCoords
 	farcall GetMapScreenCoords
 	farcall SpawnInFacingDown
+; The stairs of a lair are behind the player.
+	call WildIsLairFloor
+	jr nc, .got_direction
+	ld a, UP << 2
+	ld [wPlayerDirection], a
+.got_direction
 	jp WildLeavePlace
 
 WildEnterDungeon:

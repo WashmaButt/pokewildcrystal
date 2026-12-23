@@ -22,3 +22,28 @@
 	tilecoll ICE, ICE, ICE, ICE ; 15
 	tilecoll WALL, WALL, FLOOR, FLOOR ; 16
 	tilecoll WALL, WALL, WALL, WALL ; 17
+	tilecoll WALL, WALL, WALL, WALL ; 18
+	tilecoll WALL, WALL, WALL, WALL ; 19
+	tilecoll WALL, WALL, WALL, WALL ; 1a
+	tilecoll ICE, FLOOR, ICE, FLOOR ; 1b
+	tilecoll ICE, WALL, ICE, WALL ; 1c
+	tilecoll WALL, WALL, WALL, WALL ; 1d
+	tilecoll ICE, WALL, ICE, WALL ; 1e
+	tilecoll WALL, ICE, WALL, ICE ; 1f
+	tilecoll WALL, WALL, WALL, WALL ; 20
+	tilecoll ICE, WALL, ICE, WALL ; 21
+	tilecoll ICE, ICE, FLOOR, FLOOR ; 22
+	tilecoll ICE, FLOOR, FLOOR, FLOOR ; 23
+	tilecoll ICE, WALL, FLOOR, WALL ; 24
+	tilecoll ICE, ICE, ICE, WALL ; 25
+	tilecoll ICE, ICE, WALL, ICE ; 26
+	tilecoll ICE, ICE, WALL, WALL ; 27
+	tilecoll WALL, WALL, WALL, WALL ; 28
+	tilecoll ICE, ICE, WALL, WALL ; 29
+	tilecoll ICE, WALL, ICE, ICE ; 2a
+	tilecoll WALL, ICE, ICE, ICE ; 2b
+	tilecoll WALL, WALL, ICE, ICE ; 2c
+	tilecoll ICE, WALL, WALL, WALL ; 2d
+	tilecoll ICE, ICE, WALL, WALL ; 2e
+	tilecoll ICE, FLOOR, WALL, WALL ; 2f
+	tilecoll STAIRCASE_73, FLOOR, WALL, WALL ; 30

@@ -130,9 +130,16 @@ WildGetHarvestID:
 	swap a
 	add a
 	assert HARVEST_DUNGEON == $300
-	or e
-	ld e, a
 	inc d
+	ld b, a
+	ld a, e
+	cp DUNGEON_LAIR_BLOCKS
+	jr nc, .nothing
+	or b
+	ld e, a
+	ret
+.nothing
+	ld d, HIGH(-1)
 	ret
 
 .surface
