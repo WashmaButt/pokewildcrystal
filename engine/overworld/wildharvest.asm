@@ -130,6 +130,8 @@ WildGetHarvestID:
 	ret z
 	cp TILESET_WILDS_SKY
 	jr z, .sky
+	cp TILESET_WILDS_GROTTO
+	jr z, .grotto
 	sub TILESET_WILDS
 	jr z, .surface
 	ld e, [hl]
@@ -158,6 +160,11 @@ WildGetHarvestID:
 .sky
 	ld e, [hl]
 	ld d, HIGH(HARVEST_SKY)
+	ret
+
+.grotto
+	ld e, [hl]
+	ld d, HIGH(HARVEST_GROTTO)
 	ret
 
 .surface
@@ -610,7 +617,7 @@ WildGetHarvestPlace:
 	or [hl]
 	pop hl
 	assert DUNGEON_MIN_FLOORS + 1 < 4 && TILESET_WILDS_RUINS < HARVEST_SHAKEN
-	assert TILESET_WILDS_SKY < HARVEST_SHAKEN
+	assert TILESET_WILDS_GROTTO < HARVEST_SHAKEN
 	assert HARVEST_SHAKEN < HARVEST_PICKED
 	ret
 
@@ -711,7 +718,7 @@ WildGetBareGround:
 	jr z, .sea
 	cp TILESET_WILDS_SKY - TILESET_WILDS_SEA
 	jr z, .sky
-	jr nc, .no ; nothing grows on the pavilion
+	jr nc, .grotto
 	ld a, b
 	cp DUNGEON_BOULDER
 	jr z, .floor
@@ -725,6 +732,23 @@ WildGetBareGround:
 	ld a, DUNGEON_FLOOR
 	and a
 	ret
+
+.grotto
+	cp TILESET_WILDS_GROTTO - TILESET_WILDS_SEA
+	jr nz, .no ; nothing grows on the pavilion
+	ld a, b
+	ld b, GROTTO_LIGHT + %1111
+	cp GROTTO_LIT_CRYSTALS
+	jr z, .got_sky_ground
+	cp WILDS_SEA_BOULDER
+	jr z, .sea_floor
+	cp WILDS_SEA_RIPPLES
+	jr z, .sea_floor
+	sub GROTTO_BOULDER
+	assert GROTTO_CRYSTALS == GROTTO_BOULDER + 1
+	cp 4
+	jr c, .sea_floor
+	jr .no
 
 .sky
 	ld a, b

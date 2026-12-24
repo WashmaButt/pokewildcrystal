@@ -43,16 +43,19 @@ WildGetTileset:
 	ret
 
 .outside
-	call WildCheckSeaFloor
-	ld a, TILESET_WILDS_SEA
-	ret z
 	ld a, [wWildSky]
 	and a
 	jr nz, .sky
+	call WildCheckSeaFloor
+	ld a, TILESET_WILDS_SEA
+	ret z
 	ld a, TILESET_WILDS
 	ret
 
 .sky
+	call WildCheckSeaFloor
+	ld a, TILESET_WILDS_GROTTO
+	ret z
 	farcall WildIsNearPavilion
 	ld a, TILESET_WILDS_PAVILION
 	ret c
@@ -182,10 +185,19 @@ WildCheckDiveState:
 	cp PLAYER_DIVE
 	ret z
 	cp PLAYER_SURF
-	jr z, WildCheckSeaRoom
+	jr z, .surfing
 	cp PLAYER_SURF_PIKA
 	ret nz
-	; fallthrough
+.surfing
+	ld a, [wWildSky]
+	and a
+	jr z, WildCheckSeaRoom
+	push de
+	farcall WildCheckLagoon
+	ccf
+	sbc a
+	pop de
+	ret
 
 WildCheckSeaRoom:
 ; Return z if at least WILDS_MIN_SEA_BLOCKS blocks of deep water are connected to the one that
@@ -306,9 +318,37 @@ WildDiveFunction::
 	ld hl, WildSurfaceFromMenuScript
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
-	jp z, WildQueueFieldMove
+	jr nz, .dive
+	call WildCheckRockAbove
+	jp nc, WildQueueFieldMove
+	ld hl, WildRockAboveScript
+	jp WildQueueFieldMove
+.dive
 	ld hl, WildDiveFromMenuScript
 	jp WildQueueMountScript
+
+WildCheckRockAbove:
+; Return carry if the player is in a grotto of the sky, but not below the lagoon.
+	ld a, [wWildSky]
+	and a
+	ret z
+	farcall WildCheckLagoon
+	ccf
+	ret
+
+WildRockAboveScript:
+	refreshmap
+	special UpdateTimePals
+	writetext .Text
+	waitbutton
+	closetext
+	end
+
+.Text:
+	text "There's rock above"
+	line "you. Go where it's"
+	cont "bright!"
+	done
 
 WildDiveFromMenuScript:
 	refreshmap
@@ -377,6 +417,9 @@ WildCheckSurface:
 	ldh a, [hJoyPressed]
 	and PAD_B
 	ret z
+	call WildCheckRockAbove
+	ccf
+	ret nc
 	ld a, BANK(.Script)
 	ld hl, .Script
 	call CallScript

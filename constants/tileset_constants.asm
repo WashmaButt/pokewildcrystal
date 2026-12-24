@@ -44,6 +44,7 @@
 	const TILESET_WILDS_RUINS          ; 2a
 	const TILESET_WILDS_SKY            ; 2b
 	const TILESET_WILDS_PAVILION       ; 2c
+	const TILESET_WILDS_GROTTO         ; 2d
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size

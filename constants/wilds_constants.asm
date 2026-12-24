@@ -340,6 +340,17 @@ DEF WILDS_SEA_BOULDER      EQU $14
 DEF WILDS_SEA_CLAM         EQU $15 ; the empty one is next
 DEF WILDS_SEA_ENTRANCE     EQU $18
 
+; other block IDs in data/tilesets/wilds_grotto_metatiles.bin (see WildMakeSky)
+DEF GROTTO_PILLAR          EQU $18 ; on the rock
+DEF GROTTO_BOULDER         EQU $19
+DEF GROTTO_CRYSTALS        EQU $1a ; three kinds
+DEF GROTTO_LIGHT           EQU $20 ; + mask of the corners below the lagoon
+DEF GROTTO_BRIGHT          EQU $30 ; from here on, everything is below the lagoon
+DEF GROTTO_LAGOON_ROCKS    EQU $31
+DEF GROTTO_LIT_WEED        EQU $32
+DEF GROTTO_LIT_SPARSE_WEED EQU $33
+DEF GROTTO_LIT_CRYSTALS    EQU $34
+
 ; dungeons (see engine/overworld/wilddungeons.asm)
 	const_def
 	const DUNGEON_CAVE      ; 0

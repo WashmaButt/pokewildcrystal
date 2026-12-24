@@ -380,6 +380,7 @@ WildCheckPlayerStuck::
 	dw TilesetWildsRuinsColl
 	dw TilesetWildsSkyColl
 	dw TilesetWildsPavilionColl
+	dw TilesetWildsGrottoColl
 
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
@@ -489,8 +490,7 @@ WildGenerateMap::
 .sky
 	pop af
 	ldh [rWBK], a
-	farcall WildRemoveHarvested
-	ret
+	jp WildRemovePickedBerries
 
 DEF WILDS_CENTER_BLOCK EQU (WILDS_CAMP_Y + MAP_CONNECTION_PADDING_WIDTH) * WILDS_BUFFER_SIZE + WILDS_CAMP_X + MAP_CONNECTION_PADDING_WIDTH
 

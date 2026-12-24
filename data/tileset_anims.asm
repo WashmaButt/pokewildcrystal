@@ -38,6 +38,16 @@ TilesetWildsRuinsAnim:
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
+TilesetWildsGrottoAnim:
+	tileframe AnimateWildsSkyWaterTile, WildsGrottoFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsGrottoFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsGrottoFrames3
+rept 6
+	tileframe WaitTileAnimation
+endr
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
 TilesetWildsSkyAnim:
 TilesetWildsPavilionAnim:
 ; the waterfall and the water, at the pace of Pokemon Orange

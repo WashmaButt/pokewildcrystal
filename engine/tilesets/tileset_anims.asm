@@ -290,6 +290,15 @@ WildsSkyWaterTiles:
 ; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
 	INCBIN "gfx/tilesets/wilds/sky_water.2bpp"
 
+; seaweed, two tiles, and a bubble
+WildsGrottoFrames1: dw vTiles2 tile $00, WildsGrottoTiles + 0 * 8 tiles
+WildsGrottoFrames2: dw vTiles2 tile $01, WildsGrottoTiles + 1 * 8 tiles
+WildsGrottoFrames3: dw vTiles2 tile $02, WildsGrottoTiles + 2 * 8 tiles
+
+WildsGrottoTiles:
+; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
+	INCBIN "gfx/tilesets/wilds/grotto_anims.2bpp"
+
 DEF NUM_WILDS_SHORE_FRAMES EQU 7
 
 AnimateWildsShoreTiles:

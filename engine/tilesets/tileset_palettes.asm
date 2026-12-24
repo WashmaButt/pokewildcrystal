@@ -20,6 +20,8 @@ LoadSpecialMapPalette:
 	jr z, .wilds_sky
 	cp TILESET_WILDS_PAVILION
 	jr z, .wilds_pavilion
+	cp TILESET_WILDS_GROTTO
+	jr z, .wilds_grotto
 	cp TILESET_WILDS_CAVE
 	jr nc, .wilds_dungeon
 	jr .do_nothing
@@ -78,6 +80,12 @@ LoadSpecialMapPalette:
 
 .wilds_pavilion
 	ld hl, WildsPavilionPalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_grotto
+	ld hl, WildsGrottoPalette
 	call LoadWildsPalette
 	scf
 	ret
@@ -206,6 +214,11 @@ WildsSkyPalette:
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_sky.pal"
 	assert_table_length NUM_DAYTIMES
+
+WildsGrottoPalette:
+	table_width 1 palettes
+INCLUDE "gfx/tilesets/wilds_grotto.pal"
+	assert_table_length NUM_DAYTIMES * 8
 
 WildsPavilionPalette:
 	table_width 8 palettes

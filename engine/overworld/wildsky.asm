@@ -36,6 +36,16 @@ DEF SKY_FALLS   EQU $57 ; pairs: mouth of the lake, channel, edge, fall, mist
 DEF SKY_ROCK    EQU $61 ; then SKY_FEATHER
 DEF SKY_FOG     EQU $62 ; + mask of the corners in the thick clouds, from 1
 DEF SKY_FOG_HEIGHT EQU 26 ; corners
+DEF SKY_LAGOON_ROCKS EQU $72
+DEF SKY_PEBBLES      EQU $73
+DEF SKY_SAND_TUFTS   EQU $74
+
+; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
+; noise for the lakes is at least this.
+DEF SKY_GROTTO_LEVEL EQU 121
+
+; for the hash of deep water, below this
+DEF SKY_LAGOON_ROCKS_HASH EQU 26
 
 ; for the hash of the sand of a beach, from these up
 DEF SKY_FEATHER_HASH EQU 218
@@ -64,6 +74,8 @@ DEF SKY_LAND       rb SKY_ROW_SIZE
 DEF SKY_INNER      rb SKY_ROW_SIZE
 DEF SKY_LAKE       rb SKY_ROW_SIZE
 DEF SKY_ERODED     rb SKY_ROW_SIZE
+DEF SKY_GROTTO     rb SKY_ROW_SIZE
+DEF SKY_IS_GROTTO  rb 1 ; only in the first row: nonzero if the player dived
 DEF SKY_STRIDE EQU $80
 	assert _RS <= SKY_STRIDE
 
@@ -71,6 +83,7 @@ DEF SKY_STRIDE EQU $80
 	const SKY_LAND_F
 	const SKY_WATER_F
 	const SKY_GRASS_F
+	const SKY_GROTTO_F ; there's a grotto below, if the player is in one
 ; The high nybble is the block of a waterfall, from 1.
 
 WildSkyPermutation:
@@ -126,13 +139,27 @@ WildMakeSky::
 	ldh [rWBK], a
 	ld a, [wWildSky]
 	and a
+	ld a, [wPlayerState]
+	ld b, a
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 	ret z
+	assert BANK(wPlayerState) == BANK(wWildSky)
+	ld a, b
+	sub PLAYER_DIVE
+	cp 1
+	sbc a
+	ld [wWildGenRows + SKY_IS_GROTTO], a
 
 	call .MakeCoarse
 	call .ClearSky
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_GROTTO
+	ld b, SKY_GROTTO_LEVEL
+	call .Compare
 	call .FindCorners
+	ld a, [wWildGenRows + SKY_IS_GROTTO]
+	and a
+	call nz, .FindGrotto
 	call .PlaceFalls
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld de, wOverworldMapBlocks
@@ -144,7 +171,14 @@ WildMakeSky::
 	push hl
 	push de
 	push bc
+	ld a, [wWildGenRows + SKY_IS_GROTTO]
+	and a
+	jr nz, .grotto
 	call .GetBlock
+	jr .got_block
+.grotto
+	call .GetGrottoBlock
+.got_block
 	pop bc
 	pop de
 	pop hl
@@ -161,7 +195,9 @@ WildMakeSky::
 	ld a, c
 	cp WILDS_BUFFER_SIZE
 	jr nz, .row
-	call .PlacePavilion
+	ld a, [wWildGenRows + SKY_IS_GROTTO]
+	and a
+	call z, .PlacePavilion
 	scf
 	ret
 
@@ -286,6 +322,45 @@ WildMakeSky::
 	pop bc
 	dec c
 	jr nz, .flags_row
+	ret
+
+.FindGrotto:
+; The walls are as thick as a beach is wide.
+	sky_erode SKY_LAND
+	sky_and SKY_GROTTO, SKY_ERODED
+	ld hl, wWildGenRows
+	ld c, WILDS_BUFFER_SIZE + 1
+.grotto_row
+	push hl
+	ld d, h
+	ld a, l
+	add SKY_GROTTO
+	ld e, a
+	ld b, WILDS_BUFFER_SIZE + 1
+.grotto_byte
+	ld a, [de]
+	inc e
+	push de
+	ld d, a
+	ld e, 8
+.grotto_corner
+	sla d
+	jr nc, .no_grotto
+	set SKY_GROTTO_F, [hl]
+.no_grotto
+	inc l
+	dec b
+	jr z, .grotto_row_done
+	dec e
+	jr nz, .grotto_corner
+	pop de
+	jr .grotto_byte
+.grotto_row_done
+	pop de
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .grotto_row
 	ret
 
 .Compare:
@@ -579,20 +654,30 @@ endr
 	ld b, [hl]
 	call .NextMask
 	and a
-	jr z, .air
+	jp z, .air
 	cp %1111
 	ret nz
 	call .NextMask
 	and a
 	jr z, .dry
+	cp %1111
+	jr z, .deep
 	add SKY_WATER
+	ret
+.deep
+	call .GetPlace
+	call .Hash
+	cp SKY_LAGOON_ROCKS_HASH
+	ld a, SKY_LAGOON_ROCKS
+	ret c
+	ld a, SKY_WATER + %1111
 	ret
 .dry
 	call .NextMask
 	and a
 	jr z, .beach
 	cp %1111
-	jr z, .grass
+	jp z, .grass
 	add SKY_GRASS
 	ret
 
@@ -608,7 +693,7 @@ endr
 	cp e
 	jr c, .beach_palm
 	cp SKY_FEATHER_HASH
-	jr c, .sand
+	jr c, .some_sand
 	cp SKY_ROCK_HASH
 	ld a, SKY_FEATHER
 	ret c
@@ -617,9 +702,83 @@ endr
 .beach_palm
 	ld a, SKY_BEACH_PALM
 	ret
-.sand
+.some_sand
+; other bits than those for the palms
+	and %1111
+	cp 2
+	ld a, SKY_PEBBLES
+	ret c
+	ld a, l
+	and %1111
+	cp 2
+	ld a, SKY_SAND_TUFTS
+	ret c
 	ld a, SKY_SAND
 	ret
+
+.GetGrottoBlock:
+; Likewise, but return the block of the grotto.
+	ld a, [hli]
+	ld e, a
+	ld a, [hld]
+	ld d, a
+	sky_next_row
+	ld a, [hli]
+	ld c, a
+	ld b, [hl]
+	ld a, e
+	and $f0
+	ld h, a ; no light comes in through a waterfall
+	call .NextMask
+	call .NextMask
+	ld l, a
+	call .NextMask
+	call .NextMask
+	and a
+	jr z, .grotto_rock
+	cp %1111
+	ret nz ; the block of a wall is its mask
+	ld a, h
+	and a
+	jr nz, .dark
+	ld a, l
+	and a
+	jr z, .dark
+	cp %1111
+	jr z, .below_deep
+	add GROTTO_LIGHT
+	ret
+
+.below_deep
+	call .GetPlace
+	call .Hash
+	cp SKY_LAGOON_ROCKS_HASH
+	ld a, GROTTO_LAGOON_ROCKS
+	ret c
+	ld de, .GrottoLitWeed
+	call .Hash2x2
+	cp 50
+	jp c, .Find
+	ld de, .GrottoLitFloor
+	jp .Find
+
+.grotto_rock
+	call .GetPlace
+	call .Hash
+	cp 8
+	ld a, GROTTO_PILLAR
+	ret c
+	ld a, WILDS_SEA_ROCK
+	ret
+
+.dark
+	call .GetPlace
+	ld de, .GrottoWeed
+	call .Hash2x2
+	cp 70
+	jp c, .Find
+	ld de, .GrottoFloor
+	jp .Find
 
 .grass
 	call .GetPlace
@@ -688,6 +847,32 @@ endr
 	db 65, SKY_ROSES
 	db 100, SKY_TUFTS
 	db 255, SKY_GROUND
+.GrottoWeed:
+	db 150, WILDS_SEA_WEED
+	db 215, WILDS_SEA_SPARSE_WEED
+	db 230, WILDS_SEA_CORAL
+	db 255, WILDS_SEA_FLOOR
+.GrottoLitWeed:
+	db 150, GROTTO_LIT_WEED
+	db 215, GROTTO_LIT_SPARSE_WEED
+	db 255, GROTTO_LIGHT + %1111
+.GrottoLitFloor:
+; the first ones are for the rocks in the lagoon
+	db 38, GROTTO_LIT_CRYSTALS
+	db 50, GROTTO_LIT_SPARSE_WEED
+	db 115, GROTTO_BRIGHT
+	db 255, GROTTO_LIGHT + %1111
+.GrottoFloor:
+	db 9, WILDS_SEA_CLAM
+	db 21, WILDS_SEA_CORAL
+	db 31, WILDS_SEA_BOULDER
+	db 43, GROTTO_BOULDER
+	db 55, GROTTO_CRYSTALS
+	db 60, GROTTO_CRYSTALS + 1
+	db 72, GROTTO_CRYSTALS + 2
+	db 92, WILDS_SEA_RIPPLES
+	db 104, WILDS_SEA_SPARSE_WEED
+	db 255, WILDS_SEA_FLOOR
 .FewClouds:
 	db 14, SKY_CLOUDS
 	db 30, SKY_CLOUDS + 1
@@ -1287,6 +1472,54 @@ WildIsNearPavilion::
 	sub SKY_PAVILION_AREA_Y
 	sub e
 	cp 2 * WILDS_AREA_SIZE
+	ret
+
+WildCheckLagoon::
+; Return carry if the player is on the water of a lagoon in the sky, or below it in the grotto.
+	ld a, [wYCoord]
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld bc, WILDS_BUFFER_SIZE
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH
+	call AddNTimes
+	ld a, [wXCoord]
+	srl a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld c, [hl]
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld a, c
+	jr z, .grotto
+	cp SKY_LAGOON_ROCKS
+	scf
+	ret z
+	sub SKY_WATER
+	jr .got_mask
+.grotto
+	assert GROTTO_BRIGHT == GROTTO_LIGHT + 16
+	cp GROTTO_BRIGHT
+	ccf
+	ret c
+	sub GROTTO_LIGHT
+.got_mask
+	cp 16
+	ret nc
+	ld b, a
+; the bit of the player's corner
+	ld a, [wXCoord]
+	and 1
+	ld c, a
+	ld a, [wYCoord]
+	and 1
+	add a
+	or c
+	inc a
+.corner
+	srl b
+	dec a
+	jr nz, .corner
 	ret
 
 WildIsMewArea::
@@ -1904,6 +2137,10 @@ WildSkyChooseMon::
 	ld a, [wWildSky]
 	and a
 	ret z
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld hl, .GrottoMons
+	jr z, .got_mons
 	ld hl, .WaterMons
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
@@ -1962,6 +2199,19 @@ ENDM
 	sky_mon DRATINI,   12
 	sky_mon CLEFAIRY,  60
 	sky_mon DRAGONITE, 2
+	assert sky_mon_total == 256
+.GrottoMons:
+	DEF sky_mon_total = 0
+	sky_mon CORSOLA,   44
+	sky_mon STARYU,    40
+	sky_mon CHINCHOU,  38
+	sky_mon HORSEA,    36
+	sky_mon LANTURN,   20
+	sky_mon SEADRA,    18
+	sky_mon STARMIE,   12
+	sky_mon DRATINI,   30
+	sky_mon DRAGONAIR, 12
+	sky_mon LAPRAS,    6
 	assert sky_mon_total == 256
 .WaterMons:
 	DEF sky_mon_total = 0

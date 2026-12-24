@@ -392,6 +392,9 @@ INCLUDE "data/tilesets/wilds_sky_collision.asm"
 TilesetWildsPavilionColl::
 INCLUDE "data/tilesets/wilds_pavilion_collision.asm"
 
+TilesetWildsGrottoColl::
+INCLUDE "data/tilesets/wilds_grotto_collision.asm"
+
 TilesetWildsRuinsGFX::
 INCBIN "gfx/tilesets/wilds_ruins.2bpp.lz"
 
@@ -409,6 +412,12 @@ INCBIN "gfx/tilesets/wilds_pavilion.2bpp.lz"
 
 TilesetWildsPavilionMeta::
 INCBIN "data/tilesets/wilds_pavilion_metatiles.bin"
+
+TilesetWildsGrottoGFX::
+INCBIN "gfx/tilesets/wilds_grotto.2bpp.lz"
+
+TilesetWildsGrottoMeta::
+INCBIN "data/tilesets/wilds_grotto_metatiles.bin"
 
 SkyPavilionBlocks::
 	table_width SKY_PAVILION_WIDTH
