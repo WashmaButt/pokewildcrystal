@@ -274,11 +274,12 @@ WildCantSmashScript:
 	end
 
 WildPickApricornScript:
-	opentext
 	callasm WildPickApricorn
 	iffalse .None
 	ifequal -1, .PackIsFull
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	callasm WildPickEffect
+	opentext
 	writetext WildPickedApricornText
 	playsound SFX_ITEM
 	waitsfx
@@ -287,12 +288,14 @@ WildPickApricornScript:
 	end
 
 .None:
+	opentext
 	writetext WildNoApricornText
 	waitbutton
 	closetext
 	end
 
 .PackIsFull:
+	opentext
 	writetext WildHarvestPackIsFullText
 	waitbutton
 	closetext
@@ -354,10 +357,7 @@ WildHarvestScript:
 	promptbutton
 	callasm WildRemoveHarvest
 	refreshmap
-	readmem wWildHarvestTool
-	ifnotequal HARVEST_SMASH, .no_quake
-	earthquake 16
-.no_quake
+	callasm WildHarvestEffect
 	special WaitSFX
 	readmem wWildHarvestItem
 	iffalse .Other

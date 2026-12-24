@@ -748,6 +748,16 @@ INCLUDE "engine/overworld/wildskymap.asm"
 INCLUDE "engine/overworld/wildskyanims.asm"
 
 
+SECTION "Wild Scenes", ROMX
+
+INCLUDE "engine/overworld/wildscenes.asm"
+
+
+SECTION "Wild Effects", ROMX
+
+INCLUDE "engine/overworld/wildeffects.asm"
+
+
 SECTION "Wild Craft", ROMX
 
 INCLUDE "engine/overworld/wildcraft.asm"
@@ -781,3 +791,8 @@ INCLUDE "engine/menus/notebook_ui.asm"
 SECTION "Bag Notebook", ROMX
 
 INCLUDE "engine/items/pack_notebook.asm"
+
+
+SECTION "Battle UI", ROMX
+
+INCLUDE "engine/battle/battle_ui.asm"

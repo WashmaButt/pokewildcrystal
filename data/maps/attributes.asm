@@ -722,6 +722,13 @@ SECTION "Maps 2", ROMX
 
 ; Every area of the generated world connects to another one.
 ; EnterMapConnection picks WILDS_CAMP or WILDS as the area to enter.
+; The long hall leaves the map at the bottom and goes on at the top.
+	map_attributes NavelRockInside, NAVEL_ROCK_INSIDE, $01
+	connection north, NavelRockInside, NAVEL_ROCK_INSIDE, 11
+	connection south, NavelRockInside, NAVEL_ROCK_INSIDE, -11
+
+	map_attributes NavelRockRoof, NAVEL_ROCK_ROOF, $22
+
 	map_attributes WildsCamp, WILDS_CAMP, WILDS_BLOCK_WATER
 	connection north, Wilds, WILDS, 0
 	connection south, Wilds, WILDS, 0

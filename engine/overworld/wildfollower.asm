@@ -52,7 +52,12 @@ WildFollowScript:
 	ifequal 1, .OnlySwims
 	ifequal 2, .Fainted
 	ifequal 3, .NotNow
+	closetext
+	callasm WildReturnEffect ; if another one was following
 	callasm WildStartFollowing
+	playsound SFX_BALL_POOF
+	callasm WildPlayerPoof
+	opentext
 	writetext WildFollowsText
 	waitbutton
 	closetext
@@ -78,9 +83,11 @@ WildFollowScript:
 	end
 
 .Return:
+	closetext
+	callasm WildReturnEffect
 	callasm WildStopFollowing
+	opentext
 	writetext WildReturnedText
-	playsound SFX_BALL_POOF
 	waitbutton
 	closetext
 	end
@@ -94,8 +101,15 @@ WildFollowScript:
 	ifequal 5, .NeedsLand
 	ifequal 6, .TooMany
 	ifequal 7, .HoldsMail
+	closetext
+	callasm WildReturnDroppedMon
 	callasm WildDropMon
+	callasm WildUpdateHomes ; it's there now
+	callasm UpdateAllObjectsFrozen
+	playsound SFX_BALL_POOF
+	callasm WildFacingPoof
 	cry 0
+	opentext
 	writetext WildDroppedText
 	waitbutton
 	closetext
@@ -243,6 +257,25 @@ WildStartFollowing:
 	ld hl, wWildFollowerFlags
 	set WILD_FOLLOWER_F, [hl]
 	ret
+
+WildReturnEffect:
+; The follower goes back in its ball, if it's out.
+	ld a, [wWildFollowerFlags]
+	bit WILD_FOLLOWER_SHOWN_F, a
+	ret z
+	ld de, SFX_BALL_POOF
+	call PlaySFX
+	ld c, WILD_FOLLOWER_SLOT
+	farcall WildSlotPoof
+	ret
+
+WildReturnDroppedMon:
+; If the chosen Pokemon follows the player, it goes back in its ball first.
+	call WildCheckChosenFollows
+	ld a, [wScriptVar]
+	and a
+	ret z
+	jr WildReturnEffect
 
 WildStopFollowing:
 	ld hl, wWildFollowerFlags

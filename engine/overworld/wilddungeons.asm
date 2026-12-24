@@ -24,6 +24,9 @@ WildGetDungeonHabitat:
 
 WildGetDungeonMusic::
 ; Return the music of the current dungeon in de.
+	call CheckWilds
+	ld de, MUSIC_MT_MOON ; NAVEL ROCK
+	ret nc
 	call WildIsQuiet
 	ld de, MUSIC_NONE
 	ret c
@@ -80,7 +83,12 @@ WildCheckStairs::
 .DownScript:
 	playsound SFX_ENTER_DOOR
 	callasm WildGoDown
+	iftrue .NavelRock
 	newloadmap MAPSETUP_LINKRETURN ; it doesn't restore the blocks on the screen
+	end
+
+.NavelRock:
+	warpfacing UP, NAVEL_ROCK_INSIDE, 49, 9
 	end
 
 .UpScript:
@@ -91,11 +99,22 @@ WildCheckStairs::
 
 WildEscapeDungeon::
 ; Go up from the first floor, whatever floor the player is on.
+	call CheckWilds
+	jr c, .got_map
+	ld a, GROUP_WILDS
+	ld [wMapGroup], a
+	ld a, MAP_WILDS
+	ld [wMapNumber], a
+	ld a, BANK(WildEscapeDungeon) ; it switches banks
+	ld hl, LoadMapAttributes
+	rst FarCall
+.got_map
 	ld a, 1
 	ld [wWildDungeonFloor], a
 	jr WildGoUp
 
 WildGoDown:
+; Set wScriptVar if that's into NAVEL ROCK. Its maps count as the first floor.
 	farcall FadeOutToWhite
 	ld hl, wWildDungeonFloor
 	ld a, [hl]
@@ -103,6 +122,15 @@ WildGoDown:
 	call z, WildEnterDungeon
 	ld hl, wWildDungeonFloor
 	inc [hl]
+	farcall WildIsNavelRock
+	ld a, FALSE
+	jr nc, .got_result
+	assert FALSE + 1 == TRUE
+	inc a
+.got_result
+	ld [wScriptVar], a
+	and a
+	ret nz
 	call WildGetDungeonStairs
 	jr WildMovePlayerToBlock
 
@@ -117,6 +145,30 @@ WildGoUp:
 	jr WildMovePlayerToBlock
 
 .leave
+	call WildGetEntrance
+	jr WildMovePlayerToBlock
+
+WildLeaveNavelRock::
+; Called when the player takes a warp. The one out of NAVEL ROCK leads to its entrance.
+	call CheckWilds
+	ret nc
+	ld hl, wWildDungeonFloor
+	ld a, [hl]
+	and a
+	ret z
+	ld [hl], 0
+	call WildGetEntrance
+	ld a, d
+	add a
+	ld [wXCoord], a
+	ld a, e
+	add a
+	inc a
+	ld [wYCoord], a
+	ret
+
+WildGetEntrance:
+; Return the block with the entrance of the current dungeon in d, e.
 	ld a, [wWildOriginX]
 	ld b, a
 	ld a, [wWildDungeonX]
@@ -127,6 +179,8 @@ WildGoUp:
 	ld a, [wWildDungeonY]
 	sub b
 	ld e, a
+	ret
+
 WildMovePlayerToBlock:
 ; Put the player in the lower left cell of block d, e. The stairs or the entrance are above it.
 	ld a, d
@@ -173,6 +227,14 @@ WildEnterDungeon:
 	add MAP_CONNECTION_PADDING_WIDTH
 	ld bc, WILDS_BUFFER_SIZE
 	call AddNTimes
+	push hl
+	add hl, bc
+	ld a, [hl] ; the ground before the entrance
+	call WildGetBlockBiome
+	jr c, .got_biome
+	ld [wWildBiome], a
+.got_biome
+	pop hl
 	ld a, [hl]
 	ld b, DUNGEON_ICE_CAVE
 	cp WILDS_BLOCK_SNOWY_CAVE

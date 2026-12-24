@@ -230,6 +230,17 @@ wWildAnimNoShadow:: db
 wWildParticlesEnd::
 
 NEXTU
+; small animations in the generated world (see engine/overworld/wildeffects.asm)
+wWildEffectParticles:: ds NUM_WILD_EFFECT_PARTICLES * WILD_EFFECT_PARTICLE_SIZE
+wWildEffectX:: db ; where the particles come from
+wWildEffectY:: db
+wWildEffectTimer:: db
+wWildEffectInMenu:: db ; nonzero to leave out the map's objects
+wWildEffectScroll:: db ; hSCY
+wWildEffectObject:: dw ; object struct
+wWildEffectEnd::
+
+NEXTU
 ; mobile data
 wMobileWRAM::
 wMobileErrorCodeBuffer:: ds 3
@@ -910,6 +921,8 @@ wWildHomeY:: db
 wWildHomeFlags:: db
 wWildHomeDay:: db
 
+wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
+
 
 SECTION "Unused Map Buffer", WRAM0
 
@@ -953,6 +966,14 @@ wWildSkin:: db
 wWildSlotQueueLength:: db
 wWildNextLowSlot:: db
 wWildNextHighSlot:: db
+NEXTU
+; the scenes of legendary Pokemon (see engine/overworld/wildscenes.asm)
+wWildSceneLegend:: db ; LEGEND_*
+wWildSceneTimer:: db
+wWildSceneX:: db ; OAM coordinates of its center
+wWildSceneY:: db
+wWildSceneStruct:: dw
+wWildSceneScroll:: db ; hSCY
 NEXTU
 ; the Pokedex (see engine/pokedex/notebook.asm)
 wDexCount:: db ; Pokemon in the list
@@ -3380,6 +3401,10 @@ wWildShrineY:: db
 wWildShrineFlags:: db ; WILD_SHRINE_FOUND_F, WILD_CELEBI_CAUGHT_F
 wWildShrineTries:: db ; areas that could have had it
 wWildShrineLastArea:: db ; the last one: x and y in areas
+; Ho-Oh (see engine/overworld/wildlegends.asm)
+wWildNavelRock:: ds 2 ; block coordinates of the entrance, once that's known
+wWildHoOh:: db ; like wWildLegends
+wWildHoOhMoves:: db ; TRUE if it moves along with the screen
 wWildLegendsEnd::
 ENDU
 	assert wWildLegendsEnd <= wJohtoSceneIDsEnd

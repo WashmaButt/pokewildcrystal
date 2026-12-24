@@ -354,6 +354,7 @@ WildCraftItem:
 	call PlaySFX
 	ld hl, WildMadeItemText
 	call .Print
+	farcall WildCraftEffect
 	call WaitSFX
 	jp JoyWaitAorB
 

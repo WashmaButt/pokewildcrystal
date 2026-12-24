@@ -955,6 +955,8 @@ WildCheckMonContact::
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	ret z
+	farcall WildCheckBeast
+	ret c
 	ld c, 0
 .loop
 	call WildGetMonSpecies
@@ -1134,7 +1136,7 @@ WildIsMonCharmed:
 	ret
 
 WildMonBattleScript:
-	callasm WildLegendCry
+	callasm WildLegendScene
 	randomwildmon ; uses wTempWildMonSpecies
 	startbattle
 	callasm WildRemoveTalkedMon
@@ -1168,6 +1170,7 @@ WildMonTalkScript:
 	promptbutton
 	callasm WildGiveMon
 	closetext
+	callasm WildJoinEffect
 	callasm WildRemoveTalkedMon
 	end
 

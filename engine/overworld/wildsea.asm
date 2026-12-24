@@ -345,10 +345,8 @@ WildRockAboveScript:
 	end
 
 .Text:
-	text "There's rock above"
-	line "you. Go where it's"
-	cont "bright!"
-	done
+	text_far _WildRockAboveText
+	text_end
 
 WildDiveFromMenuScript:
 	refreshmap
@@ -365,9 +363,10 @@ WildSurfaceFromMenuScript:
 	sjump WildSurfaceScript
 
 WildDiveScript:
+	callasm WildDiveEffect
 	callasm .GoDown
-	playsound SFX_WATER_GUN
 	newloadmap MAPSETUP_LINKRETURN ; it doesn't restore the blocks on the screen
+	callasm WildBubbles
 	end
 
 .GoDown:
@@ -399,9 +398,10 @@ WildLeavePlace:
 	jp WildUpdateWeather
 
 WildSurfaceScript:
+	callasm WildSurfaceEffect
 	callasm .GoUp
-	playsound SFX_WATER_GUN
 	newloadmap MAPSETUP_LINKRETURN ; it doesn't restore the blocks on the screen
+	callasm WildSplash
 	end
 
 .GoUp:
@@ -485,11 +485,9 @@ WildDiveText:
 	done
 
 WildAskDiveText:
-	text "The water is deep"
-	line "here. Use DIVE?"
-	done
+	text_far _WildAskDiveText
+	text_end
 
 WildAskSurfaceText:
-	text "Go back up to the"
-	line "surface?"
-	done
+	text_far _WildAskSurfaceText
+	text_end

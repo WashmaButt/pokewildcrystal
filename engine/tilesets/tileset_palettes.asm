@@ -12,6 +12,8 @@ LoadSpecialMapPalette:
 	jr z, .radio_tower
 	cp TILESET_MANSION
 	jr z, .mansion_mobile
+	cp TILESET_NAVEL_ROCK
+	jr z, .navel_rock
 	cp TILESET_WILDS
 	jr z, .wilds
 	cp TILESET_WILDS_SEA
@@ -57,6 +59,12 @@ LoadSpecialMapPalette:
 
 .mansion_mobile
 	call LoadMansionPalette
+	scf
+	ret
+
+.navel_rock
+	ld hl, NavelRockPalette
+	call LoadWildsPalette
 	scf
 	ret
 
@@ -199,6 +207,12 @@ LoadWildsPalette:
 	ld bc, 8 palettes
 	call FarCopyWRAM
 	ret
+
+NavelRockPalette:
+; from Polished Crystal, like its tiles and blocks
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/navel_rock.pal"
+	assert_table_length NUM_DAYTIMES
 
 WildsPalette:
 	table_width 8 palettes

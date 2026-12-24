@@ -659,6 +659,14 @@ ClearObjectStructs::
 	ret
 
 GetWarpDestCoords::
+; WILDS has no warps. WildLeaveNavelRock has set the coordinates.
+	ld a, [wMapGroup]
+	cp GROUP_WILDS
+	jr nz, .has_warps
+	ld a, [wMapNumber]
+	cp MAP_WILDS
+	jr z, .skip
+.has_warps
 	call GetMapScriptsBank
 	rst Bankswitch
 

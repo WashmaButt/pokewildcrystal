@@ -395,6 +395,15 @@ INCLUDE "data/tilesets/wilds_pavilion_collision.asm"
 TilesetWildsGrottoColl::
 INCLUDE "data/tilesets/wilds_grotto_collision.asm"
 
+TilesetNavelRockGFX::
+INCBIN "gfx/tilesets/navel_rock.2bpp.lz"
+
+TilesetNavelRockMeta::
+INCBIN "data/tilesets/navel_rock_metatiles.bin"
+
+TilesetNavelRockColl::
+INCLUDE "data/tilesets/navel_rock_collision.asm"
+
 TilesetWildsRuinsGFX::
 INCBIN "gfx/tilesets/wilds_ruins.2bpp.lz"
 

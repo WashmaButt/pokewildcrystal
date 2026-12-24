@@ -50,6 +50,7 @@ Tilesets::
 	tileset TilesetKabutoWordRoom
 	tileset TilesetOmanyteWordRoom
 	tileset TilesetAerodactylWordRoom
+	tileset TilesetNavelRock
 	tileset TilesetWilds
 	tileset TilesetWildsSea
 	tileset TilesetWildsCave

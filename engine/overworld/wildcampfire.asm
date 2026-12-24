@@ -29,6 +29,7 @@ WildCampfireFunction::
 	closetext
 	playsound SFX_EMBER
 	callasm WildLightCampfire
+	callasm WildCampfireEffect
 	end
 
 .LitText:
@@ -300,7 +301,7 @@ WildDrawSprites:
 .loop
 	ld a, [hli]
 	cp $80
-	ret z
+	jr z, .smoke
 	add e
 	ld b, a
 	ld a, [hli]
@@ -335,6 +336,60 @@ WildDrawSprites:
 	inc hl
 	pop de
 	jr .loop
+
+.smoke
+; Two wisps of smoke rise from it, one after the other.
+	ldh a, [hVBlankCounter]
+	call .DrawSmoke
+	ldh a, [hVBlankCounter]
+	add 128
+.DrawSmoke:
+	ld h, a
+	srl a
+	srl a
+	srl a
+	ld l, a ; pixels from its top
+	cp 24
+	jr c, .thick
+	ldh a, [hVBlankCounter]
+	bit 1, a
+	ret nz ; it fades
+.thick
+	ld a, e
+	sub 6
+	sub l
+	ld b, a
+; it drifts a little to both sides
+	ld a, h
+	swap a
+	and %11
+	cp 3
+	jr nz, .got_side
+	ld a, 1
+.got_side
+	add 3
+	add d
+	ld c, a
+	push de
+	call .IsVisible
+	pop de
+	ret nc
+	ldh a, [hUsedSpriteIndex]
+	cp OAM_SIZE
+	ret nc
+	ld l, a
+	ld h, HIGH(wShadowOAM)
+	ld a, b
+	ld [hli], a
+	ld a, c
+	ld [hli], a
+	ld a, WILD_SMOKE_TILE
+	ld [hli], a
+	ld a, PAL_OW_EMOTE
+	ld [hli], a
+	ld a, l
+	ldh [hUsedSpriteIndex], a
+	ret
 
 .IsVisible:
 ; Return carry if the sprite at OAM coordinates b (y), c (x) is on the screen, and not on a menu
@@ -526,7 +581,9 @@ WildLoadCampfireGFX::
 	ld de, WildCampfireGFX
 	ld hl, vTiles0 tile WILD_CAMPFIRE_TILE
 	lb bc, BANK(WildCampfireGFX), (WildCampfireGFX.End - WildCampfireGFX) / TILE_SIZE
-	jp Get2bpp
+	call Get2bpp
+	farcall WildLoadSmokeGFX
+	ret
 
 ; from PokeWilds (https://github.com/sheerst/pokewilds)
 WildCampfireGFX:

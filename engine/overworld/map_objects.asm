@@ -166,6 +166,12 @@ _CallFrozenObjectAction:
 	jr CallObjectAction ; pointless
 
 CallObjectAction:
+; Ho-Oh flaps its wings whatever it does.
+	ld hl, OBJECT_SPRITE
+	add hl, bc
+	ld a, [hl]
+	cp SPRITE_WILD_HO_OH
+	jp z, SetFacingWildHoOh
 	ld hl, OBJECT_ACTION
 	add hl, bc
 	ld a, [hl]

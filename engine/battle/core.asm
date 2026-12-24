@@ -774,7 +774,14 @@ TryEnemyFlee:
 	and 1 << FRZ | SLP_MASK
 	jr nz, .Stay
 
+; These don't leave their lairs. They're still in OftenFleeMons for the FAST BALL.
 	ld a, [wTempEnemyMonSpecies]
+	assert ARTICUNO + 1 == ZAPDOS && ZAPDOS + 1 == MOLTRES
+	cp ARTICUNO
+	jr c, .can_flee
+	cp MOLTRES + 1
+	jr c, .Stay
+.can_flee
 	ld de, 1
 	ld hl, AlwaysFleeMons
 	call IsInArray
@@ -2269,8 +2276,8 @@ FaintYourPokemon:
 	ld a, [wBattleMonSpecies]
 	call PlayStereoCry
 	call PlayerMonFaintedAnimation
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 	ld hl, BattleText_MonFainted
 	jp StdBattleTextbox
@@ -4603,14 +4610,10 @@ DrawPlayerHUD:
 	ldh [hBGMapMode], a
 
 	; Clear the area
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 
-	farcall DrawPlayerHUDBorder
-
-	hlcoord 18, 9
-	ld [hl], $73 ; vertical bar
 	call PrintPlayerHUD
 
 	; HP bar
@@ -4628,11 +4631,18 @@ DrawPlayerHUD:
 	ld d, h
 	ld e, l
 
+	hlcoord 8, 11
+	ld a, BATTLE_UI_EXP_LABEL_TILE_1
+	ld [hli], a
+	ld [hl], BATTLE_UI_EXP_LABEL_TILE_2
+	hlcoord 18, 11
+	ld [hl], BATTLE_UI_EXP_END_TILE
 	hlcoord 10, 11
 	ld a, [wTempMonLevel]
 	ld b, a
 	call FillInExpBar
 	pop de
+	farcall BattleUI_DrawPlayerIcons
 	ret
 
 UpdatePlayerHPPal:
@@ -4708,14 +4718,6 @@ PrintPlayerHUD:
 	hlcoord 17, 8
 	ld [hl], a
 	hlcoord 14, 8
-	push af ; back up gender
-	push hl
-	ld de, wBattleMonStatus
-	predef PlaceNonFaintStatus
-	pop hl
-	pop bc
-	ret nz
-	ld a, b
 	cp ' '
 	jr nz, .copy_level ; male or female
 	dec hl ; genderless
@@ -4744,7 +4746,7 @@ DrawEnemyHUD:
 	lb bc, 4, 11
 	call ClearBox
 
-	farcall DrawEnemyHUDBorder
+	farcall DrawEnemyCaughtIcon
 
 	ld a, [wTempEnemyMonSpecies]
 	ld [wCurSpecies], a
@@ -4785,14 +4787,6 @@ DrawEnemyHUD:
 	ld [hl], a
 
 	hlcoord 6, 1
-	push af
-	push hl
-	ld de, wEnemyMonStatus
-	predef PlaceNonFaintStatus
-	pop hl
-	pop bc
-	jr nz, .skip_level
-	ld a, b
 	cp ' '
 	jr nz, .print_level
 	dec hl
@@ -4800,7 +4794,7 @@ DrawEnemyHUD:
 	ld a, [wEnemyMonLevel]
 	ld [wTempMonLevel], a
 	call PrintLevel
-.skip_level
+	farcall BattleUI_DrawEnemyIcons
 
 	ld hl, wEnemyMonHP
 	ld a, [hli]
@@ -4904,10 +4898,12 @@ BattleMenu:
 .ok
 
 .loop
+	farcall BattleUI_ShowWeather
 	ld a, [wBattleType]
 	cp BATTLETYPE_CONTEST
 	jr nz, .not_contest
 	farcall ContestBattleMenu
+	farcall BattleUI_HideWeather
 	jr .next
 .not_contest
 
@@ -4918,6 +4914,9 @@ BattleMenu:
 	farcall _DudeAutoInput_DownA
 .skip_dude_pack_select
 	call LoadBattleMenu2
+	push af
+	farcall BattleUI_HideWeather
+	pop af
 	ret c
 
 .next
@@ -5270,8 +5269,8 @@ BattleMonEntrance:
 	call RecallPlayerMon
 .ok
 
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 
 	ld a, [wCurBattleMon]
@@ -5295,8 +5294,8 @@ PassedBattleMonEntrance:
 	ld c, 50
 	call DelayFrames
 
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 
 	ld a, [wCurPartyMon]
@@ -5539,7 +5538,7 @@ MoveSelectionScreen:
 
 .place_textbox_start_over
 	call StdBattleTextbox
-	call SafeLoadTempTilemapToTilemap
+	call CloseBattleTextbox
 	jp MoveSelectionScreen
 
 .empty_string
@@ -5705,26 +5704,14 @@ MoveInfoBox:
 	ld [wStringBuffer1], a
 	call .PrintPP
 
-	hlcoord 1, 9
-	ld de, .Type
-	call PlaceString
-
-	hlcoord 7, 11
-	ld [hl], '/'
-
 	callfar UpdateMoveData
-	ld a, [wPlayerMoveStruct + MOVE_ANIM]
-	ld b, a
-	hlcoord 2, 10
-	predef PrintMoveType
+	farcall BattleUI_DrawMoveInfo
 
 .done
 	ret
 
 .Disabled:
 	db "Disabled!@"
-.Type:
-	db "TYPE/@"
 
 .PrintPP:
 	hlcoord 5, 11
@@ -7250,6 +7237,8 @@ GiveExperiencePoints:
 	hlcoord 11, 1
 	ld bc, 4
 	predef PrintTempMonStats
+	hlcoord 8, 11 ; the part of the exp bar next to the box
+	ld [hl], ' '
 	call CGBOnly_CopyTilemapAtOnce
 	ld c, 30
 	call DelayFrames
@@ -7887,7 +7876,7 @@ PlaceExpBar:
 	sub $8
 	jr c, .next
 	ld b, a
-	ld a, $6a ; full bar
+	ld a, BATTLE_UI_EXP_FULL_TILE
 	ld [hld], a
 	dec c
 	jr z, .finish
@@ -7900,11 +7889,11 @@ PlaceExpBar:
 	jr .skip
 
 .loop2
-	ld a, $62 ; empty bar
+	ld a, BATTLE_UI_EXP_EMPTY_TILE
 
 .skip
 	ld [hld], a
-	ld a, $62 ; empty bar
+	ld a, BATTLE_UI_EXP_EMPTY_TILE
 	dec c
 	jr nz, .loop2
 
@@ -8029,8 +8018,8 @@ BattleIntro:
 	xor a
 	ldh [hBGMapMode], a
 	call EmptyBattleTextbox
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 	hlcoord 1, 0
 	lb bc, 4, 10

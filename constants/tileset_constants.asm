@@ -36,15 +36,16 @@
 	const TILESET_KABUTO_WORD_ROOM     ; 22
 	const TILESET_OMANYTE_WORD_ROOM    ; 23
 	const TILESET_AERODACTYL_WORD_ROOM ; 24
-	const TILESET_WILDS                ; 25
-	const TILESET_WILDS_SEA            ; 26
-	const TILESET_WILDS_CAVE           ; 27
-	const TILESET_WILDS_ICE_CAVE       ; 28
-	const TILESET_WILDS_LAVA_CAVE      ; 29
-	const TILESET_WILDS_RUINS          ; 2a
-	const TILESET_WILDS_SKY            ; 2b
-	const TILESET_WILDS_PAVILION       ; 2c
-	const TILESET_WILDS_GROTTO         ; 2d
+	const TILESET_NAVEL_ROCK           ; 25
+	const TILESET_WILDS                ; 26
+	const TILESET_WILDS_SEA            ; 27
+	const TILESET_WILDS_CAVE           ; 28
+	const TILESET_WILDS_ICE_CAVE       ; 29
+	const TILESET_WILDS_LAVA_CAVE      ; 2a
+	const TILESET_WILDS_RUINS          ; 2b
+	const TILESET_WILDS_SKY            ; 2c
+	const TILESET_WILDS_PAVILION       ; 2d
+	const TILESET_WILDS_GROTTO         ; 2e
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size

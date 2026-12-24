@@ -63,16 +63,20 @@ WildHomeTalkScript:
 	writetext WildTakeBackText
 	yesorno
 	iffalse .Done
+	closetext
 	callasm WildTakeBack
 	iffalse .PartyIsFull
-	writetext WildCameBackText
 	playsound SFX_BALL_POOF
+	callasm WildFacingPoof
+	opentext
+	writetext WildCameBackText
 	waitbutton
 .Done:
 	closetext
 	end
 
 .PartyIsFull:
+	opentext
 	writetext WildPartyIsFullText
 	waitbutton
 	closetext

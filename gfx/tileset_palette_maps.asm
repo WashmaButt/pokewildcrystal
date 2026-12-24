@@ -131,6 +131,9 @@ INCLUDE "gfx/tilesets/wilds_grotto_palette_map.asm"
 TilesetWildsPavilionPalMap:
 INCLUDE "gfx/tilesets/wilds_pavilion_palette_map.asm"
 
+TilesetNavelRockPalMap:
+INCLUDE "gfx/tilesets/navel_rock_palette_map.asm"
+
 TilesetWildsRuinsPalMap:
 INCLUDE "gfx/tilesets/wilds_ruins_palette_map.asm"
 

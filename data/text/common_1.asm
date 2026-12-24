@@ -7,6 +7,22 @@ _WildBerryHarvestText::
 	text "!"
 	done
 
+_WildRockAboveText::
+	text "There's rock above"
+	line "you. Go where it's"
+	cont "bright!"
+	done
+
+_WildAskDiveText::
+	text "The water is deep"
+	line "here. Use DIVE?"
+	done
+
+_WildAskSurfaceText::
+	text "Go back up to the"
+	line "surface?"
+	done
+
 _WildEmptyClamText::
 	text "The shell is"
 	line "empty."

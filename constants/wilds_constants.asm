@@ -279,6 +279,11 @@ DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
 DEF WILD_WAKE_UP_HOUR   EQU 6
 DEF WILD_SHADOW_TILE    EQU $6e ; after the campfire: shadows of clouds
 
+; small animations (see engine/overworld/wildeffects.asm)
+DEF NUM_WILD_EFFECT_PARTICLES EQU 14
+DEF WILD_EFFECT_PARTICLE_SIZE EQU 8
+DEF WILD_SMOKE_TILE           EQU $77 ; in VRAM bank 0, before WILD_WEATHER_TILE
+
 ; pages of the crafting menu (see engine/overworld/wildcraft.asm)
 DEF NUM_CRAFT_PAGES EQU 4
 DEF SKY_MAP EQU ITEM_32 ; it's never in the bag: making it sets WILD_SKY_MAP_F
@@ -392,6 +397,12 @@ DEF NUM_WILD_LAIRS EQU const_value
 DEF NUM_WILD_BEASTS EQU const_value - NUM_WILD_LAIRS
 	const LEGEND_MEW      ; 8
 DEF NUM_WILD_LEGENDS EQU const_value
+; WildCheckHoOh return values
+	const_def
+	const HO_OH_AWAY  ; 0
+	const HO_OH_HERE  ; 1
+	const HO_OH_WAITS ; 2: until the player has the three beasts
+
 DEF WILD_LEGEND_CAUGHT EQU -1 ; in wWildLegends
 DEF WILD_LEGEND_DAYS   EQU 3
 DEF WILD_LAIR_DISTANCE     EQU 40 ; blocks from the camp

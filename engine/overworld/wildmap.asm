@@ -416,19 +416,19 @@ WildMapGetButtons:
 
 WildMapGetPlayer:
 ; Set wWildMapPlayerX and Y to the player's block. Indoors is always at the camp.
-	lb de, WILDS_CAMP_X, WILDS_CAMP_Y
-	call CheckWilds
-	jr nc, .got_player
 	ld a, [wWildDungeonFloor]
 	and a
-	jr z, .outside
+	jr z, .no_dungeon
 	ld a, [wWildDungeonX]
 	ld d, a
 	ld a, [wWildDungeonY]
 	ld e, a
 	jr .got_player
 
-.outside
+.no_dungeon
+	lb de, WILDS_CAMP_X, WILDS_CAMP_Y
+	call CheckWilds
+	jr nc, .got_player
 	ld a, [wXCoord]
 	srl a
 	ld d, a
