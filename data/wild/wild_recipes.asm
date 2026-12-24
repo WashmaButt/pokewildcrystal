@@ -41,6 +41,7 @@ WildCraftPages:
 	craft_page WildMedicineRecipes
 	craft_page WildRemedyRecipes
 	craft_page WildToolRecipes
+	craft_page WildTrainingRecipes
 	assert_table_length NUM_CRAFT_PAGES
 
 WildRecipes:
@@ -103,3 +104,16 @@ WildToolRecipes:
 	recipe STAR_PIECE,   STARDUST, 5
 	recipe SKY_MAP,      SILVER_LEAF, 1, GOLD_LEAF, 1, STAR_PIECE, 1 ; hidden once it's made
 WildToolRecipesEnd:
+
+WildTrainingRecipes:
+	recipe EXP_SHARE,    METAL_POWDER, 5, STARDUST, 3, SILVER_LEAF, 3
+	recipe LEFTOVERS,    MIRACLEBERRY, 3, GOLD_BERRY, 5, BERRY_JUICE, 3
+	recipe QUICK_CLAW,   SHARP_BEAK, 1, HARD_STONE, 5
+	recipe SCOPE_LENS,   PEARL, 3, METAL_POWDER, 5
+	recipe BRIGHTPOWDER, SILVERPOWDER, 5, STARDUST, 3
+	recipe HP_UP,        GOLD_BERRY, 3, ENERGY_ROOT, 2
+	recipe IRON,         PSNCUREBERRY, 3, ENERGY_ROOT, 2
+	recipe CARBOS,       PRZCUREBERRY, 3, ENERGY_ROOT, 2
+	recipe CALCIUM,      ICE_BERRY, 3, ENERGY_ROOT, 2
+	recipe PP_UP,        MYSTERYBERRY, 5, GOLD_LEAF, 3
+WildTrainingRecipesEnd:

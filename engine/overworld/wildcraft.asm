@@ -76,8 +76,9 @@ WildCraftMenu::
 	call PlaySFX
 	ld a, [wWildCraftPage]
 	add b
-	assert NUM_CRAFT_PAGES == 4
-	and NUM_CRAFT_PAGES - 1
+	cp NUM_CRAFT_PAGES
+	jr c, .page
+	sub NUM_CRAFT_PAGES
 	jr .page
 
 WildInitCraftPage:
@@ -636,6 +637,8 @@ INCBIN "gfx/notebook/craft_3.tilemap"
 INCBIN "gfx/notebook/craft_3.attrmap"
 INCBIN "gfx/notebook/craft_4.tilemap"
 INCBIN "gfx/notebook/craft_4.attrmap"
+INCBIN "gfx/notebook/craft_5.tilemap"
+INCBIN "gfx/notebook/craft_5.attrmap"
 
 WildCraftBlankGFX:
 	ds 1 tiles, 0

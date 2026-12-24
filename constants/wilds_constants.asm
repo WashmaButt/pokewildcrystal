@@ -285,7 +285,7 @@ DEF WILD_EFFECT_PARTICLE_SIZE EQU 8
 DEF WILD_SMOKE_TILE           EQU $77 ; in VRAM bank 0, before WILD_WEATHER_TILE
 
 ; pages of the crafting menu (see engine/overworld/wildcraft.asm)
-DEF NUM_CRAFT_PAGES EQU 4
+DEF NUM_CRAFT_PAGES EQU 5
 DEF SKY_MAP EQU ITEM_32 ; it's never in the bag: making it sets WILD_SKY_MAP_F
 
 ; harvesting (see engine/overworld/wildharvest.asm)
