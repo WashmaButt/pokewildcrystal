@@ -30,14 +30,27 @@ WildGetDungeonHabitat:
 	ret
 
 .underground
-	push hl
-	add LOW(.UndergroundHabitats)
-	ld l, a
-	adc HIGH(.UndergroundHabitats)
-	sub l
-	ld h, a
-	ld a, [hl]
-	pop hl
+	add BIOME_UNDERGROUND
+	scf
+	ret
+
+WildGetDungeonHabitatInB::
+; Likewise, but return it in b. In the underground, it's the habitat elsewhere that's the most
+; similar.
+	call WildGetDungeonHabitat
+	ld b, a
+	ret nc
+	sub BIOME_UNDERGROUND
+	jr nc, .in_underground
+	scf
+	ret
+
+.in_underground
+	ld hl, .UndergroundHabitats
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld b, [hl]
 	scf
 	ret
 
@@ -47,16 +60,11 @@ WildGetDungeonHabitat:
 	db BIOME_ICE_CAVE    ; UNDERGROUND_ICE
 	db BIOME_LAVA_CAVE   ; UNDERGROUND_LAVA
 	db BIOME_DEEP_FOREST ; UNDERGROUND_JUNGLE
-	db BIOME_SWAMP       ; UNDERGROUND_SPRING
+	db BIOME_BEACH       ; UNDERGROUND_SPRING
 	db BIOME_DESERT      ; UNDERGROUND_DESERT
 	db BIOME_CAVE        ; UNDERGROUND_CRYSTAL
+	db BIOME_SWAMP       ; UNDERGROUND_SWAMP
 	assert_table_length NUM_UNDERGROUND_BIOMES
-
-WildGetDungeonHabitatInB::
-; Likewise, but return it in b.
-	call WildGetDungeonHabitat
-	ld b, a
-	ret
 
 WildCheckStairs::
 ; Return carry if the player has walked into an entrance or onto stairs.

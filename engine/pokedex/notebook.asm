@@ -1829,7 +1829,7 @@ DexNotebook_DrawHabitat:
 .FindHabitats:
 	ld hl, wStringBuffer2
 	ld bc, NUM_WILDS_HABITATS
-	assert NUM_WILDS_HABITATS <= STRING_BUFFER_LENGTH
+	assert NUM_WILDS_HABITATS <= STRING_BUFFER_LENGTH * 2 ; and wStringBuffer3
 	xor a
 	call ByteFill
 
@@ -1988,17 +1988,23 @@ DexNotebook_DrawHabitat:
 	inc hl
 	inc hl
 	ld a, b
+	ld de, .Cavern
+	cp BIOME_UNDERGROUND
+	jr nc, .got_last_ring
 	cp BIOME_CAVE
 	jr nc, .floors
+	ld de, .FarAway
+.got_last_ring
 
 ; They can also appear farther away than the ring of the table (see WildChooseMon).
-	ld de, .Near
 	bit 0, c
-	jr nz, .got_distance
-	ld de, .Farther
+	jr z, .not_near
+	ld de, .Near
+	jr .got_distance
+.not_near
 	bit 1, c
-	jr nz, .got_distance
-	ld de, .FarAway
+	jr z, .got_distance
+	ld de, .Farther
 .got_distance
 	jp PlaceString
 
@@ -2065,6 +2071,7 @@ endr
 .Farther:     db "FARTHER@"
 .FarAway:     db "FAR AWAY@"
 .Floor:       db "FLOOR @"
+.Cavern:      db "BIG CAVERN@"
 
 DexHabitatNames:
 	list_start
@@ -2085,6 +2092,15 @@ DexHabitatNames:
 	li "ICE CAVE"
 	li "LAVA CAVE"
 	li "SUNKEN RUINS"
+; the underground; most are the ones of the Grand Underground in Pokemon Brilliant Diamond
+	li "SPACIOUS CAVE"
+	li "ICY CAVE"
+	li "VOLCANIC CAVE"
+	li "GRASSLAND CAVE"
+	li "RIVERBANK CAVE"
+	li "SANDSEAR CAVE"
+	li "DAZZLING CAVE"
+	li "SWAMPY CAVE"
 	assert_list_length NUM_WILDS_HABITATS
 
 INCLUDE "data/pokemon/dex_icon_colors.asm"

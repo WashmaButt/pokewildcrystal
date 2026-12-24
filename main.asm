@@ -547,6 +547,11 @@ SECTION "Wild Underground", ROMX, ALIGN[8]
 INCLUDE "engine/overworld/wildunderground.asm"
 
 
+SECTION "Wild Encounters", ROMX
+
+INCLUDE "engine/overworld/wildencounters.asm"
+
+
 SECTION "Wild Sky Map", ROMX, ALIGN[8]
 
 INCLUDE "engine/overworld/wildskymap.asm"

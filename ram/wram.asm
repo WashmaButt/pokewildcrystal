@@ -1034,6 +1034,15 @@ wUndergroundX:: db
 wUndergroundY:: db
 wUndergroundRow:: dw
 wUndergroundMargin:: db
+; limits of the room
+wUndergroundSide:: db ; where a giant cavern goes on
+wUndergroundStartX:: db
+wUndergroundEndX:: db
+wUndergroundStartY:: db
+wUndergroundEndY:: db
+; the last cell of a block, as digits, and its biome
+wUndergroundScatterCell:: db
+wUndergroundScatterBiome:: db
 wUndergroundRowHash::
 wUndergroundCaveBlock:: db
 ; tunnels between two cells

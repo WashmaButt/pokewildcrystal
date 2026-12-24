@@ -33,6 +33,8 @@ DEF NUM_BIOMES EQU const_value
 	const BIOME_ICE_CAVE  ; 14
 	const BIOME_LAVA_CAVE ; 15
 	const BIOME_RUINS     ; 16
+	const BIOME_UNDERGROUND ; 17 (likewise: the first of NUM_UNDERGROUND_BIOMES, in UNDERGROUND_* order)
+	const_skip 7
 DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
@@ -158,6 +160,7 @@ DEF NUM_WILD_MONS            EQU 4
 DEF FIRST_WILD_MON_OBJECT    EQU 16 - NUM_WILD_MONS ; the last map objects
 DEF WILD_MON_COORD_LIMIT     EQU (WILDS_BUFFER_SIZE - 1) * 2 ; in object coordinates
 DEF WILD_MON_SPAWN_DELAY     EQU 16 ; overworld updates between attempts, plus 0 to 15
+DEF WILD_MON_CAVERN_DELAY    EQU 4  ; likewise, in the giant caverns of the underground
 DEF WILD_MON_BATTLE_COOLDOWN EQU 120 ; overworld updates before one attacks again
 DEF WILD_MON_CHASE_DISTANCE  EQU 4 ; steps
 DEF WILD_MON_SHY_DISTANCE    EQU 3 ; steps
@@ -393,10 +396,13 @@ DEF DUNGEON_LAIR_BLOCKS EQU $17 ; only in data/wild/lairs.asm; each tileset has 
 	const UNDERGROUND_SPRING  ; 4
 	const UNDERGROUND_DESERT  ; 5
 	const UNDERGROUND_CRYSTAL ; 6
+	const UNDERGROUND_SWAMP   ; 7
 DEF NUM_UNDERGROUND_BIOMES EQU const_value
+	assert BIOME_UNDERGROUND + NUM_UNDERGROUND_BIOMES == NUM_WILDS_HABITATS
 
 DEF UNDERGROUND_FLOOR         EQU 2 ; wWildDungeonFloor; the lairs are below it
 DEF MAX_UNDERGROUND_ENTRANCES EQU 8 ; per area
+DEF UNDERGROUND_CAVERN_LEVELS EQU 3 ; how much stronger Pokemon are in giant caverns
 
 ; block IDs of all underground tilesets
 ; The first ones are the same as in dungeons, for the rock between the rooms. They are the same in all

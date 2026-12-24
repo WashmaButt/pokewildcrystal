@@ -54,6 +54,7 @@
 	const TILESET_WILDS_UG_SPRING       ; 33
 	const TILESET_WILDS_UG_DESERT       ; 34
 	const TILESET_WILDS_UG_CRYSTAL      ; 35
+	const TILESET_WILDS_UG_SWAMP        ; 36
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size

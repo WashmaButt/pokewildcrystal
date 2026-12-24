@@ -194,3 +194,12 @@ INCBIN "data/tilesets/wilds_ug_crystal_metatiles.bin"
 
 TilesetWildsUgCrystalColl::
 INCLUDE "data/tilesets/wilds_ug_crystal_collision.asm"
+
+TilesetWildsUgSwampGFX::
+INCBIN "gfx/tilesets/wilds_ug_swamp.2bpp.lz"
+
+TilesetWildsUgSwampMeta::
+INCBIN "data/tilesets/wilds_ug_swamp_metatiles.bin"
+
+TilesetWildsUgSwampColl::
+INCLUDE "data/tilesets/wilds_ug_swamp_collision.asm"

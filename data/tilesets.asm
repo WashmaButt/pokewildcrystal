@@ -67,4 +67,5 @@ Tilesets::
 	tileset TilesetWildsUgSpring
 	tileset TilesetWildsUgDesert
 	tileset TilesetWildsUgCrystal
+	tileset TilesetWildsUgSwamp
 	assert_table_length NUM_TILESETS + 1

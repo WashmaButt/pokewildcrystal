@@ -1,8 +1,8 @@
 ; Wild Pokemon of the generated world, by biome, distance from camp and time of day.
 ; Those from closer to camp can also appear farther away, so a world doesn't need every
-; biome right next to the camp (see WildChooseMon in engine/overworld/wildgen.asm).
+; biome right next to the camp (see engine/overworld/wildencounters.asm).
 ; The chance of each slot is in WildsSlotChances. Levels depend on distance alone
-; (see ChooseWildsEncounter in engine/overworld/wildgen.asm).
+; (see engine/overworld/wildencounters.asm).
 
 WildsSlotChances:
 ; running total out of 100
@@ -34,6 +34,14 @@ WildsFriendlyMons:
 	db  0, 0,         0, 0,          0, 0         ; ice cave
 	db  0, 0,         0, 0,          0, 0         ; lava cave
 	db  0, 0,         0, 0,          0, 0         ; sunken ruins
+	db  0, 0,         0, 0,          0, 0         ; spacious cave
+	db  0, 0,         0, 0,          0, 0         ; icy cave
+	db  0, 0,         0, 0,          0, 0         ; volcanic cave
+	db  0, 0,         0, 0,          0, 0         ; grassland cave
+	db  0, 0,         0, 0,          0, 0         ; riverbank cave
+	db  0, 0,         0, 0,          0, 0         ; sandsear cave
+	db  0, 0,         0, 0,          0, 0         ; dazzling cave
+	db  0, 0,         0, 0,          0, 0         ; swampy cave
 	assert_table_length NUM_WILDS_HABITATS
 
 WildsMons:
@@ -148,24 +156,21 @@ WildsMons:
 ; cave
 	db ZUBAT, GEODUDE, SANDSHREW, DIGLETT, MACHOP, DUNSPARCE, CLEFAIRY ; floor 1, day
 	db ZUBAT, GEODUDE, SANDSHREW, PARAS, CUBONE, DUNSPARCE, CLEFAIRY ; floor 1, night
-	db GEODUDE, ZUBAT, ONIX, MACHOP, DUGTRIO, SHUCKLE, LARVITAR ; floor 2, day
-	db GEODUDE, GOLBAT, ONIX, GLIGAR, WOBBUFFET, SHUCKLE, LARVITAR ; floor 2, night
+	ds NUM_WILDS_SLOTS * 2 ; the underground is there
 	db GRAVELER, GOLBAT, ONIX, MACHOKE, STEELIX, PUPITAR, AERODACTYL ; floor 3, day
 	db GRAVELER, GOLBAT, SANDSLASH, WOBBUFFET, STEELIX, PUPITAR, AERODACTYL ; floor 3, night
 
 ; ice cave
 	db SWINUB, ZUBAT, SMOOCHUM, SEEL, DELIBIRD, GEODUDE, SHELLDER ; floor 1, day
 	db SWINUB, ZUBAT, SMOOCHUM, SNEASEL, SEEL, GEODUDE, SHELLDER ; floor 1, night
-	db SWINUB, GOLBAT, JYNX, DELIBIRD, SNEASEL, DEWGONG, LAPRAS ; floor 2, day
-	db SWINUB, GOLBAT, SNEASEL, JYNX, DELIBIRD, DEWGONG, LAPRAS ; floor 2, night
+	ds NUM_WILDS_SLOTS * 2 ; the underground is there
 	db PILOSWINE, JYNX, GOLBAT, DEWGONG, SNEASEL, CLOYSTER, LAPRAS ; floor 3, day
 	db PILOSWINE, SNEASEL, GOLBAT, JYNX, DEWGONG, CLOYSTER, LAPRAS ; floor 3, night
 
 ; lava cave
 	db SLUGMA, GEODUDE, KOFFING, DIGLETT, VULPIX, MAGBY, CHARMANDER ; floor 1, day
 	db SLUGMA, ZUBAT, KOFFING, HOUNDOUR, CUBONE, MAGBY, CYNDAQUIL ; floor 1, night
-	db SLUGMA, KOFFING, GRAVELER, GROWLITHE, MAGMAR, RHYHORN, CHARMELEON ; floor 2, day
-	db SLUGMA, KOFFING, GOLBAT, HOUNDOUR, MAGMAR, MAROWAK, QUILAVA ; floor 2, night
+	ds NUM_WILDS_SLOTS * 2 ; the underground is there
 	db MAGCARGO, WEEZING, MAGMAR, GRAVELER, RHYDON, RAPIDASH, CHARIZARD ; floor 3, day
 	db MAGCARGO, WEEZING, MAGMAR, HOUNDOOM, MAROWAK, GOLEM, TYPHLOSION ; floor 3, night
 
@@ -176,4 +181,71 @@ WildsMons:
 	db CHINCHOU, STARMIE, QWILFISH, TENTACRUEL, OCTILLERY, KABUTO, DRATINI ; floor 2, night
 	db LANTURN, SEADRA, STARMIE, MANTINE, OMASTAR, DRAGONAIR, KINGDRA ; floor 3, day
 	db LANTURN, TENTACRUEL, STARMIE, CLOYSTER, KABUTOPS, DRAGONAIR, KINGDRA ; floor 3, night
+
+; The rooms of the underground have distances again, but the last one is for giant caverns. These
+; are mostly the Pokemon of the hideaways in Pokemon Brilliant Diamond and Shining Pearl.
+
+; spacious cave (UNDERGROUND_ROCK)
+	db ZUBAT, GEODUDE, MACHOP, SENTRET, MAGNEMITE, VOLTORB, TYROGUE ; near, day
+	db ZUBAT, GEODUDE, VENONAT, HOOTHOOT, TEDDIURSA, VOLTORB, LICKITUNG ; near, night
+	db GRAVELER, MACHOKE, GOLBAT, RHYHORN, MAGNEMITE, MILTANK, TYROGUE ; far, day
+	db GOLBAT, GRAVELER, VENOMOTH, TEDDIURSA, MURKROW, RHYHORN, LICKITUNG ; far, night
+	db GRAVELER, MACHOKE, RHYDON, MAGNETON, URSARING, STEELIX, AERODACTYL ; cavern, day
+	db GOLBAT, GRAVELER, RHYDON, ELECTRODE, URSARING, STEELIX, SNORLAX ; cavern, night
+
+; icy cave (UNDERGROUND_ICE)
+	db SWINUB, SEEL, DELIBIRD, SMOOCHUM, TEDDIURSA, MAGNEMITE, ELEKID ; near, day
+	db SWINUB, SEEL, SNEASEL, SMOOCHUM, STARYU, MAGNEMITE, ELEKID ; near, night
+	db SWINUB, SEEL, DELIBIRD, JYNX, MR__MIME, DEWGONG, LAPRAS ; far, day
+	db SWINUB, SNEASEL, SEEL, JYNX, DEWGONG, MR__MIME, LAPRAS ; far, night
+	db PILOSWINE, DEWGONG, JYNX, SNEASEL, ELECTABUZZ, CLOYSTER, LAPRAS ; cavern, day
+	db PILOSWINE, SNEASEL, JYNX, DEWGONG, CLOYSTER, ELECTABUZZ, LAPRAS ; cavern, night
+
+; volcanic cave (UNDERGROUND_LAVA)
+	db SLUGMA, GEODUDE, PONYTA, GROWLITHE, VULPIX, MAGBY, CHARMANDER ; near, day
+	db SLUGMA, GEODUDE, HOUNDOUR, KOFFING, VULPIX, MAGBY, CYNDAQUIL ; near, night
+	db SLUGMA, GRAVELER, PONYTA, GROWLITHE, MAGMAR, ONIX, CHARMELEON ; far, day
+	db SLUGMA, HOUNDOUR, GRAVELER, KOFFING, MAGMAR, MAROWAK, QUILAVA ; far, night
+	db MAGCARGO, GRAVELER, RAPIDASH, MAGMAR, ARCANINE, NINETALES, CHARIZARD ; cavern, day
+	db MAGCARGO, HOUNDOOM, MAGMAR, WEEZING, MAROWAK, GOLEM, TYPHLOSION ; cavern, night
+
+; grassland cave (UNDERGROUND_JUNGLE)
+	db CATERPIE, WEEDLE, HOPPIP, BELLSPROUT, PARAS, MAREEP, BULBASAUR ; near, day
+	db ODDISH, VENONAT, SPINARAK, ZUBAT, PARAS, PINECO, CHIKORITA ; near, night
+	db SKIPLOOM, WEEPINBELL, NIDORINA, NIDORINO, FLAAFFY, SCYTHER, PINSIR ; far, day
+	db GLOOM, VENOMOTH, ARIADOS, MURKROW, PARASECT, PINECO, SCYTHER ; far, night
+	db VICTREEBEL, BUTTERFREE, AMPHAROS, TAUROS, SCYTHER, PINSIR, VENUSAUR ; cavern, day
+	db VILEPLUME, VENOMOTH, ARIADOS, PARASECT, FORRETRESS, HERACROSS, MEGANIUM ; cavern, night
+
+; riverbank cave (UNDERGROUND_SPRING)
+	db PSYDUCK, POLIWAG, WOOPER, KRABBY, SLOWPOKE, CORSOLA, SQUIRTLE ; near, day
+	db WOOPER, POLIWAG, SLOWPOKE, KRABBY, STARYU, SHELLDER, TOTODILE ; near, night
+	db POLIWHIRL, PSYDUCK, SLOWPOKE, STARYU, CORSOLA, FARFETCH_D, DRATINI ; far, day
+	db QUAGSIRE, POLIWHIRL, SLOWPOKE, STARYU, LEDIAN, TOGEPI, DRATINI ; far, night
+	db GOLDUCK, POLIWHIRL, SLOWBRO, STARMIE, POLITOED, DRAGONAIR, BLASTOISE ; cavern, day
+	db QUAGSIRE, SLOWBRO, STARMIE, OCTILLERY, POLIWRATH, DRAGONAIR, FERALIGATR ; cavern, night
+
+; sandsear cave (UNDERGROUND_DESERT)
+	db SANDSHREW, GEODUDE, PHANPY, CUBONE, RHYHORN, SHUCKLE, LARVITAR ; near, day
+	db SANDSHREW, CUBONE, GEODUDE, GLIGAR, ONIX, DIGLETT, LARVITAR ; near, night
+	db SANDSLASH, ONIX, GRAVELER, PHANPY, GLIGAR, SHUCKLE, LARVITAR ; far, day
+	db SANDSLASH, CUBONE, ONIX, GLIGAR, DUGTRIO, SHUCKLE, LARVITAR ; far, night
+	db DONPHAN, RHYDON, SANDSLASH, GOLEM, STEELIX, TAUROS, PUPITAR ; cavern, day
+	db MAROWAK, SANDSLASH, GLIGAR, RHYDON, DUGTRIO, STEELIX, PUPITAR ; cavern, night
+
+; dazzling cave (UNDERGROUND_CRYSTAL)
+	db NATU, DROWZEE, SLOWPOKE, GASTLY, DITTO, SNUBBULL, TOGEPI ; near, day
+	db GASTLY, DROWZEE, MISDREAVUS, NATU, DITTO, SMOOCHUM, ELEKID ; near, night
+	db DROWZEE, GIRAFARIG, WOBBUFFET, NATU, DITTO, MR__MIME, TOGEPI ; far, day
+	db GASTLY, MISDREAVUS, WOBBUFFET, KADABRA, DITTO, MR__MIME, CLEFAIRY ; far, night
+	db XATU, HYPNO, GIRAFARIG, KADABRA, DITTO, GRANBULL, TOGETIC ; cavern, day
+	db HAUNTER, MISDREAVUS, KADABRA, HYPNO, DITTO, HOUNDOOM, GENGAR ; cavern, night
+
+; swampy cave (UNDERGROUND_SWAMP)
+	db WOOPER, PARAS, EKANS, BELLSPROUT, TANGELA, GRIMER, YANMA ; near, day
+	db ZUBAT, WOOPER, ODDISH, VENONAT, GRIMER, KOFFING, SPINARAK ; near, night
+	db QUAGSIRE, PARASECT, TANGELA, GRIMER, EXEGGCUTE, ARBOK, LICKITUNG ; far, day
+	db QUAGSIRE, GOLBAT, GLOOM, GRIMER, WEEZING, GLIGAR, LICKITUNG ; far, night
+	db TANGELA, ARBOK, PARASECT, VICTREEBEL, MUK, EXEGGUTOR, NIDOQUEEN ; cavern, day
+	db MUK, WEEZING, GOLBAT, VILEPLUME, ARIADOS, CROBAT, NIDOKING ; cavern, night
 	assert_table_length NUM_WILDS_HABITATS * NUM_WILDS_RINGS * 2

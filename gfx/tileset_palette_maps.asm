@@ -63,6 +63,9 @@ INCLUDE "gfx/tilesets/wilds_ug_desert_palette_map.asm"
 TilesetWildsUgCrystalPalMap:
 INCLUDE "gfx/tilesets/wilds_ug_crystal_palette_map.asm"
 
+TilesetWildsUgSwampPalMap:
+INCLUDE "gfx/tilesets/wilds_ug_swamp_palette_map.asm"
+
 TilesetWildsPavilionPalMap:
 INCLUDE "gfx/tilesets/wilds_pavilion_palette_map.asm"
 

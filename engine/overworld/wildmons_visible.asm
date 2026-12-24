@@ -59,6 +59,11 @@ WildUpdateMons::
 	and %1111
 	add WILD_MON_SPAWN_DELAY
 	ld [hl], a
+	farcall WildIsInCavern
+	jr nc, .not_in_cavern
+	ld a, WILD_MON_CAVERN_DELAY
+	ld [wWildMonTimer], a
+.not_in_cavern
 	ld a, [wPartyCount]
 	and a
 	ret z

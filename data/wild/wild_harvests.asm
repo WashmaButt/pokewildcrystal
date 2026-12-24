@@ -224,10 +224,10 @@ ENDM
 	underground_harvest  JUNGLE, $3a, CUT,   RED_TREE
 	underground_harvest  JUNGLE, $35, DIG,   MEADOW
 	underground_harvests SPRING, BEACH_ROCK, CAVE, ICE_VEIN
-	underground_harvest  SPRING, $37, CUT,   MUSHROOMS
-	underground_harvest  SPRING, $38, CUT,   MUSHROOMS
-	underground_harvest  SPRING, $39, SMASH, ROCK
-	underground_harvest  SPRING, $3a, CUT,   BUSH
+	underground_harvest  SPRING, $37, SMASH, ROCKS
+	underground_harvest  SPRING, $38, SMASH, BEACH_ROCK ; stalagmites
+	underground_harvest  SPRING, $39, SMASH, BEACH_ROCK
+	underground_harvest  SPRING, $3a, SMASH, BEACH_ROCK
 	underground_harvest  SPRING, $35, DIG,   MEADOW
 	underground_harvests DESERT, DESERT_ROCK, DESERT, VOLCANIC_VEIN
 	underground_harvest  DESERT, $37, CUT,   CACTUS
@@ -240,6 +240,12 @@ ENDM
 	underground_harvest  CRYSTAL, $38, SMASH, CRYSTALS
 	underground_harvest  CRYSTAL, $39, SMASH, CRYSTALS
 	underground_harvest  CRYSTAL, $3a, SMASH, CRYSTALS
+	underground_harvests SWAMP, CAVE_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  SWAMP, $37, CUT,   MUSHROOMS
+	underground_harvest  SWAMP, $38, CUT,   MUSHROOMS
+	underground_harvest  SWAMP, $39, CUT,   MUSHROOMS
+	underground_harvest  SWAMP, $3a, CUT,   BUSH
+	underground_harvest  SWAMP, $35, DIG,   MEADOW
 	dw -1 ; end
 
 ; LOOT_* constants; every one has an entry in WildHarvestLoot
