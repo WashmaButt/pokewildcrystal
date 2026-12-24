@@ -23,6 +23,7 @@
 
 DEF UNDERGROUND_CELL_SIZE EQU 32
 DEF UNDERGROUND_SEED      EQU $a7 ; xored with every byte of wWildSeed
+DEF UNDERGROUND_VERSION   EQU 2 ; increase this when places in it change
 DEF UNDERGROUND_CELLS_IN_REACH EQU 3 ; tunnels start this far away
 DEF UNDERGROUND_CORNERS   EQU WILDS_BUFFER_SIZE + 1
 
@@ -40,11 +41,12 @@ DEF UNDERGROUND_FEATURES EQU WILDS_FEATURES
 	const UNDERGROUND_BIOME_F ; 2: not the rock between the rooms
 	const UNDERGROUND_POOL_F  ; 3
 	const UNDERGROUND_GRASS_F ; 4
+	const UNDERGROUND_KEEP_F  ; 5: this part of a pool isn't too thin
 
 DEF UNDERGROUND_TUNNEL       EQU 61 ; tunnels are where the noise is from this value
 DEF UNDERGROUND_TUNNEL_WIDTH EQU 7  ; to this much above it
-DEF UNDERGROUND_ROOM_EDGE    EQU 57
-DEF UNDERGROUND_BIOME_EDGE   EQU 64
+DEF UNDERGROUND_ROOM_EDGE    EQU 54
+DEF UNDERGROUND_BIOME_EDGE   EQU 68
 DEF UNDERGROUND_PILLAR       EQU 104
 DEF UNDERGROUND_VEIN_HASH    EQU 110
 DEF UNDERGROUND_NO_EDGE_HASH EQU 5 << 4
@@ -53,9 +55,10 @@ DEF UNDERGROUND_ROUGH_HASH   EQU 60
 DEF UNDERGROUND_SPECIAL_HASH EQU 90
 
 ; coordinates in a cell
-DEF UNDERGROUND_ROOM_X      EQU 14 ; or up to three more
+DEF UNDERGROUND_ROOM_X      EQU 12 ; or up to seven more
 DEF UNDERGROUND_BIOME_START EQU 4
 DEF UNDERGROUND_BIOME_END   EQU 28
+DEF UNDERGROUND_BIOME_INSETS EQU 3 ; the biome may end up to this much earlier
 
 DEF UNDERGROUND_DUG_PATH EQU 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_PATH_F
 
@@ -63,13 +66,14 @@ DEF UNDERGROUND_DUG_PATH EQU 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_PATH_F
 	const_def 1
 	const UNDERGROUND_HASH_ROOM   ; 1
 	const UNDERGROUND_HASH_ROOM2  ; 2
-	const UNDERGROUND_HASH_BIOME  ; 3
+	const UNDERGROUND_HASH_PATHS  ; 3
 	const UNDERGROUND_HASH_TREE   ; 4
 	const UNDERGROUND_HASH_EDGE   ; 5: and 6
 	const_skip
 	const UNDERGROUND_HASH_CURVE  ; 7: and 8
 	const_skip
 	const UNDERGROUND_HASH_VEIN   ; 9
+	const UNDERGROUND_HASH_BIOMES ; 10: and 11
 
 DEF UNDERGROUND_BLOB_SIZE EQUS "40 - 4 *" ; what .GetDistance adds, for a radius
 
@@ -150,31 +154,82 @@ UndergroundHash:
 
 UndergroundGetCellBiome:
 ; Return the UNDERGROUND_* biome of cell d, e in a. Preserves bc, de and hl.
-	push bc
-	ld c, UNDERGROUND_HASH_BIOME
-	call UndergroundHash
-	pop bc
-	and $f
+; Cells alternate between two groups of biomes like the squares of a chessboard, so neighbors never
+; have the same one. Every 4x2 cells have four of each group, with all of its biomes in them.
 	push hl
+	push bc
+	push de
+	ld a, [wWildGenSeed]
+	xor d
+	xor e
+	and 1
+	ld h, a ; group
+	add UNDERGROUND_HASH_BIOMES
+	ld c, a
+	ld a, e
+	and 1
+	add a
+	bit 1, d
+	jr z, .got_position
+	inc a
+.got_position
+	ld l, a
+	srl d
+	srl d
+	srl e
+	call UndergroundHash
+	ld c, a
+; Shuffle the four positions.
+	xor l
+	and %11
+	ld l, a
+	ld a, c
+	rrca
+	rrca
+	add l
+	and %11
+	ld l, a
+	ld a, h
+	and a
+	jr z, .got_index
+	set 2, l
+	ld a, l
+	cp .Extra - .Biomes
+	jr c, .got_index
+	ld a, c
+	swap a
+	and %11
+	add l
+	ld l, a
+.got_index
+	ld a, l
 	add LOW(.Biomes)
 	ld l, a
 	adc HIGH(.Biomes)
 	sub l
 	ld h, a
 	ld a, [hl]
+	pop de
+	pop bc
 	pop hl
 	ret
 
 .Biomes:
 	table_width 1
-	db UNDERGROUND_ROCK, UNDERGROUND_ROCK
-	db UNDERGROUND_ICE, UNDERGROUND_ICE
-	db UNDERGROUND_LAVA, UNDERGROUND_LAVA
-	db UNDERGROUND_JUNGLE, UNDERGROUND_JUNGLE, UNDERGROUND_JUNGLE
-	db UNDERGROUND_SPRING, UNDERGROUND_SPRING, UNDERGROUND_SPRING
-	db UNDERGROUND_DESERT, UNDERGROUND_DESERT
-	db UNDERGROUND_CRYSTAL, UNDERGROUND_CRYSTAL
-	assert_table_length 16
+	db UNDERGROUND_ROCK
+	db UNDERGROUND_LAVA
+	db UNDERGROUND_JUNGLE
+	db UNDERGROUND_DESERT
+	assert_table_length 4
+	db UNDERGROUND_ICE
+	db UNDERGROUND_SPRING
+	db UNDERGROUND_CRYSTAL
+.Extra: ; one of these takes the fourth place of the second group
+	db UNDERGROUND_ICE
+	db UNDERGROUND_SPRING
+	db UNDERGROUND_CRYSTAL
+	db UNDERGROUND_CRYSTAL
+	assert_table_length 11
 
 WildGetUndergroundTileset::
 ; Return the TILESET_* of the player's cell in c.
@@ -570,16 +625,19 @@ UndergroundDigCell:
 	ld c, UNDERGROUND_HASH_ROOM
 	call UndergroundHash
 	ld b, a
-	and %11
+	and %111
 	add UNDERGROUND_ROOM_X
 	ld [wUndergroundBlob1X], a
 	ld a, b
 	rrca
 	rrca
-	and %11
+	rrca
+	and %111
 	add UNDERGROUND_ROOM_X
 	ld [wUndergroundBlob1Y], a
-	ld a, b
+	ld c, UNDERGROUND_HASH_ROOM2
+	call UndergroundHash
+	ld b, a
 	swap a
 	rrca
 	and %111
@@ -591,9 +649,7 @@ UndergroundDigCell:
 	ld a, [hl]
 	ld [wUndergroundBlob1Size], a
 ; the second one
-	ld c, UNDERGROUND_HASH_ROOM2
-	call UndergroundHash
-	ld b, a
+	ld a, b
 	and %111
 	add a
 	add LOW(.Offsets)
@@ -608,11 +664,12 @@ UndergroundDigCell:
 	ld a, [wUndergroundBlob1Y]
 	add [hl]
 	ld [wUndergroundBlob2Y], a
-	bit 3, b
-	ld a, UNDERGROUND_BLOB_SIZE 4
-	jr z, .got_size
-	ld a, UNDERGROUND_BLOB_SIZE 5
-.got_size
+; It has a size from 4 to 7.
+	srl b
+	ld a, b
+	and %1100
+	cpl
+	add UNDERGROUND_BLOB_SIZE 4 + 1
 	ld [wUndergroundBlob2Size], a
 	push de
 	call .DigRoom
@@ -620,7 +677,7 @@ UndergroundDigCell:
 
 ; Paths go through the middle in the shape of an H, which may lie on its side.
 	push de
-	ld c, UNDERGROUND_HASH_BIOME
+	ld c, UNDERGROUND_HASH_PATHS
 	call UndergroundHash
 	and $80
 	ld [wUndergroundFlipped], a
@@ -720,14 +777,14 @@ UndergroundDigCell:
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .Sizes:
+	db UNDERGROUND_BLOB_SIZE 5
 	db UNDERGROUND_BLOB_SIZE 6
 	db UNDERGROUND_BLOB_SIZE 7
-	db UNDERGROUND_BLOB_SIZE 7
-	db UNDERGROUND_BLOB_SIZE 8
 	db UNDERGROUND_BLOB_SIZE 8
 	db UNDERGROUND_BLOB_SIZE 8
 	db UNDERGROUND_BLOB_SIZE 9
-	db UNDERGROUND_BLOB_SIZE 9
+	db UNDERGROUND_BLOB_SIZE 10
+	db UNDERGROUND_BLOB_SIZE 10
 
 .Offsets:
 	db  5,  0
@@ -745,6 +802,8 @@ UndergroundDigCell:
 .room_row
 	ld [wUndergroundY], a
 	ld b, a
+	call .GetMargin
+	ld [wUndergroundMargin], a
 	ld a, [wUndergroundTop]
 	add b
 	cp UNDERGROUND_CORNERS
@@ -796,6 +855,10 @@ UndergroundDigCell:
 	ld a, [hl] ; UNDERGROUND_SHAPE
 	srl a
 	srl a
+	srl a
+	ld b, a
+	srl a
+	add b
 	add d
 	cp UNDERGROUND_ROOM_EDGE
 	jr nc, .not_open
@@ -810,8 +873,9 @@ UndergroundDigCell:
 	jr c, .no_pillar
 	res UNDERGROUND_OPEN_F, e
 .no_pillar
-	ld a, d
-	cp UNDERGROUND_BIOME_EDGE
+	push bc
+	call .CheckBiome
+	pop bc
 	jr nc, .not_biome
 	set UNDERGROUND_BIOME_F, e
 	ld a, [wUndergroundGrassLevel]
@@ -850,6 +914,46 @@ UndergroundDigCell:
 	inc a
 	cp UNDERGROUND_BIOME_END
 	jp nz, .room_row
+	ret
+
+.CheckBiome:
+; Return carry if the corner in column c, with UNDERGROUND_PLANTS at hl and distance d, is in the
+; biome. Its edge is as rough as the one of the room, so it doesn't end in a straight line.
+	ld a, l
+	sub UNDERGROUND_PLANTS - UNDERGROUND_SHAPE
+	ld l, a
+	ld b, [hl]
+	add UNDERGROUND_PLANTS - UNDERGROUND_SHAPE
+	ld l, a
+	ld a, c
+	call .GetMargin
+	ld c, a
+	ld a, b
+	swap a
+	rrca
+	and UNDERGROUND_BIOME_INSETS
+	add UNDERGROUND_BIOME_START - 1
+	cp c
+	ret nc
+	push hl
+	ld hl, wUndergroundMargin
+	cp [hl]
+	pop hl
+	ret nc
+	ld a, b
+	srl a
+	srl a
+	srl a
+	add d
+	cp UNDERGROUND_BIOME_EDGE
+	ret
+
+.GetMargin:
+; Return how far coordinate a is from the closer side of the cell.
+	cp UNDERGROUND_CELL_SIZE / 2
+	ret c
+	cpl
+	add UNDERGROUND_CELL_SIZE ; - 1 - a
 	ret
 
 .GetDistance:
@@ -1119,20 +1223,28 @@ UndergroundDigEdge:
 	assert_table_length 4
 
 UndergroundTrimPools:
-; Pools keep some distance from walls and paths.
+; Pools keep some distance from walls and paths, and every part of them is at least two corners
+; wide, so there are no puddles.
+; Outside of wWildGenRows, everything counts as open and as a part of a pool.
+	ld hl, wWildGenRows + UNDERGROUND_FEATURES - 1
+	ld b, UNDERGROUND_CORNERS
+	ld a, 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_POOL_F
+.sides_loop
+	ld [hl], a
+	ld de, UNDERGROUND_CORNERS + 1
+	add hl, de
+	ld [hl], a
+	ld de, WILDS_ROW_STRIDE - (UNDERGROUND_CORNERS + 1)
+	add hl, de
+	dec b
+	jr nz, .sides_loop
+
 	ld e, 0
 .row
 	ld a, e
 	call UndergroundGetRow
-; Outside of wWildGenRows, everything counts as open.
 	ld a, l
-	add UNDERGROUND_FEATURES - 1
-	ld l, a
-	ld [hl], 1 << UNDERGROUND_OPEN_F
-	add UNDERGROUND_CORNERS + 1
-	ld l, a
-	ld [hl], 1 << UNDERGROUND_OPEN_F
-	sub UNDERGROUND_CORNERS
+	add UNDERGROUND_FEATURES
 	ld l, a
 	ld d, UNDERGROUND_CORNERS
 .column
@@ -1172,6 +1284,110 @@ UndergroundTrimPools:
 	ld a, e
 	cp UNDERGROUND_CORNERS
 	jr nz, .row
+
+; Mark the corners that are part of a square of four in a pool.
+	ld hl, .Mark
+	call .ForEachPoolCorner
+	ld hl, .RemoveUnmarked
+	; fallthrough
+
+.ForEachPoolCorner:
+; Call hl for all corners of pools, with the corner in hl and its row in e.
+	ld a, l
+	ld [wUndergroundCallback], a
+	ld a, h
+	ld [wUndergroundCallback + 1], a
+	ld e, 0
+.pool_row
+	ld a, e
+	call UndergroundGetRow
+	ld a, l
+	add UNDERGROUND_FEATURES
+	ld l, a
+	ld d, UNDERGROUND_CORNERS
+.pool_column
+	bit UNDERGROUND_POOL_F, [hl]
+	jr z, .next_pool_corner
+	push hl
+	ld b, h
+	ld c, l
+	ld hl, wUndergroundCallback
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	call _hl_
+	pop hl
+.next_pool_corner
+	inc l
+	dec d
+	jr nz, .pool_column
+	inc e
+	ld a, e
+	cp UNDERGROUND_CORNERS
+	jr nz, .pool_row
+	ret
+
+.RemoveUnmarked:
+	ld h, b
+	ld l, c
+	bit UNDERGROUND_KEEP_F, [hl]
+	ret nz
+	res UNDERGROUND_POOL_F, [hl]
+	ret
+
+.Mark:
+	push de
+	ld h, b
+	ld l, c
+	call .GetPairs
+	ld d, a
+	ld a, e
+	and a
+	ld a, %11
+	jr z, .got_pairs_above
+	push hl
+	ld bc, -WILDS_ROW_STRIDE
+	add hl, bc
+	call .GetPairs
+	pop hl
+.got_pairs_above
+	ld b, a
+	ld a, e
+	cp UNDERGROUND_CORNERS - 1
+	ld a, %11
+	jr z, .got_pairs_below
+	push hl
+	push bc
+	ld bc, WILDS_ROW_STRIDE
+	add hl, bc
+	pop bc
+	call .GetPairs
+	pop hl
+.got_pairs_below
+	or b
+	and d
+	pop de
+	ret z
+	set UNDERGROUND_KEEP_F, [hl]
+	ret
+
+.GetPairs:
+; Return in a if the corner at hl is in a pool together with the one at its left (bit 0) and at its
+; right (bit 1).
+	xor a
+	bit UNDERGROUND_POOL_F, [hl]
+	ret z
+	dec hl
+	bit UNDERGROUND_POOL_F, [hl]
+	jr z, .not_left
+	or 1 << 0
+.not_left
+	inc hl
+	inc hl
+	bit UNDERGROUND_POOL_F, [hl]
+	dec hl
+	ret z
+	or 1 << 1
 	ret
 
 .CheckRow:
@@ -1217,30 +1433,32 @@ UndergroundDigLadders:
 	call .Dig
 	dec e
 
+; Go diagonally as far as possible.
 	ld a, [wWildGenX]
 	call .GetPath
-	ld c, a
-.horizontal
-	ld a, d
-	cp c
-	jr z, .vertical
-	call .StepA
-	ld d, a
-	call .Dig
-	jr .horizontal
-.vertical
+	ld b, a
 	ld a, [wWildGenY]
 	call .GetPath
 	ld c, a
-.vertical_loop
+.step
+	ld a, d
+	cp b
+	jr z, .got_x
+	call .StepA
+	ld d, a
+	call .Dig
+.got_x
 	ld a, e
 	cp c
-	jr z, .done
+	jr z, .got_y
 	call .StepA
 	ld e, a
 	call .Dig
-	jr .vertical_loop
-.done
+	jr .step
+.got_y
+	ld a, d
+	cp b
+	jr nz, .step
 	pop hl
 	pop bc
 	dec b
@@ -1248,7 +1466,7 @@ UndergroundDigLadders:
 	ret
 
 .StepA:
-; Move a towards c.
+; Move a towards what it was compared to.
 	jr c, .up
 	dec a
 	ret
@@ -1669,7 +1887,7 @@ WildUndergroundGoDown::
 ; lair below it, return carry and the block above which they arrive in d, e.
 	call WildIsUnderground
 	ret nc
-	ld a, 1
+	ld a, UNDERGROUND_VERSION
 	ld [wWildUndergroundVersion], a
 	ld a, [wWildDungeonFloor]
 	cp UNDERGROUND_FLOOR
@@ -1908,12 +2126,12 @@ WildCheckPlayerStuck::
 ; games saved before the generator changed.
 	call CheckWilds
 	ret nc
-; Dungeons had a second and a third floor before the underground.
+; Dungeons had a second and a third floor before the underground, and its layout has changed.
 	ld hl, wWildUndergroundVersion
 	ld a, [hl]
-	ld [hl], 1
-	and a
-	jr nz, .has_underground
+	ld [hl], UNDERGROUND_VERSION
+	cp UNDERGROUND_VERSION
+	jr z, .has_underground
 	call WildIsUnderground
 	ret c
 .has_underground

@@ -1033,6 +1033,7 @@ wUndergroundBlob2Y:: db
 wUndergroundX:: db
 wUndergroundY:: db
 wUndergroundRow:: dw
+wUndergroundMargin:: db
 wUndergroundRowHash::
 wUndergroundCaveBlock:: db
 ; tunnels between two cells
@@ -3453,7 +3454,7 @@ wWildSkyExplored:: flag_array 256 ; like wWildExplored, above the clouds
 wWildSkyExploredEnd::
 
 ; the underground (see engine/overworld/wildunderground.asm)
-wWildUndergroundVersion:: db ; nonzero if the game was saved with it
+wWildUndergroundVersion:: db ; the UNDERGROUND_VERSION that the game was saved with, or 0
 wWildUndergroundLairs:: db ; a bit for each LEGEND_* below the current room
 
 	ds 15
