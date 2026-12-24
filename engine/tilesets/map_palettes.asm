@@ -53,6 +53,7 @@ GetBGMapTilePalettes:
 	ld a, [hl]
 	bit B_OAM_PAL1, a
 	jr nz, .alias
+.no_alias
 	pop hl
 	ld [de], a
 .got_attribute
@@ -64,6 +65,8 @@ GetBGMapTilePalettes:
 	ret
 
 .alias
+	bit B_OAM_PRIO, a
+	jr nz, .no_alias ; $ff in the tilesets without aliases
 	and ~OAM_PAL1
 	ld [de], a
 	push de
