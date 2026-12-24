@@ -45,6 +45,15 @@ endr
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
+; the tiles of the underground's shores that move: the first ones after those of the rock, in vTiles2
+; and vTiles5
+DEF UNDERGROUND_SHORE_TILE EQU $0e
+DEF UNDERGROUND_SHORE_BANK_1_TILE EQU $0f
+DEF NUM_UNDERGROUND_WATER_SHORE_TILES EQU 44
+DEF NUM_UNDERGROUND_LAVA_SHORE_TILES EQU 56
+DEF NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES EQU 12
+DEF UNDERGROUND_SHORE_LENGTH EQU 3 + 8 * 2 ; of an entry in UndergroundWaterShores
+
 TilesetWildsUgRockAnim:
 TilesetWildsUgJungleAnim:
 TilesetWildsUgSpringAnim:
@@ -57,9 +66,10 @@ TilesetWildsUgPrimalAnim:
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames2
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames3
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames4
-rept 12
-	tileframe WaitTileAnimation
+for n, NUM_UNDERGROUND_WATER_SHORE_TILES / 4
+	tileframe AnimateUndergroundShoreTiles, UndergroundWaterShores + n * UNDERGROUND_SHORE_LENGTH
 endr
+	tileframe WaitTileAnimation
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
@@ -68,9 +78,11 @@ TilesetWildsUgLavaAnim:
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames2
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames3
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames4
-rept 16
-	tileframe WaitTileAnimation
+for n, NUM_UNDERGROUND_LAVA_SHORE_TILES / 4
+	tileframe AnimateUndergroundShoreTiles, UndergroundLavaShores + n * UNDERGROUND_SHORE_LENGTH
 endr
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 

@@ -315,6 +315,64 @@ WildsUndergroundWaterTiles:
 WildsUndergroundLavaTiles:
 	INCBIN "gfx/tilesets/wilds/underground_lava.2bpp"
 
+AnimateUndergroundShoreTiles:
+; Input de points to the bank and the address in VRAM, then the source of four tiles for each value
+; of the timer.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld h, d
+	ld l, e
+	ld a, [hli]
+	ldh [rVBK], a
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	ld a, [wTileAnimationTimer]
+	and %111
+	add a
+	add l
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	jp AnimateWildsShoreTiles.WriteFourTiles
+
+MACRO shore_tiles
+; source, tiles of VRAM, tile in these, tiles per frame, frame for each value of the timer
+	db BANK(\2)
+	dw \2 tile (\3)
+	for i, 5, _NARG + 1
+		dw \1 + (\<i> * \4 + SHORE_TILE) * TILE_SIZE
+	endr
+ENDM
+
+; The foam at the shores of the underground's pools. The tiles that move are the first ones after
+; those of the rock. They are the same for every tileset with water.
+UndergroundWaterShores:
+for SHORE_TILE, 0, NUM_UNDERGROUND_WATER_SHORE_TILES, 4
+	shore_tiles UndergroundWaterShoreTiles, vTiles2, UNDERGROUND_SHORE_TILE + SHORE_TILE, NUM_UNDERGROUND_WATER_SHORE_TILES, 0, 0, 1, 1, 2, 2, 1, 1
+endr
+
+UndergroundLavaShores:
+for SHORE_TILE, 0, NUM_UNDERGROUND_LAVA_SHORE_TILES, 4
+if SHORE_TILE < NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES
+	shore_tiles UndergroundLavaShoreTiles, vTiles2, UNDERGROUND_SHORE_TILE + SHORE_TILE, NUM_UNDERGROUND_LAVA_SHORE_TILES, 0, 0, 1, 1, 3, 2, 5, 4
+else
+	shore_tiles UndergroundLavaShoreTiles, vTiles5, UNDERGROUND_SHORE_BANK_1_TILE + SHORE_TILE - NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES, NUM_UNDERGROUND_LAVA_SHORE_TILES, 0, 0, 1, 1, 3, 2, 5, 4
+endc
+endr
+
+UndergroundWaterShoreTiles:
+	INCBIN "gfx/tilesets/wilds/underground_water_shore.2bpp"
+
+UndergroundLavaShoreTiles:
+	INCBIN "gfx/tilesets/wilds/underground_lava_shore.2bpp"
+
 DEF NUM_WILDS_SHORE_FRAMES EQU 7
 
 AnimateWildsShoreTiles:
@@ -349,6 +407,8 @@ AnimateWildsShoreTiles:
 
 	ld a, BANK(vTiles5)
 	ldh [rVBK], a
+.WriteFourTiles:
+; Copy four tiles from hl to de, then restore the stack pointer from bc and VRAM bank 0.
 	ld sp, hl
 	ld h, d
 	ld l, e
