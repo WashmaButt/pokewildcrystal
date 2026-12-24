@@ -190,7 +190,7 @@ WildHarvests:
 	harvest HARVEST_GROTTO + GROTTO_CRYSTALS + 1, SMASH, CRYSTALS
 	harvest HARVEST_GROTTO + GROTTO_CRYSTALS + 2, SMASH, CRYSTALS
 	harvest HARVEST_GROTTO + GROTTO_LIT_CRYSTALS, SMASH, CRYSTALS
-; the underground; the rock between the rooms is the one of DUNGEON_CAVE
+; the underground, where each biome has its own specialty; the rock between the rooms is the one of DUNGEON_CAVE
 MACRO underground_harvest
 ; biome, block, tool, loot
 	harvest HARVEST_UNDERGROUND + $100 * UNDERGROUND_\1 + (\2), \3, \4
@@ -201,49 +201,49 @@ MACRO underground_harvests
 	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_ROUGH_FLOOR, DIG,   \3
 	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_VEIN,        SMASH, \4
 ENDM
-	underground_harvests ROCK, CAVE_ROCK, CAVE, CAVE_VEIN
-	underground_harvest  ROCK, $37, SMASH, ROCKS
-	underground_harvest  ROCK, $38, SMASH, ROCK
-	underground_harvest  ROCK, $39, SMASH, ROCK
-	underground_harvest  ROCK, $3a, SMASH, ROCK
+	underground_harvests ROCK, METAL_ROCK, CAVE, METAL_VEIN
+	underground_harvest  ROCK, $37, SMASH, METAL_ROCK
+	underground_harvest  ROCK, $38, SMASH, METAL_ROCK
+	underground_harvest  ROCK, $39, SMASH, METAL_ROCK
+	underground_harvest  ROCK, $3a, SMASH, METAL_ROCK
 	underground_harvest  ROCK, $35, DIG,   CAVE
-	underground_harvests ICE, ICE_ROCK, CAVE, ICE_VEIN
+	underground_harvests ICE, FROZEN_ROCK, CAVE, ICE_VEIN
 	underground_harvest  ICE, $37, CUT,   SNOWY_TREE
 	underground_harvest  ICE, $38, CUT,   DRY_BUSH
-	underground_harvest  ICE, $39, SMASH, CRYSTALS
-	underground_harvest  ICE, $3a, SMASH, ICE_ROCK
-	underground_harvests LAVA, VOLCANIC_ROCK, CAVE, VOLCANIC_VEIN
-	underground_harvest  LAVA, $37, SMASH, VOLCANIC_ROCK
-	underground_harvest  LAVA, $38, SMASH, VOLCANIC_ROCK
-	underground_harvest  LAVA, $39, SMASH, VOLCANIC_ROCK
-	underground_harvest  LAVA, $3a, SMASH, VOLCANIC_ROCK
-	underground_harvests JUNGLE, CAVE_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  ICE, $39, SMASH, FROZEN_ROCK
+	underground_harvest  ICE, $3a, SMASH, FROZEN_ROCK
+	underground_harvests LAVA, FIERY_ROCK, CAVE, VOLCANIC_VEIN
+	underground_harvest  LAVA, $37, SMASH, FIERY_ROCK
+	underground_harvest  LAVA, $38, SMASH, FIERY_ROCK
+	underground_harvest  LAVA, $39, SMASH, FIERY_ROCK
+	underground_harvest  LAVA, $3a, SMASH, FIERY_ROCK
+	underground_harvests JUNGLE, JUNGLE_ROCK, CAVE, JUNGLE_VEIN
 	underground_harvest  JUNGLE, $37, CUT,   RED_TREE
-	underground_harvest  JUNGLE, $38, CUT,   LARGE_GRN_TREE
-	underground_harvest  JUNGLE, $39, CUT,   BUSH
+	underground_harvest  JUNGLE, $38, CUT,   JUNGLE_TREE
+	underground_harvest  JUNGLE, $39, CUT,   JUNGLE_BUSH
 	underground_harvest  JUNGLE, $3a, CUT,   RED_TREE
 	underground_harvest  JUNGLE, $35, DIG,   MEADOW
-	underground_harvests SPRING, BEACH_ROCK, CAVE, ICE_VEIN
-	underground_harvest  SPRING, $37, SMASH, ROCKS
-	underground_harvest  SPRING, $38, SMASH, BEACH_ROCK ; stalagmites
-	underground_harvest  SPRING, $39, SMASH, BEACH_ROCK
-	underground_harvest  SPRING, $3a, SMASH, BEACH_ROCK
+	underground_harvests SPRING, SPRING_ROCK, CAVE, ICE_VEIN
+	underground_harvest  SPRING, $37, SMASH, SPRING_ROCK
+	underground_harvest  SPRING, $38, SMASH, SPRING_ROCK ; stalagmites
+	underground_harvest  SPRING, $39, SMASH, SPRING_ROCK
+	underground_harvest  SPRING, $3a, SMASH, SPRING_ROCK
 	underground_harvest  SPRING, $35, DIG,   MEADOW
-	underground_harvests DESERT, DESERT_ROCK, DESERT, VOLCANIC_VEIN
+	underground_harvests DESERT, SUNNY_ROCK, DESERT, SUNNY_VEIN
 	underground_harvest  DESERT, $37, CUT,   CACTUS
 	underground_harvest  DESERT, $38, CUT,   CACTUS
-	underground_harvest  DESERT, $39, SMASH, DESERT_ROCK
+	underground_harvest  DESERT, $39, SMASH, SUNNY_ROCK
 	underground_harvest  DESERT, $3a, CUT,   DRY_BUSH
 	underground_harvest  DESERT, $35, DIG,   DESERT
-	underground_harvests CRYSTAL, CAVE_ROCK, CAVE, CAVE_VEIN
-	underground_harvest  CRYSTAL, $37, SMASH, CRYSTALS
-	underground_harvest  CRYSTAL, $38, SMASH, CRYSTALS
-	underground_harvest  CRYSTAL, $39, SMASH, CRYSTALS
-	underground_harvest  CRYSTAL, $3a, SMASH, CRYSTALS
-	underground_harvests SWAMP, CAVE_ROCK, CAVE, CAVE_VEIN
-	underground_harvest  SWAMP, $37, CUT,   MUSHROOMS
-	underground_harvest  SWAMP, $38, CUT,   MUSHROOMS
-	underground_harvest  SWAMP, $39, CUT,   MUSHROOMS
+	underground_harvests CRYSTAL, MOON_CRYSTALS, CAVE, CAVE_VEIN
+	underground_harvest  CRYSTAL, $37, SMASH, MOON_CRYSTALS
+	underground_harvest  CRYSTAL, $38, SMASH, MOON_CRYSTALS
+	underground_harvest  CRYSTAL, $39, SMASH, MOON_CRYSTALS
+	underground_harvest  CRYSTAL, $3a, SMASH, MOON_CRYSTALS
+	underground_harvests SWAMP, MUDDY_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  SWAMP, $37, CUT,   SWAMP_MUSHROOMS
+	underground_harvest  SWAMP, $38, CUT,   SWAMP_MUSHROOMS
+	underground_harvest  SWAMP, $39, CUT,   SWAMP_MUSHROOMS
 	underground_harvest  SWAMP, $3a, CUT,   BUSH
 	underground_harvest  SWAMP, $35, DIG,   MEADOW
 	underground_harvests PRIMAL, CAVE_ROCK, CAVE, CAVE_VEIN
@@ -270,6 +270,7 @@ ENDM
 	const LOOT_LARGE_SNOWY_TREE
 	const LOOT_DARK_TREE
 	const LOOT_LARGE_DARK_TREE
+	const LOOT_JUNGLE_TREE
 DEF NUM_APRICORN_LOOTS EQU const_value
 	const LOOT_BUSH
 	const LOOT_CACTUS
@@ -301,6 +302,19 @@ DEF NUM_APRICORN_LOOTS EQU const_value
 	const LOOT_SKY_FEATHER
 	const LOOT_CRYSTALS
 	const LOOT_BONES
+	const LOOT_METAL_ROCK
+	const LOOT_FROZEN_ROCK
+	const LOOT_FIERY_ROCK
+	const LOOT_JUNGLE_ROCK
+	const LOOT_JUNGLE_BUSH
+	const LOOT_SPRING_ROCK
+	const LOOT_SUNNY_ROCK
+	const LOOT_MOON_CRYSTALS
+	const LOOT_MUDDY_ROCK
+	const LOOT_SWAMP_MUSHROOMS
+	const LOOT_METAL_VEIN
+	const LOOT_JUNGLE_VEIN
+	const LOOT_SUNNY_VEIN
 DEF NUM_LOOTS EQU const_value
 
 MACRO loot
@@ -342,6 +356,8 @@ WildHarvestLoot:
 	db MINT_BERRY, MINT_BERRY, BITTER_BERRY, BITTER_BERRY, HEAL_POWDER, SPELL_TAG, SPELL_TAG, BLACKGLASSES
 	loot BLK_APRICORN, 2, 5, 50 percent ; LOOT_LARGE_DARK_TREE
 	db MINT_BERRY, MIRACLEBERRY, HEAL_POWDER, REVIVAL_HERB, SPELL_TAG, SPELL_TAG, BLACKGLASSES, LEAF_STONE
+	loot GRN_APRICORN, 1, 4, 50 percent ; LOOT_JUNGLE_TREE
+	db BERRY, GOLD_BERRY, MYSTERYBERRY, SILVERPOWDER, MIRACLE_SEED, STICK, LEAF_STONE, LEAF_STONE
 	loot STICK, 1, 1, 40 percent ; LOOT_BUSH
 	db BERRY, PRZCUREBERRY, MINT_BERRY, BITTER_BERRY, SILVERPOWDER, MIRACLE_SEED, MIRACLE_SEED, ENERGYPOWDER
 	loot BERRY_JUICE, 1, 1, 25 percent ; LOOT_CACTUS
@@ -406,6 +422,33 @@ WildHarvestLoot:
 ; between the bones of the primeval cave, the only place with fossils (DIG)
 	loot 0, 1, 1, 60 percent ; LOOT_BONES
 	db HARD_STONE, STARDUST, STAR_PIECE, THICK_CLUB, HARVEST_FOSSIL, HARVEST_FOSSIL, HARVEST_FOSSIL, HARVEST_FOSSIL
+; underground
+	loot HARD_STONE, 1, 4, 50 percent ; LOOT_METAL_ROCK
+	db METAL_POWDER, METAL_POWDER, METAL_POWDER, METAL_COAT, METAL_COAT, EVERSTONE, STARDUST, NUGGET
+	loot HARD_STONE, 1, 2, 50 percent ; LOOT_FROZEN_ROCK
+	db NEVERMELTICE, NEVERMELTICE, NEVERMELTICE, METAL_POWDER, STARDUST, STARDUST, STAR_PIECE, WATER_STONE
+	loot HARD_STONE, 1, 2, 50 percent ; LOOT_FIERY_ROCK
+	db CHARCOAL, CHARCOAL, METAL_POWDER, METAL_POWDER, METAL_COAT, STARDUST, FIRE_STONE, FIRE_STONE
+	loot HARD_STONE, 1, 2, 50 percent ; LOOT_JUNGLE_ROCK
+	db MIRACLE_SEED, MIRACLE_SEED, METAL_POWDER, METAL_POWDER, EVERSTONE, STARDUST, LEAF_STONE, LEAF_STONE
+	loot STICK, 1, 1, 50 percent ; LOOT_JUNGLE_BUSH
+	db BERRY, MINT_BERRY, BITTER_BERRY, SILVERPOWDER, MIRACLE_SEED, ENERGYPOWDER, LEAF_STONE, LEAF_STONE
+	loot HARD_STONE, 1, 2, 50 percent ; LOOT_SPRING_ROCK
+	db SOFT_SAND, METAL_POWDER, PEARL, PEARL, BIG_PEARL, KINGS_ROCK, WATER_STONE, WATER_STONE
+	loot HARD_STONE, 1, 2, 50 percent ; LOOT_SUNNY_ROCK
+	db SOFT_SAND, SOFT_SAND, METAL_POWDER, METAL_POWDER, EVERSTONE, STARDUST, SUN_STONE, SUN_STONE
+	loot STARDUST, 1, 2, 50 percent ; LOOT_MOON_CRYSTALS
+	db HARD_STONE, HARD_STONE, STAR_PIECE, STAR_PIECE, MOON_STONE, MOON_STONE, THUNDERSTONE, THUNDERSTONE
+	loot HARD_STONE, 1, 2, 50 percent ; LOOT_MUDDY_ROCK
+	db POISON_BARB, POISON_BARB, METAL_POWDER, METAL_POWDER, HEAL_POWDER, ENERGY_ROOT, STARDUST, BIG_MUSHROOM
+	loot TINYMUSHROOM, 1, 2, 50 percent ; LOOT_SWAMP_MUSHROOMS
+	db TINYMUSHROOM, POISON_BARB, POISON_BARB, HEAL_POWDER, HEAL_POWDER, REVIVAL_HERB, BIG_MUSHROOM, BIG_MUSHROOM
+	loot METAL_COAT, 1, 1, 100 percent ; LOOT_METAL_VEIN
+	db THUNDERSTONE, MOON_STONE, METAL_COAT, UP_GRADE, UP_GRADE, STAR_PIECE, NUGGET, NUGGET
+	loot LEAF_STONE, 1, 1, 100 percent ; LOOT_JUNGLE_VEIN
+	db LEAF_STONE, SUN_STONE, MIRACLE_SEED, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
+	loot SUN_STONE, 1, 1, 100 percent ; LOOT_SUNNY_VEIN
+	db SUN_STONE, FIRE_STONE, EVERSTONE, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
 	assert_table_length NUM_LOOTS
 
 WildFossilMons:
