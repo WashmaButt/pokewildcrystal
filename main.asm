@@ -380,6 +380,10 @@ INCLUDE "engine/battle/misc.asm"
 SECTION "bank3F", ROMX
 
 INCLUDE "engine/tilesets/tileset_anims.asm"
+
+
+SECTION "NPC Trades", ROMX
+
 INCLUDE "engine/events/npc_trade.asm"
 
 

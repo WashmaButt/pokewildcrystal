@@ -7,16 +7,20 @@ MACRO tileframe
 	dw \1 ; function
 ENDM
 
+DEF NUM_WILDS_SHALLOWS_TILES EQU 11
+DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
+DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
+DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
+
 TilesetWildsAnim:
 for n, 0, 16, 4
 	tileframe AnimateWildsShoreTiles, n
 endr
 	tileframe WaitTileAnimation
 	tileframe AnimateWildsWaterTile
-	tileframe WaitTileAnimation
 	tileframe AnimateFlowerTile
-rept 10
-	tileframe WaitTileAnimation
+for n, NUM_WILDS_SHALLOWS_TILES
+	tileframe AnimateWildsShallowsTile, WildsShallows + n * WILDS_SHALLOWS_LENGTH
 endr
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
@@ -87,6 +91,26 @@ endr
 	tileframe DoneTileAnimation
 
 TilesetWildsSkyAnim:
+; the waterfall and the water, at the pace of Pokemon Orange, and the shores of the lagoons
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames4
+for n, 4
+	tileframe AnimateWildsSkyShoreTile, WildsSkyShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+for n, 4, NUM_WILDS_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+	tileframe WaitTileAnimation
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
 TilesetWildsPavilionAnim:
 ; the waterfall and the water, at the pace of Pokemon Orange
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18

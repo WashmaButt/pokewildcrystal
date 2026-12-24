@@ -290,6 +290,121 @@ WildsSkyWaterTiles:
 ; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
 	INCBIN "gfx/tilesets/wilds/sky_water.2bpp"
 
+AnimateWildsSkyShoreTile:
+; Input de points to the destination in VRAM, then the source for each frame.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld h, d
+	ld l, e
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	call GetWildsShoreFrame
+	ld sp, hl
+	ld h, d
+	ld l, e
+	jp WriteTile
+
+AnimateWildsShallowsTile:
+; Input de points to a tile of the wilds, then the source for each frame. The tile has its place in
+; VRAM only while the area needs it.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld h, d
+	ld l, e
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	call GetWildsShoreFrame
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a ; AnimateTileset restores this and the VRAM bank
+	ld a, [de]
+	and a
+	ret z
+	cp WILDS_BANK_1_SLOTS
+	jr c, .bank_0
+	sub WILDS_BANK_1_SLOTS
+	cp WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS
+	jr c, .got_tile
+	add WILDS_EXTRA_TILES - (WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS)
+.got_tile
+	ld e, a
+	ld a, 1
+	ldh [rVBK], a
+	ld a, e
+.bank_0
+	ld sp, hl
+	ld h, HIGH(vTiles0) >> 4
+	bit 7, a
+	jr nz, .tiles_1
+	ld h, HIGH(vTiles2) >> 4
+.tiles_1
+	ld l, a
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	jp WriteTile
+
+GetWildsShoreFrame:
+; Point hl to the current one of the frames at hl. Preserves bc and de.
+	ld a, [wTileAnimationTimer]
+	and %110
+	add l
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ret
+
+MACRO shore_frames
+; destination, source, tile in that, tiles per frame: the waves come and go
+	dw \1
+	for i, 3
+		dw \2 + (i * \4 + \3) * TILE_SIZE
+	endr
+	dw \2 + (\4 + \3) * TILE_SIZE
+ENDM
+
+WildsSkyShores:
+	shore_frames vTiles2 tile $41, WildsSkyShoreTiles, 0, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $42, WildsSkyShoreTiles, 1, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $43, WildsSkyShoreTiles, 2, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $49, WildsSkyShoreTiles, 3, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4a, WildsSkyShoreTiles, 4, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4b, WildsSkyShoreTiles, 5, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4c, WildsSkyShoreTiles, 6, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4d, WildsSkyShoreTiles, 7, NUM_WILDS_SKY_SHORE_TILES
+	assert @ - WildsSkyShores == NUM_WILDS_SKY_SHORE_TILES * WILDS_SKY_SHORE_LENGTH
+
+WildsSkyShoreTiles:
+	INCBIN "gfx/tilesets/wilds/sky_shore.2bpp"
+
+; shallow water, then where it meets deep water
+WildsShallows:
+	shore_frames wWildTileSlots + $84, WildsShallowsTiles,  0, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $85, WildsShallowsTiles,  1, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $86, WildsShallowsTiles,  2, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $87, WildsShallowsTiles,  3, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $89, WildsShallowsTiles,  4, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8b, WildsShallowsTiles,  5, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8c, WildsShallowsTiles,  6, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8d, WildsShallowsTiles,  7, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8e, WildsShallowsTiles,  8, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8f, WildsShallowsTiles,  9, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $93, WildsShallowsTiles, 10, NUM_WILDS_SHALLOWS_TILES
+	assert @ - WildsShallows == NUM_WILDS_SHALLOWS_TILES * WILDS_SHALLOWS_LENGTH
+
+WildsShallowsTiles:
+	INCBIN "gfx/tilesets/wilds/shallows.2bpp"
+
 ; seaweed, two tiles, and a bubble
 WildsGrottoFrames1: dw vTiles2 tile $00, WildsGrottoTiles + 0 * 8 tiles
 WildsGrottoFrames2: dw vTiles2 tile $01, WildsGrottoTiles + 1 * 8 tiles
