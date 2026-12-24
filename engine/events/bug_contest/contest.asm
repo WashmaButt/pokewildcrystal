@@ -30,7 +30,7 @@ BugCatchingContestOutOfBallsScript:
 
 BugCatchingContestReturnToGateScript:
 	closetext
-	jumpstd BugContestResultsWarpScript
+	end
 
 BugCatchingContestTimeUpText:
 	text_far _BugCatchingContestTimeUpText

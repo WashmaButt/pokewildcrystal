@@ -257,10 +257,6 @@ FlashFunction:
 	ret
 
 .CheckUseFlash:
-	push hl
-	farcall SpecialAerodactylChamber
-	pop hl
-	jr c, .useflash
 	ld a, [wTimeOfDayPalset]
 	cp DARKNESS_PALSET
 	jr nz, .notadarkcave
@@ -386,7 +382,6 @@ UsedSurfScript:
 	end
 
 .stubbed_fn
-	farcall StubbedTrainerRankings_Surf
 	ret
 
 UsedSurfText:
@@ -678,7 +673,6 @@ Script_UsedWaterfall:
 	ld a, [wPlayerTileCollision]
 	call CheckWaterfallTile
 	ret z
-	farcall StubbedTrainerRankings_Waterfall
 	ld a, $1
 	ld [wScriptVar], a
 	ret
@@ -796,7 +790,6 @@ EscapeRopeOrDig:
 	ret
 
 .escaperope
-	farcall SpecialKabutoChamber
 	ld hl, .UsedEscapeRopeScript
 	call QueueScript
 	ld a, JUMPTABLE_EXIT | $1

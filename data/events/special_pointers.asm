@@ -40,22 +40,14 @@ SpecialsPointers::
 	add_special MagikarpHouseSign
 	add_special HealParty ; this is both a special and a predef
 	add_special PokemonCenterPC
-	add_special PlayersHousePC
 	add_special DayCareMan
 	add_special DayCareLady
 	add_special DayCareManOutside
 	add_special MoveDeletion
-	add_special BankOfMom
 	add_special MagnetTrain
 	add_special NameRival
-	add_special SetDayOfWeek
 	add_special OverworldTownMap
-	add_special UnownPrinter
 	add_special MapRadio
-	add_special UnownPuzzle
-	add_special SlotMachine
-	add_special CardFlip
-	add_special UnusedMemoryGame ; unused
 	add_special ClearBGPalettesBufferScreen ; unused
 	add_special FadeOutToWhite
 	add_special BattleTowerFade
@@ -102,9 +94,6 @@ SpecialsPointers::
 	add_special DisplayLinkRecord
 	add_special GetFirstPokemonHappiness
 	add_special CheckFirstMonIsEgg
-	add_special RandomUnseenWildMon
-	add_special RandomPhoneWildMon
-	add_special RandomPhoneMon
 	add_special LoadUsedSpritesGFX
 	add_special PlaySlowCry
 	add_special SnorlaxAwake
@@ -122,63 +111,26 @@ SpecialsPointers::
 	add_special PrintDiploma
 
 ; Crystal only
-	add_special Function11ac3e
-	add_special TradeCornerHoldMon
-	add_special Function11b5e8
-	add_special Function11b7e5
-	add_special Function11b879
-	add_special Function11b920
-	add_special Function11b93b
-	add_special BattleTowerRoomMenu
-	add_special Function1700ba
-	add_special Function170114
 	add_special BattleTowerBattle
 	add_special Function1704e1
 	add_special UnusedBattleTowerDummySpecial1
 	add_special LoadOpponentTrainerAndPokemonWithOTSprite
-	add_special Function11ba38
 	add_special CheckForBattleTowerRules
 	add_special GiveOddEgg
 	add_special Reset ; bank 0
-	add_special Function1011f1
-	add_special Function101220
-	add_special Function101225
-	add_special Function101231
 	add_special MoveTutor
-	add_special OmanyteChamber
-	add_special Function11c1ab
 	add_special BattleTowerAction
-	add_special DisplayUnownWords
-	add_special Menu_ChallengeExplanationCancel
-	add_special Function17d2b6
-	add_special Function17d2ce
-	add_special BattleTowerMobileError
-	add_special AskMobileOrCable
-	add_special HoOhChamber
-	add_special Function102142
 	add_special CelebiShrineEvent
 	add_special CheckCaughtCelebi
 	add_special PokeSeer
-	add_special BuenasPassword
-	add_special BuenaPrize
 	add_special GiveDratini
 	add_special SampleKenjiBreakCountdown
 	add_special BeastsCheck
 	add_special MonCheck
 	add_special SetPlayerPalette
 	add_special UnusedBattleTowerDummySpecial2
-	add_special Mobile_SelectThreeMons
-	add_special Function1037eb
-	add_special Function10383c
-	add_special StubbedTrainerRankings_Healings
 	add_special RefreshSprites
-	add_special Function1037c2
-	add_special CheckMobileAdapterStatusSpecial
-	add_special Function103780
-	add_special Function10387b
-	add_special AskRememberPassword
 	add_special LoadMapPalettes
-	add_special UnusedFindItemInPCOrBag
 
 	add_special InitialSetDSTFlag
 	add_special InitialClearDSTFlag

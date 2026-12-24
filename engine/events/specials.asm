@@ -99,15 +99,13 @@ NameRater:
 	farcall _NameRater
 	ret
 
+GiveOddEgg:
+	farcall _GiveOddEgg
+	ret
+
 OverworldTownMap:
 	call FadeToMenu
 	farcall _TownMap
-	call ExitAllMenus
-	ret
-
-UnownPrinter:
-	call FadeToMenu
-	farcall _UnownPrinter
 	call ExitAllMenus
 	ret
 
@@ -180,38 +178,6 @@ MapRadio:
 	ld a, [wScriptVar]
 	ld e, a
 	farcall PlayRadio
-	ret
-
-UnownPuzzle:
-	call FadeToMenu
-	farcall _UnownPuzzle
-	ld a, [wSolvedUnownPuzzle]
-	ld [wScriptVar], a
-	call ExitAllMenus
-	ret
-
-SlotMachine:
-	call CheckCoinsAndCoinCase
-	ret c
-	ld a, BANK(_SlotMachine)
-	ld hl, _SlotMachine
-	call StartGameCornerGame
-	ret
-
-CardFlip:
-	call CheckCoinsAndCoinCase
-	ret c
-	ld a, BANK(_CardFlip)
-	ld hl, _CardFlip
-	call StartGameCornerGame
-	ret
-
-UnusedMemoryGame:
-	call CheckCoinsAndCoinCase
-	ret c
-	ld a, BANK(_MemoryGame)
-	ld hl, _MemoryGame
-	call StartGameCornerGame
 	ret
 
 StartGameCornerGame:
