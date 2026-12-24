@@ -203,3 +203,15 @@ INCBIN "data/tilesets/wilds_ug_swamp_metatiles.bin"
 
 TilesetWildsUgSwampColl::
 INCLUDE "data/tilesets/wilds_ug_swamp_collision.asm"
+
+
+SECTION "Tileset Data 13", ROMX
+
+TilesetWildsUgPrimalGFX::
+INCBIN "gfx/tilesets/wilds_ug_primal.2bpp.lz"
+
+TilesetWildsUgPrimalMeta::
+INCBIN "data/tilesets/wilds_ug_primal_metatiles.bin"
+
+TilesetWildsUgPrimalColl::
+INCLUDE "data/tilesets/wilds_ug_primal_collision.asm"

@@ -34,7 +34,8 @@ DEF NUM_BIOMES EQU const_value
 	const BIOME_LAVA_CAVE ; 15
 	const BIOME_RUINS     ; 16
 	const BIOME_UNDERGROUND ; 17 (likewise: the first of NUM_UNDERGROUND_BIOMES, in UNDERGROUND_* order)
-	const_skip 7
+	const_skip 8
+	const BIOME_PRIMAL_WATER ; 26 (likewise: the lakes of UNDERGROUND_PRIMAL)
 DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
@@ -397,8 +398,10 @@ DEF DUNGEON_LAIR_BLOCKS EQU $17 ; only in data/wild/lairs.asm; each tileset has 
 	const UNDERGROUND_DESERT  ; 5
 	const UNDERGROUND_CRYSTAL ; 6
 	const UNDERGROUND_SWAMP   ; 7
+DEF NUM_UNDERGROUND_COMMON_BIOMES EQU const_value
+	const UNDERGROUND_PRIMAL  ; 8 (only one room)
 DEF NUM_UNDERGROUND_BIOMES EQU const_value
-	assert BIOME_UNDERGROUND + NUM_UNDERGROUND_BIOMES == NUM_WILDS_HABITATS
+	assert BIOME_UNDERGROUND + NUM_UNDERGROUND_BIOMES == BIOME_PRIMAL_WATER
 
 DEF UNDERGROUND_FLOOR         EQU 2 ; wWildDungeonFloor; the lairs are below it
 DEF MAX_UNDERGROUND_ENTRANCES EQU 8 ; per area

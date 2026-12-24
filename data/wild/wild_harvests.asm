@@ -246,6 +246,12 @@ ENDM
 	underground_harvest  SWAMP, $39, CUT,   MUSHROOMS
 	underground_harvest  SWAMP, $3a, CUT,   BUSH
 	underground_harvest  SWAMP, $35, DIG,   MEADOW
+	underground_harvests PRIMAL, CAVE_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  PRIMAL, $37, CUT,   BUSH
+	underground_harvest  PRIMAL, $38, CUT,   MUSHROOMS
+	underground_harvest  PRIMAL, $39, CUT,   LARGE_GRN_TREE
+	underground_harvest  PRIMAL, $3a, CUT,   BUSH
+	underground_harvest  PRIMAL, $35, DIG,   BONES
 	dw -1 ; end
 
 ; LOOT_* constants; every one has an entry in WildHarvestLoot
@@ -294,6 +300,7 @@ DEF NUM_APRICORN_LOOTS EQU const_value
 	const LOOT_SKY_ROCK
 	const LOOT_SKY_FEATHER
 	const LOOT_CRYSTALS
+	const LOOT_BONES
 DEF NUM_LOOTS EQU const_value
 
 MACRO loot
@@ -396,6 +403,9 @@ WildHarvestLoot:
 	db DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE
 	loot STARDUST, 1, 2, 55 percent ; LOOT_CRYSTALS
 	db PEARL, PEARL, BIG_PEARL, STAR_PIECE, STAR_PIECE, WATER_STONE, MOON_STONE, DRAGON_SCALE
+; between the bones of the primeval cave (DIG)
+	loot 0, 1, 1, 60 percent ; LOOT_BONES
+	db HARD_STONE, STARDUST, STAR_PIECE, THICK_CLUB, HARVEST_FOSSIL, HARVEST_FOSSIL, HARVEST_FOSSIL, HARVEST_FOSSIL
 	assert_table_length NUM_LOOTS
 
 WildFossilMons:

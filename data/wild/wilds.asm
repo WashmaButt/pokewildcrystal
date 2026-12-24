@@ -42,6 +42,8 @@ WildsFriendlyMons:
 	db  0, 0,         0, 0,          0, 0         ; sandsear cave
 	db  0, 0,         0, 0,          0, 0         ; dazzling cave
 	db  0, 0,         0, 0,          0, 0         ; swampy cave
+	db  0, 0,         0, 0,          0, 0         ; primeval cave
+	db  0, 0,         0, 0,          0, 0         ; primeval lake
 	assert_table_length NUM_WILDS_HABITATS
 
 WildsMons:
@@ -190,7 +192,7 @@ WildsMons:
 	db ZUBAT, GEODUDE, VENONAT, HOOTHOOT, TEDDIURSA, VOLTORB, LICKITUNG ; near, night
 	db GRAVELER, MACHOKE, GOLBAT, RHYHORN, MAGNEMITE, MILTANK, TYROGUE ; far, day
 	db GOLBAT, GRAVELER, VENOMOTH, TEDDIURSA, MURKROW, RHYHORN, LICKITUNG ; far, night
-	db GRAVELER, MACHOKE, RHYDON, MAGNETON, URSARING, STEELIX, AERODACTYL ; cavern, day
+	db GRAVELER, MACHOKE, RHYDON, MAGNETON, URSARING, STEELIX, SNORLAX ; cavern, day
 	db GOLBAT, GRAVELER, RHYDON, ELECTRODE, URSARING, STEELIX, SNORLAX ; cavern, night
 
 ; icy cave (UNDERGROUND_ICE)
@@ -248,4 +250,14 @@ WildsMons:
 	db QUAGSIRE, GOLBAT, GLOOM, GRIMER, WEEZING, GLIGAR, LICKITUNG ; far, night
 	db TANGELA, ARBOK, PARASECT, VICTREEBEL, MUK, EXEGGUTOR, NIDOQUEEN ; cavern, day
 	db MUK, WEEZING, GOLBAT, VILEPLUME, ARIADOS, CROBAT, NIDOKING ; cavern, night
+
+; primeval cave (UNDERGROUND_PRIMAL): fossil Pokemon that never died out. All of it is a cavern.
+	ds 4 * NUM_WILDS_SLOTS ; near and far
+	db OMANYTE, KABUTO, YANMA, TANGELA, AERODACTYL, KABUTOPS, OMASTAR ; day
+	db KABUTO, OMANYTE, EXEGGCUTE, TANGELA, KABUTOPS, AERODACTYL, OMASTAR ; night
+
+; its lakes (BIOME_PRIMAL_WATER)
+	ds 4 * NUM_WILDS_SLOTS ; near and far
+	db OMANYTE, KABUTO, MAGIKARP, OMASTAR, KABUTOPS, DRATINI, LAPRAS ; day
+	db KABUTO, OMANYTE, MAGIKARP, KABUTOPS, OMASTAR, DRATINI, LAPRAS ; night
 	assert_table_length NUM_WILDS_HABITATS * NUM_WILDS_RINGS * 2

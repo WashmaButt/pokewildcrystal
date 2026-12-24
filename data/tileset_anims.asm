@@ -51,6 +51,7 @@ TilesetWildsUgSpringAnim:
 TilesetWildsUgDesertAnim:
 TilesetWildsUgCrystalAnim:
 TilesetWildsUgSwampAnim:
+TilesetWildsUgPrimalAnim:
 ; the pools
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames1
 	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames2

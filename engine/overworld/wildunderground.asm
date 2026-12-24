@@ -10,11 +10,15 @@
 ;   from a layer of noise. The room and what's around it is in one of NUM_UNDERGROUND_BIOMES.
 ; - Two cells of every 4x2 are a giant cavern, whose room goes on from one to the other. There's one
 ;   for each biome.
+; - One of the 4x2 also has the primeval cave, of 2x2 cells: the half without the giant cavern.
+;   There's only one in a world.
 ; - Each cell has a tunnel to the one above it or to the one to its left, so all of them are
 ;   connected, and most have both. They wind between the centers of the rooms.
 ; - A contour line of another layer makes more tunnels, which may go anywhere.
 ; - Each entrance of a cave in the area above has a ladder, and a tunnel to the paths of its cell.
 ; The corners of all paths between ladders and rooms are UNDERGROUND_PATH: nothing blocks these.
+;
+; The plants of the primeval cave are from PokeWilds (https://github.com/sheerst/pokewilds).
 ;
 ; Every biome has a tileset of its own, but the rock between the rooms is the same in all of
 ; them. The edges of cells only have rock, so the tiles can be replaced when the player walks into
@@ -25,7 +29,7 @@
 
 DEF UNDERGROUND_CELL_SIZE EQU 32
 DEF UNDERGROUND_SEED      EQU $a7 ; xored with every byte of wWildSeed
-DEF UNDERGROUND_VERSION   EQU 3 ; increase this when places in it change
+DEF UNDERGROUND_VERSION   EQU 4 ; increase this when places in it change
 DEF UNDERGROUND_CELLS_IN_REACH EQU 3 ; tunnels start this far away
 DEF UNDERGROUND_CORNERS   EQU WILDS_BUFFER_SIZE + 1
 
@@ -49,6 +53,7 @@ DEF UNDERGROUND_TUNNEL       EQU 61 ; tunnels are where the noise is from this v
 DEF UNDERGROUND_TUNNEL_WIDTH EQU 7  ; to this much above it
 DEF UNDERGROUND_ROOM_EDGE    EQU 54
 DEF UNDERGROUND_BIOME_EDGE   EQU 68
+DEF UNDERGROUND_POOL_EDGE    EQU 61
 DEF UNDERGROUND_PILLAR       EQU 104
 DEF UNDERGROUND_VEIN_HASH    EQU 110
 DEF UNDERGROUND_NO_EDGE_HASH EQU 5 << 4
@@ -61,6 +66,7 @@ DEF UNDERGROUND_ROOM_X      EQU 12 ; or up to seven more
 DEF UNDERGROUND_BIOME_START EQU 4
 DEF UNDERGROUND_BIOME_END   EQU 28
 DEF UNDERGROUND_BIOME_INSETS EQU 3 ; the biome may end up to this much earlier
+DEF UNDERGROUND_POOL_START  EQU UNDERGROUND_BIOME_START + UNDERGROUND_BIOME_INSETS + 1
 
 DEF UNDERGROUND_DUG_PATH EQU 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_PATH_F
 
@@ -87,6 +93,7 @@ DEF UNDERGROUND_DUG_PATH EQU 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_PATH_F
 	const UNDERGROUND_OPEN_DOWN_F  ; 3
 
 DEF UNDERGROUND_CAVERN_SIZE EQU 10
+DEF UNDERGROUND_PRIMAL_SIZE EQU 18 ; of the blob between all four cells
 DEF UNDERGROUND_BLOB_SIZE EQUS "40 - 4 *" ; what .GetDistance adds, for a radius
 
 UndergroundPermutation:
@@ -175,8 +182,8 @@ UndergroundGetCellBiome:
 	ret
 
 UndergroundGetCavern:
-; Return the biome of cell d, e in a, and the side where a giant cavern goes on in c, or 0 if it
-; isn't in one. Preserves b, de and hl.
+; Return the biome of cell d, e in a, and the sides where a giant cavern goes on in c, or 0 if it
+; isn't in one. Only the primeval cave has two of these. Preserves b, de and hl.
 	push hl
 	call .GetBiome
 	ld h, a
@@ -190,11 +197,21 @@ UndergroundGetCavern:
 	and %110
 	or l
 	ld l, a
+	ld a, [wWildGenSeed + 2]
+	xor l
+	and %111
+	ld c, a ; 0 if the primeval cave is here
 	ld a, [wWildGenSeed + 1]
 	xor l
-	and NUM_UNDERGROUND_BIOMES - 1
-	assert NUM_UNDERGROUND_BIOMES == 8
+	and NUM_UNDERGROUND_COMMON_BIOMES - 1
+	assert NUM_UNDERGROUND_COMMON_BIOMES == 8
 	ld l, a
+	ld a, c
+	and a
+	jr nz, .not_primal
+	call .CheckHalf
+	jr nz, .primal
+.not_primal
 ; Is it horizontal or vertical?
 	push de
 	srl d
@@ -226,6 +243,23 @@ UndergroundGetCavern:
 	pop hl
 	ret
 
+.primal
+	pop hl
+	ld c, 1 << UNDERGROUND_OPEN_RIGHT_F
+	bit 0, d
+	jr z, .got_primal_x
+	ld c, 1 << UNDERGROUND_OPEN_LEFT_F
+.got_primal_x
+	ld a, 1 << UNDERGROUND_OPEN_DOWN_F
+	bit 0, e
+	jr z, .got_primal_y
+	ld a, 1 << UNDERGROUND_OPEN_UP_F
+.got_primal_y
+	or c
+	ld c, a
+	ld a, UNDERGROUND_PRIMAL
+	ret
+
 .cavern
 	ld a, c
 	and a
@@ -243,6 +277,33 @@ UndergroundGetCavern:
 .got_side
 	ld a, l
 	pop hl
+	ret
+
+.CheckHalf:
+; Return z if one of the 2x2 cells around cell d, e has biome l. Preserves de and hl.
+	push de
+	ld c, 4
+.half_loop
+	call .GetBiome
+	cp l
+	jr z, .found
+; left or right, above or below, and again
+	bit 0, c
+	jr nz, .other_row
+	ld a, d
+	xor 1
+	ld d, a
+	jr .next
+.other_row
+	ld a, e
+	xor 1
+	ld e, a
+.next
+	dec c
+	jr nz, .half_loop
+	inc c ; nz
+.found
+	pop de
 	ret
 
 .GetBiome:
@@ -308,7 +369,7 @@ UndergroundGetCavern:
 	db UNDERGROUND_SPRING
 	db UNDERGROUND_CRYSTAL
 	db UNDERGROUND_SWAMP
-	assert_table_length NUM_UNDERGROUND_BIOMES
+	assert_table_length NUM_UNDERGROUND_COMMON_BIOMES
 
 WildGetUndergroundTileset::
 ; Return the TILESET_* of the player's cell in c.
@@ -832,7 +893,8 @@ UndergroundDigCell:
 
 .GetLimits:
 ; Set the limits of the room. A giant cavern has no wall at the side of its other half. It has a
-; blob of the same size in both cells, and one more right between them.
+; blob of the same size in both cells, and one more right between them. In the primeval cave,
+; that's the corner between all four, and the blob is much larger.
 	ld hl, wUndergroundSide
 	lb bc, UNDERGROUND_BIOME_START, UNDERGROUND_BIOME_END
 	bit UNDERGROUND_OPEN_LEFT_F, [hl]
@@ -867,16 +929,30 @@ UndergroundDigCell:
 	ld a, UNDERGROUND_BLOB_SIZE UNDERGROUND_CAVERN_SIZE
 	ld [wUndergroundBlob1Size], a
 	ld [wUndergroundBlob2Size], a
-	lb bc, 0, UNDERGROUND_CELL_SIZE / 2
-	bit UNDERGROUND_OPEN_LEFT_F, [hl]
-	jr nz, .got_middle
+	lb bc, UNDERGROUND_CELL_SIZE / 2, UNDERGROUND_CELL_SIZE / 2
+	ld a, [hl]
+	and 1 << UNDERGROUND_OPEN_LEFT_F | 1 << UNDERGROUND_OPEN_RIGHT_F
+	jr z, .got_middle_x
+	ld b, 0
+	bit UNDERGROUND_OPEN_LEFT_F, a
+	jr nz, .got_middle_x
 	ld b, UNDERGROUND_CELL_SIZE
-	bit UNDERGROUND_OPEN_RIGHT_F, [hl]
-	jr nz, .got_middle
-	lb bc, UNDERGROUND_CELL_SIZE / 2, 0
-	bit UNDERGROUND_OPEN_UP_F, [hl]
-	jr nz, .got_middle
+.got_middle_x
+	ld a, [hl]
+	and 1 << UNDERGROUND_OPEN_UP_F | 1 << UNDERGROUND_OPEN_DOWN_F
+	jr z, .got_middle_y
+	ld c, 0
+	bit UNDERGROUND_OPEN_UP_F, a
+	jr nz, .got_middle_y
 	ld c, UNDERGROUND_CELL_SIZE
+.got_middle_y
+; Is it open at two sides?
+	ld a, [hl]
+	dec a
+	and [hl]
+	jr z, .got_middle
+	ld a, LOW(UNDERGROUND_BLOB_SIZE UNDERGROUND_PRIMAL_SIZE)
+	ld [wUndergroundBlob2Size], a
 .got_middle
 	ld a, b
 	ld [wUndergroundBlob2X], a
@@ -921,6 +997,7 @@ UndergroundDigCell:
 	db 92 ; UNDERGROUND_DESERT
 	db 86 ; UNDERGROUND_CRYSTAL
 	db 74 ; UNDERGROUND_SWAMP
+	db 58 ; UNDERGROUND_PRIMAL
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .GrassLevels:
@@ -934,6 +1011,7 @@ UndergroundDigCell:
 	db 40 ; UNDERGROUND_DESERT
 	db 34 ; UNDERGROUND_CRYSTAL
 	db 58 ; UNDERGROUND_SWAMP
+	db 46 ; UNDERGROUND_PRIMAL
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .Sizes:
@@ -987,7 +1065,7 @@ UndergroundDigCell:
 	ld a, [wUndergroundLeft]
 	add c
 	cp UNDERGROUND_CORNERS
-	jr nc, .next_column
+	jp nc, .next_column
 	ld hl, wUndergroundRow
 	add [hl]
 	inc hl
@@ -1063,6 +1141,8 @@ UndergroundDigCell:
 	dec a
 	cp [hl]
 	jr nc, .no_pool
+	call .CheckPool
+	jr nc, .no_pool
 	set UNDERGROUND_POOL_F, e
 .no_pool
 	ld a, l
@@ -1121,6 +1201,31 @@ UndergroundDigCell:
 	cp UNDERGROUND_BIOME_EDGE
 	ret
 
+.CheckPool:
+; Return carry if a pool can be in column c, with UNDERGROUND_WETNESS at hl and distance d. They
+; keep away from the edge of the biome, because the rock around it has no water. Preserves de and hl.
+	ld a, c
+	call .GetMarginX
+	cp UNDERGROUND_POOL_START
+	ccf
+	ret nc
+	ld a, [wUndergroundMargin]
+	cp UNDERGROUND_POOL_START
+	ccf
+	ret nc
+	push hl
+	ld a, l
+	sub UNDERGROUND_WETNESS - UNDERGROUND_SHAPE
+	ld l, a
+	ld a, [hl]
+	pop hl
+	srl a
+	srl a
+	srl a
+	add d
+	cp UNDERGROUND_POOL_EDGE
+	ret
+
 .GetMarginX:
 ; Return how far coordinate a is from the closer side of the cell that has a wall. Preserves all
 ; other registers.
@@ -1153,7 +1258,7 @@ UndergroundDigCell:
 
 .GetDistance:
 ; Return the distance of column c from the blob at hl, and point hl to the next one:
-; (longer axis * 2 + shorter axis) * 2 + size
+; (longer axis * 2 + shorter axis) * 2 + size, or 0 if that's less
 	ld a, [hli]
 	sub c
 	jr nc, .positive
@@ -1173,8 +1278,17 @@ UndergroundDigCell:
 .got_sum
 	add a
 	inc hl
+	bit 7, [hl]
+	jr nz, .large
 	add [hl]
 	inc hl
+	ret
+
+.large
+	add [hl]
+	inc hl
+	ret c
+	xor a
 	ret
 
 UndergroundAbsolute:
@@ -1418,12 +1532,13 @@ UndergroundDigEdge:
 	assert_table_length 4
 
 UndergroundTrimPools:
-; Pools keep some distance from walls and paths, and every part of them is at least two corners
-; wide, so there are no puddles.
-; Outside of wWildGenRows, everything counts as open and as a part of a pool.
+; Pools keep some distance from paths, there are no walls around them, and every part of them is at
+; least two corners wide, so there are no puddles. This only depends on the corners right next to
+; each other: areas have to agree about the blocks that are visible from both of them.
+; Outside of wWildGenRows, everything counts as a part of a pool.
 	ld hl, wWildGenRows + UNDERGROUND_FEATURES - 1
 	ld b, UNDERGROUND_CORNERS
-	ld a, 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_POOL_F
+	ld a, 1 << UNDERGROUND_POOL_F
 .sides_loop
 	ld [hl], a
 	ld de, UNDERGROUND_CORNERS + 1
@@ -1434,52 +1549,10 @@ UndergroundTrimPools:
 	dec b
 	jr nz, .sides_loop
 
-	ld e, 0
-.row
-	ld a, e
-	call UndergroundGetRow
-	ld a, l
-	add UNDERGROUND_FEATURES
-	ld l, a
-	ld d, UNDERGROUND_CORNERS
-.column
-	bit UNDERGROUND_POOL_F, [hl]
-	jr z, .next
-	bit UNDERGROUND_PATH_F, [hl]
-	jr nz, .remove
-	push hl
-	call .CheckThree
-	jr z, .closed
-	ld a, e
-	and a
-	jr z, .no_row_above
-	ld bc, -WILDS_ROW_STRIDE
-	call .CheckRow
-	jr z, .closed
-.no_row_above
-	ld a, e
-	cp UNDERGROUND_CORNERS - 1
-	jr z, .no_row_below
-	ld bc, WILDS_ROW_STRIDE
-	call .CheckRow
-	jr z, .closed
-.no_row_below
-	pop hl
-	jr .next
-
-.closed
-	pop hl
-.remove
-	res UNDERGROUND_POOL_F, [hl]
-.next
-	inc l
-	dec d
-	jr nz, .column
-	inc e
-	ld a, e
-	cp UNDERGROUND_CORNERS
-	jr nz, .row
-
+	ld hl, .RemoveBlocked
+	call .ForEachPoolCorner
+	ld hl, .OpenAround
+	call .ForEachPoolCorner
 ; Mark the corners that are part of a square of four in a pool.
 	ld hl, .Mark
 	call .ForEachPoolCorner
@@ -1520,6 +1593,47 @@ UndergroundTrimPools:
 	ld a, e
 	cp UNDERGROUND_CORNERS
 	jr nz, .pool_row
+	ret
+
+.RemoveBlocked:
+	ld h, b
+	ld l, c
+	ld a, [hl]
+	and UNDERGROUND_DUG_PATH
+	cp 1 << UNDERGROUND_OPEN_F
+	ret z
+	res UNDERGROUND_POOL_F, [hl]
+	ret
+
+.OpenAround:
+	ld h, b
+	ld l, c
+	call .OpenThree
+	ld a, e
+	and a
+	jr z, .no_row_above
+	push hl
+	ld bc, -WILDS_ROW_STRIDE
+	add hl, bc
+	call .OpenThree
+	pop hl
+.no_row_above
+	ld a, e
+	cp UNDERGROUND_CORNERS - 1
+	ret z
+	ld bc, WILDS_ROW_STRIDE
+	add hl, bc
+	; fallthrough
+
+.OpenThree:
+; Open the corner at hl, and the ones to its left and right. Preserves hl.
+	dec hl
+	set UNDERGROUND_OPEN_F, [hl]
+	inc hl
+	set UNDERGROUND_OPEN_F, [hl]
+	inc hl
+	set UNDERGROUND_OPEN_F, [hl]
+	dec hl
 	ret
 
 .RemoveUnmarked:
@@ -1583,24 +1697,6 @@ UndergroundTrimPools:
 	dec hl
 	ret z
 	or 1 << 1
-	ret
-
-.CheckRow:
-	push hl
-	add hl, bc
-	call .CheckThree
-	pop hl
-	ret
-
-.CheckThree:
-; Return z if one of the corners around hl is closed. Preserves hl.
-	dec hl
-	ld a, [hli]
-	and [hl]
-	inc hl
-	and [hl]
-	dec hl
-	and 1 << UNDERGROUND_OPEN_F
 	ret
 
 UndergroundDigLadders:
@@ -1947,6 +2043,7 @@ UndergroundScatter:
 	db 16, 34, 46, 58, 66,  90, 120, 150 ; UNDERGROUND_DESERT
 	db 18, 30, 52, 70, 78, 100, 140, 165 ; UNDERGROUND_CRYSTAL
 	db 22, 44, 56, 66, 70,  88, 136, 180 ; UNDERGROUND_SWAMP
+	db 26, 42, 62, 82, 85,  92, 108, 160 ; UNDERGROUND_PRIMAL
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 UndergroundPlaceVein:
@@ -2445,7 +2542,8 @@ WildCheckPlayerStuck::
 	dba TilesetWildsUgDesertColl
 	dba TilesetWildsUgCrystalColl
 	dba TilesetWildsUgSwampColl
-	assert_table_length TILESET_WILDS_UG_SWAMP - TILESET_WILDS + 1
+	dba TilesetWildsUgPrimalColl
+	assert_table_length TILESET_WILDS_UG_PRIMAL - TILESET_WILDS + 1
 
 WildGetDungeonMusic::
 ; Return the music of the current dungeon in de.

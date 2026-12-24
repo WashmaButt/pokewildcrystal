@@ -4,6 +4,14 @@ WildChooseHabitatMon::
 ; Choose a Pokemon and its level for biome c (or another of NUM_WILDS_HABITATS), by the time of day
 ; and the distance from the camp.
 	ld a, c
+	cp BIOME_WATER
+	jr nz, .got_habitat
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_PRIMAL
+	ld a, BIOME_WATER
+	jr nz, .got_habitat
+	ld a, BIOME_PRIMAL_WATER
+.got_habitat
 	push af
 	call .GetDistance
 	ld d, a
