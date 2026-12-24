@@ -276,6 +276,11 @@ DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
 DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
 DEF WILD_WAKE_UP_HOUR   EQU 6
 
+; small animations (see engine/overworld/wildeffects.asm)
+DEF NUM_WILD_EFFECT_PARTICLES EQU 14
+DEF WILD_EFFECT_PARTICLE_SIZE EQU 8
+DEF WILD_SMOKE_TILE           EQU $77 ; in VRAM bank 0, before WILD_WEATHER_TILE
+
 ; pages of the crafting menu (see engine/overworld/wildcraft.asm)
 DEF NUM_CRAFT_PAGES EQU 4
 

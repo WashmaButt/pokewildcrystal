@@ -37,6 +37,7 @@ WildStarterScript:
 	promptbutton
 	callasm WildGiveMon
 	closetext
+	callasm WildJoinEffect
 	callasm WildRemoveTalkedMon
 	farsjump WildsCampGotStarterScript
 

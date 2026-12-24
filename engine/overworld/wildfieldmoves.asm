@@ -126,6 +126,7 @@ WildRideScript:
 	writetext WildRideText
 	waitbutton
 	closetext
+	callasm WildJumpUp
 	loadvar VAR_MOVEMENT, PLAYER_RIDE
 	callasm WildGetOn
 	end
@@ -136,6 +137,7 @@ WildFlyScript:
 	writetext WildFlyText
 	waitbutton
 	closetext
+	callasm WildJumpUp
 	loadvar VAR_MOVEMENT, PLAYER_FLY
 	callasm WildGetOn
 	playsound SFX_FLY
@@ -152,7 +154,9 @@ WildGetOn:
 	farcall ApplyWildMonPals
 	call UpdatePlayerSprite
 	ld a, [wWildMount]
-	jp PlayMonCry2
+	call PlayMonCry2
+	farcall WildJumpDown
+	ret
 
 WildCheckGetOff:
 ; Return carry if the player gets off a Pokemon by pressing B, or lands by pressing A.
@@ -263,7 +267,7 @@ WildGetOffScript:
 .GetOff:
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
-	jr nz, .landed
+	jr nz, .on_ground
 .land_loop
 	ld hl, wWildFlyHeight
 	ld a, [hl]
@@ -274,11 +278,15 @@ WildGetOffScript:
 	call DelayFrame
 	jr .land_loop
 .landed
+	farcall WildLand
+.on_ground
+	farcall WildJumpUp
 	ld a, [wSurfingPlayerState]
 	ld [wPlayerState], a
 	ld a, WILD_MON_BATTLE_COOLDOWN
 	ld [wWildMonCooldown], a
 	call UpdatePlayerSprite
+	farcall WildJumpDown
 	ld a, [wPlayerState]
 	and a ; PLAYER_NORMAL
 	ret z

@@ -1163,6 +1163,7 @@ WildMonTalkScript:
 	promptbutton
 	callasm WildGiveMon
 	closetext
+	callasm WildJoinEffect
 	callasm WildRemoveTalkedMon
 	end
 

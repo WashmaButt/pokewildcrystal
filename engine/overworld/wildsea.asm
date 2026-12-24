@@ -314,9 +314,10 @@ WildSurfaceFromMenuScript:
 	sjump WildSurfaceScript
 
 WildDiveScript:
+	callasm WildDiveEffect
 	callasm .GoDown
-	playsound SFX_WATER_GUN
 	newloadmap MAPSETUP_LINKRETURN ; it doesn't restore the blocks on the screen
+	callasm WildBubbles
 	end
 
 .GoDown:
@@ -348,9 +349,10 @@ WildLeavePlace:
 	jp WildUpdateWeather
 
 WildSurfaceScript:
+	callasm WildSurfaceEffect
 	callasm .GoUp
-	playsound SFX_WATER_GUN
 	newloadmap MAPSETUP_LINKRETURN ; it doesn't restore the blocks on the screen
+	callasm WildSplash
 	end
 
 .GoUp:

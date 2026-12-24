@@ -217,6 +217,17 @@ endr
 wSpriteAnimationStructsEnd::
 
 NEXTU
+; small animations in the generated world (see engine/overworld/wildeffects.asm)
+wWildEffectParticles:: ds NUM_WILD_EFFECT_PARTICLES * WILD_EFFECT_PARTICLE_SIZE
+wWildEffectX:: db ; where the particles come from
+wWildEffectY:: db
+wWildEffectTimer:: db
+wWildEffectInMenu:: db ; nonzero to leave out the map's objects
+wWildEffectScroll:: db ; hSCY
+wWildEffectObject:: dw ; object struct
+wWildEffectEnd::
+
+NEXTU
 ; mobile data
 wMobileWRAM::
 wMobileErrorCodeBuffer:: ds 3
