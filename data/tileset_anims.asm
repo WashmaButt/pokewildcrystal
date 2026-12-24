@@ -45,6 +45,33 @@ endr
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
+TilesetWildsUgRockAnim:
+TilesetWildsUgJungleAnim:
+TilesetWildsUgSpringAnim:
+TilesetWildsUgDesertAnim:
+TilesetWildsUgCrystalAnim:
+; the pools
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames4
+rept 12
+	tileframe WaitTileAnimation
+endr
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+TilesetWildsUgLavaAnim:
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames4
+rept 16
+	tileframe WaitTileAnimation
+endr
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
 TilesetWildsSkyAnim:
 TilesetWildsPavilionAnim:
 ; the waterfall and the water, at the pace of Pokemon Orange
@@ -70,6 +97,7 @@ TilesetNavelRockAnim:
 TilesetWildsCaveAnim:
 TilesetWildsIceCaveAnim:
 TilesetWildsLavaCaveAnim:
+TilesetWildsUgIceAnim:
 	tileframe WaitTileAnimation
 	tileframe DoneTileAnimation
 

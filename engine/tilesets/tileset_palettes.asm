@@ -24,6 +24,8 @@ LoadSpecialMapPalette:
 	jr z, .wilds_pavilion
 	cp TILESET_WILDS_GROTTO
 	jr z, .wilds_grotto
+	cp TILESET_WILDS_UG_ROCK
+	jr nc, .wilds_underground
 	cp TILESET_WILDS_CAVE
 	jr nc, .wilds_dungeon
 	jr .do_nothing
@@ -98,6 +100,19 @@ LoadSpecialMapPalette:
 	scf
 	ret
 
+.wilds_underground
+; It's always the same down there.
+	sub TILESET_WILDS_UG_ROCK
+	ld hl, WildsUndergroundPalettes
+	ld bc, 8 palettes
+	call AddNTimes
+	ld a, BANK(wBGPals1)
+	ld de, wBGPals1
+	ld bc, 8 palettes
+	call FarCopyWRAM
+	scf
+	ret
+
 .wilds_dungeon
 	assert TILESET_WILDS_CAVE + NUM_DUNGEON_TYPES == TILESET_WILDS_SKY
 	sub TILESET_WILDS_CAVE
@@ -111,6 +126,17 @@ LoadSpecialMapPalette:
 .do_nothing
 	and a
 	ret
+
+WildsUndergroundPalettes:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_ug_rock.pal"
+INCLUDE "gfx/tilesets/wilds_ug_ice.pal"
+INCLUDE "gfx/tilesets/wilds_ug_lava.pal"
+INCLUDE "gfx/tilesets/wilds_ug_jungle.pal"
+INCLUDE "gfx/tilesets/wilds_ug_spring.pal"
+INCLUDE "gfx/tilesets/wilds_ug_desert.pal"
+INCLUDE "gfx/tilesets/wilds_ug_crystal.pal"
+	assert_table_length NUM_UNDERGROUND_BIOMES
 
 LoadPokeComPalette:
 	ld a, BANK(wBGPals1)

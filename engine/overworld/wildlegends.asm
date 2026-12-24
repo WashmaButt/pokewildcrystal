@@ -50,7 +50,7 @@ WildIsLairOccupied::
 	ret nc
 	; fallthrough
 
-WildIsLegendAround:
+WildIsLegendAround::
 ; Return carry if LEGEND_* c can be found in the world. Preserves bc.
 	call WildGetLegendState
 ; fallthrough

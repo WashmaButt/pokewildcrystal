@@ -42,6 +42,27 @@ INCLUDE "gfx/tilesets/wilds_sky_aliases.asm"
 TilesetWildsGrottoPalMap:
 INCLUDE "gfx/tilesets/wilds_grotto_palette_map.asm"
 
+TilesetWildsUgRockPalMap:
+INCLUDE "gfx/tilesets/wilds_ug_rock_palette_map.asm"
+
+TilesetWildsUgIcePalMap:
+INCLUDE "gfx/tilesets/wilds_ug_ice_palette_map.asm"
+
+TilesetWildsUgLavaPalMap:
+INCLUDE "gfx/tilesets/wilds_ug_lava_palette_map.asm"
+
+TilesetWildsUgJunglePalMap:
+INCLUDE "gfx/tilesets/wilds_ug_jungle_palette_map.asm"
+
+TilesetWildsUgSpringPalMap:
+INCLUDE "gfx/tilesets/wilds_ug_spring_palette_map.asm"
+
+TilesetWildsUgDesertPalMap:
+INCLUDE "gfx/tilesets/wilds_ug_desert_palette_map.asm"
+
+TilesetWildsUgCrystalPalMap:
+INCLUDE "gfx/tilesets/wilds_ug_crystal_palette_map.asm"
+
 TilesetWildsPavilionPalMap:
 INCLUDE "gfx/tilesets/wilds_pavilion_palette_map.asm"
 

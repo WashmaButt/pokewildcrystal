@@ -60,4 +60,11 @@ Tilesets::
 	tileset TilesetWildsSky
 	tileset TilesetWildsPavilion
 	tileset TilesetWildsGrotto
+	tileset TilesetWildsUgRock
+	tileset TilesetWildsUgIce
+	tileset TilesetWildsUgLava
+	tileset TilesetWildsUgJungle
+	tileset TilesetWildsUgSpring
+	tileset TilesetWildsUgDesert
+	tileset TilesetWildsUgCrystal
 	assert_table_length NUM_TILESETS + 1

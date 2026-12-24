@@ -123,3 +123,74 @@ SkyPavilionBlocks::
 	table_width SKY_PAVILION_WIDTH
 INCLUDE "data/wild/sky_pavilion.asm"
 	assert_table_length SKY_PAVILION_HEIGHT
+
+
+SECTION "Tileset Data 11", ROMX
+
+; the underground, made from the tiles of the other wilds tilesets
+
+TilesetWildsUgRockGFX::
+INCBIN "gfx/tilesets/wilds_ug_rock.2bpp.lz"
+
+TilesetWildsUgRockMeta::
+INCBIN "data/tilesets/wilds_ug_rock_metatiles.bin"
+
+TilesetWildsUgRockColl::
+INCLUDE "data/tilesets/wilds_ug_rock_collision.asm"
+
+TilesetWildsUgIceGFX::
+INCBIN "gfx/tilesets/wilds_ug_ice.2bpp.lz"
+
+TilesetWildsUgIceMeta::
+INCBIN "data/tilesets/wilds_ug_ice_metatiles.bin"
+
+TilesetWildsUgIceColl::
+INCLUDE "data/tilesets/wilds_ug_ice_collision.asm"
+
+TilesetWildsUgLavaGFX::
+INCBIN "gfx/tilesets/wilds_ug_lava.2bpp.lz"
+
+TilesetWildsUgLavaMeta::
+INCBIN "data/tilesets/wilds_ug_lava_metatiles.bin"
+
+TilesetWildsUgLavaColl::
+INCLUDE "data/tilesets/wilds_ug_lava_collision.asm"
+
+TilesetWildsUgJungleGFX::
+INCBIN "gfx/tilesets/wilds_ug_jungle.2bpp.lz"
+
+TilesetWildsUgJungleMeta::
+INCBIN "data/tilesets/wilds_ug_jungle_metatiles.bin"
+
+TilesetWildsUgJungleColl::
+INCLUDE "data/tilesets/wilds_ug_jungle_collision.asm"
+
+
+SECTION "Tileset Data 12", ROMX
+
+TilesetWildsUgSpringGFX::
+INCBIN "gfx/tilesets/wilds_ug_spring.2bpp.lz"
+
+TilesetWildsUgSpringMeta::
+INCBIN "data/tilesets/wilds_ug_spring_metatiles.bin"
+
+TilesetWildsUgSpringColl::
+INCLUDE "data/tilesets/wilds_ug_spring_collision.asm"
+
+TilesetWildsUgDesertGFX::
+INCBIN "gfx/tilesets/wilds_ug_desert.2bpp.lz"
+
+TilesetWildsUgDesertMeta::
+INCBIN "data/tilesets/wilds_ug_desert_metatiles.bin"
+
+TilesetWildsUgDesertColl::
+INCLUDE "data/tilesets/wilds_ug_desert_collision.asm"
+
+TilesetWildsUgCrystalGFX::
+INCBIN "gfx/tilesets/wilds_ug_crystal.2bpp.lz"
+
+TilesetWildsUgCrystalMeta::
+INCBIN "data/tilesets/wilds_ug_crystal_metatiles.bin"
+
+TilesetWildsUgCrystalColl::
+INCLUDE "data/tilesets/wilds_ug_crystal_collision.asm"

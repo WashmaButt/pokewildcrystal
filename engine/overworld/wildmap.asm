@@ -419,6 +419,9 @@ WildMapGetPlayer:
 	ld a, [wWildDungeonFloor]
 	and a
 	jr z, .no_dungeon
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr nc, .no_dungeon
 	ld a, [wWildDungeonX]
 	ld d, a
 	ld a, [wWildDungeonY]

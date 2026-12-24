@@ -299,6 +299,22 @@ WildsGrottoTiles:
 ; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
 	INCBIN "gfx/tilesets/wilds/grotto_anims.2bpp"
 
+; the pools of the underground, four tiles each
+WildsUndergroundWaterFrames1: dw vTiles2 tile $00, WildsUndergroundWaterTiles + 0 * 8 tiles
+WildsUndergroundWaterFrames2: dw vTiles2 tile $01, WildsUndergroundWaterTiles + 1 * 8 tiles
+WildsUndergroundWaterFrames3: dw vTiles2 tile $02, WildsUndergroundWaterTiles + 2 * 8 tiles
+WildsUndergroundWaterFrames4: dw vTiles2 tile $03, WildsUndergroundWaterTiles + 3 * 8 tiles
+WildsUndergroundLavaFrames1: dw vTiles2 tile $00, WildsUndergroundLavaTiles + 0 * 8 tiles
+WildsUndergroundLavaFrames2: dw vTiles2 tile $01, WildsUndergroundLavaTiles + 1 * 8 tiles
+WildsUndergroundLavaFrames3: dw vTiles2 tile $02, WildsUndergroundLavaTiles + 2 * 8 tiles
+WildsUndergroundLavaFrames4: dw vTiles2 tile $03, WildsUndergroundLavaTiles + 3 * 8 tiles
+
+WildsUndergroundWaterTiles:
+	INCBIN "gfx/tilesets/wilds/underground_water.2bpp"
+
+WildsUndergroundLavaTiles:
+	INCBIN "gfx/tilesets/wilds/underground_lava.2bpp"
+
 DEF NUM_WILDS_SHORE_FRAMES EQU 7
 
 AnimateWildsShoreTiles:

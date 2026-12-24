@@ -38,7 +38,15 @@ WildGetTileset:
 	ld a, [wWildDungeonFloor]
 	and a
 	jr z, .outside
+	cp UNDERGROUND_FLOOR
 	ld a, [wWildDungeonType]
+	jr nz, .dungeon
+	cp DUNGEON_RUINS
+	jr z, .dungeon
+	farcall WildGetUndergroundTileset
+	ld a, c
+	ret
+.dungeon
 	add TILESET_WILDS_CAVE
 	ret
 
@@ -189,6 +197,10 @@ WildCheckDiveState:
 	cp PLAYER_SURF_PIKA
 	ret nz
 .surfing
+; The pools of the underground are shallow.
+	ld a, [wWildDungeonFloor]
+	and a
+	ret nz
 	ld a, [wWildSky]
 	and a
 	jr z, WildCheckSeaRoom

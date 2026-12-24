@@ -202,13 +202,9 @@ WildCopyHomeNickname:
 
 WildGetHabitat:
 ; Return where the player is in a, as a BIOME_*.
-	ld a, [wWildDungeonFloor]
-	and a
-	jr z, .outside
-	ld a, [wWildDungeonType]
-	add BIOME_CAVE
-	ret
-.outside
+	farcall WildGetDungeonHabitatInB
+	ld a, b
+	ret c
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ld a, BIOME_SEA

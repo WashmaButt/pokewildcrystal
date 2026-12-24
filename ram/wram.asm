@@ -1006,7 +1006,45 @@ SECTION UNION "Overworld Map", WRAM0
 	ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; wOverworldMapBlocks in the wilds
 ; indexes into wWildSkinTiles and wWildSkinAttributes for the same blocks. At first, this has
 ; the blocks' hashes instead.
+UNION
 wWildBlockSkins:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+NEXTU
+; the underground, which has no skins (see engine/overworld/wildunderground.asm)
+wUndergroundNumEntrances:: db
+wUndergroundEntrances:: ds MAX_UNDERGROUND_ENTRANCES * 3 ; x and y in the area, block of the surface
+wUndergroundLairCells:: ds NUM_UNDERGROUND_LAIRS ; x and y as digits, or -1
+wUndergroundCallback:: dw
+wUndergroundLeft:: db ; coordinates of the current cell's first corner in wWildGenRows
+wUndergroundTop:: db
+wUndergroundCellX:: db
+wUndergroundCellY:: db
+wUndergroundPoolLevel:: db
+wUndergroundGrassLevel:: db
+wUndergroundFlipped:: db
+; two blobs: x, distance of the current row, size
+wUndergroundBlob1X:: db
+wUndergroundBlob1DistanceY:: db
+wUndergroundBlob1Size:: db
+wUndergroundBlob2X:: db
+wUndergroundBlob2DistanceY:: db
+wUndergroundBlob2Size:: db
+wUndergroundBlob1Y:: db
+wUndergroundBlob2Y:: db
+wUndergroundX:: db
+wUndergroundY:: db
+wUndergroundRow:: dw
+wUndergroundRowHash::
+wUndergroundCaveBlock:: db
+; tunnels between two cells
+wUndergroundAxis:: db ; 0: horizontal, 1: vertical
+wUndergroundCrossing:: db
+wUndergroundDirection:: db
+wUndergroundCurve:: dw
+wUndergroundAlong:: db
+wUndergroundAcross:: db
+wUndergroundSlope:: db
+wUndergroundPrevious:: db
+ENDU
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -3414,7 +3452,11 @@ wMobileBattleRoomSceneID::                        db
 wWildSkyExplored:: flag_array 256 ; like wWildExplored, above the clouds
 wWildSkyExploredEnd::
 
-	ds 17
+; the underground (see engine/overworld/wildunderground.asm)
+wWildUndergroundVersion:: db ; nonzero if the game was saved with it
+wWildUndergroundLairs:: db ; a bit for each LEGEND_* below the current room
+
+	ds 15
 
 ; fight counts
 wJackFightCount::    db

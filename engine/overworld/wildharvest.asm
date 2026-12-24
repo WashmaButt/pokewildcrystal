@@ -125,6 +125,9 @@ WildLookUpHarvest:
 WildGetHarvestID:
 ; Return the ID for WildHarvests of the block at hl in de.
 	ld a, [wMapTileset]
+	sub TILESET_WILDS_UG_ROCK
+	jr nc, .underground
+	ld a, [wMapTileset]
 	ld de, -1
 	cp TILESET_WILDS_PAVILION
 	ret z
@@ -155,6 +158,18 @@ WildGetHarvestID:
 	ret
 .nothing
 	ld d, HIGH(-1)
+	ret
+
+.underground
+	add HIGH(HARVEST_UNDERGROUND)
+	ld d, a
+	ld e, [hl]
+	ld a, e
+	cp UNDERGROUND_BIOME_BLOCKS
+	ret nc
+; The rock between the rooms is always the same.
+	ld d, HIGH(HARVEST_DUNGEON)
+	assert DUNGEON_CAVE == 0
 	ret
 
 .sky
@@ -591,7 +606,11 @@ WildGetHarvestOrigin:
 ; count from the entrance's place in the world.
 	ld a, [wWildDungeonFloor]
 	and a
-	jr nz, .dungeon
+	jr z, .outside
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr c, .dungeon
+.outside
 	ld a, [wWildOriginX]
 	ld b, a
 	ld a, [wWildOriginY]
@@ -609,6 +628,11 @@ WildGetHarvestPlace:
 ; Return a different number in a for the surface, the sea floor, and each floor of each type of
 ; dungeon. It's never 0, but the lair below three floors may be like the surface: nothing can be
 ; harvested in there. Preserves bc, de and hl.
+; All biomes of the underground are the same place.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	ld a, TILESET_WILDS_UG_ROCK
+	ret nc
 	ld a, [wWildDungeonFloor]
 	rrca
 	rrca
@@ -617,7 +641,7 @@ WildGetHarvestPlace:
 	or [hl]
 	pop hl
 	assert DUNGEON_MIN_FLOORS + 1 < 4 && TILESET_WILDS_RUINS < HARVEST_SHAKEN
-	assert TILESET_WILDS_GROTTO < HARVEST_SHAKEN
+	assert TILESET_WILDS_UG_ROCK < HARVEST_SHAKEN
 	assert HARVEST_SHAKEN < HARVEST_PICKED
 	ret
 
@@ -710,6 +734,8 @@ WildGetBareGround:
 ; Return the block to replace the one at hl with in a, or z if it can't be harvested.
 ; Preserves hl.
 	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr nc, .underground
 	sub TILESET_WILDS
 	ld b, [hl]
 	jr z, .surface
@@ -727,9 +753,23 @@ WildGetBareGround:
 	cp DUNGEON_VEIN
 	jr z, .floor
 	cp DUNGEON_SPECIAL
-	jr nz, .no
+	jp nz, .no
 .floor
 	ld a, DUNGEON_FLOOR
+	and a
+	ret
+
+.underground
+; Everything that WildHarvests has can be harvested.
+	push hl
+	call WildGetHarvestID
+	call WildLookUpHarvest
+	pop hl
+	jp nc, .no
+	ld a, [hl]
+	cp UNDERGROUND_BIOME_BLOCKS
+	jr c, .floor
+	ld a, UNDERGROUND_BIOME_BLOCKS + DUNGEON_FLOOR
 	and a
 	ret
 

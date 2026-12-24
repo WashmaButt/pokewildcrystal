@@ -1,5 +1,9 @@
 ; Dungeons of the generated world: caves in cliffs, and ruins on the sea floor.
 ;
+; Caves only have a single floor like this. What's below it is the underground, which has
+; wWildDungeonFloor UNDERGROUND_FLOOR (see engine/overworld/wildunderground.asm). Ruins have two or
+; three floors.
+;
 ; A dungeon has a few floors, each as large as an area. Like the world, they aren't stored:
 ; a floor only depends on the seed, the place of the entrance and the floor's number.
 ; While wWildDungeonFloor isn't 0, WildGenerateMap makes that floor instead of the area
@@ -17,42 +21,42 @@ WildGetDungeonHabitat:
 	ld a, [wWildDungeonFloor]
 	and a
 	ret z
+	ld a, [wMapTileset]
+	sub TILESET_WILDS_UG_ROCK
+	jr nc, .underground
 	ld a, [wWildDungeonType]
 	add BIOME_CAVE
 	scf
 	ret
 
-WildGetDungeonMusic::
-; Return the music of the current dungeon in de.
-	call CheckWilds
-	ld de, MUSIC_MT_MOON ; NAVEL ROCK
-	ret nc
-	call WildIsQuiet
-	ld de, MUSIC_NONE
-	ret c
-	ld a, [wWildDungeonType]
-	add a
-	add LOW(.Music)
-	ld e, a
-	adc HIGH(.Music)
-	sub e
-	ld d, a
-	ld a, [de]
-	push af
-	inc de
-	ld a, [de]
-	ld d, a
-	pop af
-	ld e, a
+.underground
+	push hl
+	add LOW(.UndergroundHabitats)
+	ld l, a
+	adc HIGH(.UndergroundHabitats)
+	sub l
+	ld h, a
+	ld a, [hl]
+	pop hl
+	scf
 	ret
 
-.Music:
-	table_width 2
-	dw MUSIC_UNION_CAVE             ; DUNGEON_CAVE
-	dw MUSIC_DARK_CAVE              ; DUNGEON_ICE_CAVE
-	dw MUSIC_MT_MOON                ; DUNGEON_LAVA_CAVE
-	dw MUSIC_RUINS_OF_ALPH_INTERIOR ; DUNGEON_RUINS
-	assert_table_length NUM_DUNGEON_TYPES
+.UndergroundHabitats:
+	table_width 1
+	db BIOME_CAVE        ; UNDERGROUND_ROCK
+	db BIOME_ICE_CAVE    ; UNDERGROUND_ICE
+	db BIOME_LAVA_CAVE   ; UNDERGROUND_LAVA
+	db BIOME_DEEP_FOREST ; UNDERGROUND_JUNGLE
+	db BIOME_SWAMP       ; UNDERGROUND_SPRING
+	db BIOME_DESERT      ; UNDERGROUND_DESERT
+	db BIOME_CAVE        ; UNDERGROUND_CRYSTAL
+	assert_table_length NUM_UNDERGROUND_BIOMES
+
+WildGetDungeonHabitatInB::
+; Likewise, but return it in b.
+	call WildGetDungeonHabitat
+	ld b, a
+	ret
 
 WildCheckStairs::
 ; Return carry if the player has walked into an entrance or onto stairs.
@@ -100,10 +104,14 @@ WildCheckStairs::
 WildEscapeDungeon::
 ; Go up from the first floor, whatever floor the player is on.
 	call CheckWilds
-	jr c, .got_map
+	ld b, MAP_WILDS
+	jr nc, .change_map
+	farcall WildUndergroundEscape
+	jr nc, .got_map
+.change_map
 	ld a, GROUP_WILDS
 	ld [wMapGroup], a
-	ld a, MAP_WILDS
+	ld a, b
 	ld [wMapNumber], a
 	ld a, BANK(WildEscapeDungeon) ; it switches banks
 	ld hl, LoadMapAttributes
@@ -131,12 +139,19 @@ WildGoDown:
 	ld [wScriptVar], a
 	and a
 	ret nz
+	farcall WildUndergroundGoDown
+	jr c, WildMovePlayerToBlock
 	call WildGetDungeonStairs
 	jr WildMovePlayerToBlock
 
 WildGoUp:
 	farcall FadeOutToWhite
+	farcall WildUndergroundGoUp
 	ld hl, wWildDungeonFloor
+	jr nc, .not_below
+	dec [hl]
+	jr WildMovePlayerToBlock
+.not_below
 	dec [hl]
 	jr z, .leave
 	call WildGetDungeonStairs
@@ -256,6 +271,10 @@ WildEnterDungeon:
 
 WildGetDungeonFloors:
 ; Return the number of floors in a, without the lair. Preserves de.
+	ld a, [wWildDungeonType]
+	cp DUNGEON_RUINS
+	ld a, UNDERGROUND_FLOOR
+	ret nz
 	call WildStartDungeonHash
 	and 1
 	add DUNGEON_MIN_FLOORS
@@ -274,6 +293,12 @@ WildIsLairFloor::
 
 WildIsQuiet::
 ; Return carry if there are no wild Pokemon because of a legendary one: in its lair, or above it.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr c, .not_underground
+	farcall WildIsUndergroundQuiet
+	ret
+.not_underground
 	ld a, [wWildDungeonFloor]
 	cp DUNGEON_MIN_FLOORS
 	ccf
@@ -394,6 +419,12 @@ WildMakeDungeon:
 ; Fill wOverworldMapBlocks with the current floor.
 	xor a
 	ld [wWildWetWeather], a
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr c, .not_underground
+	farcall WildMakeUnderground
+	ret
+.not_underground
 	call WildIsLairFloor
 	jr nc, .not_lair
 	farcall WildMakeLair

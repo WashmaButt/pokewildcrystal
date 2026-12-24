@@ -384,12 +384,37 @@ DEF DUNGEON_SPECIAL     EQU $15 ; pebbles, ice, lava or seaweed
 DEF DUNGEON_VEIN        EQU $16 ; at the bottom of dungeons without a lair
 DEF DUNGEON_LAIR_BLOCKS EQU $17 ; only in data/wild/lairs.asm; each tileset has others
 
+; the underground, in place of a second floor (see engine/overworld/wildunderground.asm)
+	const_def
+	const UNDERGROUND_ROCK    ; 0
+	const UNDERGROUND_ICE     ; 1
+	const UNDERGROUND_LAVA    ; 2
+	const UNDERGROUND_JUNGLE  ; 3
+	const UNDERGROUND_SPRING  ; 4
+	const UNDERGROUND_DESERT  ; 5
+	const UNDERGROUND_CRYSTAL ; 6
+DEF NUM_UNDERGROUND_BIOMES EQU const_value
+
+DEF UNDERGROUND_FLOOR         EQU 2 ; wWildDungeonFloor; the lairs are below it
+DEF MAX_UNDERGROUND_ENTRANCES EQU 8 ; per area
+
+; block IDs of all underground tilesets
+; The first ones are the same as in dungeons, for the rock between the rooms. They are the same in all
+; tilesets.
+DEF UNDERGROUND_BIOME_BLOCKS EQU $20 ; plus DUNGEON_*: likewise, for the rooms
+DEF UNDERGROUND_FIRST_PROP   EQU $37
+DEF UNDERGROUND_NUM_PROPS    EQU 5   ; four and the boulder
+DEF UNDERGROUND_DETAIL       EQU $3b
+DEF UNDERGROUND_POOL_BLOCKS  EQU $40 ; plus a mask of the corners
+DEF UNDERGROUND_GRASS_BLOCKS EQU $50 ; likewise
+
 ; legendary Pokemon (see engine/overworld/wildlegends.asm)
 	const_def
 	const LEGEND_ARTICUNO ; 0
 	const LEGEND_ZAPDOS   ; 1
 	const LEGEND_MOLTRES  ; 2
 	const LEGEND_MEWTWO   ; 3
+DEF NUM_UNDERGROUND_LAIRS EQU const_value ; the others are elsewhere
 	const LEGEND_LUGIA    ; 4
 DEF NUM_WILD_LAIRS EQU const_value
 	const LEGEND_RAIKOU   ; 5

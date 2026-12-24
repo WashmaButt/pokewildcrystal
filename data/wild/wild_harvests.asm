@@ -47,6 +47,7 @@ DEF HARVEST_SEA     EQU $200
 DEF HARVEST_DUNGEON EQU $300 ; plus $20 * DUNGEON_*
 DEF HARVEST_SKY     EQU $400
 DEF HARVEST_GROTTO  EQU $500
+DEF HARVEST_UNDERGROUND EQU $600 ; plus $100 * UNDERGROUND_*
 
 WildHarvests:
 ; grassland
@@ -189,6 +190,56 @@ WildHarvests:
 	harvest HARVEST_GROTTO + GROTTO_CRYSTALS + 1, SMASH, CRYSTALS
 	harvest HARVEST_GROTTO + GROTTO_CRYSTALS + 2, SMASH, CRYSTALS
 	harvest HARVEST_GROTTO + GROTTO_LIT_CRYSTALS, SMASH, CRYSTALS
+; the underground; the rock between the rooms is the one of DUNGEON_CAVE
+MACRO underground_harvest
+; biome, block, tool, loot
+	harvest HARVEST_UNDERGROUND + $100 * UNDERGROUND_\1 + (\2), \3, \4
+ENDM
+MACRO underground_harvests
+; biome, loot of: boulders, rough floor, veins
+	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_BOULDER,     SMASH, \2
+	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_ROUGH_FLOOR, DIG,   \3
+	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_VEIN,        SMASH, \4
+ENDM
+	underground_harvests ROCK, CAVE_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  ROCK, $37, SMASH, ROCKS
+	underground_harvest  ROCK, $38, SMASH, ROCK
+	underground_harvest  ROCK, $39, SMASH, ROCK
+	underground_harvest  ROCK, $3a, SMASH, ROCK
+	underground_harvest  ROCK, $35, DIG,   CAVE
+	underground_harvests ICE, ICE_ROCK, CAVE, ICE_VEIN
+	underground_harvest  ICE, $37, CUT,   SNOWY_TREE
+	underground_harvest  ICE, $38, CUT,   DRY_BUSH
+	underground_harvest  ICE, $39, SMASH, CRYSTALS
+	underground_harvest  ICE, $3a, SMASH, ICE_ROCK
+	underground_harvests LAVA, VOLCANIC_ROCK, CAVE, VOLCANIC_VEIN
+	underground_harvest  LAVA, $37, SMASH, VOLCANIC_ROCK
+	underground_harvest  LAVA, $38, SMASH, VOLCANIC_ROCK
+	underground_harvest  LAVA, $39, SMASH, VOLCANIC_ROCK
+	underground_harvest  LAVA, $3a, SMASH, VOLCANIC_ROCK
+	underground_harvests JUNGLE, CAVE_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  JUNGLE, $37, CUT,   RED_TREE
+	underground_harvest  JUNGLE, $38, CUT,   LARGE_GRN_TREE
+	underground_harvest  JUNGLE, $39, CUT,   BUSH
+	underground_harvest  JUNGLE, $3a, CUT,   RED_TREE
+	underground_harvest  JUNGLE, $35, DIG,   MEADOW
+	underground_harvests SPRING, BEACH_ROCK, CAVE, ICE_VEIN
+	underground_harvest  SPRING, $37, CUT,   MUSHROOMS
+	underground_harvest  SPRING, $38, CUT,   MUSHROOMS
+	underground_harvest  SPRING, $39, SMASH, ROCK
+	underground_harvest  SPRING, $3a, CUT,   BUSH
+	underground_harvest  SPRING, $35, DIG,   MEADOW
+	underground_harvests DESERT, DESERT_ROCK, DESERT, VOLCANIC_VEIN
+	underground_harvest  DESERT, $37, CUT,   CACTUS
+	underground_harvest  DESERT, $38, CUT,   CACTUS
+	underground_harvest  DESERT, $39, SMASH, DESERT_ROCK
+	underground_harvest  DESERT, $3a, CUT,   DRY_BUSH
+	underground_harvest  DESERT, $35, DIG,   DESERT
+	underground_harvests CRYSTAL, CAVE_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  CRYSTAL, $37, SMASH, CRYSTALS
+	underground_harvest  CRYSTAL, $38, SMASH, CRYSTALS
+	underground_harvest  CRYSTAL, $39, SMASH, CRYSTALS
+	underground_harvest  CRYSTAL, $3a, SMASH, CRYSTALS
 	dw -1 ; end
 
 ; LOOT_* constants; every one has an entry in WildHarvestLoot

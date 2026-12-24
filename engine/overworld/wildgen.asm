@@ -80,6 +80,15 @@ WildSkyNoiseLayers:
 .End
 DEF NUM_WILDS_SKY_LAYERS EQU (WildSkyNoiseLayers.End - WildSkyNoiseLayers) / 8
 
+WildUndergroundNoiseLayers:
+; the edges of rooms, pillars and grass, tunnels, pools
+	noise_layer 3, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
+	noise_layer 2, 1, 2, $a5, 3, $00, FALSE, WILDS_VEGETATION
+	noise_layer 4, 1, 3, $3c, 0, $c3, FALSE, WILDS_TEMPERATURE
+	noise_layer 3, 1, 1, $5a, 2, $69, FALSE, WILDS_MOISTURE
+.End
+DEF NUM_WILDS_UNDERGROUND_LAYERS EQU (WildUndergroundNoiseLayers.End - WildUndergroundNoiseLayers) / 8
+
 WildBiomeScatter:
 ; For a block hash below the first value: trees. Below the second: a single tree.
 ; From the third up: a detail such as flowers.
@@ -289,99 +298,6 @@ DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
 	xor a
 	ret
 
-WildCheckPlayerStuck::
-; Return carry if the player is in the wilds, but where they can't be. This happens to
-; games saved before the generator changed.
-	call CheckWilds
-	ret nc
-	call WildGenerateMap
-	ld a, [wYCoord]
-	srl a
-	add MAP_CONNECTION_PADDING_WIDTH
-	ld bc, WILDS_BUFFER_SIZE
-	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH
-	call AddNTimes
-	ld a, [wXCoord]
-	srl a
-	ld c, a
-	ld b, 0
-	add hl, bc
-	ld a, [hl]
-
-	ld l, a
-	ld h, b
-	add hl, hl
-	add hl, hl
-	ld a, [wYCoord]
-	and 1
-	add a
-	ld c, a
-	ld a, [wXCoord]
-	and 1
-	add c
-	ld c, a
-	add hl, bc
-	push hl
-	call WildGetTileset
-	assert TILESET_WILDS + 1 == TILESET_WILDS_SEA
-	assert TILESET_WILDS + 2 == TILESET_WILDS_CAVE
-	sub TILESET_WILDS
-	ld c, a
-	ld b, 0
-	ld hl, .Collisions
-	add hl, bc
-	add hl, bc
-	ld a, [hli]
-	ld b, [hl]
-	ld c, a
-	pop hl
-	add hl, bc
-	ld a, BANK(TilesetWildsColl)
-	assert BANK(TilesetWildsColl) == BANK(TilesetWildsRuinsColl)
-	call GetFarByte
-	ld b, a
-	ld a, [wPlayerState]
-	cp PLAYER_FLY
-	ret z
-	cp PLAYER_SURF
-	ld a, b
-	jr z, .surfing
-	cp COLL_FLOOR
-	ret z
-	cp COLL_TALL_GRASS
-	ret z
-	cp COLL_SHALLOW_WATER
-	ret z
-	cp COLL_CLIFF
-	ret z
-	cp COLL_ICE
-	ret z
-	cp COLL_LADDER
-	ret z
-	cp COLL_STAIRCASE_73
-	ret z
-	cp COLL_CAVE_74
-	ret z
-	farcall WildClearPlayerSpot
-	ret
-
-.surfing
-	cp COLL_WATER
-	ret z
-	scf
-	ret
-
-.Collisions:
-	dw TilesetWildsColl
-	dw TilesetWildsSeaColl
-	dw TilesetWildsCaveColl
-	dw TilesetWildsIceCaveColl
-	dw TilesetWildsLavaCaveColl
-	dw TilesetWildsRuinsColl
-	dw TilesetWildsSkyColl
-	dw TilesetWildsPavilionColl
-	dw TilesetWildsGrottoColl
-
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
 ; lead to the right map: WILDS_CAMP for the area at 0, 0, or else WILDS.
@@ -433,6 +349,17 @@ WildGenerateMap::
 .got_origin
 	call WildMarkExplored
 	call WildSetWeatherFront
+	call WildGenerateSurface
+	ld a, [wWildSky]
+	and a
+	ret nz
+	call WildCheckSeaFloor
+	ret z
+	farcall WildLoadSkins
+	ret
+
+WildGenerateSurface::
+; Do the same without any side effects. The underground needs this as well.
 	ld hl, wWildSeed
 	ld de, wWildGenSeed
 	ld bc, 4
@@ -458,17 +385,7 @@ WildGenerateMap::
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 
-.layer_loop
-	push bc
-	push hl
-	call WildAddNoiseLayer
-	pop hl
-	ld bc, 8
-	add hl, bc
-	pop bc
-	dec b
-	jr nz, .layer_loop
-
+	call WildAddNoiseLayers
 	farcall WildMakeSky
 	jr c, .sky
 	call WildFindFeatures
@@ -483,8 +400,7 @@ WildGenerateMap::
 
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
-	call z, WildPlaceCamp
-	farcall WildLoadSkins
+	jr z, WildPlaceCamp
 	ret
 
 .sky
@@ -540,6 +456,26 @@ for n, NUM_BLOCK_BIOMES
 endr
 	db WILDS_BLOCK_BEACH
 	assert_table_length NUM_BIOMES
+
+WildUndergroundNoise::
+; Work out the layers for the underground. This is called from WRAM bank 2.
+	ld hl, WildUndergroundNoiseLayers
+	ld b, NUM_WILDS_UNDERGROUND_LAYERS
+	; fallthrough
+
+WildAddNoiseLayers:
+; Work out the b layers at hl.
+.loop
+	push bc
+	push hl
+	call WildAddNoiseLayer
+	pop hl
+	ld bc, 8
+	add hl, bc
+	pop bc
+	dec b
+	jr nz, .loop
+	ret
 
 WildAddNoiseLayer:
 ; Work out the noise_layer at hl for all rows.
@@ -1570,14 +1506,14 @@ WildUpdateBiome::
 ChooseWildsEncounter::
 ; Choose a wild Pokemon by the player's biome, time of day and distance from the camp.
 	call WildUpdateBiome
+	call CheckOnWater
+	ld a, BIOME_WATER
+	jr z, WildChooseMon
 	call WildGetDungeonHabitat
 	jr c, WildChooseMon
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ld a, BIOME_SEA
-	jr z, WildChooseMon
-	call CheckOnWater
-	ld a, BIOME_WATER
 	jr z, WildChooseMon
 	ld a, [wWildBiome]
 	; fallthrough
@@ -1642,6 +1578,14 @@ WildChooseMon:
 	jr z, .outside
 	assert DUNGEON_MIN_FLOORS + 1 == NUM_WILDS_RINGS
 	dec a
+; The underground has both of the deeper ones.
+	cp UNDERGROUND_FLOOR - 1
+	jr nz, .got_floor
+	ld a, d
+	cp WILDS_FAR_DISTANCE
+	ld a, UNDERGROUND_FLOOR
+	sbc 0
+.got_floor
 	add b
 	ld b, a
 	jr .got_ring
