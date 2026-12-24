@@ -2167,7 +2167,7 @@ WildSkyDownScript:
 	done
 
 WildSkyChooseMon::
-; Replace [wTempWildMonSpecies] in the sky.
+; Replace [wTempWildMonSpecies] in the sky, the only place where DRATINI and its evolutions live.
 	ld a, [wWildSky]
 	and a
 	ret z
@@ -2216,9 +2216,9 @@ ENDM
 	sky_mon SKIPLOOM,  42
 	sky_mon JUMPLUFF,  36
 	sky_mon NATU,      40
-	sky_mon PIDGEOTTO, 50
+	sky_mon PIDGEOTTO, 42
 	sky_mon TOGETIC,   16
-	sky_mon DRATINI,   12
+	sky_mon DRATINI,   20
 	sky_mon CLEFAIRY,  6
 	sky_mon DRAGONITE, 2
 	assert sky_mon_total == 256
@@ -2227,10 +2227,10 @@ ENDM
 	sky_mon HOPPIP,    34
 	sky_mon SKIPLOOM,  32
 	sky_mon JUMPLUFF,  32
-	sky_mon NATU,      54
+	sky_mon NATU,      46
 	sky_mon PIDGEOTTO, 14
 	sky_mon TOGETIC,   16
-	sky_mon DRATINI,   12
+	sky_mon DRATINI,   20
 	sky_mon CLEFAIRY,  60
 	sky_mon DRAGONITE, 2
 	assert sky_mon_total == 256
