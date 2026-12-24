@@ -1,4 +1,4 @@
-; TRIAL: islands above the clouds, a third layer of the generated world. The tiles of the islands
+; Islands above the clouds, a third layer of the generated world. The tiles of the islands
 ; are from Pokemon Orange (https://github.com/PiaCarrot/pokeorange).
 ;
 ; While wWildSky isn't 0, WildGenerateMap uses another seed and other noise, and WildMakeSky
