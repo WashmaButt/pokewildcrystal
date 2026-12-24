@@ -39,17 +39,25 @@ DEF SKY_FOG_HEIGHT EQU 26 ; corners
 DEF SKY_LAGOON_ROCKS EQU $72
 DEF SKY_PEBBLES      EQU $73
 DEF SKY_SAND_TUFTS   EQU $74
+DEF SKY_LAGOON_BIG_ROCK EQU $75
+DEF SKY_BIG_ROCK     EQU $76
+DEF SKY_MOSSY_ROCK   EQU $77
+DEF SKY_BUSHES       EQU $78 ; two kinds
+DEF SKY_PINES        EQU $7a
+DEF SKY_PINK_BUSHES  EQU $7b
 
 ; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
 ; noise for the lakes is at least this.
 DEF SKY_GROTTO_LEVEL EQU 121
 
-; for the hash of deep water, below this
-DEF SKY_LAGOON_ROCKS_HASH EQU 26
+; for the hash of deep water, below these
+DEF SKY_LAGOON_BIG_ROCK_HASH EQU 14
+DEF SKY_LAGOON_ROCKS_HASH    EQU 34
 
 ; for the hash of the sand of a beach, from these up
-DEF SKY_FEATHER_HASH EQU 218
-DEF SKY_ROCK_HASH    EQU 236
+DEF SKY_FEATHER_HASH EQU 206
+DEF SKY_ROCK_HASH    EQU 222
+DEF SKY_BIG_ROCK_HASH EQU 239
 
 ; Where the noise is, compared to the areas. With this, many lakes and the coasts to the south of
 ; them are in the same area, so there can be waterfalls.
@@ -667,6 +675,11 @@ endr
 .deep
 	call .GetPlace
 	call .Hash
+	cp SKY_LAGOON_BIG_ROCK_HASH
+	ld b, a
+	ld a, SKY_LAGOON_BIG_ROCK
+	ret c
+	ld a, b
 	cp SKY_LAGOON_ROCKS_HASH
 	ld a, SKY_LAGOON_ROCKS
 	ret c
@@ -694,10 +707,15 @@ endr
 	jr c, .beach_palm
 	cp SKY_FEATHER_HASH
 	jr c, .some_sand
+	ld b, a
 	cp SKY_ROCK_HASH
 	ld a, SKY_FEATHER
 	ret c
+	ld a, b
+	cp SKY_BIG_ROCK_HASH
 	ld a, SKY_ROCK
+	ret c
+	ld a, SKY_BIG_ROCK
 	ret
 .beach_palm
 	ld a, SKY_BEACH_PALM
@@ -752,6 +770,11 @@ endr
 .below_deep
 	call .GetPlace
 	call .Hash
+	cp SKY_LAGOON_BIG_ROCK_HASH
+	ld b, a
+	ld a, GROTTO_BIG_ROCK
+	ret c
+	ld a, b
 	cp SKY_LAGOON_ROCKS_HASH
 	ld a, GROTTO_LAGOON_ROCKS
 	ret c
@@ -829,23 +852,34 @@ endr
 
 ; highest hash, block
 .Forest:
-	db 95, SKY_PALM
-	db 125, SKY_TREES
-	db 150, SKY_TUFTS
-	db 165, SKY_FLOWERS
+	db 80, SKY_PALM
+	db 104, SKY_TREES
+	db 124, SKY_PINES
+	db 134, SKY_BUSHES
+	db 144, SKY_BUSHES + 1
+	db 152, SKY_MOSSY_ROCK
+	db 172, SKY_TUFTS
+	db 184, SKY_FLOWERS
 	db 255, SKY_GROUND
 .Meadow:
 	db 60, SKY_FLOWERS
 	db 85, SKY_ROSES
-	db 110, SKY_TUFTS
-	db 118, SKY_PALM
+	db 106, SKY_TUFTS
+	db 122, SKY_PINK_BUSHES
+	db 128, SKY_PALM
+	db 135, SKY_MOSSY_ROCK
 	db 255, SKY_GROUND
 .Plain:
-	db 14, SKY_PALM
-	db 26, SKY_TREES
-	db 55, SKY_FLOWERS
-	db 65, SKY_ROSES
-	db 100, SKY_TUFTS
+	db 12, SKY_PALM
+	db 22, SKY_TREES
+	db 28, SKY_PINES
+	db 42, SKY_MOSSY_ROCK
+	db 52, SKY_BUSHES
+	db 60, SKY_BUSHES + 1
+	db 68, SKY_PINK_BUSHES
+	db 92, SKY_FLOWERS
+	db 100, SKY_ROSES
+	db 130, SKY_TUFTS
 	db 255, SKY_GROUND
 .GrottoWeed:
 	db 150, WILDS_SEA_WEED

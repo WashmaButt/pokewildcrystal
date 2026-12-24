@@ -38,6 +38,9 @@ _ScrollBGMapPalettes::
 
 GetBGMapTilePalettes:
 ; Write the attributes of the c tiles at hl to de, and leave out the bank of the tiles.
+; Tiles $60-$7f of a tileset can be aliases of other tiles that are mirrored or have another
+; palette. Their attributes have OAM_PAL1, which the GBC doesn't use, and the tiles are in a list
+; after the attributes.
 .loop
 	ld a, [hl]
 	push hl
@@ -48,11 +51,26 @@ GetBGMapTilePalettes:
 	adc 0
 	ld h, a
 	ld a, [hl]
+	bit B_OAM_PAL1, a
+	jr nz, .alias
 	pop hl
 	ld [de], a
+.got_attribute
 	res B_OAM_BANK1 + 4, [hl]
 	inc hl
 	inc de
 	dec c
 	jr nz, .loop
 	ret
+
+.alias
+	and ~OAM_PAL1
+	ld [de], a
+	push de
+	ld de, $100 - $60
+	add hl, de
+	pop de
+	ld a, [hl]
+	pop hl
+	ld [hl], a
+	jr .got_attribute

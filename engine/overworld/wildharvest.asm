@@ -759,7 +759,10 @@ WildGetBareGround:
 	jr z, .got_sky_ground
 	cp SKY_BEACH_PALM
 	jr z, .got_sky_ground
+	cp SKY_BIG_ROCK
+	jr z, .got_sky_ground
 	ld b, SKY_GROUND
+	jr nc, .got_sky_ground ; the mossy rocks, bushes and pines
 	cp SKY_PALM
 	jr c, .no
 	cp SKY_TUFTS

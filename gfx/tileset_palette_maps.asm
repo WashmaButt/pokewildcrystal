@@ -8,6 +8,12 @@ MACRO tilepal
 	endr
 ENDM
 
+MACRO tilealias
+; For the tiles $60-$7f of some tilesets: another tile with its own palette and flips.
+; tile, palette, flips
+	db OAM_PAL1 | ((\1) >= $80) * OAM_BANK1 | PAL_BG_\2 | (\3)
+ENDM
+
 TilesetKantoPalMap:
 INCLUDE "gfx/tilesets/kanto_palette_map.asm"
 
@@ -124,6 +130,8 @@ INCLUDE "gfx/tilesets/wilds_lava_cave_palette_map.asm"
 
 TilesetWildsSkyPalMap:
 INCLUDE "gfx/tilesets/wilds_sky_palette_map.asm"
+	assert @ - TilesetWildsSkyPalMap == $100
+INCLUDE "gfx/tilesets/wilds_sky_aliases.asm"
 
 TilesetWildsGrottoPalMap:
 INCLUDE "gfx/tilesets/wilds_grotto_palette_map.asm"

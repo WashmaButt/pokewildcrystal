@@ -275,6 +275,7 @@ ROMX $69
 	"Map Scripts 22"
 ROMX $6a
 	"Map Scripts 23"
+	"Map Scripts 26"
 ROMX $6b
 	"Map Scripts 24"
 ROMX $6c
@@ -299,7 +300,6 @@ ROMX $74
 ROMX $75
 	"Maps 2"
 	"Tileset Data 9"
-	"Map Scripts 26"
 ROMX $76
 	"Wild Generator"
 ROMX $77

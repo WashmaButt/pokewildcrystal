@@ -355,6 +355,7 @@ DEF GROTTO_LAGOON_ROCKS    EQU $31
 DEF GROTTO_LIT_WEED        EQU $32
 DEF GROTTO_LIT_SPARSE_WEED EQU $33
 DEF GROTTO_LIT_CRYSTALS    EQU $34
+DEF GROTTO_BIG_ROCK        EQU $35 ; below the same one in the lagoon
 
 ; dungeons (see engine/overworld/wilddungeons.asm)
 	const_def
