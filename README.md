@@ -1,3 +1,6 @@
+> [!WARNING]
+> **This is a personal project, made only for myself, for fun.** It isn't meant to be released, and it isn't stable yet: expect bugs, and saves that may stop working.
+
 <div align="center">
 
 # PokéWild Crystal
@@ -155,4 +158,4 @@ For the parts that come from the original game, see pret's [documentation](https
 - [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands.
 - The artists of the overworld sprites, listed in [`gfx/wild_mons.asm`](gfx/wild_mons.asm), and of the party icons, listed in [`gfx/icons.asm`](gfx/icons.asm).
 
-This is a fan project, made for fun. It isn't affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company, who own Pokémon.
+This project isn't affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company, who own Pokémon.
