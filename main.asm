@@ -80,9 +80,7 @@ INCLUDE "engine/events/pokecenter_pc.asm"
 INCLUDE "engine/items/mart.asm"
 INCLUDE "engine/events/money.asm"
 INCLUDE "data/items/marts.asm"
-INCLUDE "engine/events/mom.asm"
 INCLUDE "engine/events/daycare.asm"
-INCLUDE "engine/events/print_unown.asm"
 INCLUDE "engine/events/print_photo.asm"
 INCLUDE "engine/pokemon/breeding.asm"
 
@@ -110,7 +108,6 @@ INCLUDE "engine/menus/menu_2.asm"
 INCLUDE "engine/pokemon/mon_submenu.asm"
 INCLUDE "engine/battle/menu.asm"
 INCLUDE "engine/items/buy_sell_toss.asm"
-INCLUDE "engine/menus/trainer_card.asm"
 INCLUDE "engine/events/prof_oaks_pc.asm"
 INCLUDE "engine/overworld/decorations.asm"
 INCLUDE "engine/pokemon/level_up_happiness.asm"
@@ -179,24 +176,23 @@ INCLUDE "engine/pokemon/mail.asm"
 SECTION "Crystal Features 1", ROMX
 
 INCLUDE "engine/menus/init_gender.asm"
-INCLUDE "engine/items/pack_kris.asm"
 INCLUDE "engine/events/move_tutor.asm"
 INCLUDE "engine/gfx/crystal_layouts.asm"
 INCLUDE "engine/events/celebi.asm"
 INCLUDE "engine/menus/main_menu.asm"
-INCLUDE "mobile/mobile_menu.asm"
 INCLUDE "engine/pokemon/search_owned.asm"
-INCLUDE "mobile/mobile_12_2.asm"
-INCLUDE "engine/events/buena_menu.asm"
+
+
+SECTION "Tileset Palettes", ROMX
+
+INCLUDE "engine/tilesets/map_palettes.asm"
+INCLUDE "gfx/tileset_palette_maps.asm"
 
 
 SECTION "bank13", ROMX
 
-INCLUDE "engine/tilesets/map_palettes.asm"
-INCLUDE "gfx/tileset_palette_maps.asm"
 INCLUDE "data/collision/collision_permissions.asm"
 INCLUDE "engine/menus/empty_sram.asm"
-INCLUDE "engine/menus/savemenu_copytilemapatonce.asm"
 INCLUDE "engine/events/checksave.asm"
 INCLUDE "data/maps/scenes.asm"
 INCLUDE "engine/overworld/load_map_part.asm"
@@ -221,7 +217,6 @@ INCLUDE "engine/movie/evolution_animation.asm"
 INCLUDE "engine/movie/init_hof_credits.asm"
 INCLUDE "engine/events/battle_tower/get_trainer_class.asm"
 INCLUDE "engine/battle/sliding_intro.asm"
-INCLUDE "mobile/print_opp_message.asm"
 INCLUDE "engine/battle/check_battle_scene.asm"
 INCLUDE "engine/movie/gbc_only.asm"
 INCLUDE "engine/events/poke_seer.asm"
@@ -232,9 +227,6 @@ SECTION "bank14", ROMX
 INCLUDE "engine/pokemon/party_menu.asm"
 INCLUDE "engine/events/poisonstep.asm"
 INCLUDE "engine/events/sweet_scent.asm"
-INCLUDE "engine/events/squirtbottle.asm"
-INCLUDE "engine/events/card_key.asm"
-INCLUDE "engine/events/basement_key.asm"
 INCLUDE "engine/events/sacred_ash.asm"
 INCLUDE "engine/pokemon/tempmon.asm"
 INCLUDE "engine/pokemon/types.asm"
@@ -248,24 +240,6 @@ INCLUDE "engine/pokemon/move_mon_wo_mail.asm"
 INCLUDE "data/pokemon/base_stats.asm"
 INCLUDE "data/pokemon/names.asm"
 INCLUDE "data/pokemon/unused_pic_banks.asm"
-
-
-SECTION "Crystal Phone Text", ROMX
-
-INCLUDE "data/phone/text/irwin_caller.asm"
-INCLUDE "data/phone/text/arnie_caller.asm"
-INCLUDE "data/phone/text/alan_caller.asm"
-INCLUDE "data/phone/text/dana_caller.asm"
-INCLUDE "data/phone/text/chad_caller.asm"
-INCLUDE "data/phone/text/derek_caller.asm"
-INCLUDE "data/phone/text/tully_caller.asm"
-INCLUDE "data/phone/text/brent_caller.asm"
-INCLUDE "data/phone/text/tiffany_caller.asm"
-INCLUDE "data/phone/text/vance_caller.asm"
-INCLUDE "data/phone/text/wilton_caller.asm"
-INCLUDE "data/phone/text/kenji_caller.asm"
-INCLUDE "data/phone/text/parry_caller.asm"
-INCLUDE "data/phone/text/erin_caller.asm"
 
 
 SECTION "bank20", ROMX
@@ -289,12 +263,8 @@ SECTION "Crystal Features 2", ROMX
 
 INCLUDE "engine/events/kurt.asm"
 INCLUDE "engine/gfx/player_gfx.asm"
-INCLUDE "mobile/mobile_22.asm"
-INCLUDE "engine/events/unown_walls.asm"
-INCLUDE "engine/events/buena.asm"
 INCLUDE "engine/events/dratini.asm"
 INCLUDE "engine/events/battle_tower/rules.asm"
-INCLUDE "mobile/mobile_22_2.asm"
 
 
 SECTION "bank23", ROMX
@@ -314,44 +284,6 @@ INCLUDE "engine/phone/phone.asm"
 INCLUDE "engine/rtc/timeset.asm"
 INCLUDE "engine/pokegear/pokegear.asm"
 INCLUDE "engine/events/fish.asm"
-INCLUDE "engine/games/slot_machine.asm"
-
-
-SECTION "Phone Scripts 1", ROMX
-
-INCLUDE "engine/phone/scripts/generic_caller.asm"
-INCLUDE "engine/phone/scripts/jack_gossip.asm"
-INCLUDE "engine/phone/scripts/liz_gossip.asm"
-INCLUDE "engine/phone/scripts/chad_gossip.asm"
-INCLUDE "engine/phone/scripts/brent_gossip.asm"
-INCLUDE "engine/phone/scripts/irwin_gossip.asm"
-INCLUDE "engine/phone/scripts/hangups.asm"
-INCLUDE "engine/phone/scripts/reminders.asm"
-INCLUDE "engine/phone/scripts/hangups_2.asm"
-INCLUDE "engine/phone/scripts/reminders_2.asm"
-INCLUDE "engine/phone/scripts/bike_shop.asm"
-INCLUDE "engine/phone/scripts/buena.asm"
-
-
-SECTION "Phone Text", ROMX
-
-INCLUDE "data/phone/text/anthony_overworld.asm"
-INCLUDE "data/phone/text/todd_overworld.asm"
-INCLUDE "data/phone/text/gina_overworld.asm"
-INCLUDE "data/phone/text/irwin_overworld.asm"
-INCLUDE "data/phone/text/arnie_overworld.asm"
-INCLUDE "data/phone/text/alan_overworld.asm"
-INCLUDE "data/phone/text/dana_overworld.asm"
-INCLUDE "data/phone/text/chad_overworld.asm"
-INCLUDE "data/phone/text/derek_overworld.asm"
-INCLUDE "data/phone/text/tully_overworld.asm"
-INCLUDE "data/phone/text/brent_overworld.asm"
-INCLUDE "data/phone/text/tiffany_overworld.asm"
-INCLUDE "data/phone/text/vance_overworld.asm"
-INCLUDE "data/phone/text/wilton_overworld.asm"
-INCLUDE "data/phone/text/kenji_overworld.asm"
-INCLUDE "data/phone/text/parry_overworld.asm"
-INCLUDE "data/phone/text/erin_overworld.asm"
 
 
 SECTION "bank2E", ROMX
@@ -368,38 +300,7 @@ SECTION "Phone Scripts 2", ROMX
 
 INCLUDE "engine/events/std_scripts.asm"
 INCLUDE "engine/phone/scripts/unused.asm"
-INCLUDE "engine/phone/scripts/mom.asm"
 INCLUDE "engine/phone/scripts/bill.asm"
-INCLUDE "engine/phone/scripts/elm.asm"
-INCLUDE "engine/phone/scripts/jack.asm"
-INCLUDE "engine/phone/scripts/beverly.asm"
-INCLUDE "engine/phone/scripts/huey.asm"
-INCLUDE "engine/phone/scripts/gaven.asm"
-INCLUDE "engine/phone/scripts/beth.asm"
-INCLUDE "engine/phone/scripts/jose.asm"
-INCLUDE "engine/phone/scripts/reena.asm"
-INCLUDE "engine/phone/scripts/joey.asm"
-INCLUDE "engine/phone/scripts/wade.asm"
-INCLUDE "engine/phone/scripts/ralph.asm"
-INCLUDE "engine/phone/scripts/liz.asm"
-INCLUDE "engine/phone/scripts/anthony.asm"
-INCLUDE "engine/phone/scripts/todd.asm"
-INCLUDE "engine/phone/scripts/gina.asm"
-INCLUDE "engine/phone/scripts/irwin.asm"
-INCLUDE "engine/phone/scripts/arnie.asm"
-INCLUDE "engine/phone/scripts/alan.asm"
-INCLUDE "engine/phone/scripts/dana.asm"
-INCLUDE "engine/phone/scripts/chad.asm"
-INCLUDE "engine/phone/scripts/derek.asm"
-INCLUDE "engine/phone/scripts/tully.asm"
-INCLUDE "engine/phone/scripts/brent.asm"
-INCLUDE "engine/phone/scripts/tiffany.asm"
-INCLUDE "engine/phone/scripts/vance.asm"
-INCLUDE "engine/phone/scripts/wilton.asm"
-INCLUDE "engine/phone/scripts/kenji.asm"
-INCLUDE "engine/phone/scripts/parry.asm"
-INCLUDE "engine/phone/scripts/erin.asm"
-INCLUDE "engine/phone/scripts/generic_callee.asm"
 INCLUDE "engine/events/trainer_scripts.asm"
 
 
@@ -451,11 +352,7 @@ INCLUDE "gfx/pokemon/unown_frames.asm"
 
 SECTION "bank38", ROMX
 
-INCLUDE "engine/events/print_unown_2.asm"
-INCLUDE "engine/games/card_flip.asm"
-INCLUDE "engine/games/unown_puzzle.asm"
-INCLUDE "engine/games/memory_game.asm"
-INCLUDE "engine/pokemon/bills_pc.asm"
+INCLUDE "engine/pokemon/storage.asm"
 
 
 SECTION "bank39", ROMX
@@ -482,13 +379,16 @@ INCLUDE "engine/battle/misc.asm"
 SECTION "bank3F", ROMX
 
 INCLUDE "engine/tilesets/tileset_anims.asm"
+
+
+SECTION "NPC Trades", ROMX
+
 INCLUDE "engine/events/npc_trade.asm"
-INCLUDE "engine/events/mom_phone.asm"
 
 
-SECTION "mobile40", ROMX
+SECTION "Link Battle Action", ROMX
 
-INCLUDE "mobile/mobile_40.asm"
+INCLUDE "engine/link/battle_action.asm"
 
 
 SECTION "bank41", ROMX
@@ -498,31 +398,13 @@ INCLUDE "gfx/emotes.asm"
 INCLUDE "engine/overworld/warp_connection.asm"
 INCLUDE "engine/link/mystery_gift.asm"
 INCLUDE "engine/battle/used_move_text.asm"
-INCLUDE "mobile/mobile_41.asm"
+INCLUDE "engine/events/gs_ball_flag.asm"
 INCLUDE "engine/gfx/load_overworld_font.asm"
-
-
-SECTION "mobile42", ROMX
-
-INCLUDE "mobile/mobile_42.asm"
 
 
 SECTION "Title", ROMX
 
-INCLUDE "engine/movie/unused_title.asm"
 INCLUDE "engine/movie/title.asm"
-
-
-SECTION "mobile45", ROMX
-
-INCLUDE "mobile/mobile_45_sprite_engine.asm"
-INCLUDE "mobile/mobile_45_2.asm"
-INCLUDE "mobile/mobile_45_stadium.asm"
-
-
-SECTION "mobile46", ROMX
-
-INCLUDE "mobile/mobile_46.asm"
 
 
 SECTION "Battle Tower", ROMX
@@ -532,32 +414,13 @@ INCLUDE "engine/events/battle_tower/trainer_text.asm"
 
 SECTION "bank5B", ROMX
 
-INCLUDE "mobile/mobile_5b.asm"
 INCLUDE "engine/link/link_trade.asm"
 
 
-SECTION "mobile5C", ROMX
+SECTION "Battle Tower Checks", ROMX
 
-INCLUDE "mobile/mobile_5c.asm"
-
-
-SECTION "Crystal Phone Text 2", ROMX
-
-INCLUDE "data/phone/text/bike_shop.asm"
-INCLUDE "data/phone/text/jack_caller.asm"
-INCLUDE "data/phone/text/beverly_caller.asm"
-INCLUDE "data/phone/text/huey_caller.asm"
-INCLUDE "data/phone/text/gaven_caller.asm"
-INCLUDE "data/phone/text/beth_caller.asm"
-INCLUDE "data/phone/text/jose_caller.asm"
-INCLUDE "data/phone/text/reena_caller.asm"
-INCLUDE "data/phone/text/joey_caller.asm"
-INCLUDE "data/phone/text/wade_caller.asm"
-INCLUDE "data/phone/text/ralph_caller.asm"
-INCLUDE "data/phone/text/liz_caller.asm"
-INCLUDE "data/phone/text/anthony_caller.asm"
-INCLUDE "data/phone/text/todd_caller.asm"
-INCLUDE "data/phone/text/gina_caller.asm"
+INCLUDE "engine/events/battle_tower/check_errors.asm"
+INCLUDE "engine/events/battle_tower/battle_tower.asm"
 
 
 SECTION "UpdateBattleHUDs", ROMX
@@ -565,67 +428,14 @@ SECTION "UpdateBattleHUDs", ROMX
 INCLUDE "engine/battle/update_battle_huds.asm"
 
 
-SECTION "mobile5E", ROMX
-
-INCLUDE "mobile/mobile_5e.asm"
-
-
-SECTION "mobile5F", ROMX
-
-INCLUDE "mobile/mobile_5f.asm"
-
-
 SECTION "Phone Text 2", ROMX
 
 INCLUDE "data/text/std_text.asm"
-INCLUDE "data/phone/text/jack_overworld.asm"
-INCLUDE "data/phone/text/beverly_overworld.asm"
-INCLUDE "data/phone/text/huey_overworld.asm"
-INCLUDE "data/phone/text/gaven_overworld.asm"
-INCLUDE "data/phone/text/beth_overworld.asm"
-INCLUDE "data/phone/text/jose_overworld.asm"
-INCLUDE "data/phone/text/reena_overworld.asm"
-INCLUDE "data/phone/text/joey_overworld.asm"
-INCLUDE "data/phone/text/wade_overworld.asm"
-INCLUDE "data/phone/text/ralph_overworld.asm"
-INCLUDE "data/phone/text/liz_overworld.asm"
 
 
 SECTION "Special Phone Text", ROMX
 
-INCLUDE "data/phone/text/mom.asm"
 INCLUDE "data/phone/text/bill.asm"
-INCLUDE "data/phone/text/elm.asm"
-INCLUDE "data/phone/text/jack_callee.asm"
-INCLUDE "data/phone/text/beverly_callee.asm"
-INCLUDE "data/phone/text/huey_callee.asm"
-INCLUDE "data/phone/text/unknown_callee.asm"
-INCLUDE "data/phone/text/gaven_callee.asm"
-INCLUDE "data/phone/text/beth_callee.asm"
-INCLUDE "data/phone/text/jose_callee.asm"
-INCLUDE "data/phone/text/reena_callee.asm"
-INCLUDE "data/phone/text/joey_callee.asm"
-INCLUDE "data/phone/text/wade_callee.asm"
-INCLUDE "data/phone/text/ralph_callee.asm"
-INCLUDE "data/phone/text/liz_callee.asm"
-INCLUDE "data/phone/text/anthony_callee.asm"
-INCLUDE "data/phone/text/todd_callee.asm"
-INCLUDE "data/phone/text/gina_callee.asm"
-INCLUDE "data/phone/text/irwin_callee.asm"
-INCLUDE "data/phone/text/arnie_callee.asm"
-INCLUDE "data/phone/text/alan_callee.asm"
-INCLUDE "data/phone/text/dana_callee.asm"
-INCLUDE "data/phone/text/chad_callee.asm"
-INCLUDE "data/phone/text/derek_callee.asm"
-INCLUDE "data/phone/text/tully_callee.asm"
-INCLUDE "data/phone/text/brent_callee.asm"
-INCLUDE "data/phone/text/tiffany_callee.asm"
-INCLUDE "data/phone/text/vance_callee.asm"
-INCLUDE "data/phone/text/wilton_callee.asm"
-INCLUDE "data/phone/text/kenji_callee.asm"
-INCLUDE "data/phone/text/parry_callee.asm"
-INCLUDE "data/phone/text/erin_callee.asm"
-INCLUDE "data/phone/text/unused.asm"
 
 
 SECTION "Miscellaneous Text", ROMX
@@ -672,11 +482,6 @@ SECTION "Battle Tower Trainer Data", ROMX
 INCLUDE "data/battle_tower/unknown.asm"
 
 
-SECTION "Mobile News Data", ROMX
-
-INCLUDE "mobile/news/news.asm"
-
-
 SECTION "Crystal Events", ROMX
 
 INCLUDE "engine/events/battle_tower/load_trainer.asm"
@@ -692,3 +497,125 @@ SECTION "Stadium 2 Checksums", ROMX[$7DE0], BANK[$7F]
 ; If it is removed, also remove the "tools/stadium" command in the Makefile.
 
 	ds $220
+
+
+SECTION "Wild Generator", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildgen.asm"
+INCLUDE "engine/overworld/wildmap.asm"
+INCLUDE "engine/overworld/wildmons_visible.asm"
+INCLUDE "engine/overworld/wildfieldmoves.asm"
+INCLUDE "engine/overworld/wildsea.asm"
+INCLUDE "engine/overworld/wilddungeons.asm"
+INCLUDE "engine/overworld/wildberries.asm"
+INCLUDE "engine/overworld/wildweather.asm"
+INCLUDE "engine/overworld/wildlight.asm"
+
+
+SECTION "Wild Campfire", ROMX
+
+INCLUDE "engine/overworld/wildcampfire.asm"
+
+
+SECTION "Wild Harvest", ROMX
+
+INCLUDE "engine/overworld/wildharvest.asm"
+
+
+SECTION "Wild Followers", ROMX
+
+INCLUDE "engine/overworld/wildfollower.asm"
+INCLUDE "engine/overworld/wildstarter.asm"
+
+
+SECTION "Wild Pokemon Colors", ROMX
+
+INCLUDE "engine/overworld/wildmoncolors.asm"
+
+
+SECTION "Wild Auras", ROMX
+
+INCLUDE "engine/overworld/wildauras.asm"
+INCLUDE "engine/overworld/wildlegends.asm"
+INCLUDE "engine/overworld/wildshrine.asm"
+
+
+SECTION "Wild Sky", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildsky.asm"
+
+
+SECTION "Wild Underground", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildunderground.asm"
+
+
+SECTION "Wild Encounters", ROMX
+
+INCLUDE "engine/overworld/wildencounters.asm"
+
+
+SECTION "Wild Sky Map", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildskymap.asm"
+INCLUDE "engine/overworld/wildskyanims.asm"
+
+
+SECTION "Wild Underground Map", ROMX
+
+INCLUDE "engine/overworld/wildundergroundmap.asm"
+
+
+SECTION "Wild Next Area", ROMX
+
+INCLUDE "engine/overworld/wildnextarea.asm"
+
+
+SECTION "Wild Scenes", ROMX
+
+INCLUDE "engine/overworld/wildscenes.asm"
+
+
+SECTION "Wild Effects", ROMX
+
+INCLUDE "engine/overworld/wildeffects.asm"
+
+
+SECTION "Wild Craft", ROMX
+
+INCLUDE "engine/overworld/wildcraft.asm"
+
+
+SECTION "Wilds Skins", ROMX, ALIGN[8]
+
+INCLUDE "engine/tilesets/wilds_tiles.asm"
+
+
+SECTION "Mon Icon Palettes", ROMX
+
+INCLUDE "engine/gfx/mon_icon_palettes.asm"
+
+
+SECTION "Move Reminder", ROMX
+
+INCLUDE "engine/events/move_reminder.asm"
+
+
+SECTION "Pokedex Notebook", ROMX
+
+INCLUDE "engine/pokedex/notebook.asm"
+
+
+SECTION "Notebook UI", ROMX
+
+INCLUDE "engine/menus/notebook_ui.asm"
+
+
+SECTION "Bag Notebook", ROMX
+
+INCLUDE "engine/items/pack_notebook.asm"
+
+
+SECTION "Battle UI", ROMX
+
+INCLUDE "engine/battle/battle_ui.asm"

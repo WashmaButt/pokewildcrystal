@@ -231,6 +231,427 @@ AnimateWaterTile:
 .WaterTileFrames:
 	INCBIN "gfx/tilesets/water/water.2bpp"
 
+AnimateWildsWaterTile:
+; Like AnimateWaterTile, but in the colors of deep water.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld a, [wTileAnimationTimer]
+	and %110
+	add a
+	add a
+	add a
+	ld l, a
+	ld h, 0
+	ld de, .Frames
+	add hl, de
+	ld sp, hl
+	ld hl, vTiles2 tile $14
+	jp WriteTile
+
+.Frames:
+	INCBIN "gfx/tilesets/wilds/water.2bpp"
+
+AnimateWildsSkyWaterTile:
+; Input de points to the destination in VRAM, then the source tile frames.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld l, e
+	ld h, d
+	ld e, [hl]
+	inc hl
+	ld d, [hl]
+	inc hl
+
+; A cycle of 8 frames, updating every tick
+	ld a, [wTileAnimationTimer]
+	and %111
+	swap a
+	add [hl]
+	inc hl
+	ld h, [hl]
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld sp, hl
+	ld l, e
+	ld h, d
+	jp WriteTile
+
+; deep and shallow water, two tiles each
+WildsSkyWaterFrames1: dw vTiles2 tile $14, WildsSkyWaterTiles + 0 * 8 tiles
+WildsSkyWaterFrames2: dw vTiles2 tile $15, WildsSkyWaterTiles + 1 * 8 tiles
+WildsSkyWaterFrames3: dw vTiles2 tile $16, WildsSkyWaterTiles + 2 * 8 tiles
+WildsSkyWaterFrames4: dw vTiles2 tile $17, WildsSkyWaterTiles + 3 * 8 tiles
+
+WildsSkyWaterTiles:
+; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
+	INCBIN "gfx/tilesets/wilds/sky_water.2bpp"
+
+AnimateWildsSkyShoreTile:
+; Input de points to the destination in VRAM, then the source for each frame.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld h, d
+	ld l, e
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	call GetWildsShoreFrame
+	ld sp, hl
+	ld h, d
+	ld l, e
+	jp WriteTile
+
+AnimateWildsShallowsTile:
+; Input de points to a tile of the wilds, then the source for each frame. The tile has its place in
+; VRAM only while the area needs it.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld h, d
+	ld l, e
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	call GetWildsShoreFrame
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a ; AnimateTileset restores this and the VRAM bank
+	ld a, [de]
+	and a
+	ret z
+.got_slot
+; Write the tile at hl to slot a.
+	cp WILDS_BANK_1_SLOTS
+	jr c, .bank_0
+	sub WILDS_BANK_1_SLOTS
+	cp WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS
+	jr c, .got_tile
+	add WILDS_EXTRA_TILES - (WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS)
+.got_tile
+	ld e, a
+	ld a, 1
+	ldh [rVBK], a
+	ld a, e
+.bank_0
+	ld sp, hl
+	ld h, HIGH(vTiles0) >> 4
+	bit 7, a
+	jr nz, .tiles_1
+	ld h, HIGH(vTiles2) >> 4
+.tiles_1
+	ld l, a
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	jp WriteTile
+
+AnimateWildsStart:
+; Near a volcano, use the rest of TilesetWildsAnim, which has lava, too.
+	ld a, [wWildVolcanoColors]
+	and a
+	ret z
+	ld a, NUM_WILDS_ANIM_FRAMES
+	ldh [hTileAnimFrame], a
+	ret
+
+AnimateTwoWildsShallowsTiles:
+	push de
+	call AnimateWildsShallowsTile
+	xor a
+	ldh [rVBK], a
+	inc a ; BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	pop de
+	ld hl, WILDS_SHALLOWS_LENGTH
+	add hl, de
+	ld d, h
+	ld e, l
+	jp AnimateWildsShallowsTile
+
+AnimateFourWildsLavaTiles:
+rept 3
+	push de
+	call AnimateWildsLavaTile
+	pop de
+	inc e
+endr
+	; fallthrough
+
+AnimateWildsLavaTile:
+; Update tile e of WILDS_LAVA_TILES: first the four of lava, then the shores. Like those of shallow
+; water, they have places in VRAM only while the area needs them.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld d, 0
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a
+	ld hl, wWildTileSlots + WILDS_LAVA_TILES
+	add hl, de
+	ld a, [hl]
+	and a
+	jr z, .done
+	push af ; slot
+	ld a, BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	ld a, [wTileAnimationTimer]
+	and %111
+	ld l, a
+	ld h, d
+	ld a, e
+	sub 4
+	jr nc, .shore
+; There are eight frames of the first tile, then of the next one.
+	ld a, e
+	add a
+	add a
+	add a
+	add l
+	ld l, a
+	ld de, WildsUndergroundLavaTiles
+	jr .got_frame
+
+.shore
+	ld e, a
+	add hl, hl
+	push de
+	ld de, .ShoreFrames
+	add hl, de
+	pop de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	add hl, de
+	ld de, UndergroundLavaShoreTiles
+.got_frame
+rept 4
+	add hl, hl
+endr
+	assert TILE_SIZE == 1 << 4
+	add hl, de
+	xor a
+	ldh [rVBK], a
+	pop af
+	jp AnimateWildsShallowsTile.got_slot
+
+.done
+	ld a, BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	ret
+
+.ShoreFrames:
+; the first tile for each value of the timer, like UndergroundLavaShores
+	dw 0 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 0 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 1 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 1 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 3 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 2 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 5 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 4 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+
+GetWildsShoreFrame:
+; Point hl to the current one of the frames at hl. Preserves bc and de.
+	ld a, [wTileAnimationTimer]
+	and %110
+	add l
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ret
+
+MACRO shore_frames
+; destination, source, tile in that, tiles per frame: the waves come and go
+	dw \1
+	for i, 3
+		dw \2 + (i * \4 + \3) * TILE_SIZE
+	endr
+	dw \2 + (\4 + \3) * TILE_SIZE
+ENDM
+
+WildsSkyShores:
+	shore_frames vTiles2 tile $41, WildsSkyShoreTiles, 0, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $42, WildsSkyShoreTiles, 1, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $43, WildsSkyShoreTiles, 2, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $49, WildsSkyShoreTiles, 3, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4a, WildsSkyShoreTiles, 4, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4b, WildsSkyShoreTiles, 5, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4c, WildsSkyShoreTiles, 6, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $4d, WildsSkyShoreTiles, 7, NUM_WILDS_SKY_SHORE_TILES
+	assert @ - WildsSkyShores == NUM_WILDS_SKY_SHORE_TILES * WILDS_SKY_SHORE_LENGTH
+
+WildsSkyShoreTiles:
+	INCBIN "gfx/tilesets/wilds/sky_shore.2bpp"
+
+; shallow water, then where it meets deep water
+WildsShallows:
+	shore_frames wWildTileSlots + $84, WildsShallowsTiles,  0, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $85, WildsShallowsTiles,  1, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $86, WildsShallowsTiles,  2, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $87, WildsShallowsTiles,  3, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $89, WildsShallowsTiles,  4, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8b, WildsShallowsTiles,  5, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8c, WildsShallowsTiles,  6, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8d, WildsShallowsTiles,  7, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8e, WildsShallowsTiles,  8, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $8f, WildsShallowsTiles,  9, NUM_WILDS_SHALLOWS_TILES
+	shore_frames wWildTileSlots + $93, WildsShallowsTiles, 10, NUM_WILDS_SHALLOWS_TILES
+	assert @ - WildsShallows == NUM_WILDS_SHALLOWS_TILES * WILDS_SHALLOWS_LENGTH
+
+WildsShallowsTiles:
+	INCBIN "gfx/tilesets/wilds/shallows.2bpp"
+
+; seaweed, two tiles, and a bubble
+WildsGrottoFrames1: dw vTiles2 tile $00, WildsGrottoTiles + 0 * 8 tiles
+WildsGrottoFrames2: dw vTiles2 tile $01, WildsGrottoTiles + 1 * 8 tiles
+WildsGrottoFrames3: dw vTiles2 tile $02, WildsGrottoTiles + 2 * 8 tiles
+
+WildsGrottoTiles:
+; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
+	INCBIN "gfx/tilesets/wilds/grotto_anims.2bpp"
+
+; the pools of the underground, four tiles each
+WildsUndergroundWaterFrames1: dw vTiles2 tile $00, WildsUndergroundWaterTiles + 0 * 8 tiles
+WildsUndergroundWaterFrames2: dw vTiles2 tile $01, WildsUndergroundWaterTiles + 1 * 8 tiles
+WildsUndergroundWaterFrames3: dw vTiles2 tile $02, WildsUndergroundWaterTiles + 2 * 8 tiles
+WildsUndergroundWaterFrames4: dw vTiles2 tile $03, WildsUndergroundWaterTiles + 3 * 8 tiles
+WildsUndergroundLavaFrames1: dw vTiles2 tile $00, WildsUndergroundLavaTiles + 0 * 8 tiles
+WildsUndergroundLavaFrames2: dw vTiles2 tile $01, WildsUndergroundLavaTiles + 1 * 8 tiles
+WildsUndergroundLavaFrames3: dw vTiles2 tile $02, WildsUndergroundLavaTiles + 2 * 8 tiles
+WildsUndergroundLavaFrames4: dw vTiles2 tile $03, WildsUndergroundLavaTiles + 3 * 8 tiles
+
+WildsUndergroundWaterTiles:
+	INCBIN "gfx/tilesets/wilds/underground_water.2bpp"
+
+WildsUndergroundLavaTiles:
+	INCBIN "gfx/tilesets/wilds/underground_lava.2bpp"
+
+AnimateUndergroundShoreTiles:
+; Input de points to the bank and the address in VRAM, then the source of four tiles for each value
+; of the timer.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld h, d
+	ld l, e
+	ld a, [hli]
+	ldh [rVBK], a
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	ld a, [wTileAnimationTimer]
+	and %111
+	add a
+	add l
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	jp AnimateWildsShoreTiles.WriteFourTiles
+
+MACRO shore_tiles
+; source, tiles of VRAM, tile in these, tiles per frame, frame for each value of the timer
+	db BANK(\2)
+	dw \2 tile (\3)
+	for i, 5, _NARG + 1
+		dw \1 + (\<i> * \4 + SHORE_TILE) * TILE_SIZE
+	endr
+ENDM
+
+; The foam at the shores of the underground's pools. The tiles that move are the first ones after
+; those of the rock. They are the same for every tileset with water.
+UndergroundWaterShores:
+for SHORE_TILE, 0, NUM_UNDERGROUND_WATER_SHORE_TILES, 4
+	shore_tiles UndergroundWaterShoreTiles, vTiles2, UNDERGROUND_SHORE_TILE + SHORE_TILE, NUM_UNDERGROUND_WATER_SHORE_TILES, 0, 0, 1, 1, 2, 2, 1, 1
+endr
+
+UndergroundLavaShores:
+for SHORE_TILE, 0, NUM_UNDERGROUND_LAVA_SHORE_TILES, 4
+if SHORE_TILE < NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES
+	shore_tiles UndergroundLavaShoreTiles, vTiles2, UNDERGROUND_SHORE_TILE + SHORE_TILE, NUM_UNDERGROUND_LAVA_SHORE_TILES, 0, 0, 1, 1, 3, 2, 5, 4
+else
+	shore_tiles UndergroundLavaShoreTiles, vTiles5, UNDERGROUND_SHORE_BANK_1_TILE + SHORE_TILE - NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES, NUM_UNDERGROUND_LAVA_SHORE_TILES, 0, 0, 1, 1, 3, 2, 5, 4
+endc
+endr
+
+UndergroundWaterShoreTiles:
+	INCBIN "gfx/tilesets/wilds/underground_water_shore.2bpp"
+
+UndergroundLavaShoreTiles:
+	INCBIN "gfx/tilesets/wilds/underground_lava_shore.2bpp"
+
+DEF NUM_WILDS_SHORE_FRAMES EQU 7
+
+AnimateWildsShoreTiles:
+; Waves roll onto the beach. Copy four tiles, starting at tile de of NUM_WILDS_SHORE_TILES.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld a, [wTileAnimationTimer]
+	and %111
+	cp NUM_WILDS_SHORE_FRAMES
+	jr c, .got_frame
+	xor a
+.got_frame
+	ld hl, .Frames
+	assert NUM_WILDS_SHORE_TILES * TILE_SIZE == $100
+	add h
+	ld h, a
+; hl = the frame's tiles, de = the place in VRAM
+	swap e ; tiles to bytes
+	ld a, l
+	add e
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, e
+	add LOW(vTiles5 tile WILDS_SHORE_TILE)
+	ld e, a
+	adc HIGH(vTiles5 tile WILDS_SHORE_TILE)
+	sub e
+	ld d, a
+
+	ld a, BANK(vTiles5)
+	ldh [rVBK], a
+.WriteFourTiles:
+; Copy four tiles from hl to de, then restore the stack pointer from bc and VRAM bank 0.
+	ld sp, hl
+	ld h, d
+	ld l, e
+rept 4 * TILE_SIZE / 2
+	pop de
+	ld a, e
+	ld [hli], a
+	ld a, d
+	ld [hli], a
+endr
+	ld h, b
+	ld l, c
+	ld sp, hl
+	xor a
+	ldh [rVBK], a
+	ret
+
+.Frames:
+	INCBIN "gfx/tilesets/wilds/shore.2bpp"
+	assert @ - .Frames == NUM_WILDS_SHORE_FRAMES * NUM_WILDS_SHORE_TILES * TILE_SIZE
+
 ForestTreeLeftAnimation:
 ; Save the stack pointer in bc for WriteTile to restore
 	ld hl, sp+0
@@ -450,6 +871,32 @@ AnimateFlowerTile:
 	INCBIN "gfx/tilesets/flower/cgb_1.2bpp"
 	INCBIN "gfx/tilesets/flower/dmg_2.2bpp"
 	INCBIN "gfx/tilesets/flower/cgb_2.2bpp"
+
+AnimateSeaweedTile:
+; Save the stack pointer in bc for WriteTile to restore
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+
+; A cycle of 2 frames, updating every 4 ticks
+	ld a, [wTileAnimationTimer]
+	and %100
+	add a
+	add a
+	add LOW(.SeaweedTileFrames)
+	ld l, a
+	adc HIGH(.SeaweedTileFrames)
+	sub l
+	ld h, a
+
+; Write the tile graphic from hl (now sp) to tile $03 (now hl)
+	ld sp, hl
+	ld hl, vTiles2 tile $03
+	jp WriteTile
+
+.SeaweedTileFrames:
+	INCBIN "gfx/tilesets/seaweed/1.2bpp"
+	INCBIN "gfx/tilesets/seaweed/2.2bpp"
 
 AnimateLavaBubbleTile1:
 ; Save the stack pointer in bc for WriteTile to restore

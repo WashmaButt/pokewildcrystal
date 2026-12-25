@@ -1,4 +1,16 @@
 LoadWildMonData:
+	call CheckWilds
+	jr nc, .not_wilds
+	ld hl, wMornEncounterRate
+	ld a, WILDS_ENCOUNTER_RATE
+	ld [hli], a
+	ld [hli], a
+	ld [hli], a
+	assert wMornEncounterRate + 3 == wWaterEncounterRate
+	ld [hl], a
+	ret
+
+.not_wilds
 	call _GrassWildmonLookup
 	jr c, .copy
 	ld hl, wMornEncounterRate
@@ -33,6 +45,10 @@ FindNest:
 	ld bc, SCREEN_AREA
 	xor a
 	call ByteFill
+	; The Johto and Kanto tables don't describe the generated world.
+	ld a, [wMapGroup]
+	cp GROUP_WILDS
+	ret z
 	ld a, e
 	and a
 	jr nz, .kanto
@@ -175,12 +191,25 @@ FindNest:
 
 TryWildEncounter::
 ; Try to trigger a wild encounter.
+	ld a, [wPartyCount]
+	and a
+	jr z, .no_battle
+	ld a, [wWildRepel]
+	cp WILD_USING_REPEL
+	jr z, .no_battle
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .no_battle
 	call .EncounterRate
 	jr nc, .no_battle
 	call ChooseWildEncounter
 	jr nz, .no_battle
 	call CheckRepelEffect
 	jr nc, .no_battle
+	ld a, [wCurPartyLevel]
+	ld b, a
+	farcall WildIsCharmed
+	jr c, .no_battle
 	xor a
 	ret
 
@@ -250,6 +279,13 @@ ApplyCleanseTagEffectOnEncounterRate::
 	ret
 
 ChooseWildEncounter:
+	call CheckWilds
+	jr nc, .not_wilds
+	farcall ChooseWildsEncounter
+	xor a
+	ret
+
+.not_wilds
 	call LoadWildMonDataPointer
 	jp nc, .nowildbattle
 	call CheckEncounterRoamMon

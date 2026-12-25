@@ -1,8 +1,4 @@
 MoveDeletion:
-	ld hl, .DeleterIntroText
-	call PrintText
-	call YesNoBox
-	jr c, .declined
 	ld hl, .DeleterAskWhichMonText
 	call PrintText
 	farcall SelectMonFromParty
@@ -35,7 +31,7 @@ MoveDeletion:
 	call YesNoBox
 	pop bc
 	jr c, .declined
-	call .DeleteMove
+	call DeletePartyMonMove
 	call WaitSFX
 	ld de, SFX_MOVE_DELETED
 	call PlaySFX
@@ -83,15 +79,12 @@ MoveDeletion:
 	text_far _DeleterAskWhichMoveText
 	text_end
 
-.DeleterIntroText:
-	text_far _DeleterIntroText
-	text_end
-
 .DeleterAskWhichMonText:
 	text_far _DeleterAskWhichMonText
 	text_end
 
-.DeleteMove:
+DeletePartyMonMove:
+; Delete move b (1 to 4) of the current party Pokemon.
 	ld a, b
 	push bc
 	dec a

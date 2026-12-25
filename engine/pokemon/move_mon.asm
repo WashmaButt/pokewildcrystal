@@ -206,6 +206,9 @@ endr
 	ld b, a
 	call Random
 	ld c, a
+	push de
+	farcall WildAdjustDVs
+	pop de
 .initializeDVs
 	ld a, b
 	ld [de], a
@@ -775,9 +778,6 @@ RestorePPOfDepositedPokemon:
 RetrieveMonFromDayCareMan:
 	ld a, [wBreedMon1Species]
 	ld [wCurPartySpecies], a
-	ld de, SFX_TRANSACTION
-	call PlaySFX
-	call WaitSFX
 	call GetBreedMon1LevelGrowth
 	ld a, b
 	ld [wPrevPartyLevel], a
@@ -790,9 +790,6 @@ RetrieveMonFromDayCareMan:
 RetrieveMonFromDayCareLady:
 	ld a, [wBreedMon2Species]
 	ld [wCurPartySpecies], a
-	ld de, SFX_TRANSACTION
-	call PlaySFX
-	call WaitSFX
 	call GetBreedMon2LevelGrowth
 	ld a, b
 	ld [wPrevPartyLevel], a
@@ -879,24 +876,12 @@ RetrieveBreedmon:
 	ld a, TRUE
 	ld [wSkipMovesBeforeLevelUp], a
 	predef FillMoves
-; BUG: Pokémon deposited in the Day-Care might lose experience (see docs/bugs_and_glitches.md)
 	ld a, [wPartyCount]
 	dec a
 	ld [wCurPartyMon], a
 	farcall HealPartyMon
-	ld a, [wCurPartyLevel]
-	ld d, a
-	callfar CalcExpAtLevel
 	pop bc
-	ld hl, MON_EXP
-	add hl, bc
-	ldh a, [hMultiplicand]
-	ld [hli], a
-	ldh a, [hMultiplicand + 1]
-	ld [hli], a
-	ldh a, [hMultiplicand + 2]
-	ld [hl], a
-	and a
+	and a ; it hasn't gained any experience
 	ret
 
 GetLastPartyMon:

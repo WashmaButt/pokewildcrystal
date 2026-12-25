@@ -288,8 +288,12 @@ UpdateAnimFrame:
 	inc hl
 	inc de
 	; fourth byte: attributes
-	; [de] = GetSpriteOAMAttr([hl])
+	; [de] = GetSpriteOAMAttr([hl]), or the struct's own palette
+	ld a, [hl]
+	cp PAL_ICON_DYNAMIC
+	jr z, .own_palette
 	call GetSpriteOAMAttr
+.got_attributes
 	ld [de], a
 	inc hl
 	inc de
@@ -301,6 +305,20 @@ UpdateAnimFrame:
 	jr nz, .loop
 	pop bc
 	jr .done
+
+.own_palette
+	push hl
+	ld hl, sp + 2
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a ; the struct
+	push de
+	ld de, SPRITEANIMSTRUCT_VAR3
+	add hl, de
+	pop de
+	ld a, [hl]
+	pop hl
+	jr .got_attributes
 
 .delete
 ; Removes the object from the screen, as opposed to `oamend` which just stops all motion

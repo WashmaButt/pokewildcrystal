@@ -7,6 +7,9 @@ INCBIN "gfx/font/font.1bpp"
 FontBattleExtra:
 INCBIN "gfx/font/font_battle_extra.2bpp"
 
+FrameNotebookGFX: ; replaces the first frame
+INCBIN "gfx/notebook/frame.2bpp"
+
 Frames:
 	table_width TEXTBOX_FRAME_TILES * TILE_1BPP_SIZE
 INCBIN "gfx/frames/1.1bpp"
@@ -54,13 +57,8 @@ INCBIN "gfx/font/black.1bpp"
 UnusedUpArrowGFX: ; unreferenced
 INCBIN "gfx/font/unused_up_arrow.1bpp"
 
-MobilePhoneTilesGFX:
-INCBIN "gfx/mobile/phone_tiles.2bpp"
-
 MapEntryFrameGFX:
 INCBIN "gfx/frames/map_entry_sign.2bpp"
 
 FontsExtra2_UpArrowGFX:
 INCBIN "gfx/font/up_arrow.2bpp"
-
-INCLUDE "gfx/footprints.asm"

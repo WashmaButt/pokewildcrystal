@@ -16,6 +16,12 @@ UpdateCGBPals::
 	ldh a, [hCGBPalUpdate]
 	and a
 	ret z
+; This VBlank can be late, after _CopyTilemapAtOnce for example. The LCD ignores colors
+; written while it draws, so leave them for the next VBlank.
+	ldh a, [rLY]
+	sub LY_VBLANK
+	cp 5 ; enough lines left?
+	ret nc
 	; fallthrough
 
 ForceUpdateCGBPals::

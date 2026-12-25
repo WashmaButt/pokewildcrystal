@@ -1,0 +1,517 @@
+; The generated world (see engine/overworld/wildgen.asm)
+
+; The world is 256x256 blocks and wraps around. Block coordinates are one byte each.
+; It is shown one 16x16-block area at a time; every area is the same map.
+DEF WILDS_AREA_SIZE   EQU 16 ; blocks
+DEF WILDS_BUFFER_SIZE EQU WILDS_AREA_SIZE + 2 * MAP_CONNECTION_PADDING_WIDTH ; blocks
+
+; The underground works out one more row of blocks on each side of that, because pools depend on what's
+; next to them (see engine/overworld/wildunderground.asm).
+DEF UNDERGROUND_MARGIN  EQU MAP_CONNECTION_PADDING_WIDTH + 1
+DEF UNDERGROUND_CORNERS EQU WILDS_AREA_SIZE + 2 * UNDERGROUND_MARGIN + 1
+
+; the camp's center, in blocks (the camp is always in the area at 0, 0)
+DEF WILDS_CAMP_X EQU 8
+DEF WILDS_CAMP_Y EQU 8
+
+DEF WILDS_CELL_STATE_SIZE EQU 5 * 2
+
+; biomes
+	const_def
+	const BIOME_GRASSLAND ; 0
+	const BIOME_FOREST    ; 1
+	const BIOME_DESERT    ; 2
+	const BIOME_SNOWFIELD ; 3
+	const BIOME_HIGHLANDS ; 4
+	const BIOME_SAVANNA   ; 5
+	const BIOME_DEEP_FOREST ; 6
+	const BIOME_SWAMP     ; 7
+	const BIOME_GRAVEYARD ; 8
+DEF NUM_GRASS_BIOMES EQU const_value ; these have tall grass
+	const BIOME_VOLCANO   ; 9
+DEF NUM_BLOCK_BIOMES EQU const_value ; these have their own blocks
+	const BIOME_BEACH     ; 10
+DEF NUM_BIOMES EQU const_value
+	const BIOME_WATER     ; 11 (for wild Pokemon only)
+	const BIOME_SEA       ; 12 (likewise)
+	const BIOME_CAVE      ; 13 (likewise, and so are the next three; in DUNGEON_* order)
+	const BIOME_ICE_CAVE  ; 14
+	const BIOME_LAVA_CAVE ; 15
+	const BIOME_RUINS     ; 16
+	const BIOME_UNDERGROUND ; 17 (likewise: the first of NUM_UNDERGROUND_BIOMES, in UNDERGROUND_* order)
+	const_skip 8
+	const BIOME_PRIMAL_WATER ; 26 (likewise: the lakes of UNDERGROUND_PRIMAL)
+DEF NUM_WILDS_HABITATS EQU const_value
+
+; block IDs in data/tilesets/wilds_metatiles.bin
+DEF WILDS_BLOCK_WATER         EQU $01
+DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
+DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
+DEF NUM_WILDS_BERRY_TREES     EQU 3
+DEF WILDS_BLOCK_SHRINE        EQU $0c
+DEF WILDS_BLOCK_LAVA_SHORE    EQU $0d ; its skin is one of 14, by the mask of the corners in lava
+DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
+DEF WILDS_BLOCK_SNOWY_CAVE    EQU $0f ; an entrance away from cliffs
+DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
+DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
+DEF WILDS_BLOCK_BEACH         EQU $2d
+DEF WILDS_BLOCK_BEACH_DETAIL  EQU $2e
+DEF WILDS_BLOCK_BEACH_ROCK    EQU $2f
+; every biome of NUM_BLOCK_BIOMES has these four
+DEF WILDS_BIOME_BLOCKS        EQU $30
+	const_def
+	const WILDS_GROUND      ; 0
+	const WILDS_DETAIL      ; 1
+	const WILDS_TREES       ; 2
+	const WILDS_SINGLE_TREE ; 3
+DEF NUM_WILDS_BIOME_BLOCKS EQU const_value
+
+; There are three sets of cliffs: for highlands, snowfield and volcano.
+; "mask" has a bit set for each corner of the block that has the feature:
+; bit 0: top left, bit 1: top right, bit 2: bottom left, bit 3: bottom right
+DEF WILDS_CLIFF_BLOCKS        EQU WILDS_BIOME_BLOCKS + NUM_BLOCK_BIOMES * NUM_WILDS_BIOME_BLOCKS
+DEF NUM_WILDS_CLIFF_BLOCKS    EQU 15 ; mask - 1, and the last one is WILDS_FRONT_CLIFF with an entrance
+DEF WILDS_FRONT_CLIFF         EQU %0011 - 1
+DEF WILDS_CLIFF_ENTRANCE      EQU NUM_WILDS_CLIFF_BLOCKS - 1
+DEF NUM_WILDS_CLIFF_SETS      EQU 3
+
+; Tall grass for each biome of NUM_GRASS_BIOMES. There's nothing for two opposite
+; corners; see WildGrassMasks.
+DEF WILDS_GRASS_BLOCKS        EQU WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_SETS * NUM_WILDS_CLIFF_BLOCKS
+DEF NUM_WILDS_GRASS_BLOCKS    EQU 13
+
+; large trees (see WildBiomeLargeTrees)
+DEF WILDS_LARGE_TREE_BLOCKS   EQU WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WILDS_GRASS_BLOCKS
+DEF NUM_WILDS_LARGE_TREES     EQU 6
+	assert WILDS_LARGE_TREE_BLOCKS + NUM_WILDS_LARGE_TREES <= $100
+
+; tiles of the wilds (see engine/tilesets/wilds_tiles.asm)
+DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
+DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
+DEF NUM_WILDS_SKINS           EQU $200 ; at most
+DEF NUM_WILDS_TILES           EQU $300 ; likewise
+DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
+DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
+; wWildSkinMarks
+	const_def
+	const WILD_SKIN_USED_F ; 0
+	const WILD_SKIN_NEW_F  ; 1
+; slots for tiles in VRAM: $00-$5f are the tiles with that ID in bank 0, then there are $00-$7f
+; in bank 1, and some more after the walking sprites
+DEF WILDS_BANK_1_SLOTS        EQU $60
+DEF WILDS_BLOCKED_SLOTS       EQU WILDS_BANK_1_SLOTS + $60 ; sprites are hidden on these
+DEF WILDS_EXTRA_SLOTS         EQU WILDS_BANK_1_SLOTS + $80
+DEF WILDS_EXTRA_TILES         EQU $c8 ; to $e7
+; tile IDs of the animated tiles in gfx/tilesets/wilds.png
+DEF WILDS_FLOWER_TILE         EQU $04
+DEF WILDS_WATER_TILE          EQU $15
+DEF WILDS_SHORE_TILES         EQU $74
+DEF WILDS_LAVA_TILES          EQU 438 ; four of lava, then the shores
+DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
+; wWildVolcanoColors: the palettes that have other colors now
+	const_def
+	const WILD_VOLCANO_LAVA_F   ; 0: PAL_BG_RED
+	const WILD_VOLCANO_GROUND_F ; 1: PAL_BG_GRAY
+; where they are in VRAM
+DEF WILDS_SHORE_TILE          EQU $13 ; in vTiles5
+DEF NUM_WILDS_SHORE_TILES     EQU 16
+
+; elevation (8-197)
+DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
+DEF WILDS_WATER_LEVEL    EQU 74  ; below this is water
+DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
+; lava, only where the volcano around it is flat; see WildPlaceBlocks
+DEF WILDS_LAVA_MIN_LEVEL  EQU 128
+DEF WILDS_LAVA_MAX_LEVEL  EQU 130 ; not from here up...
+DEF WILDS_LAVA_HIGH_LEVEL EQU 142 ; ...but from here up again, on top of cliffs
+DEF WILDS_LAVA_VEGETATION EQU 78  ; it takes the place of tall grass
+DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
+DEF WILDS_SWAMP_LEVEL    EQU 88  ; below this, forests are swamps
+DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
+DEF WILDS_HIGHLAND_LEVEL EQU 126 ; from here up is highlands, unless cold or hot
+DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
+DEF WILDS_PLATEAU_LEVEL  EQU 146 ; from here up, highlands give way to other biomes again
+
+; Rivers follow a line where the river field and a quarter of the elevation add up to this.
+DEF WILDS_RIVER_COURSE     EQU 92
+DEF WILDS_RIVER_WIDTH      EQU 3  ; closer to that line is a river
+DEF WILDS_RIVER_BANK_WIDTH EQU 7  ; closer than this is wet ground
+DEF WILDS_RIVER_LEVEL      EQU 70 ; elevation of rivers; they can be crossed on foot
+DEF WILDS_RIVER_BANK_LEVEL EQU 84
+DEF WILDS_RIVER_MAX_LEVEL  EQU 122 ; from this elevation up there are none
+	assert WILDS_RIVER_LEVEL >= WILDS_DEEP_LEVEL && WILDS_RIVER_LEVEL < WILDS_WATER_LEVEL
+
+; on beaches, for a block hash
+DEF WILDS_BEACH_ROCK_HASH   EQU 14  ; below this: a rock
+DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
+
+; temperature and moisture (4-131)
+DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
+DEF WILDS_HOT  EQU 94 ; from here up is desert
+DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
+DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
+DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...
+DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this
+DEF WILDS_DRY  EQU 44 ; below this is savanna
+DEF WILDS_WET  EQU 69 ; from here up is forest
+DEF WILDS_MOIST EQU 74 ; from here up graveyards are possible
+DEF WILDS_VERY_WET EQU 82 ; from here up is deep forest
+
+; a new world is rejected if fewer blocks than this can be walked to around the camp
+DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400
+DEF WILDS_MIN_CAMP_ROCKS  EQU 3
+DEF WILDS_MIN_CAMP_TREES  EQU 3
+DEF NUM_CAMP_BIOMES       EQU BIOME_BEACH + 1
+
+; wild Pokemon
+DEF NUM_WILDS_SLOTS       EQU 7
+DEF NUM_WILDS_FRIENDLY_SLOTS EQU 3
+DEF NUM_WILDS_RINGS       EQU 3  ; near, mid, far
+DEF WILDS_MID_DISTANCE    EQU 24 ; blocks from the camp
+DEF WILDS_FAR_DISTANCE    EQU 72 ; blocks from the camp
+DEF WILDS_CLOSER_CHANCE   EQU 33 percent ; to get a Pokemon of the next closer ring
+DEF WILDS_MIN_LEVEL       EQU 3
+DEF WILDS_ENCOUNTER_RATE  EQU 5 percent ; half as often as on most routes
+
+; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
+DEF NUM_WILD_MONS            EQU 4
+DEF FIRST_WILD_MON_OBJECT    EQU 16 - NUM_WILD_MONS ; the last map objects
+DEF WILD_MON_COORD_LIMIT     EQU (WILDS_BUFFER_SIZE - 1) * 2 ; in object coordinates
+DEF WILD_MON_SPAWN_DELAY     EQU 16 ; overworld updates between attempts, plus 0 to 15
+DEF WILD_MON_CAVERN_DELAY    EQU 4  ; likewise, in the giant caverns of the underground
+DEF WILD_MON_BATTLE_COOLDOWN EQU 120 ; overworld updates before one attacks again
+DEF WILD_MON_CHASE_DISTANCE  EQU 4 ; steps
+DEF WILD_MON_SHY_DISTANCE    EQU 3 ; steps
+
+	const_def
+	const MOOD_CALM       ; walks around
+	const MOOD_SHY        ; runs from the player
+	const MOOD_AGGRESSIVE ; chases the player
+DEF MOOD_MASK EQU %11
+
+DEF ALWAYS_FRIENDLY EQU 1 << 5
+DEF GLOWS_AT_NIGHT_F EQU 7
+DEF GLOWS_AT_NIGHT  EQU 1 << GLOWS_AT_NIGHT_F
+
+; light at night (see engine/overworld/wildlight.asm)
+DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 2 ; the last ones are the player's mount and the campfire
+DEF NUM_WILD_LIGHT_LEVELS EQU 3
+DEF WILD_LIGHT_WIDTH      EQU 8 ; tiles
+DEF WILD_LIGHT_HEIGHT     EQU 7
+; wWildLightObjects: flags, column and row on the background map
+DEF WILD_LIGHT_OBJECT_LENGTH EQU 3
+DEF WILD_LIGHT_OBJECT_F      EQU 0 ; there's someone
+DEF WILD_LIGHT_GLOWS_F       EQU 7
+; wWildNaturalAttributes
+DEF WILD_TILE_UNKNOWN_F EQU 4
+; wWildLightFlags
+	const_def
+	const WILD_LIGHT_ON_F       ; 0
+	const WILD_LIGHT_RELOAD_F   ; 1: the screen has been loaded again
+	const WILD_LIGHT_REDO_F     ; 2: the palettes for the tiles have changed
+	const WILD_LIGHT_FAILED_F   ; 3: there weren't enough palettes
+	const WILD_LIGHT_NEW_PALS_F ; 4
+	const WILD_LIGHT_EDGE_F     ; 5: the screen is still moving away from some tiles
+	const WILD_LIGHT_RETRY_F    ; 6: there may be enough palettes now
+
+DEF WILD_MON_GREET_DISTANCE     EQU 2 ; steps
+DEF WILD_STARTER_LEVEL          EQU 5
+DEF WILD_STARTER_LEFT_DISTANCE  EQU 5 ; steps; any farther and it would be deleted
+DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
+
+; the player's Pokemon outside of their balls (see engine/overworld/wildfollower.asm)
+; wWildFollowerFlags
+	const_def
+	const WILD_FOLLOWER_F       ; 0: a Pokemon in the party follows the player
+	const WILD_HOME_SHOWN_F     ; 1: the slot has a Pokemon that lives in the world
+	const_skip 2                ; for the other slots
+	const WILD_FOLLOWER_SHOWN_F ; 4
+; where they live, in sWildHomes (see engine/overworld/wildhomes.asm)
+DEF NUM_WILD_HOMES EQU 20
+rsreset
+DEF WILD_HOME_NICKNAME rb MON_NAME_LENGTH
+DEF WILD_HOME_OT       rb NAME_LENGTH
+DEF WILD_HOME_MON      rb BOXMON_STRUCT_LENGTH
+DEF WILD_HOME_X        rb ; block coordinates in the world
+DEF WILD_HOME_Y        rb
+DEF WILD_HOME_FLAGS    rb
+DEF WILD_HOME_DAY      rb ; of the last gift
+DEF WILD_HOME_LENGTH EQU _RS
+DEF WILD_HOMES_CHECK_VALUE EQU $4657
+; WILD_HOME_FLAGS
+	const_def
+	const WILD_HOME_RIGHT_F ; 0: half of the block
+	const WILD_HOME_LOWER_F ; 1
+	const_skip 4
+	const WILD_HOME_EGG_F   ; 6
+	const WILD_HOME_USED_F  ; 7
+DEF WILD_HOME_KEEP_DISTANCE EQU 6 ; blocks; no wild Pokemon take their slots
+DEF WILD_PAIR_DISTANCE   EQU 4 ; blocks between two Pokemon that have an egg
+DEF WILD_HOME_RANGE      EQU 3 ; steps they walk away from home
+DEF WILD_GIFT_STEPS      EQU 512
+DEF WILD_RARE_GIFT_CHANCE EQU 20 percent
+
+; field moves (see engine/overworld/wildfieldmoves.asm)
+	const_def
+	const WILD_RIDE_F  ; 0
+	const WILD_FLY_F   ; 1
+	const WILD_REPEL_F ; 2
+	const WILD_DIVE_F  ; 3
+	const WILD_CAMPFIRE_F ; 4
+; the ones from WildGetMoreFieldMoves
+	const_def
+	const WILD_HEADBUTT_F ; 0
+	const WILD_FLASH_F    ; 1
+	const WILD_CHARM_F    ; 2
+; wWildRepel (see engine/overworld/wildauras.asm)
+	const_def 1
+	const WILD_USING_REPEL  ; 1
+	const WILD_USING_CHARM  ; 2
+	const WILD_USING_FLASH  ; 3
+DEF NUM_WILD_USING EQU const_value - 1
+
+DEF WILD_RIDER_TILE     EQU (1 + NUM_WILD_MONS) * 12 ; after the player and the Pokemon
+	assert $80 + WILD_RIDER_TILE + 12 <= WILDS_EXTRA_TILES
+DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
+DEF NUM_WILD_PARTICLES  EQU 14 ; see engine/overworld/wildskyanims.asm
+DEF WILD_PARTICLE_SIZE  EQU 8
+DEF WILD_REPEL_DISTANCE EQU 4 ; steps
+
+; HEADBUTT
+DEF WILD_TREE_MON         EQU -1 ; in wScriptVar, instead of an item
+DEF WILD_TREE_MON_CHANCE  EQU 50 percent
+DEF WILD_TREE_ITEM_CHANCE EQU 30 percent
+
+; visible Pokemon: the lower bits of wWildMonAlert and wWildMonFriendly are for the slots, and the
+; upper bits of wWildMonAlert are set if they're shiny
+DEF WILD_MON_BITS EQU (1 << NUM_WILD_MONS) - 1
+	assert NUM_WILD_MONS == 4
+; upper bits of wWildMonFriendly: about the one that's being battled
+	const_def 4
+	const WILD_BATTLE_FIXED_F  ; 4: it was visible, so it's already known if it's shiny
+	const WILD_BATTLE_SHINY_F  ; 5
+; Attack and Defense DVs of shiny Pokemon (see CheckShininess)
+DEF WILD_SHINY_MASK EQU %00101111
+DEF WILD_SHINY_DVS  EQU %00101010
+
+; campfire (see engine/overworld/wildcampfire.asm)
+DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
+DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
+DEF WILD_WAKE_UP_HOUR   EQU 6
+DEF WILD_SHADOW_TILE    EQU $6e ; after the campfire: shadows of clouds
+
+; small animations (see engine/overworld/wildeffects.asm)
+DEF NUM_WILD_EFFECT_PARTICLES EQU 14
+DEF WILD_EFFECT_PARTICLE_SIZE EQU 8
+DEF WILD_SMOKE_TILE           EQU $77 ; in VRAM bank 0, before WILD_WEATHER_TILE
+
+; pages of the crafting menu (see engine/overworld/wildcraft.asm)
+DEF NUM_CRAFT_PAGES EQU 5
+DEF SKY_MAP EQU ITEM_32 ; it's never in the bag: making it sets WILD_SKY_MAP_F
+
+; harvesting (see engine/overworld/wildharvest.asm)
+	const_def
+	const HARVEST_CUT   ; 0
+	const HARVEST_SMASH ; 1
+	const HARVEST_DIG   ; 2
+DEF NUM_HARVEST_TOOLS EQU const_value
+DEF NUM_WILD_HARVESTS EQU 20 ; how many harvested places the game remembers
+DEF HARVEST_PICKED    EQU $3f ; as the place of a harvest: the tree is still there, without its apricorn
+DEF HARVEST_SHAKEN    EQU $3e ; likewise, after HEADBUTT
+DEF HARVEST_FOSSIL    EQU -1 ; instead of an item: a Pokemon
+
+; berry trees (see engine/overworld/wildberries.asm)
+DEF NUM_WILD_BERRY_PICKS   EQU 8 ; how many picked trees the game remembers
+DEF NUM_WILD_BERRIES       EQU 8 ; per biome
+DEF WILD_BERRY_MIN_HARVEST EQU 2
+DEF WILD_BERRY_MAX_HARVEST EQU 5
+; The world is divided in cells of 8x8 blocks, with at most one tree each, in a corner. So
+; there's never more than one on the screen, which has a single palette for its berries.
+DEF WILD_BERRY_CELL_SIZE   EQU 8
+DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
+
+; weather (see engine/overworld/wildweather.asm)
+	const_def
+	const WILD_WEATHER_CLEAR     ; 0
+	const WILD_WEATHER_RAIN      ; 1
+	const WILD_WEATHER_SNOW      ; 2
+	const WILD_WEATHER_SANDSTORM ; 3
+	const WILD_WEATHER_SUN       ; 4
+	const WILD_WEATHER_SEA       ; 5; bubbles on the sea floor
+DEF NUM_WILD_WEATHERS EQU const_value
+
+; wWildWetWeather
+	const_def
+	const WILD_FRONT_NONE  ; 0
+	const WILD_FRONT_STORM ; 1: rain, snow or a sandstorm
+	const WILD_FRONT_HEAT  ; 2: the same, but strong sunlight in the desert by day
+DEF WILD_WEATHER_CHANCE    EQU 40 ; out of 256, for every 8 minutes and region
+DEF WILD_WEATHER_DELAY     EQU 5 ; half seconds
+DEF WILD_WEATHER_PARTICLES EQU 36
+DEF WILD_BUBBLES           EQU 20
+DEF WILD_WEATHER_TILE      EQU $78 ; in VRAM bank 0
+
+; The player can't dive where the sea floor would be smaller than this.
+DEF WILDS_MIN_SEA_BLOCKS   EQU 25
+
+; block IDs in data/tilesets/wilds_sea_metatiles.bin (see engine/overworld/wildsea.asm)
+; 1 to 14 are a mask of the open corners, like WILDS_SHORE.
+DEF WILDS_SEA_ROCK         EQU $17 ; not $00, which stands for the border block
+DEF WILDS_SEA_FLOOR        EQU $0f
+DEF WILDS_SEA_RIPPLES      EQU $10
+DEF WILDS_SEA_WEED         EQU $11
+DEF WILDS_SEA_SPARSE_WEED  EQU $12
+DEF WILDS_SEA_CORAL        EQU $13
+DEF WILDS_SEA_BOULDER      EQU $14
+DEF WILDS_SEA_CLAM         EQU $15 ; the empty one is next
+DEF WILDS_SEA_ENTRANCE     EQU $18
+
+; other block IDs in data/tilesets/wilds_grotto_metatiles.bin (see WildMakeSky)
+DEF GROTTO_PILLAR          EQU $18 ; on the rock
+DEF GROTTO_BOULDER         EQU $19
+DEF GROTTO_CRYSTALS        EQU $1a ; three kinds
+DEF GROTTO_LIGHT           EQU $20 ; + mask of the corners below the lagoon
+DEF GROTTO_BRIGHT          EQU $30 ; from here on, everything is below the lagoon
+DEF GROTTO_LAGOON_ROCKS    EQU $31
+DEF GROTTO_LIT_WEED        EQU $32
+DEF GROTTO_LIT_SPARSE_WEED EQU $33
+DEF GROTTO_LIT_CRYSTALS    EQU $34
+DEF GROTTO_BIG_ROCK        EQU $35 ; below the same one in the lagoon
+
+; dungeons (see engine/overworld/wilddungeons.asm)
+	const_def
+	const DUNGEON_CAVE      ; 0
+	const DUNGEON_ICE_CAVE  ; 1
+	const DUNGEON_LAVA_CAVE ; 2
+	const DUNGEON_RUINS     ; 3: on the sea floor
+DEF NUM_DUNGEON_TYPES EQU const_value
+
+DEF DUNGEON_MIN_FLOORS EQU 2 ; or one more
+DEF DUNGEON_FLOOR_LEVELS EQU 3 ; how much stronger the wild Pokemon get per floor
+
+; chances of an entrance, out of 256
+DEF WILDS_SNOWY_CAVE_CHANCE     EQU 1   ; for bare ground in snowfields
+DEF WILDS_SEA_ENTRANCE_CHANCE   EQU 2   ; for the sea floor, without seaweed
+
+; block IDs of all dungeon tilesets
+; 1 to 15 are a mask of the corners in the rock, like WILDS_CLIFF_BLOCKS.
+DEF DUNGEON_ROCK        EQU $0f
+DEF DUNGEON_FLOOR       EQU $10
+DEF DUNGEON_ROUGH_FLOOR EQU $11
+DEF DUNGEON_BOULDER     EQU $12
+DEF DUNGEON_STAIRS_UP   EQU $13
+DEF DUNGEON_STAIRS_DOWN EQU $14
+DEF DUNGEON_SPECIAL     EQU $15 ; pebbles, ice, lava or seaweed
+DEF DUNGEON_VEIN        EQU $16 ; at the bottom of dungeons without a lair
+DEF DUNGEON_LAIR_BLOCKS EQU $17 ; only in data/wild/lairs.asm; each tileset has others
+
+; the underground, in place of a second floor (see engine/overworld/wildunderground.asm)
+	const_def
+	const UNDERGROUND_ROCK    ; 0
+	const UNDERGROUND_ICE     ; 1
+	const UNDERGROUND_LAVA    ; 2
+	const UNDERGROUND_JUNGLE  ; 3
+	const UNDERGROUND_SPRING  ; 4
+	const UNDERGROUND_DESERT  ; 5
+	const UNDERGROUND_CRYSTAL ; 6
+	const UNDERGROUND_SWAMP   ; 7
+DEF NUM_UNDERGROUND_COMMON_BIOMES EQU const_value
+	const UNDERGROUND_PRIMAL  ; 8 (only one room)
+DEF NUM_UNDERGROUND_BIOMES EQU const_value
+	assert BIOME_UNDERGROUND + NUM_UNDERGROUND_BIOMES == BIOME_PRIMAL_WATER
+
+DEF UNDERGROUND_FLOOR         EQU 2 ; wWildDungeonFloor; the lairs are below it
+DEF MAX_UNDERGROUND_ENTRANCES EQU 8 ; per area
+
+; wWildNextState (see home/wild_next_area.asm)
+	const_def
+	const WILD_NEXT_NONE      ; 0
+	const WILD_NEXT_PAUSED    ; 1
+	const WILD_NEXT_WORKING   ; 2
+	const WILD_NEXT_FINISHING ; 3: like that, but without pauses
+	const WILD_NEXT_READY     ; 4
+	const WILD_NEXT_TAKEN     ; 5: the player has just entered it
+DEF UNDERGROUND_CAVERN_LEVELS EQU 3 ; how much stronger Pokemon are in giant caverns
+
+; block IDs of all underground tilesets
+; The first ones are the same as in dungeons, for the rock between the rooms. They are the same in all
+; tilesets.
+DEF UNDERGROUND_BIOME_BLOCKS EQU $20 ; plus DUNGEON_*: likewise, for the rooms
+DEF UNDERGROUND_FIRST_PROP   EQU $37
+DEF UNDERGROUND_NUM_PROPS    EQU 5   ; four and the boulder
+DEF UNDERGROUND_DETAIL       EQU $3b
+DEF UNDERGROUND_POOL_BLOCKS  EQU $40 ; plus a mask of the corners
+DEF UNDERGROUND_GRASS_BLOCKS EQU $50 ; likewise
+
+; legendary Pokemon (see engine/overworld/wildlegends.asm)
+	const_def
+	const LEGEND_ARTICUNO ; 0
+	const LEGEND_ZAPDOS   ; 1
+	const LEGEND_MOLTRES  ; 2
+	const LEGEND_MEWTWO   ; 3
+DEF NUM_UNDERGROUND_LAIRS EQU const_value ; the others are elsewhere
+	const LEGEND_LUGIA    ; 4
+DEF NUM_WILD_LAIRS EQU const_value
+	const LEGEND_RAIKOU   ; 5
+	const LEGEND_ENTEI    ; 6
+	const LEGEND_SUICUNE  ; 7
+DEF NUM_WILD_BEASTS EQU const_value - NUM_WILD_LAIRS
+	const LEGEND_MEW      ; 8
+DEF NUM_WILD_LEGENDS EQU const_value
+; WildCheckHoOh return values
+	const_def
+	const HO_OH_AWAY  ; 0
+	const HO_OH_HERE  ; 1
+	const HO_OH_WAITS ; 2: until the player has the three beasts
+
+DEF WILD_LEGEND_CAUGHT EQU -1 ; in wWildLegends
+DEF WILD_LEGEND_DAYS   EQU 3
+DEF WILD_LAIR_DISTANCE     EQU 40 ; blocks from the camp
+DEF WILD_FAR_LAIR_DISTANCE EQU 72 ; for Mewtwo
+DEF WILD_LAIR_TRIES        EQU 1  ; dungeons of a type in vain before one has a lair for sure
+DEF WILD_OTHER_LAIR_TRIES  EQU 4  ; caves before one has the lair of another type
+DEF WILD_LAIR_MON_X     EQU 16 ; map coordinates
+DEF WILD_LAIR_MON_Y     EQU 14
+DEF WILD_LAIR_MON_RANGE EQU 5  ; steps from the player
+DEF WILD_LAIR_STAIRS_X  EQU 8  ; block above the stairs, where the player arrives
+DEF WILD_LAIR_STAIRS_Y  EQU 10
+
+; the pavilion of Mew above the clouds (see engine/overworld/wildsky.asm). Its place depends on
+; the seed: WildGetPavilionOffset has to be added to these.
+DEF SKY_PAVILION_X      EQU 249 ; block coordinates in the world
+DEF SKY_PAVILION_Y      EQU 211
+DEF SKY_PAVILION_WIDTH  EQU 20
+DEF SKY_PAVILION_HEIGHT EQU 25
+DEF SKY_PAVILION_AREA_X EQU 240 ; first of 2x2 areas
+DEF SKY_PAVILION_AREA_Y EQU 208
+DEF SKY_MEW_AREA_X      EQU 0
+DEF SKY_MEW_AREA_Y      EQU 208
+DEF SKY_MEW_X           EQU 6 ; map coordinates
+DEF SKY_MEW_Y           EQU 14
+DEF SKY_FEATHER         EQU $62 ; block IDs in data/tilesets/wilds_sky_metatiles.bin
+
+DEF WILD_BEAST_CHANCE   EQU 1  ; out of 256 wild Pokemon, plus some that aren't around
+DEF WILD_BEAST_DISTANCE EQU 40 ; blocks from the camp
+
+; for a block hash, up to these
+DEF DUNGEON_BOULDER_HASH EQU 26
+DEF DUNGEON_ROUGH_HASH   EQU 70
+DEF DUNGEON_SPECIAL_HASH EQU 110
+DEF DUNGEON_WEED_HASH    EQU 130 ; in the ruins
+
+; Celebi's shrine (see engine/overworld/wildshrine.asm)
+DEF WILDS_SHRINE_TREES  EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+DEF WILDS_SHRINE_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+DEF WILD_SHRINE_DISTANCE  EQU 3 * WILDS_AREA_SIZE ; from the camp's area
+DEF WILD_SHRINE_HASH_MASK EQU %11 ; one in four areas with room for it...
+DEF WILD_SHRINE_TRIES     EQU 4   ; ...or the one after this many
+; wWildShrineFlags
+	const_def
+	const WILD_SHRINE_FOUND_F  ; 0
+	const WILD_CELEBI_CAUGHT_F ; 1
+	const WILD_SKY_MAP_F       ; 2: the map shows the pavilion of Mew
+	const WILD_SKY_OPEN_F      ; 3: it isn't hidden in clouds anymore
+
+; for the hash of a corner
+DEF DUNGEON_GAP_HASH  EQU 56 ; a gap in the wall between two cells of the maze
+DEF DUNGEON_ROOM_HASH EQU 50 ; no walls around a cell

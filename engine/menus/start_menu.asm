@@ -3,12 +3,17 @@
 	const STARTMENUITEM_POKEDEX  ; 0
 	const STARTMENUITEM_POKEMON  ; 1
 	const STARTMENUITEM_PACK     ; 2
-	const STARTMENUITEM_STATUS   ; 3
-	const STARTMENUITEM_SAVE     ; 4
-	const STARTMENUITEM_OPTION   ; 5
-	const STARTMENUITEM_EXIT     ; 6
-	const STARTMENUITEM_POKEGEAR ; 7
-	const STARTMENUITEM_QUIT     ; 8
+	const STARTMENUITEM_SAVE     ; 3
+	const STARTMENUITEM_OPTION   ; 4
+	const STARTMENUITEM_EXIT     ; 5
+	const STARTMENUITEM_POKEGEAR ; 6
+	const STARTMENUITEM_QUIT     ; 7
+	const STARTMENUITEM_MAP      ; 8
+	const STARTMENUITEM_CRAFT    ; 9
+
+; Tiles of the page (see gfx/font/font_extra.png)
+DEF STARTMENU_SPINE_TILE EQU $63 ; two rows
+DEF STARTMENU_ICON_FLIP  EQU BG_XFLIP | PAL_BG_TEXT
 
 StartMenu::
 	call ClearWindowData
@@ -29,8 +34,7 @@ StartMenu::
 	call .SetUpMenuItems
 	ld a, [wBattleMenuCursorPosition]
 	ld [wMenuCursorPosition], a
-	call .DrawMenuAccount
-	call DrawVariableLengthMenuBox
+	call .DrawPage
 	call .DrawBugContestStatusBox
 	call SafeUpdateSprites
 	call HDMATransferTilemapAndAttrmap_Menu
@@ -49,7 +53,6 @@ StartMenu::
 .Select:
 	call .GetInput
 	jr c, .Exit
-	call ._DrawMenuAccount
 	ld a, [wMenuCursorPosition]
 	ld [wBattleMenuCursorPosition], a
 	call PlayClickSFX
@@ -96,12 +99,17 @@ StartMenu::
 ; Return carry on exit, and no-carry on selection.
 	xor a
 	ldh [hBGMapMode], a
-	call ._DrawMenuAccount
-	call SetUpMenu
+	call .DrawPage
+	call MenuWriteText
+	call InitMenuCursorAndButtonPermissions
+	ld hl, w2DMenuFlags1
+	set _2DMENU_DISABLE_JOYPAD_FILTER_F, [hl]
+; the icons are between the cursor and the text
+	ld hl, w2DMenuCursorInitX
+	inc [hl]
 	ld a, $ff
 	ld [wMenuSelection], a
 .loop
-	call .PrintMenuAccount
 	call GetScrollingMenuJoypad
 	ld a, [wMenuJoypad]
 	cp PAD_B
@@ -147,8 +155,11 @@ StartMenu::
 	call ClearBGPalettes
 	call Call_ExitMenu
 	call ReloadTilesetAndPalettes
-	call .DrawMenuAccount
-	call DrawVariableLengthMenuBox
+	call .SetUpMenuItems
+	ld a, [wBattleMenuCursorPosition]
+	ld [wMenuCursorPosition], a
+	call .DrawPage
+	call MenuWriteText
 	call .DrawBugContestStatus
 	call UpdateSprites
 	call GSReloadPalettes
@@ -157,13 +168,13 @@ StartMenu::
 
 .MenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 10, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	menu_coords 7, 0, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
 	dw .MenuData
 	db 1 ; default selection
 
 .ContestMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 10, 2, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	menu_coords 7, 2, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
 	dw .MenuData
 	db 1 ; default selection
 
@@ -176,65 +187,31 @@ StartMenu::
 
 .Items:
 ; entries correspond to STARTMENUITEM_* constants
-	dw StartMenu_Pokedex,  .PokedexString,  .PokedexDesc
-	dw StartMenu_Pokemon,  .PartyString,    .PartyDesc
-	dw StartMenu_Pack,     .PackString,     .PackDesc
-	dw StartMenu_Status,   .StatusString,   .StatusDesc
-	dw StartMenu_Save,     .SaveString,     .SaveDesc
-	dw StartMenu_Option,   .OptionString,   .OptionDesc
-	dw StartMenu_Exit,     .ExitString,     .ExitDesc
-	dw StartMenu_Pokegear, .PokegearString, .PokegearDesc
-	dw StartMenu_Quit,     .QuitString,     .QuitDesc
+	dw StartMenu_Pokedex,  .PokedexString
+	dw StartMenu_Pokemon,  .PartyString
+	dw StartMenu_Pack,     .PackString
+	dw StartMenu_Save,     .SaveString
+	dw StartMenu_Option,   .OptionString
+	dw StartMenu_Exit,     .ExitString
+	dw StartMenu_Pokegear, .PokegearString
+	dw StartMenu_Quit,     .QuitString
+	dw StartMenu_Map,      .MapString
+	dw StartMenu_Craft,    .CraftString
 
 .PokedexString:  db "#DEX@"
 .PartyString:    db "#MON@"
 .PackString:     db "PACK@"
-.StatusString:   db "<PLAYER>@"
 .SaveString:     db "SAVE@"
 .OptionString:   db "OPTION@"
 .ExitString:     db "EXIT@"
 .PokegearString: db "<POKE>GEAR@"
 .QuitString:     db "QUIT@"
-
-.PokedexDesc:
-	db   "#MON"
-	next "database@"
-
-.PartyDesc:
-	db   "Party <PKMN>"
-	next "status@"
-
-.PackDesc:
-	db   "Contains"
-	next "items@"
-
-.PokegearDesc:
-	db   "Trainer's"
-	next "key device@"
-
-.StatusDesc:
-	db   "Your own"
-	next "status@"
-
-.SaveDesc:
-	db   "Save your"
-	next "progress@"
-
-.OptionDesc:
-	db   "Change"
-	next "settings@"
-
-.ExitDesc:
-	db   "Close this"
-	next "menu@"
-
-.QuitDesc:
-	db   "Quit and"
-	next "be judged.@"
+.MapString:      db "MAP@"
+.CraftString:    db "CRAFT@"
 
 .OpenMenu:
 	ld a, [wMenuSelection]
-	call .GetMenuAccountTextPointer
+	call .GetMenuItemPointer
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
@@ -243,43 +220,81 @@ StartMenu::
 .MenuString:
 	push de
 	ld a, [wMenuSelection]
-	call .GetMenuAccountTextPointer
+	call .GetMenuItemPointer
 	inc hl
 	inc hl
 	ld a, [hli]
 	ld d, [hl]
 	ld e, a
 	pop hl
+	inc hl
+	inc hl
+	inc hl
+	push hl
 	call PlaceString
-	ret
-
-.MenuDesc:
-	push de
+	pop hl
+; The left half of the icon is on the left of the text, one row above it. The right half is
+; the same, flipped.
+	ld bc, -(SCREEN_WIDTH + 2)
+	add hl, bc
+	push hl
 	ld a, [wMenuSelection]
-	cp $ff
-	jr z, .none
-	call .GetMenuAccountTextPointer
-rept 4
-	inc hl
-endr
-	ld a, [hli]
-	ld d, [hl]
 	ld e, a
+	ld d, 0
+	ld hl, .Icons
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
 	pop hl
-	call PlaceString
-	ret
-.none
-	pop de
+	ld a, d
+	and a
+	ret z
+	ld [hli], a
+	ld [hl], a
+	ld bc, SCREEN_WIDTH
+	add hl, bc
+	ld a, e
+	ld [hld], a
+	ld [hl], a
+	ld bc, wAttrmap - wTilemap
+	add hl, bc
+	ld a, d
+	cp e ; symmetric
+	ld a, PAL_BG_TEXT
+	jr nz, .got_attributes
+	or BG_YFLIP
+.got_attributes
+	ld [hli], a
+	or BG_XFLIP
+	ld [hl], a
+	ld bc, -SCREEN_WIDTH
+	add hl, bc
+	ld [hl], STARTMENU_ICON_FLIP
 	ret
 
-.GetMenuAccountTextPointer:
+.Icons: ; top and bottom tiles
+; entries correspond to STARTMENUITEM_* constants
+	db $65, $66 ; POKEDEX
+	db $67, $68 ; POKEMON
+	db $69, $6a ; PACK
+	db $6e, $6f ; SAVE
+	db $76, $77 ; OPTION
+	db $78, $78 ; EXIT
+	db 0, 0 ; POKEGEAR
+	db 0, 0 ; QUIT
+	db $6b, $6c ; MAP
+	db $62, $74 ; CRAFT
+
+.GetMenuItemPointer:
 	ld e, a
 	ld d, 0
 	ld hl, wMenuDataPointerTableAddr
 	ld a, [hli]
 	ld h, [hl]
 	ld l, a
-rept 6
+rept 4
 	add hl, de
 endr
 	ret
@@ -311,6 +326,8 @@ endr
 	jr nz, .no_pack
 	ld a, STARTMENUITEM_PACK
 	call .AppendMenuList
+	ld a, STARTMENUITEM_CRAFT
+	call .AppendMenuList
 .no_pack
 
 	ld hl, wPokegearFlags
@@ -320,8 +337,12 @@ endr
 	call .AppendMenuList
 .no_pokegear
 
-	ld a, STARTMENUITEM_STATUS
+	ld a, [wLinkMode]
+	and a
+	jr nz, .no_map
+	ld a, STARTMENUITEM_MAP
 	call .AppendMenuList
+.no_map
 
 	ld a, [wLinkMode]
 	and a
@@ -360,30 +381,40 @@ endr
 	inc c
 	ret
 
-.DrawMenuAccount:
-	jp ._DrawMenuAccount
-
-.PrintMenuAccount:
-	call .IsMenuAccountOn
-	ret z
-	call ._DrawMenuAccount
-	decoord 0, 14
-	jp .MenuDesc
-
-._DrawMenuAccount:
-	call .IsMenuAccountOn
-	ret z
-	hlcoord 0, 13
-	lb bc, 5, 10
-	call ClearBox
-	hlcoord 0, 13
-	ld b, 3
-	ld c, 8
-	jp TextboxPalette
-
-.IsMenuAccountOn:
-	ld a, [wOptions2]
-	and 1 << MENU_ACCOUNT
+.DrawPage:
+; Draw a page of the notebook with its spine, as tall as the list.
+	call CopyMenuData
+	call GetMenuIndexSet
+	call MenuBoxCoord2Tile
+	ld a, [wMenuItemsList]
+	inc a
+	add a
+	ld b, a ; two rows for each item, and the borders
+	push hl
+	push bc
+	inc hl
+	dec b
+	dec b
+	ld c, SCREEN_WIDTH - 10
+	call Textbox
+	pop bc
+	pop hl
+	ld de, SCREEN_WIDTH
+.spine
+	ld a, b
+	and 1
+	add STARTMENU_SPINE_TILE
+	ld [hl], a
+	push hl
+	push de
+	ld de, wAttrmap - wTilemap
+	add hl, de
+	ld [hl], PAL_BG_TEXT
+	pop de
+	pop hl
+	add hl, de
+	dec b
+	jr nz, .spine
 	ret
 
 .DrawBugContestStatusBox:
@@ -449,15 +480,6 @@ StartMenu_Option:
 	ld a, 6
 	ret
 
-StartMenu_Status:
-; Player status.
-
-	call FadeToMenu
-	farcall TrainerCard
-	call CloseSubmenu
-	ld a, 0
-	ret
-
 StartMenu_Pokedex:
 	ld a, [wPartyCount]
 	and a
@@ -474,6 +496,20 @@ StartMenu_Pokedex:
 StartMenu_Pokegear:
 	call FadeToMenu
 	farcall PokeGear
+	call CloseSubmenu
+	ld a, 0
+	ret
+
+StartMenu_Map:
+	call FadeToMenu
+	farcall WildShowMap
+	call CloseSubmenu
+	ld a, 0
+	ret
+
+StartMenu_Craft:
+	call FadeToMenu
+	farcall WildCraftMenu
 	call CloseSubmenu
 	ld a, 0
 	ret

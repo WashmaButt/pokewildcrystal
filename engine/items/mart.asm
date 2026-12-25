@@ -339,7 +339,7 @@ INCLUDE "data/items/bargain_shop.asm"
 
 BuyMenu:
 	call FadeToMenu
-	farcall BlankScreen
+	farcall ShopNotebook_InitPage
 	xor a
 	ld [wMenuScrollPositionBackup], a
 	ld a, 1
@@ -431,8 +431,6 @@ GetMartDialogGroup:
 	dw BuyMenuLoop
 
 BuyMenuLoop:
-	farcall PlaceMoneyTopRight
-	call UpdateSprites
 	ld hl, MenuHeader_Buy
 	call CopyMenuHeader
 	ld a, [wMenuCursorPositionBackup]
@@ -595,18 +593,18 @@ MartFinalPriceText:
 
 MenuHeader_Buy:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 1, 3, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 2, SCREEN_WIDTH - 2, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
 .MenuData
 	db SCROLLINGMENU_DISPLAY_ARROWS | SCROLLINGMENU_ENABLE_FUNCTION3 ; flags
-	db 4, 8 ; rows, columns
+	db 4, 5 ; rows, columns
 	db SCROLLINGMENU_ITEMS_NORMAL ; item format
 	dbw 0, wCurMartCount
 	dba PlaceMenuItemName
 	dba .PrintBCDPrices
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 .PrintBCDPrices:
 	ld a, [wScrollingMenuCursorPosition]

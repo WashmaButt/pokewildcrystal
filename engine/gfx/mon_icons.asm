@@ -1,15 +1,7 @@
 LoadOverworldMonIcon:
+; Return the icon of species e in b:de, and its size in c.
 	ld a, e
-	call ReadMonMenuIcon
-	ld l, a
-	ld h, 0
-	add hl, hl
-	ld de, IconPointers
-	add hl, de
-	ld a, [hli]
-	ld e, a
-	ld d, [hl]
-	ld b, BANK(Icons)
+	call GetMonMenuIcon
 	ld c, 8
 	ret
 
@@ -154,13 +146,14 @@ PartyMenu_InitAnimatedMonIcon:
 InitPartyMenuIcon:
 	ld a, [wCurIconTile]
 	push af
+	farcall GetPartyMonIconPalette ; and wUnownLetter
+	push de
 	ldh a, [hObjectStructIndex]
 	ld hl, wPartySpecies
 	ld e, a
 	ld d, 0
 	add hl, de
 	ld a, [hl]
-	call ReadMonMenuIcon
 	ld [wCurIcon], a
 	call GetMemIconGFX
 	ldh a, [hObjectStructIndex]
@@ -169,17 +162,21 @@ InitPartyMenuIcon:
 	add a
 	add a
 	add a
-	add $1c
+	add $1f
 	ld d, a
 ; x coord
-	ld e, $10
+	ld e, $18
 ; type is partymon icon
 	ld a, SPRITE_ANIM_OBJ_PARTY_MON
 	call _InitSpriteAnimStruct
+	pop de
 	pop af
 	ld hl, SPRITEANIMSTRUCT_TILE_ID
 	add hl, bc
 	ld [hl], a
+	ld hl, SPRITEANIMSTRUCT_VAR3 ; palette
+	add hl, bc
+	ld [hl], e
 	ret
 
 SetPartyMonIconAnimSpeed:
@@ -215,8 +212,9 @@ SetPartyMonIconAnimSpeed:
 	db $80 ; HP_RED
 
 NamingScreen_InitAnimatedMonIcon:
+	farcall GetNamedMonIconPalette ; and wUnownLetter
+	push de
 	ld a, [wTempIconSpecies]
-	call ReadMonMenuIcon
 	ld [wCurIcon], a
 	xor a
 	call GetIconGFX
@@ -226,11 +224,16 @@ NamingScreen_InitAnimatedMonIcon:
 	ld hl, SPRITEANIMSTRUCT_ANIM_SEQ_ID
 	add hl, bc
 	ld [hl], SPRITE_ANIM_FUNC_NULL
+	pop de
+	ld hl, SPRITEANIMSTRUCT_VAR3 ; palette
+	add hl, bc
+	ld [hl], e
 	ret
 
 MoveList_InitAnimatedMonIcon:
+	farcall GetCurPartyMonIconPalette ; and wUnownLetter
+	push de
 	ld a, [wTempIconSpecies]
-	call ReadMonMenuIcon
 	ld [wCurIcon], a
 	xor a
 	call GetIconGFX
@@ -241,11 +244,14 @@ MoveList_InitAnimatedMonIcon:
 	ld hl, SPRITEANIMSTRUCT_ANIM_SEQ_ID
 	add hl, bc
 	ld [hl], SPRITE_ANIM_FUNC_NULL
+	pop de
+	ld hl, SPRITEANIMSTRUCT_VAR3 ; palette
+	add hl, bc
+	ld [hl], e
 	ret
 
 Trade_LoadMonIconGFX:
 	ld a, [wTempIconSpecies]
-	call ReadMonMenuIcon
 	ld [wCurIcon], a
 	ld a, $62
 	ld [wCurIconTile], a
@@ -256,7 +262,6 @@ GetSpeciesIcon:
 ; Load species icon into VRAM at tile a
 	push de
 	ld a, [wTempIconSpecies]
-	call ReadMonMenuIcon
 	ld [wCurIcon], a
 	pop de
 	ld a, e
@@ -266,7 +271,6 @@ GetSpeciesIcon:
 FlyFunction_GetMonIcon:
 	push de
 	ld a, [wTempIconSpecies]
-	call ReadMonMenuIcon
 	ld [wCurIcon], a
 	pop de
 	ld a, e
@@ -276,7 +280,6 @@ FlyFunction_GetMonIcon:
 GetMonIconDE: ; unreferenced
 	push de
 	ld a, [wTempIconSpecies]
-	call ReadMonMenuIcon
 	ld [wCurIcon], a
 	pop de
 	call GetIcon_de
@@ -323,21 +326,12 @@ endr
 	add hl, de
 	push hl
 
-; The icons are contiguous, in order and of the same
-; size, so the pointer table is somewhat redundant.
 	ld a, [wCurIcon]
 	push hl
-	ld l, a
-	ld h, 0
-	add hl, hl
-	ld de, IconPointers
-	add hl, de
-	ld a, [hli]
-	ld e, a
-	ld d, [hl]
+	call GetMonMenuIcon
 	pop hl
 
-	lb bc, BANK(Icons), 8
+	ld c, 8
 	call GetGFXUnlessMobile
 
 	pop hl
@@ -434,22 +428,30 @@ HoldSwitchmonIcon:
 	jr nz, .loop
 	ret
 
-ReadMonMenuIcon:
-	cp EGG
-	jr z, .egg
-	dec a
+GetMonMenuIcon:
+; Return the icon of species a in b:de. For Unown, wUnownLetter chooses the icon.
 	ld hl, MonMenuIcons
+	cp UNOWN
+	jr nz, .got_table
+	ld a, [wUnownLetter]
+	and a
+	jr z, .no_letter
+	ld hl, UnownMenuIcons
+	jr .got_table
+.no_letter
+	ld a, UNOWN
+.got_table
+	dec a
 	ld e, a
 	ld d, 0
 	add hl, de
-	ld a, [hl]
-	ret
-.egg
-	ld a, ICON_EGG
+	add hl, de
+	add hl, de
+	ld a, [hli]
+	ld b, a
+	ld a, [hli]
+	ld e, a
+	ld d, [hl]
 	ret
 
 INCLUDE "data/pokemon/menu_icons.asm"
-
-INCLUDE "data/icon_pointers.asm"
-
-INCLUDE "gfx/icons.asm"

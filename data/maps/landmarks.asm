@@ -104,6 +104,21 @@ Landmarks:
 	landmark  12, 100, TohjoFallsName
 	landmark  20,  68, Route28Name
 	landmark 140, 116, FastShipName
+	landmark  -8, -16, GrasslandName
+	landmark  -8, -16, ForestName
+	landmark  -8, -16, DesertName
+	landmark  -8, -16, SnowfieldName
+	landmark  -8, -16, HighlandsName
+	landmark  -8, -16, SavannaName
+	landmark  -8, -16, DeepForestName
+	landmark  -8, -16, SwampName
+	landmark  -8, -16, GraveyardName
+	landmark  -8, -16, VolcanoName
+	landmark  -8, -16, BeachName
+	landmark  -8, -16, WildsCaveName
+	landmark  -8, -16, WildsIceCaveName
+	landmark  -8, -16, WildsLavaCaveName
+	landmark  -8, -16, WildsRuinsName
 	assert_table_length NUM_LANDMARKS
 
 NewBarkTownName:     db "NEW BARK<BSP>TOWN@"
@@ -208,3 +223,18 @@ TohjoFallsName:      db "TOHJO FALLS@"
 UndergroundName:     db "UNDERGROUND@"
 BattleTowerName:     db "BATTLE<BSP>TOWER@"
 SpecialMapName:      db "SPECIAL@"
+GrasslandName:       db "GRASSLAND@"
+ForestName:          db "FOREST@"
+DesertName:          db "DESERT@"
+SnowfieldName:       db "SNOWFIELD@"
+HighlandsName:       db "HIGHLANDS@"
+SavannaName:         db "SAVANNA@"
+DeepForestName:      db "DEEP FOREST@"
+SwampName:           db "SWAMP@"
+GraveyardName:       db "GRAVEYARD@"
+VolcanoName:         db "VOLCANO@"
+BeachName:           db "BEACH@"
+WildsCaveName:       db "CAVE@"
+WildsIceCaveName:    db "ICE CAVE@"
+WildsLavaCaveName:   db "LAVA CAVE@"
+WildsRuinsName:      db "SUNKEN RUINS@"

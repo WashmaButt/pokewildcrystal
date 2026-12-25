@@ -1,0 +1,30 @@
+WildUnownSprites:
+	table_width 3
+	dba UnownAWildSprite
+	dba UnownBWildSprite
+	dba UnownCWildSprite
+	dba UnownDWildSprite
+	dba UnownEWildSprite
+	dba UnownFWildSprite
+	dba UnownGWildSprite
+	dba UnownHWildSprite
+	dba UnownIWildSprite
+	dba UnownJWildSprite
+	dba UnownKWildSprite
+	dba UnownLWildSprite
+	dba UnownMWildSprite
+	dba UnownNWildSprite
+	dba UnownOWildSprite
+	dba UnownPWildSprite
+	dba UnownQWildSprite
+	dba UnownRWildSprite
+	dba UnownSWildSprite
+	dba UnownTWildSprite
+	dba UnownUWildSprite
+	dba UnownVWildSprite
+	dba UnownWWildSprite
+	dba UnownXWildSprite
+	dba UnownYWildSprite
+	dba UnownZWildSprite
+	assert_table_length NUM_UNOWN
+	dba UnownQuestionWildSprite ; the letter isn't known

@@ -114,6 +114,12 @@ CheckDailyResetTimer::
 rept 4
 	ld [hli], a
 endr
+	ld hl, wWildBerryPicks
+	ld bc, NUM_WILD_BERRY_PICKS * 2
+	call ByteFill
+	ld hl, wWildHarvests
+	ld bc, NUM_WILD_HARVESTS * 3
+	call ByteFill
 	ld hl, wDailyPhoneItemFlags
 rept 4
 	ld [hli], a

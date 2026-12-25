@@ -52,9 +52,7 @@ CGBLayoutJumptable:
 	dw _CGB_Pokepic
 	dw _CGB_MagnetTrain
 	dw _CGB_PackPals
-	dw _CGB_TrainerCard
 	dw _CGB_PokedexUnownMode
-	dw _CGB_BillsPC
 	dw _CGB_UnownPuzzle
 	dw _CGB_GamefreakLogo
 	dw _CGB_PlayerOrMonFrontpicPals
@@ -105,6 +103,7 @@ _CGB_BattleColors:
 	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_BG_PLAYER_HP
 	ld hl, ExpBarPalette
 	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_BG_EXP
+	farcall BattleUI_InitStatusPalette
 	ld de, wOBPals1
 	pop hl
 	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_OB_ENEMY
@@ -115,6 +114,16 @@ _CGB_BattleColors:
 	call ApplyPals
 _CGB_FinishBattleScreenLayout:
 	call InitPartyMenuBGPal7
+	call LoadBattleAttrmap
+	ld hl, BattleObjectPals
+	ld de, wOBPals1 palette PAL_BATTLE_OB_GRAY
+	ld bc, 6 palettes
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	call ApplyAttrmap
+	ret
+
+LoadBattleAttrmap::
 	hlcoord 0, 0, wAttrmap
 	ld bc, SCREEN_AREA
 	ld a, PAL_BATTLE_BG_ENEMY_HP
@@ -135,29 +144,25 @@ _CGB_FinishBattleScreenLayout:
 	lb bc, 5, 10
 	ld a, PAL_BATTLE_BG_PLAYER_HP
 	call FillBoxCGB
-	hlcoord 10, 11, wAttrmap
-	lb bc, 1, 9
+	hlcoord 8, 11, wAttrmap
+	lb bc, 1, 11
 	ld a, PAL_BATTLE_BG_EXP
+	call FillBoxCGB
+	hlcoord 2, 1, wAttrmap
+	lb bc, 1, 2
+	ld a, PAL_BATTLE_BG_STATUS
+	call FillBoxCGB
+	hlcoord 11, 8, wAttrmap
+	lb bc, 1, 2
+	ld a, PAL_BATTLE_BG_STATUS
 	call FillBoxCGB
 	hlcoord 0, 12, wAttrmap
 	ld bc, 6 * SCREEN_WIDTH
 	ld a, PAL_BATTLE_BG_TEXT
-	call ByteFill
-	ld hl, BattleObjectPals
-	ld de, wOBPals1 palette PAL_BATTLE_OB_GRAY
-	ld bc, 6 palettes
-	ld a, BANK(wOBPals1)
-	call FarCopyWRAM
-	call ApplyAttrmap
-	ret
+	jp ByteFill
 
 InitPartyMenuBGPal7:
-	farcall Function100dc0
-Mobile_InitPartyMenuBGPal7:
 	ld hl, PartyMenuBGPalette
-	jr nc, .not_mobile
-	ld hl, PartyMenuBGMobilePalette
-.not_mobile
 	ld de, wBGPals1 palette 7
 	ld bc, 1 palettes
 	ld a, BANK(wBGPals1)
@@ -165,11 +170,7 @@ Mobile_InitPartyMenuBGPal7:
 	ret
 
 InitPartyMenuBGPal0:
-	farcall Function100dc0
 	ld hl, PartyMenuBGPalette
-	jr nc, .not_mobile
-	ld hl, PartyMenuBGMobilePalette
-.not_mobile
 	ld de, wBGPals1 palette 0
 	ld bc, 1 palettes
 	ld a, BANK(wBGPals1)
@@ -294,59 +295,20 @@ INCLUDE "gfx/pokedex/question_mark.pal"
 PokedexCursorPalette:
 INCLUDE "gfx/pokedex/cursor.pal"
 
-_CGB_BillsPC:
-	ld de, wBGPals1
-	ld a, PREDEFPAL_POKEDEX
-	call GetPredefPal
-	call LoadHLPaletteIntoDE
+LoadStoragePicPalette:
+; Colors of the picture in the storage system
 	ld a, [wCurPartySpecies]
-	cp $ff
-	jr nz, .GetMonPalette
-	ld hl, BillsPCOrangePalette
-	call LoadHLPaletteIntoDE
-	jr .GotPalette
-
-.GetMonPalette:
-	ld bc, wTempMonDVs
+	ld bc, wBufferMonDVs
 	call GetPlayerOrMonPalettePointer
+	push hl
+	ld de, wBGPals1 palette 6
 	call LoadPalette_White_Col1_Col2_Black
-.GotPalette:
-	call WipeAttrmap
-	hlcoord 1, 4, wAttrmap
-	lb bc, 7, 7
-	ld a, $1 ; mon palette
-	call FillBoxCGB
-	call InitPartyMenuOBPals
-	call ApplyAttrmap
-	call ApplyPals
+	pop hl
+	ld de, wBGPals2 palette 6
+	call LoadPalette_White_Col1_Col2_Black
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
 	ret
-
-_CGB_Unknown: ; unreferenced
-	ld hl, BillsPCOrangePalette
-	call LoadHLPaletteIntoDE
-	jr .GotPalette
-
-.GetMonPalette: ; unreferenced
-	ld bc, wTempMonDVs
-	call GetPlayerOrMonPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-.GotPalette:
-	call WipeAttrmap
-	hlcoord 1, 1, wAttrmap
-	lb bc, 7, 7
-	ld a, $1 ; mon palette
-	call FillBoxCGB
-	call InitPartyMenuOBPals
-	call ApplyAttrmap
-	call ApplyPals
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
-
-BillsPCOrangePalette:
-INCLUDE "gfx/pc/orange.pal"
 
 _CGB_PokedexUnownMode:
 	ld de, wBGPals1
@@ -357,7 +319,7 @@ _CGB_PokedexUnownMode:
 	call GetMonPalettePointer
 	call LoadPalette_White_Col1_Col2_Black
 	call WipeAttrmap
-	hlcoord 7, 5, wAttrmap
+	hlcoord 6, 5, wAttrmap
 	lb bc, 7, 7
 	ld a, $1 ; mon palette
 	call FillBoxCGB
@@ -527,13 +489,19 @@ _CGB_MapPals:
 	ret
 
 _CGB_PartyMenu:
-	ld hl, PalPacket_PartyMenu + 1
-	call CopyFourPalettes
-	call InitPartyMenuBGPal0
-	call InitPartyMenuBGPal7
+	farcall NotebookUI_LoadPartyPalettes
 	call InitPartyMenuOBPals
-	call ApplyAttrmap
+	farcall LoadPartyIconPalettes
 	ret
+
+WipeAttrmapAroundTextbox:
+; The frame of the text box is gold, whatever the colors of the picture.
+	call InitPartyMenuBGPal7
+	call WipeAttrmap
+	hlcoord 0, 12, wAttrmap
+	ld bc, 6 * SCREEN_WIDTH
+	ld a, PAL_BATTLE_BG_TEXT
+	jp ByteFill
 
 _CGB_Evolution:
 	ld de, wBGPals1
@@ -562,7 +530,12 @@ _CGB_Evolution:
 	call FarCopyWRAM
 
 .got_palette
-	call WipeAttrmap
+	call WipeAttrmapAroundTextbox
+; the question about the nickname of a hatched Pokemon
+	hlcoord 14, 7, wAttrmap
+	lb bc, 5, 6
+	ld a, PAL_BATTLE_BG_TEXT
+	call FillBoxCGB
 	call ApplyAttrmap
 	call ApplyPals
 	ld a, TRUE
@@ -616,116 +589,9 @@ _CGB_UnownPuzzle:
 	call ApplyAttrmap
 	ret
 
-_CGB_TrainerCard:
-	ld de, wBGPals1
-	xor a ; CHRIS
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, FALKNER ; KRIS
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, BUGSY
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, WHITNEY
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, MORTY
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, CHUCK
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, JASMINE
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, PRYCE
-	call GetTrainerPalettePointer
-	call LoadPalette_White_Col1_Col2_Black
-	ld a, PREDEFPAL_CGB_BADGE
-	call GetPredefPal
-	call LoadHLPaletteIntoDE
-
-	; fill screen with opposite-gender palette for the card border
-	hlcoord 0, 0, wAttrmap
-	ld bc, SCREEN_AREA
-	ld a, [wPlayerGender]
-	and a
-	ld a, $1 ; kris
-	jr z, .got_gender
-	ld a, $0 ; chris
-.got_gender
-	call ByteFill
-	; fill trainer sprite area with same-gender palette
-	hlcoord 14, 1, wAttrmap
-	lb bc, 7, 5
-	ld a, [wPlayerGender]
-	and a
-	ld a, $0 ; chris
-	jr z, .got_gender2
-	ld a, $1 ; kris
-.got_gender2
-	call FillBoxCGB
-	; top-right corner still uses the border's palette
-	hlcoord 18, 1, wAttrmap
-	ld [hl], $1
-	hlcoord 2, 11, wAttrmap
-	lb bc, 2, 4
-	ld a, $1 ; falkner
-	call FillBoxCGB
-	hlcoord 6, 11, wAttrmap
-	lb bc, 2, 4
-	ld a, $2 ; bugsy
-	call FillBoxCGB
-	hlcoord 10, 11, wAttrmap
-	lb bc, 2, 4
-	ld a, $3 ; whitney
-	call FillBoxCGB
-	hlcoord 14, 11, wAttrmap
-	lb bc, 2, 4
-	ld a, $4 ; morty
-	call FillBoxCGB
-	hlcoord 2, 14, wAttrmap
-	lb bc, 2, 4
-	ld a, $5 ; chuck
-	call FillBoxCGB
-	hlcoord 6, 14, wAttrmap
-	lb bc, 2, 4
-	ld a, $6 ; jasmine
-	call FillBoxCGB
-	hlcoord 10, 14, wAttrmap
-	lb bc, 2, 4
-	ld a, $7 ; pryce
-	call FillBoxCGB
-	; clair uses kris's palette
-	ld a, [wPlayerGender]
-	and a
-	push af
-	jr z, .got_gender3
-	hlcoord 14, 14, wAttrmap
-	lb bc, 2, 4
-	ld a, $1
-	call FillBoxCGB
-.got_gender3
-	pop af
-	ld c, $0
-	jr nz, .got_gender4
-	inc c
-.got_gender4
-	ld a, c
-	hlcoord 18, 1, wAttrmap
-	ld [hl], a
-	call ApplyAttrmap
-	call ApplyPals
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
-
 _CGB_MoveList:
-	ld de, wBGPals1
-	ld a, PREDEFPAL_GOLDENROD
-	call GetPredefPal
-	call LoadHLPaletteIntoDE
+	call InitPartyMenuBGPal0
+	ld de, wBGPals1 palette 1
 	ld a, [wPlayerHPPal]
 	ld l, a
 	ld h, 0
@@ -768,61 +634,24 @@ _CGB_PokedexSearchOption:
 	ret
 
 _CGB_PackPals:
-; pack pals
-	ld a, [wBattleType]
-	cp BATTLETYPE_TUTORIAL
-	jr z, .tutorial_male
-
-	ld a, [wPlayerGender]
-	bit PLAYERGENDER_FEMALE_F, a
-	jr z, .tutorial_male
-
-	ld hl, .KrisPackPals
-	jr .got_gender
-
-.tutorial_male
-	ld hl, .ChrisPackPals
-
-.got_gender
-	ld de, wBGPals1
-	ld bc, 8 palettes ; 6 palettes?
-	ld a, BANK(wBGPals1)
-	call FarCopyWRAM
-	call WipeAttrmap
-	hlcoord 0, 0, wAttrmap
-	lb bc, 1, 10
-	ld a, $1
-	call FillBoxCGB
-	hlcoord 10, 0, wAttrmap
-	lb bc, 1, 10
-	ld a, $2
-	call FillBoxCGB
-	hlcoord 7, 2, wAttrmap
-	lb bc, 9, 1
-	ld a, $3
-	call FillBoxCGB
-	hlcoord 0, 7, wAttrmap
-	lb bc, 3, 5
-	ld a, $4
-	call FillBoxCGB
-	hlcoord 0, 3, wAttrmap
-	lb bc, 3, 5
-	ld a, $5
-	call FillBoxCGB
+	farcall PackNotebook_LoadPalettes
 	call ApplyAttrmap
 	call ApplyPals
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
 	ret
 
-.ChrisPackPals:
-INCLUDE "gfx/pack/pack.pal"
-
-.KrisPackPals:
-INCLUDE "gfx/pack/pack_f.pal"
-
 _CGB_Pokepic:
 	call _CGB_MapPals
+; Show the Pokemon in its own colors. No textbox is open, so its palette is free.
+; ClosePokepic restores it.
+	ld a, [wCurPartySpecies]
+	call GetMonPalettePointer
+	ld de, wBGPals1 palette PAL_BG_TEXT
+	call LoadPalette_White_Col1_Col2_Black
+	call ApplyPals
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
 	ld de, SCREEN_WIDTH
 	hlcoord 0, 0, wAttrmap
 	ld a, [wMenuBorderTopCoord]
@@ -850,7 +679,7 @@ _CGB_Pokepic:
 	sub c
 	inc a
 	ld c, a
-	ld a, PAL_BG_GRAY
+	ld a, PAL_BG_TEXT
 	call FillBoxCGB
 	call ApplyAttrmap
 	ret
@@ -933,7 +762,7 @@ _CGB_TrainerOrMonFrontpicPals:
 	ld bc, wTempMonDVs
 	call GetFrontpicPalettePointer
 	call LoadPalette_White_Col1_Col2_Black
-	call WipeAttrmap
+	call WipeAttrmapAroundTextbox
 	call ApplyAttrmap
 	call ApplyPals
 	ret

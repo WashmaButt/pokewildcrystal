@@ -166,6 +166,12 @@ _CallFrozenObjectAction:
 	jr CallObjectAction ; pointless
 
 CallObjectAction:
+; Ho-Oh flaps its wings whatever it does.
+	ld hl, OBJECT_SPRITE
+	add hl, bc
+	ld a, [hl]
+	cp SPRITE_WILD_HO_OH
+	jp z, SetFacingWildHoOh
 	ld hl, OBJECT_ACTION
 	add hl, bc
 	ld a, [hl]
@@ -245,6 +251,9 @@ UpdateTallGrassFlags:
 	ret
 
 SetTallGrassFlags:
+; The legs also disappear in shallow water.
+	cp COLL_SHALLOW_WATER
+	jr z, .set
 	call CheckSuperTallGrassTile
 	jr z, .set
 	call CheckGrassTile
@@ -553,6 +562,8 @@ StepFunction_FromMovement:
 	dw MovementFunction_SpinCounterclockwise ; 19
 	dw MovementFunction_BoulderDust          ; 1a
 	dw MovementFunction_ShakingGrass         ; 1b
+	dw MovementFunction_WildMon              ; 1c
+	dw MovementFunction_Follower             ; 1d
 	assert_table_length NUM_SPRITEMOVEFN
 
 MovementFunction_Null:
@@ -785,6 +796,78 @@ MovementFunction_Bouncing:
 	ld hl, OBJECT_STEP_TYPE
 	add hl, bc
 	ld [hl], STEP_TYPE_STANDING
+	ret
+
+MovementFunction_WildMon:
+; Forget where it appeared, so CheckObjectStillVisible only looks at where it is.
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	ld e, [hl] ; OBJECT_MAP_Y
+	ld hl, OBJECT_INIT_X
+	add hl, bc
+	ld a, d
+	ld [hli], a
+	ld [hl], e ; OBJECT_INIT_Y
+	push bc
+	farcall WildGetMonStep
+	pop bc
+	ld a, e
+	cp STANDING
+	jr z, .rest
+	call InitStep
+	call CanObjectMoveInDirection
+	jr c, .blocked
+	call UpdateTallGrassFlags
+	ld hl, OBJECT_ACTION
+	add hl, bc
+	ld [hl], OBJECT_ACTION_STEP
+	ld hl, OBJECT_STEP_TYPE
+	add hl, bc
+	ld [hl], STEP_TYPE_NPC_WALK
+	ret
+
+.blocked
+	call EndSpriteMovement
+	call CopyLastCoordsToCoords
+.rest
+; Not for long, to react to the player in time.
+	call Random
+	and %00001111
+	add 4
+	jp _SetRandomStepDuration
+
+MovementFunction_Follower:
+; Walk behind the player (see engine/overworld/wildfollower.asm). Be ready in the same frame.
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	ld e, [hl] ; OBJECT_MAP_Y
+	ld hl, OBJECT_INIT_X
+	add hl, bc
+	ld a, d
+	ld [hli], a
+	ld [hl], e ; OBJECT_INIT_Y
+	farcall WildGetFollowerStep
+	ld a, e
+	cp STANDING
+	jr z, .stand
+	call InitStep
+	call UpdateTallGrassFlags
+	ld hl, OBJECT_ACTION
+	add hl, bc
+	ld [hl], OBJECT_ACTION_STEP
+	ld hl, OBJECT_STEP_TYPE
+	add hl, bc
+	ld [hl], STEP_TYPE_NPC_WALK
+	ret
+.stand
+	call EndSpriteMovement
+	ld hl, OBJECT_ACTION
+	add hl, bc
+	ld [hl], OBJECT_ACTION_STAND
 	ret
 
 MovementFunction_SpinCounterclockwise:
@@ -2738,6 +2821,9 @@ _UpdateSprites::
 	ld a, 1
 	ldh [hOAMUpdate], a
 	call InitSprites
+	farcall WildDrawBerry
+	farcall WildDrawCampfire
+	farcall WildDrawCloudShadow
 	call .fill
 	pop af
 	ldh [hOAMUpdate], a
@@ -2955,6 +3041,17 @@ InitSprites:
 	jp z, .done
 	cp NUM_FACINGS
 	jp nc, .done
+	ld e, a
+	ld a, c
+	cp LOW(wPlayerStruct)
+	jr nz, .not_riding
+	ld a, [wPlayerState]
+	cp PLAYER_RIDE
+	jr nc, .InitRidingPlayer
+.not_riding
+	ld a, e
+.DrawFacing:
+; Draw facing a with attributes d.
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -3016,6 +3113,114 @@ InitSprites:
 .full
 	scf
 	ret
+
+.InitRidingPlayer:
+; The player object has the Pokemon's sprite. Draw the player on top of it.
+; e = facing, d = attributes
+	cp PLAYER_FLY
+	jr nz, .got_height
+	ldh a, [hVBlankCounter]
+	rrca
+	rrca
+	rrca
+	and 1 ; standing or walking
+	ld l, a
+	ld a, e
+	and %1100
+	or l ; keep flapping
+	ld e, a
+	xor a
+	ldh [hCurSpriteOAMFlags], a ; not in the grass
+	ld a, [wWildFlyHeight]
+	ld l, a
+	ldh a, [hCurSpriteYPixel]
+	sub l
+	ldh [hCurSpriteYPixel], a
+.got_height
+	ld a, e
+	cp FACING_STEP_UP_0
+	jr nc, .rider_first
+	call .DrawMount
+	call .DrawRider
+	jr .draw_shadow
+.rider_first
+	call .DrawRider
+	call .DrawMount
+.draw_shadow
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ret nz
+	ld a, [wWildFlyHeight]
+	add 1 * TILE_WIDTH + 2
+	ld l, a
+	ldh a, [hCurSpriteYPixel]
+	add l
+	ldh [hCurSpriteYPixel], a
+	ld a, d
+	and ~OAM_PALETTE
+	or PAL_OW_EMOTE
+	ld d, a
+	ld a, FACING_SHADOW
+	jp .DrawFacing
+
+.DrawMount:
+	push de
+	ld a, d
+	and ~OAM_PALETTE
+	or PAL_OW_ROCK
+	ld d, a
+	ld a, e
+	call .DrawFacing
+	pop de
+	ret
+
+.DrawRider:
+	push de
+	ld a, e
+	and %1100
+	rrca
+	ld c, a
+	ld b, 0
+	ld hl, .RiderOffsets
+	add hl, bc
+	ldh a, [hCurSpriteYPixel]
+	push af
+	add [hl]
+	ldh [hCurSpriteYPixel], a
+	inc hl
+	ldh a, [hCurSpriteXPixel]
+	push af
+	add [hl]
+	ldh [hCurSpriteXPixel], a
+	ldh a, [hCurSpriteTile]
+	push af
+	ld a, WILD_RIDER_TILE
+	ldh [hCurSpriteTile], a
+	ldh a, [hCurSpriteOAMFlags]
+	push af
+	xor a
+	ldh [hCurSpriteOAMFlags], a
+	ld a, e
+	and %1100 ; standing
+	call .DrawFacing
+	pop af
+	ldh [hCurSpriteOAMFlags], a
+	pop af
+	ldh [hCurSpriteTile], a
+	pop af
+	ldh [hCurSpriteXPixel], a
+	pop af
+	ldh [hCurSpriteYPixel], a
+	pop de
+	ret
+
+.RiderOffsets:
+; The player sits low, and on the back when seen from the side.
+	;   y,  x
+	db -7,  0 ; down: behind the Pokemon's head
+	db -4,  0 ; up
+	db -5,  4 ; left
+	db -5, -4 ; right
 
 .GetObjectStructPointer:
 	ld c, a

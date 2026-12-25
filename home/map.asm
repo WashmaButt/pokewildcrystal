@@ -100,9 +100,17 @@ LoadOverworldTilemap::
 	ldh a, [hROMBank]
 	push af
 
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .not_wilds
+	farcall LoadWildsMetatiles
+	jr .loaded
+
+.not_wilds
 	ld a, [wTilesetBlocksBank]
 	rst Bankswitch
 	call LoadMetatiles
+.loaded
 
 	ld a, '■'
 	hlcoord 0, 0
@@ -146,10 +154,9 @@ LoadMetatiles::
 	ld e, l
 	ld d, h
 	; Set hl to the address of the current metatile data ([wTilesetBlocksAddress] + (a) tiles).
-; BUG: LoadMetatiles wraps around past 128 blocks (see docs/bugs_and_glitches.md)
-	add a
 	ld l, a
 	ld h, 0
+	add hl, hl
 	add hl, hl
 	add hl, hl
 	add hl, hl
@@ -652,6 +659,14 @@ ClearObjectStructs::
 	ret
 
 GetWarpDestCoords::
+; WILDS has no warps. WildLeaveNavelRock has set the coordinates.
+	ld a, [wMapGroup]
+	cp GROUP_WILDS
+	jr nz, .has_warps
+	ld a, [wMapNumber]
+	cp MAP_WILDS
+	jr z, .skip
+.has_warps
 	call GetMapScriptsBank
 	rst Bankswitch
 
@@ -692,14 +707,35 @@ endr
 	ret
 
 LoadBlockData::
+	call CheckWilds
+	jr nc, .not_wilds
+	farcall WildTakeNextArea
+	farcall WildGenerateMap
+	jr .done
+
+.not_wilds
 	ld hl, wOverworldMapBlocks
 	ld bc, wOverworldMapBlocksEnd - wOverworldMapBlocks
 	ld a, 0
 	call ByteFill
 	call ChangeMap
 	call FillMapConnections
+.done
 	ld a, MAPCALLBACK_TILES
 	call RunMapCallback
+	ret
+
+CheckWilds::
+; Return carry if the player is outdoors in the generated world.
+	ld a, [wMapGroup]
+	cp GROUP_WILDS
+	jr nz, .no
+	ld a, [wMapNumber]
+	cp MAP_WILDS_POKECENTER_1F
+	ret
+
+.no
+	and a
 	ret
 
 ChangeMap::
@@ -1338,57 +1374,7 @@ ClearBGMapBuffer:: ; unreferenced
 	ret
 
 LoadTilesetGFX::
-	ld hl, wTilesetAddress
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ld a, [wTilesetBank]
-	ld e, a
-
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wDecompressScratch)
-	ldh [rWBK], a
-
-	ld a, e
-	ld de, wDecompressScratch
-	call FarDecompress
-
-	ld hl, wDecompressScratch
-	ld de, vTiles2
-	ld bc, $60 tiles
-	call CopyBytes
-
-	ldh a, [rVBK]
-	push af
-	ld a, BANK(vTiles5)
-	ldh [rVBK], a
-
-	ld hl, wDecompressScratch + $60 tiles
-	ld de, vTiles5
-	ld bc, $60 tiles
-	call CopyBytes
-
-	pop af
-	ldh [rVBK], a
-
-	pop af
-	ldh [rWBK], a
-
-; These tilesets support dynamic per-mapgroup roof tiles.
-	ld a, [wMapTileset]
-	cp TILESET_JOHTO
-	jr z, .load_roof
-	cp TILESET_JOHTO_MODERN
-	jr z, .load_roof
-	cp TILESET_BATTLE_TOWER_OUTSIDE
-	jr z, .load_roof
-	jr .skip_roof
-
-.load_roof
-	farcall LoadMapGroupRoof
-
-.skip_roof
+	farcall _LoadTilesetGFX
 	xor a
 	ldh [hTileAnimFrame], a
 	ret
@@ -1469,6 +1455,9 @@ SaveScreen::
 	jr SaveScreen_LoadConnection
 
 LoadConnectionBlockData::
+; The wilds are complete already.
+	call CheckWilds
+	ret c
 	ld hl, wOverworldMapAnchor
 	ld a, [hli]
 	ld h, [hl]
@@ -1714,6 +1703,9 @@ GetCoordTileCollision::
 	ld a, [hl]
 	and a
 	jr z, .nope
+	cp WILDS_BLOCK_LAVA_SHORE
+	jr z, .lava
+.got_block
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -1736,6 +1728,15 @@ GetCoordTileCollision::
 .nocarry2
 	ld a, [wTilesetCollisionBank]
 	call GetFarByte
+	ret
+
+.lava
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	ld a, WILDS_BLOCK_LAVA_SHORE
+	jr nz, .got_block
+	farcall WildGetLavaCollision
+	ld a, c
 	ret
 
 .nope
@@ -2205,9 +2206,16 @@ GetMapMusic::
 	jr z, .mahoganymart
 	bit RADIO_TOWER_MUSIC_F, c
 	jr nz, .radiotower
-	farcall Function8b342
+	call GetMapAttributesPointer
 	ld e, c
 	ld d, 0
+; Above the clouds, the generated world has other music.
+	ld a, [wWildSky]
+	and a
+	jr z, .done
+	call CheckWilds
+	jr nc, .done
+	ld de, MUSIC_NATIONAL_PARK
 .done
 	pop bc
 	pop hl

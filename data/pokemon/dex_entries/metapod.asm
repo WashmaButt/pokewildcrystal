@@ -1,8 +1,8 @@
 	db "COCOON@" ; species name
 	dw 204, 220 ; height, weight
 
-	db   "This is its pre-"
-	next "evolved form. At"
+	db   "This is its pre-evolved"
+	next "form. At"
 	next "this stage, it can"
 
 	page "only harden, so it"

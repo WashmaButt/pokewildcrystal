@@ -1,4 +1,5 @@
 HandleNewMap:
+	farcall WildStartMap
 	call ClearUnusedMapBuffer
 	call ResetMapBufferEventFlags
 	call ResetFlashIfOutOfCave
@@ -16,6 +17,10 @@ HandleContinueMap:
 
 EnterMapConnection:
 ; Return carry if a connection has been entered.
+	call CheckWilds
+	jr nc, .not_wilds
+	farcall WildMoveToNextArea
+.not_wilds
 	ld a, [wPlayerStepDirection]
 	and a ; DOWN
 	jp z, .south
@@ -158,6 +163,7 @@ EnterMapWarp:
 	ld [wMapGroup], a
 	ld a, [wNextMapNumber]
 	ld [wMapNumber], a
+	farcall WildLeaveNavelRock
 	ret
 
 .SaveDigWarp:
@@ -297,6 +303,8 @@ LoadMapTimeOfDay:
 	ret
 
 LoadMapGraphics:
+; The LCD is off now, so it's a good time to change the CPU speed.
+	farcall WildSetCPUSpeed
 	call LoadMapTileset
 	call LoadTilesetGFX
 	xor a

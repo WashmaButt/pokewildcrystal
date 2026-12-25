@@ -217,6 +217,30 @@ endr
 wSpriteAnimationStructsEnd::
 
 NEXTU
+; stars and puffs of cloud (see engine/overworld/wildskyanims.asm)
+wWildParticles:: ds NUM_WILD_PARTICLES * WILD_PARTICLE_SIZE
+wWildParticleKind:: db ; of the next one
+wWildAnimTimer:: db
+wWildAnimHeight:: dw
+wWildAnimObject:: dw ; object struct
+wWildAnimStartX:: db ; from the player
+wWildAnimStartY:: db
+wWildAnimAngle:: db
+wWildAnimNoShadow:: db
+wWildParticlesEnd::
+
+NEXTU
+; small animations in the generated world (see engine/overworld/wildeffects.asm)
+wWildEffectParticles:: ds NUM_WILD_EFFECT_PARTICLES * WILD_EFFECT_PARTICLE_SIZE
+wWildEffectX:: db ; where the particles come from
+wWildEffectY:: db
+wWildEffectTimer:: db
+wWildEffectInMenu:: db ; nonzero to leave out the map's objects
+wWildEffectScroll:: db ; hSCY
+wWildEffectObject:: dw ; object struct
+wWildEffectEnd::
+
+NEXTU
 ; mobile data
 wMobileWRAM::
 wMobileErrorCodeBuffer:: ds 3
@@ -323,6 +347,14 @@ SECTION UNION "Miscellaneous", WRAM0
 ; This buffer determines the size for the rest of the union;
 ; it uses exactly 480 bytes.
 wSurroundingTiles:: ds SURROUNDING_WIDTH * SURROUNDING_HEIGHT
+
+
+SECTION UNION "Miscellaneous", WRAM0
+
+; one tile for VRAM DMA (see engine/tilesets/wilds_tiles.asm)
+	align 4, 8
+	ds 8
+wWildTileBuffer:: ds TILE_SIZE
 
 
 SECTION UNION "Miscellaneous", WRAM0
@@ -499,7 +531,7 @@ wSafariMonAngerCount:: db ; unreferenced
 wSafariMonEating:: db
 	ds 1
 wEnemyBackupDVs:: dw ; used when enemy is transformed
-wAlreadyDisobeyed:: db
+	ds 1
 
 wDisabledMove:: db
 wEnemyDisabledMove:: db
@@ -866,12 +898,108 @@ wc7d3:: ds 2
 ENDU
 
 
+SECTION "Wild Light Objects", WRAM0
+
+; the visible Pokemon and the player (see engine/overworld/wildlight.asm)
+wWildLightObjects:: ds NUM_WILD_LIGHTS * WILD_LIGHT_OBJECT_LENGTH
+wWildLitObjects:: db ; a bit for each if they're in the light
+wWildLightPlace:: dw ; coordinates of the player
+wWildLightAnchor:: dw ; copy of wBGMapAnchor
+wWildLightScreenX:: db ; its column and row
+wWildLightScreenY:: db
+
+
+SECTION "Wild Homes", WRAM0
+
+; the player's Pokemon that live in the world (see engine/overworld/wildhomes.asm)
+wWildHomeSlots:: ds NUM_WILD_MONS - 1 ; their places in sWildHomes, if they're on the map
+wWildHomeIndex:: db ; the one that's being worked with
+wWildHomeCount:: db
+; copied from sWildHomes
+wWildHomeX:: db
+wWildHomeY:: db
+wWildHomeFlags:: db
+wWildHomeDay:: db
+
+wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
+
+
 SECTION "Unused Map Buffer", WRAM0
 
 ; This was a buffer for map-related pointers in the 1997 G/S prototype.
 ; See wMapBuffer in pokegold-spaceworld's wram.asm.
-wUnusedMapBuffer:: ds 24
+wUnusedMapBuffer::
+; scratch space for WildGenerateMap, which can't reach WRAM bank 1 while it works
+wWildGenSeed:: ds 4 ; copy of wWildSeed
+wWildGenX:: db ; block coordinates of the area with its border
+wWildGenY:: db
+wWildGenShift:: db ; log2 of the noise cell size
+wWildGenAmplitude:: db ; right shift of the noise
+wWildGenSalt1:: db
+wWildGenSalt2:: db
+UNION
+wWildGenAdd:: db ; add to the field instead of replacing it?
+wWildGenField:: db ; offset of the field within a row
+wWildGenCellX:: db
+wWildGenCellY:: db
+wWildGenCellMask:: db
+wWildGenCells:: db
+wWildGenRow:: db
+NEXTU
+; the world map (see engine/overworld/wildmap.asm)
+wWildMapPlayerX:: db ; block
+wWildMapPlayerY:: db
+wWildMapPlayerSpriteY:: db
+wWildMapWorldView:: db
+NEXTU
+; visible wild Pokemon
+wWildMonNewX:: db
+wWildMonNewY:: db
+wWildMonNewMovement:: db
+wWildNextMount:: db ; species
+NEXTU
+; tiles of the wilds, once the blocks are done (see engine/tilesets/wilds_tiles.asm)
+wWildPlainSkins:: db ; without variants?
+wWildNextSkin:: db
+wWildSkinsRemoved:: db
+wWildSkin:: db
+wWildSlotQueueLength:: db
+wWildNextLowSlot:: db
+wWildNextHighSlot:: db
+NEXTU
+; the scenes of legendary Pokemon (see engine/overworld/wildscenes.asm)
+wWildSceneLegend:: db ; LEGEND_*
+wWildSceneTimer:: db
+wWildSceneX:: db ; OAM coordinates of its center
+wWildSceneY:: db
+wWildSceneStruct:: dw
+wWildSceneScroll:: db ; hSCY
+NEXTU
+; the Pokedex (see engine/pokedex/notebook.asm)
+wDexCount:: db ; Pokemon in the list
+wDexGridSet:: db ; which tiles are shown
+wDexSingle:: db ; without a list
+wDexTab:: db
+wDexIconPalette:: db
+wDexVRAMBank:: db
+ENDU
+wWildGenColumn:: db
+wWildGenFractionX:: db
+wWildGenFractionY:: db
+wWildGenCount:: db
+wWildGenRowHash:: db
+wWildGenHash:: db
+wWildGenBlockBiome:: ; once the noise is done
+wWildGenCellSize:: db
 wUnusedMapBufferEnd::
+
+
+SECTION "Wild Next Area RAM", WRAM0
+
+wWildNextState:: db ; WILD_NEXT_*
+wWildNextDirection:: db
+wWildNextSP:: dw ; while it's paused
+wWildNextMainSP:: dw ; while it's working
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -879,6 +1007,72 @@ SECTION UNION "Overworld Map", WRAM0
 ; overworld map blocks
 wOverworldMapBlocks:: ds 1300
 wOverworldMapBlocksEnd::
+
+
+SECTION UNION "Overworld Map", WRAM0
+
+	ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; wOverworldMapBlocks in the wilds
+; indexes into wWildSkinTiles and wWildSkinAttributes for the same blocks. At first, this has
+; the blocks' hashes instead.
+UNION
+wWildBlockSkins:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+NEXTU
+; the underground, which has no skins (see engine/overworld/wildunderground.asm)
+wUndergroundVariables::
+wUndergroundNumEntrances:: db
+wUndergroundEntrances:: ds MAX_UNDERGROUND_ENTRANCES * 3 ; x and y in the area, block of the surface
+wUndergroundLairCells:: ds NUM_UNDERGROUND_LAIRS ; x and y as digits, or -1
+wUndergroundCallback:: dw
+wUndergroundLeft:: db ; coordinates of the current cell's first corner in wWildGenRows
+wUndergroundTop:: db
+wUndergroundCellX:: db
+wUndergroundCellY:: db
+wUndergroundPoolLevel:: db
+wUndergroundGrassLevel:: db
+wUndergroundFlipped:: db
+; two blobs: x, distance of the current row, size
+wUndergroundBlob1X:: db
+wUndergroundBlob1DistanceY:: db
+wUndergroundBlob1Size:: db
+wUndergroundBlob2X:: db
+wUndergroundBlob2DistanceY:: db
+wUndergroundBlob2Size:: db
+wUndergroundBlob1Y:: db
+wUndergroundBlob2Y:: db
+wUndergroundX:: db
+wUndergroundY:: db
+wUndergroundRow:: dw
+wUndergroundMargin:: db
+; limits of the room
+wUndergroundSide:: db ; where a giant cavern goes on
+wUndergroundStartX:: db
+wUndergroundEndX:: db
+wUndergroundStartY:: db
+wUndergroundEndY:: db
+wUndergroundFirstX:: db ; the same as wUndergroundStartX, unless that is outside of wWildGenRows
+; the last cell of a block, as digits, and its biome
+wUndergroundScatterCell:: db
+wUndergroundScatterBiome:: db
+wUndergroundRowHash::
+wUndergroundCaveBlock:: db
+; tunnels between two cells
+wUndergroundAxis:: db ; 0: horizontal, 1: vertical
+wUndergroundCrossing:: db
+wUndergroundDirection:: db
+wUndergroundCurve:: dw
+wUndergroundAlong:: db
+wUndergroundAcross:: db
+wUndergroundSlope:: db
+wUndergroundPrevious:: db
+wUndergroundVariablesEnd::
+ENDU
+; the next area, while it's being prepared (see engine/overworld/wildnextarea.asm)
+wWildNextPlace:: ds 4 ; wWildOriginX, wWildOriginY, wMapNumber, wMapTileset
+wWildNextVariables:: ds wUnusedMapBufferEnd - wUnusedMapBuffer
+wWildNextUndergroundVariables:: ds wUndergroundVariablesEnd - wUndergroundVariables
+wWildNextStack:: ds 192
+wWildNextStackBottom::
+	assert wWildNextStackBottom <= wOverworldMapBlocksEnd
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -919,21 +1113,34 @@ wGameboyPrinterRAMEnd::
 
 SECTION UNION "Overworld Map", WRAM0
 
-; bill's pc data
-wBillsPCData::
-wBillsPCPokemonList:: ds BOXLIST_SIZE * MONS_PER_BOX_JP
-	ds 720
-wBillsPC_ScrollPosition:: db
-wBillsPC_CursorPosition:: db
-wBillsPC_NumMonsInBox:: db
-wBillsPC_NumMonsOnScreen:: db
-wBillsPC_LoadedBox:: db ; 0 if party, 1 - 14 if box, 15 if active box
-wBillsPC_BackupScrollPosition:: db
-wBillsPC_BackupCursorPosition:: db
-wBillsPC_BackupLoadedBox:: db
-wBillsPC_MonHasMail:: db
-	ds 5
-wBillsPCDataEnd::
+; pokemon storage system
+wStorageData::
+; the box that is loaded
+wStorageLoadedBox:: db
+wStorageBoxCount:: db
+wStorageBoxSpecies:: ds MONS_PER_BOX + 1
+; for each: a species, then everything from wBufferMonNickname
+wStorageMonA:: ds STORAGE_MON_LENGTH
+wStorageMonB:: ds STORAGE_MON_LENGTH
+wStorageView:: db ; box on the screen
+wStorageCursor:: db ; slot
+wStorageColumn:: db ; to go back to from the name of the box
+wStorageHeld:: db ; slot + 1 of the Pokemon being moved, or 0
+wStorageHeldBox:: db
+wStorageHeldName:: ds MON_NAME_LENGTH
+wStorageHeldPalette:: db
+wStorageSourceSlot:: db
+wStorageSourceBox:: db
+wStorageDestSlot:: db
+wStorageDestBox:: db
+wStorageSlot:: db
+wStorageCanSave:: db ; the player agreed to save the game
+wStorageDirty:: db ; a box that isn't the current one is changing
+wStorageAnimFrame:: db
+wStorageFrameCounter:: db
+wStoragePicTimer:: db
+wStorageTappedKeys:: db
+wStorageDataEnd::
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -1639,12 +1846,6 @@ wCurPocket:: db
 wPackUsedItem:: db
 
 NEXTU
-; trainer card badges
-wTrainerCardBadgeFrameCounter:: db
-wTrainerCardBadgeTileID:: db
-wTrainerCardBadgeAttributes:: db
-
-NEXTU
 ; slot machine
 wSlotsDelay:: db
 	ds 1
@@ -1677,10 +1878,6 @@ NEXTU
 wBattleTransitionCounter:: db
 wBattleTransitionSineWaveOffset::
 wBattleTransitionSpinQuadrant:: db
-
-NEXTU
-; bill's pc
-wUnusedBillsPCData:: ds 3
 
 NEXTU
 ; debug mon color picker
@@ -1863,7 +2060,7 @@ wOBP1:: db
 
 wBattleAfterAnim:: db
 
-	ds 1
+wWildVolcanoColors:: db ; WILD_VOLCANO_*_F
 
 wOptions::
 ; bit 0-2: number of frames to delay when printing text
@@ -1973,6 +2170,19 @@ wMartItem7BCD:: ds 3
 wMartItem8BCD:: ds 3
 wMartItem9BCD:: ds 3
 wMartItem10BCD:: ds 3
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
+; crafting menu
+wWildCraftPage:: db
+wWildCraftCursor:: db
+wWildCraftScroll:: db
+wWildCraftedItem:: db
+wWildCraftNumber:: db
+; a copy of wNumItems and wItems
+wWildCraftOldItems:: ds 1 + MAX_ITEMS * 2 + 1
+wWildCraftOldItemsEnd::
 
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
@@ -2098,14 +2308,8 @@ wMonMailMessageBuffer:: ds MAIL_MSG_LENGTH + 1
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
-; bill's pc
-UNION
+; naming a box
 wBoxNameBuffer:: ds BOX_NAME_LENGTH
-NEXTU
-	ds 1
-wBillsPCTempListIndex:: db
-wBillsPCTempBoxCount:: db
-ENDU
 
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
@@ -2165,6 +2369,13 @@ SECTION UNION "Miscellaneous WRAM 1", WRAMX
 wDebugColorIsTrainer:: db
 wDebugColorIsShiny:: db
 wDebugColorCurTMHM:: db
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
+; moves offered by the move reminder
+wRemindableMoveCount:: db
+wRemindableMoves:: ds 40
 
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
@@ -2401,7 +2612,7 @@ wUsingItemWithSelect:: db
 UNION
 ; mart data
 wCurMartCount:: db
-wCurMartItems:: ds 15
+wCurMartItems:: ds 16
 
 NEXTU
 ; elevator data
@@ -2615,6 +2826,24 @@ wStrengthSpecies::
 wFishingResult:: db
 	ds 1
 wFieldMoveDataEnd::
+
+NEXTU
+; harvesting (see engine/overworld/wildharvest.asm)
+wWildHarvestTool:: db ; HARVEST_*
+wWildHarvestLoot:: db ; LOOT_*
+wWildHarvestItem:: db ; or 0
+wWildHarvestQuantity:: db
+wWildHarvestOtherItem:: db ; or 0, or HARVEST_FOSSIL
+
+NEXTU
+; the player's Pokemon outside of their balls (see engine/overworld/wildtalk.asm)
+wWildTalkPartyMon:: db
+wWildTalkStruct:: dw
+wWildTalkBiome:: db
+wWildTalkComfort:: db ; WILD_COMFORT_*
+wWildTalkCount:: db
+wWildTalkLine:: dw
+wWildTalkHasMate:: db
 
 NEXTU
 ; hidden items
@@ -3190,6 +3419,7 @@ wEcruteakGymSceneID::                             db
 wMahoganyTownSceneID::                            db
 wRoute42SceneID::                                 db
 wCianwoodCitySceneID::                            db
+UNION
 wBattleTower1FSceneID::                           db
 wBattleTowerBattleRoomSceneID::                   db
 wBattleTowerElevatorSceneID::                     db
@@ -3223,10 +3453,39 @@ wVermilionPortSceneID::                           db
 wFastShip1FSceneID::                              db
 wFastShipB1FSceneID::                             db
 wMountMoonSquareSceneID::                         db
+wJohtoSceneIDsEnd::
+NEXTU
+; The generated world doesn't have these maps, so it uses their variables.
+; legendary Pokemon (see engine/overworld/wildlegends.asm)
+wWildLairs:: ds NUM_WILD_LAIRS * 2 ; block coordinates of the dungeons they're in, once that's known
+wWildLegends:: ds LEGEND_MEW ; 0, WILD_LEGEND_CAUGHT, or the day of the last battle plus one
+wWildLairTries:: ds NUM_DUNGEON_TYPES ; dungeons without a lair
+wWildLastTry:: ds 2 ; coordinates of the last one
+; Celebi's shrine (see engine/overworld/wildshrine.asm)
+wWildShrineX:: db ; block coordinates in the world, once that's known
+wWildShrineY:: db
+wWildShrineFlags:: db ; WILD_SHRINE_FOUND_F, WILD_CELEBI_CAUGHT_F
+wWildShrineTries:: db ; areas that could have had it
+wWildShrineLastArea:: db ; the last one: x and y in areas
+; Ho-Oh (see engine/overworld/wildlegends.asm)
+wWildNavelRock:: ds 2 ; block coordinates of the entrance, once that's known
+wWildHoOh:: db ; like wWildLegends
+wWildHoOhMoves:: db ; TRUE if it moves along with the screen
+wWildLegendsEnd::
+ENDU
+	assert wWildLegendsEnd <= wJohtoSceneIDsEnd
 wMobileTradeRoomSceneID::                         db
 wMobileBattleRoomSceneID::                        db
 
-	ds 49
+wWildSkyExplored:: flag_array 256 ; like wWildExplored, above the clouds
+wWildSkyExploredEnd::
+
+; the underground (see engine/overworld/wildunderground.asm)
+wWildUndergroundVersion:: db ; the UNDERGROUND_VERSION that the game was saved with, or 0
+wWildUndergroundLairs:: db ; a bit for each LEGEND_* below the current room
+
+UNION
+	ds 15
 
 ; fight counts
 wJackFightCount::    db
@@ -3257,10 +3516,84 @@ wWiltonFightCount::  db
 wKenjiFightCount::   db ; unreferenced
 wParryFightCount::   db
 wErinFightCount::    db
+NEXTU
+; The generated world has no trainers, so it uses these for more of the underground.
+wWildUndergroundExplored:: flag_array 256 ; like wWildExplored
+ENDU
 
-	ds 100
+; the generated world (see engine/overworld/wildgen.asm)
+wWildSeed:: ds 4
+; block coordinates of the current area's top left corner
+wWildOriginX:: db
+wWildOriginY:: db
+wWildBiome:: db ; BIOME_* the player was last in
+wWildExplored:: flag_array 256 ; areas the player has been to
+wWildExploredEnd::
 
+; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
+wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none
+wWildMonLevels:: ds NUM_WILD_MONS
+wWildMonAlert:: db ; bit set if it has noticed the player; upper bits: if it's shiny
+wWildMonTimer:: db
+wWildMonCooldown:: db
+wWildMonSlot:: db ; the one being handled or battled
+wWildMonX:: ds NUM_WILD_MONS ; while moving to the next area
+wWildMonY:: ds NUM_WILD_MONS
+wWildMonMovements:: ds NUM_WILD_MONS
+wWildMonFriendly:: db ; bit set if it wants to join the player; upper bits: WILD_BATTLE_*
+
+; field moves (see engine/overworld/wildfieldmoves.asm)
+wWildMount:: db ; species the player rides or flies on
+wWildFlyHeight:: db ; in pixels
+wWildRepel:: db ; WILD_USING_* while a Pokemon uses REPEL or another field move like that
+
+; berry trees (see engine/overworld/wildberries.asm)
+wWildBerryPicks:: ds NUM_WILD_BERRY_PICKS * 2 ; block coordinates of the trees picked last
+wWildBerryPickIndex:: db
+wWildTreeBerry:: db ; item of the tree on the screen
+wWildTreeBerryChanged:: db ; TRUE until its color is loaded
+
+; weather (see engine/overworld/wildweather.asm)
+wWildWetWeather:: db ; WILD_FRONT_* of the current area
+wWildWeather:: db ; WILD_WEATHER_*
+wWildWeatherTimer:: db
+wWildWeatherDelay:: db ; before it changes
+
+; dungeons (see engine/overworld/wilddungeons.asm)
+wWildDungeonFloor:: db ; 0 outside of dungeons
+wWildDungeonType:: db ; DUNGEON_*
+wWildDungeonX:: db ; block coordinates of the entrance in the world
+wWildDungeonY:: db
+
+; campfire (see engine/overworld/wildcampfire.asm)
+wWildCampfireX:: db ; block coordinates in the world
+wWildCampfireY:: db
+wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WILD_CAMPFIRE_LIT_F
+
+wWildHarvestIndex:: db ; next entry of wWildHarvests
+
+wWildSky:: db ; TRUE above the clouds
+wWildMew:: db ; like in wWildLegends
+
+UNION
 wEventFlags:: flag_array NUM_EVENTS
+NEXTU
+; The generated world has no trainers, so it uses the flags of the first ones.
+	assert EVENT_BEAT_SWIMMERF_ELAINE <= 1000
+	ds 1000 / 8
+; places harvested last (see engine/overworld/wildharvest.asm): for each, the kind of place (0 if
+; there's none) and block coordinates
+wWildHarvests:: ds NUM_WILD_HARVESTS * 3
+; the player's Pokemon outside of their balls (see engine/overworld/wildfollower.asm)
+wWildFollowerFlags:: db ; WILD_FOLLOWER_F, and the others for those on the map
+wWildFollowerID:: ds 4 ; ID of the original trainer, and DVs
+wWildFollowerSteps:: db ; since its last gift, divided by 4
+; where those in the variables of the Day-Care lived in an older version
+wWildOldHome1:: ds 4
+wWildOldHome2:: ds 4
+wWildFollowersEnd::
+ENDU
+	assert wWildFollowersEnd - wEventFlags <= EVENT_CYNDAQUIL_POKEBALL_IN_ELMS_LAB / 8
 
 wCurBox:: db
 
@@ -3500,7 +3833,13 @@ wPokemonDataEnd::
 wGameDataEnd::
 
 
-SECTION "Pic Animations", WRAMX
+SECTION UNION "Pic Animations", WRAMX
+
+; the generator puts blocks here first (see engine/overworld/wildnextarea.asm)
+wWildNextBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+
+
+SECTION UNION "Pic Animations", WRAMX
 
 wTempTilemap::
 ; 20x18 grid of 8x8 tiles
@@ -3540,7 +3879,85 @@ wPokeAnimBitmaskBuffer:: ds 7
 wPokeAnimStructEnd::
 
 
-SECTION "Battle Tower RAM", WRAMX
+SECTION "Wild Generator RAM", WRAMX, ALIGN[8]
+
+; one row per block corner, WILDS_ROW_STRIDE bytes apart (see engine/overworld/wildgen.asm)
+UNION
+wWildGenRows:: ds $80 * UNDERGROUND_CORNERS
+NEXTU
+	ds $80 * (WILDS_BUFFER_SIZE + 1) ; the surface needs fewer
+wWildNextHashes:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; for wWildNextBlocks
+NEXTU
+; the world map (see engine/overworld/wildmap.asm); all in one page
+wWildMapElevation:: ds 3 * 3 * 2 ; at each corner of the 8x8-block quarters of an area
+wWildMapRivers:: ds 3 * 3 * 2 ; likewise, the river field plus a quarter of the elevation
+wWildMapCorners:: ds 2 * 2 ; noise around the area
+wWildMapEdges:: ds 3 * 2 * 2 ; at the left, center and right: elevation, change per row
+wWildMapTile:: ds TILE_SIZE
+wWildMapRock:: ds 8 ; a bit per pixel
+wWildMapWater:: ds 8
+wWildMapLow:: ds 8 ; low enough for a river
+wWildMapRiver:: ds 8
+wWildMapPoints:: db ; per row
+wWildMapCenterElevation:: db
+wWildMapWeightX:: db ; of the right corners, out of 8
+wWildMapWeightY:: db ; of the bottom corners
+; above the clouds (see engine/overworld/wildskymap.asm)
+wWildSkyMapElevation:: ds 4 * 4 ; for every other block of an 8x8-block quarter
+wWildSkyMapLakes:: ds 4 * 4
+wWildSkyMapCells:: ds 8 * 8 ; colors
+wWildSkyMapX:: db ; of the block, for the noise
+wWildSkyMapY:: db
+wWildSkyMapOpen:: db ; nonzero if the pavilion isn't hidden
+NEXTU
+wWildMonGFX:: ds 2 * 12 tiles
+ENDU
+; for each noise cell of the current row (8.8 fixed point):
+; - address in WildDrawNoiseRow that draws it
+; - value at the left edge, its change per row
+; - change per block, its change per row
+wWildGenCellState:: ds WILDS_CELL_STATE_SIZE * 7 + 2
+wWildGenStatePointer:: db
+wWildGenLastColumn:: db
+wWildGenSize:: db ; corners in a row or column
+wWildGenEndColumn:: db ; where WildPlaceBlocks stops
+; the search for caves (see WildFindSurfaceCaves)
+wWildGenAreaX:: db
+wWildGenAreaY:: db
+wWildGenCaveColumns:: ds 2
+wWildGenHasBiomes:: db
+
+; the map of the underground (see engine/overworld/wildundergroundmap.asm)
+wUndergroundMapSaved:: ; copies of wWildMapPlayerX and what follows
+wUndergroundMapPlayerX:: db
+wUndergroundMapPlayerY:: db
+	ds 1
+wUndergroundMapWorldView:: db
+wUndergroundMapSavedEnd::
+wUndergroundMapX:: db ; the area being drawn
+wUndergroundMapY:: db
+wUndergroundMapCallback:: dw
+wUndergroundMapCount:: db ; areas left
+wUndergroundMapDirection:: db ; of the spiral: right, down, left, up
+wUndergroundMapLength:: db ; of the spiral's side
+wUndergroundMapSteps:: db ; left on it
+wUndergroundMapPalette:: db
+wUndergroundMapColor:: db
+wUndergroundMapPoolColor:: db
+wUndergroundMapNextSprite:: db
+wUndergroundMapMargin:: db ; corners around the area, if its ladders are known
+
+
+SECTION UNION "Battle Tower RAM", WRAMX
+
+; tiles of the wilds; every entry is in both this bank and the next one
+wWildSkinAttributes:: ds NUM_WILDS_LOADED_SKINS * WILDS_SKIN_SIZE / 2
+wWildTileSlots:: ds NUM_WILDS_TILES ; the slot of every tile, or 0
+wWildSlotMarks:: ds $100 ; slots that the current area needs
+wWildSkinList:: ds 2 * $100 ; IDs of the loaded skins: low bytes, then high bytes
+
+
+SECTION UNION "Battle Tower RAM", WRAMX
 
 w3_d000:: ds 1
 w3_d001:: ds 1
@@ -3610,7 +4027,16 @@ w3_de00:: ds $200
 ENDU
 
 
-SECTION "News Script RAM", WRAMX
+SECTION UNION "News Script RAM", WRAMX
+
+wWildSkinTiles:: ds NUM_WILDS_LOADED_SKINS * WILDS_SKIN_SIZE / 2
+wWildSlotTiles:: ds 2 * $100 ; the tile in every slot, or 0: low bytes, then high bytes
+wWildSkinIndexes:: ds NUM_WILDS_SKINS ; the skin's place among the loaded ones, or 0
+wWildSlotQueue:: ds $100 ; slots with new tiles
+wWildSkinMarks:: ds $100 ; WILD_SKIN_*_F for the loaded skins
+
+
+SECTION UNION "News Script RAM", WRAMX
 
 w4_d000:: ds $1000
 
@@ -3644,7 +4070,7 @@ wLYOverridesBackup:: ds SCREEN_HEIGHT_PX
 wLYOverridesBackupEnd::
 
 
-SECTION "Battle Animations", WRAMX
+SECTION UNION "Battle Animations", WRAMX
 
 wBattleAnimTileDict::
 ; wBattleAnimTileDict pairs keys with values
@@ -3723,7 +4149,40 @@ wSurfWaveBGEffectEnd::
 ENDU
 
 
-SECTION "Mobile RAM", WRAMX
+SECTION UNION "Battle Animations", WRAMX
+
+; light at night (see engine/overworld/wildlight.asm); a byte for every tile on the background map
+	ds $100
+wWildNaturalAttributes:: ds TILEMAP_AREA ; without any light
+
+
+SECTION UNION "Mobile RAM", WRAMX
+
+	ds $400
+wWildLitTiles:: ds TILEMAP_AREA ; how many lights shine on it
+
+
+SECTION "Wild Light", WRAMX, ALIGN[5]
+
+wWildLightState::
+; by palette; nonzero if...
+wWildUsedPalettes:: ds 8 ; it's on the screen
+wWildLastUsedPalettes:: ds 8 ; it was, before the player's last step
+wWildLitPalettes:: ds 8 ; the palette for its lit version, or 0
+wWildLentPalettes:: ds 8 ; the light uses it instead
+wWildPaletteCounts:: ds 2 * 8 ; tiles on the screen: low bytes, then high bytes
+wWildNeededPalettes:: ds 8 ; there are lit tiles with it on the screen
+wWildLights:: ds NUM_WILD_LIGHTS * WILD_LIGHT_OBJECT_LENGTH ; copy of wWildLightObjects
+wWildLightFlags:: db
+wWildLightTimer:: db ; before it flickers
+wWildLightBrightness:: db
+wWildNextLight:: db ; index of the last one that moved
+wWildLightLastScreenX:: db ; wWildLightScreenX and Y before the player's last step
+wWildLightLastScreenY:: db
+wWildLightStateEnd::
+
+
+SECTION UNION "Mobile RAM", WRAMX
 
 w5_d800:: ds $200
 w5_da00:: ds $200

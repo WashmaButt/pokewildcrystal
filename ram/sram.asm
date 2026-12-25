@@ -55,6 +55,13 @@ sLuckyNumberDay:: db
 sLuckyIDNumber::  dw
 
 
+SECTION "SRAM Wild Homes", SRAM
+
+; the player's Pokemon in the world (see engine/overworld/wildhomes.asm)
+sWildHomes:: ds NUM_WILD_HOMES * WILD_HOME_LENGTH
+sWildHomesEnd::
+
+
 SECTION "Backup Save", SRAM
 
 sBackupOptions:: ds wOptionsEnd - wOptions
@@ -127,12 +134,18 @@ sLinkBattleStatsEnd::
 
 SECTION "SRAM Hall of Fame", SRAM
 
+UNION
+; There's no Hall of Fame in the generated world, so this is where sWildHomes is saved.
+sSavedWildHomes:: ds NUM_WILD_HOMES * WILD_HOME_LENGTH
+sSavedWildHomesCheck:: dw
+NEXTU
 sHallOfFame::
 ; sHallOfFame1 - sHallOfFame30
 for n, 1, NUM_HOF_TEAMS + 1
 sHallOfFame{d:n}:: hall_of_fame sHallOfFame{d:n}
 endr
 sHallOfFameEnd::
+ENDU
 
 
 SECTION "SRAM Crystal Data", SRAM

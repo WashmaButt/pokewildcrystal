@@ -39,8 +39,16 @@ DoPlayerMovement::
 	jr z, .Surf
 	cp PLAYER_BIKE
 	jr z, .Normal
+	cp PLAYER_RUN
+	jr z, .Normal
 	cp PLAYER_SKATE
 	jr z, .Ice
+	cp PLAYER_RIDE
+	jr z, .Ride
+	cp PLAYER_DIVE
+	jr z, .Ride
+	cp PLAYER_FLY
+	jr z, .Fly
 
 .Normal:
 	call .CheckForced
@@ -49,6 +57,8 @@ DoPlayerMovement::
 	ret c
 	call .CheckTurning
 	ret c
+	call .TryLeaveCliff
+	ret c
 	call .TryStep
 	ret c
 	call .TryJump
@@ -56,6 +66,30 @@ DoPlayerMovement::
 	call .CheckWarp
 	ret c
 	jr .NotMoving
+
+.Ride:
+	call .GetAction
+	call .CheckTile
+	ret c
+	call .CheckTurning
+	ret c
+	call .TryCliff
+	ret c
+	call .TryStep
+	ret c
+	call .CheckWarp
+	ret c
+	jr .NotMoving
+
+.Fly:
+; Nothing is in the way up there.
+	call .GetAction
+	call .CheckTurning
+	ret c
+	ld a, STEP_BIKE
+	call .DoStep
+	scf
+	ret
 
 .Surf:
 	call .CheckForced
@@ -275,8 +309,9 @@ DoPlayerMovement::
 	jr nc, .ice
 
 ; Downhill riding is slower when not moving down.
+.bike_or_walk
 	call .BikeCheck
-	jr nz, .walk
+	jr nz, .walk_or_run
 
 	ld hl, wBikeFlags
 	bit BIKEFLAGS_DOWNHILL_F, [hl]
@@ -297,6 +332,20 @@ DoPlayerMovement::
 	scf
 	ret
 
+.walk_or_run
+; Hold B to run.
+	ld a, [wWalkingDirection]
+	cp STANDING
+	jr z, .stop_running
+	ld a, [wCurInput]
+	bit B_PAD_B, a
+	jr z, .stop_running
+	ld a, PLAYER_RUN
+	call .SetOnFootState
+	jr .fast
+
+.stop_running
+	call .StopRunning
 .walk
 	ld a, STEP_WALK
 	call .DoStep
@@ -315,6 +364,18 @@ DoPlayerMovement::
 
 .bump
 	xor a
+	ret
+
+.StopRunning:
+	xor a ; PLAYER_NORMAL
+.SetOnFootState:
+; Change the sprite only when the player starts or stops running, because loading it takes time.
+	push bc
+	ld hl, wPlayerState
+	cp [hl]
+	ld [hl], a
+	call nz, UpdatePlayerSprite
+	pop bc
 	ret
 
 .TrySurf:
@@ -349,6 +410,129 @@ DoPlayerMovement::
 
 .surf_bump
 	xor a
+	ret
+
+.TryLeaveCliff:
+; On foot, cliffs can't be climbed, but the player may have landed on one, or on the
+; plateau behind it. Blocks at the edge have ground at the bottom of the cliff, but not at
+; the top. So if the cliff ahead is in another block, the player is on top.
+	ld a, [wPlayerTileCollision]
+	cp COLL_CLIFF
+	jr z, .TryCliff
+	ld a, [wWalkingTileCollision]
+	cp COLL_CLIFF
+	jr nz, .stay
+	ld hl, wXCoord
+	ld a, [wWalkingX]
+	add [hl]
+	xor [hl]
+	ld b, a
+	ld hl, wYCoord
+	ld a, [wWalkingY]
+	add [hl]
+	xor [hl]
+	or b
+	and ~1
+	jr nz, .TryCliff
+.stay
+	xor a
+	ret
+
+.TryCliff:
+; Jump up or down a cliff's edge, or walk around on top. Return no carry when neither
+; this tile nor the next one is a cliff.
+	ld a, [wWalkingDirection]
+	cp STANDING
+	jr z, .no_cliff
+	ld a, [wPlayerTileCollision]
+	ld b, a
+	ld a, [wWalkingTileCollision]
+	ld c, a
+	cp COLL_CLIFF
+	jr z, .cliff_ahead
+	ld a, b
+	cp COLL_CLIFF
+	jr nz, .no_cliff
+	ld a, c
+	call .CheckWalkable
+	jr nc, .cliff
+.no_cliff
+	xor a
+	ret
+
+.cliff_ahead
+	ld a, b
+	cp c
+	jr z, .walk_on_cliff
+.cliff
+	call .CheckNPC
+	dec a
+	jr nz, .no_cliff
+	call .CanLand
+	jp nc, .bike_or_walk ; there's only room to climb
+	ld de, SFX_JUMP_OVER_LEDGE
+	call PlaySFX
+	ld a, STEP_LEDGE
+	call .DoStep
+	ld a, PLAYERMOVEMENT_JUMP
+	scf
+	ret
+
+.walk_on_cliff
+	call .CheckNPC
+	dec a
+	jr nz, .no_cliff
+	jp .bike_or_walk
+
+.CanLand:
+; Return carry if the player can jump two tiles ahead.
+; Leaving the area takes one step at a time.
+	ld a, [wXCoord]
+	ld hl, wWalkingX
+	add [hl]
+	cp WILDS_AREA_SIZE * 2
+	ret nc
+	ld a, [wYCoord]
+	ld hl, wWalkingY
+	add [hl]
+	cp WILDS_AREA_SIZE * 2
+	ret nc
+	call .GetLandingCoord
+	call GetCoordTileCollision
+	cp COLL_CLIFF
+	jr z, .free_tile
+	cp COLL_FLOOR
+	jr z, .free_tile
+	cp COLL_TALL_GRASS
+	jr z, .free_tile
+	cp COLL_SHALLOW_WATER
+	jr z, .free_tile
+	and a
+	ret
+.free_tile
+	call .GetLandingCoord
+	xor a
+	ldh [hMapObjectIndex], a
+	farcall IsNPCAtCoord
+	jr c, .not_free
+	farcall WildIsCampfireAt
+.not_free
+	ccf
+	ret
+
+.GetLandingCoord:
+	ld a, [wWalkingX]
+	add a
+	ld d, a
+	ld a, [wPlayerMapX]
+	add d
+	ld d, a
+	ld a, [wWalkingY]
+	add a
+	ld e, a
+	ld a, [wPlayerMapY]
+	add e
+	ld e, a
 	ret
 
 .TryJump:
@@ -632,14 +816,23 @@ ENDM
 ; Find an object struct with coordinates equal to d,e
 	ld bc, wObjectStructs ; redundant
 	farcall IsNPCAtCoord
-	jr nc, .no_npc
+	jr nc, .check_campfire
+; The player can change places with a Pokemon that follows.
+	ld hl, OBJECT_MOVEMENT_TYPE
+	add hl, bc
+	ld a, [hl]
+	cp SPRITEMOVEDATA_FOLLOWER
+	jr z, .check_campfire
 	call .CheckStrengthBoulder
 	jr c, .no_bump
 
+.campfire
 	xor a ; bump
 	ret
 
-.no_npc
+.check_campfire
+	farcall WildIsCampfireAt
+	jr c, .campfire
 	ld a, 1
 	ret
 
@@ -728,6 +921,10 @@ ENDM
 .BikeCheck:
 	ld a, [wPlayerState]
 	cp PLAYER_BIKE
+	ret z
+	cp PLAYER_RIDE
+	ret z
+	cp PLAYER_DIVE
 	ret z
 	cp PLAYER_SKATE
 	ret

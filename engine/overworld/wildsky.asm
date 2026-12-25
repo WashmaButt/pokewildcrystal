@@ -1,0 +1,2260 @@
+; Islands above the clouds, a third layer of the generated world. The tiles of the islands
+; are from Pokemon Orange (https://github.com/PiaCarrot/pokeorange).
+;
+; While wWildSky isn't 0, WildGenerateMap uses another seed and other noise, and WildMakeSky
+; turns the corners with a high elevation into floating land, with lakes, beaches and grass.
+
+DEF SKY_LAND_LEVEL  EQU 124 ; elevation of the land
+DEF SKY_ISLET_LEVEL EQU 90  ; from here up there can be islets
+DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
+DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
+DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
+
+DEF SKY_SEED EQU $5b ; the seed of the sky is that of the surface xor this
+
+DEF SKY_FOREST EQU 76 ; from here up there are palm forests
+DEF SKY_CLOUDY EQU 64 ; from here up there are many clouds
+DEF SKY_MEADOW EQU 50 ; below, there are flowers
+DEF SKY_FIELD  EQU 40 ; below, there's tall grass everywhere
+
+DEF SKY_SAND    EQU $0f
+DEF SKY_CLEAR   EQU $10
+DEF SKY_CLOUDS  EQU $11 ; to $13
+DEF SKY_BIG     EQU $15
+DEF SKY_GRASS   EQU $20 ; + mask of the corners with grass
+DEF SKY_GROUND  EQU SKY_GRASS + %1111
+DEF SKY_WATER   EQU $30 ; + mask of the corners with water
+DEF SKY_PALM    EQU $50
+DEF SKY_BEACH_PALM EQU $51
+DEF SKY_TREES   EQU $52
+DEF SKY_FLOWERS EQU $53
+DEF SKY_TALL_GRASS EQU $54
+DEF SKY_ROSES   EQU $55
+DEF SKY_TUFTS   EQU $56
+
+DEF SKY_FALLS   EQU $57 ; pairs: mouth of the lake, channel, edge, fall, mist
+DEF SKY_ROCK    EQU $61 ; then SKY_FEATHER
+DEF SKY_FOG     EQU $62 ; + mask of the corners in the thick clouds, from 1
+DEF SKY_FOG_HEIGHT EQU 26 ; corners
+DEF SKY_LAGOON_ROCKS EQU $72
+DEF SKY_PEBBLES      EQU $73
+DEF SKY_SAND_TUFTS   EQU $74
+DEF SKY_LAGOON_BIG_ROCK EQU $75
+DEF SKY_BIG_ROCK     EQU $76
+DEF SKY_MOSSY_ROCK   EQU $77
+DEF SKY_BUSHES       EQU $78 ; two kinds
+DEF SKY_PINES        EQU $7a
+DEF SKY_PINK_BUSHES  EQU $7b
+
+; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
+; noise for the lakes is at least this.
+DEF SKY_GROTTO_LEVEL EQU 121
+
+; for the hash of deep water, below these
+DEF SKY_LAGOON_BIG_ROCK_HASH EQU 14
+DEF SKY_LAGOON_ROCKS_HASH    EQU 34
+
+; for the hash of the sand of a beach, from these up
+DEF SKY_FEATHER_HASH EQU 206
+DEF SKY_ROCK_HASH    EQU 222
+DEF SKY_BIG_ROCK_HASH EQU 239
+
+; Where the noise is, compared to the areas. With this, many lakes and the coasts to the south of
+; them are in the same area, so there can be waterfalls.
+DEF SKY_OFFSET_X EQU 8
+DEF SKY_OFFSET_Y EQU 2
+
+; There's nothing else in the 2x2 areas of the pavilion, because they have another tileset, nor
+; in what's visible from them or of them.
+DEF SKY_EMPTY_X    EQU LOW(SKY_PAVILION_AREA_X - MAP_CONNECTION_PADDING_WIDTH)
+DEF SKY_EMPTY_Y    EQU LOW(SKY_PAVILION_AREA_Y - MAP_CONNECTION_PADDING_WIDTH)
+DEF SKY_EMPTY_SIZE EQU 2 * (WILDS_AREA_SIZE + MAP_CONNECTION_PADDING_WIDTH) + 1 ; corners
+
+; Columns of a row in wWildGenRows. First there's a byte for each corner.
+	rsset 0
+DEF SKY_CORNERS    rb WILDS_BUFFER_SIZE + 1 ; the elevation, then flags: land, water, grass
+DEF SKY_LAKE_NOISE rb WILDS_BUFFER_SIZE + 1
+DEF SKY_THEME      rb WILDS_BUFFER_SIZE + 1
+; Then there's a bit for each corner. The last bit is for what's outside, and always set.
+DEF SKY_ROW_SIZE EQU 3
+	assert (WILDS_BUFFER_SIZE + 1) == SKY_ROW_SIZE * 8 - 1
+DEF SKY_LAND       rb SKY_ROW_SIZE
+DEF SKY_INNER      rb SKY_ROW_SIZE
+DEF SKY_LAKE       rb SKY_ROW_SIZE
+DEF SKY_ERODED     rb SKY_ROW_SIZE
+DEF SKY_GROTTO     rb SKY_ROW_SIZE
+DEF SKY_IS_GROTTO  rb 1 ; only in the first row: nonzero if the player dived
+DEF SKY_STRIDE EQU $80
+	assert _RS <= SKY_STRIDE
+
+	const_def
+	const SKY_LAND_F
+	const SKY_WATER_F
+	const SKY_GRASS_F
+	const SKY_GROTTO_F ; there's a grotto below, if the player is in one
+; The high nybble is the block of a waterfall, from 1.
+
+WildSkyPermutation:
+	assert LOW(WildSkyPermutation) == 0
+INCLUDE "engine/overworld/wildsky_permutation.asm"
+
+WildSkySeed::
+; Change the seed and place of the area that's about to be generated.
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld hl, wWildGenSeed
+	ld c, 4
+.loop
+	ld a, [hl]
+	xor SKY_SEED
+	ld [hli], a
+	dec c
+	jr nz, .loop
+	ld a, [wWildGenX]
+	sub SKY_OFFSET_X
+	ld [wWildGenX], a
+	ld a, [wWildGenY]
+	sub SKY_OFFSET_Y
+	ld [wWildGenY], a
+	ret
+
+MACRO sky_next_row
+	ld a, l
+	add SKY_STRIDE
+	ld l, a
+	jr nc, :+
+	inc h
+:
+ENDM
+
+MACRO sky_and
+; for all corners: \1 = \1 and \2
+	lb de, LOW(wWildGenRows) + \2, LOW(wWildGenRows) + \1
+	call .And
+ENDM
+
+MACRO sky_erode
+; SKY_ERODED = the corners where \1 is set, as well as for all 8 corners around
+	ld a, LOW(wWildGenRows) + \1
+	call .Erode
+ENDM
+
+WildMakeSky::
+; Fill wWildNextBlocks from the noise in wWildGenRows. Return carry if the player is
+; in the sky.
+	ld a, BANK(wWildSky)
+	ldh [rWBK], a
+	ld a, [wWildSky]
+	and a
+	ld a, [wPlayerState]
+	ld b, a
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	ret z
+	assert BANK(wPlayerState) == BANK(wWildSky)
+	ld a, b
+	sub PLAYER_DIVE
+	cp 1
+	sbc a
+	ld [wWildGenRows + SKY_IS_GROTTO], a
+
+	call .MakeCoarse
+	call .ClearSky
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_GROTTO
+	ld b, SKY_GROTTO_LEVEL
+	call .Compare
+	call .FindCorners
+	ld a, [wWildGenRows + SKY_IS_GROTTO]
+	and a
+	call nz, .FindGrotto
+	call .PlaceFalls
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld de, wWildNextBlocks
+	ld c, 0 ; row
+.row
+	ld b, 0 ; column
+	push hl
+.column
+	push hl
+	push de
+	push bc
+	ld a, [wWildGenRows + SKY_IS_GROTTO]
+	and a
+	jr nz, .grotto
+	call .GetBlock
+	jr .got_block
+.grotto
+	call .GetGrottoBlock
+.got_block
+	pop bc
+	pop de
+	pop hl
+	ld [de], a
+	inc de
+	inc hl
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE
+	jr nz, .column
+	pop hl
+	sky_next_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE
+	jr nz, .row
+	ld a, [wWildGenRows + SKY_IS_GROTTO]
+	and a
+	call z, .PlacePavilion
+	scf
+	ret
+
+.MakeCoarse:
+; Use the noise of one corner for 2x2 of them. Without this, most coasts would be stairs with small
+; steps. The noise is at the same place for all areas, because their size is even.
+	assert WILDS_AREA_SIZE % 2 == 0 && SKY_OFFSET_X % 2 == 0 && SKY_OFFSET_Y % 2 == 0
+	assert SKY_LAKE_NOISE == SKY_CORNERS + WILDS_BUFFER_SIZE + 1
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld c, (WILDS_BUFFER_SIZE + 1) / 2
+.coarse_row
+	push hl
+	call .coarse_columns
+	inc l ; the last column has no other
+	call .coarse_columns
+	pop hl
+	ld d, h
+	ld e, l
+	sky_next_row
+	push hl
+	ld b, (WILDS_BUFFER_SIZE + 1) * 2
+.coarse_copy
+	ld a, [de]
+	inc e
+	ld [hli], a
+	dec b
+	jr nz, .coarse_copy
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .coarse_row
+; the last row has no other either
+	call .coarse_columns
+	inc l
+.coarse_columns
+	ld b, (WILDS_BUFFER_SIZE + 1) / 2
+.coarse_column
+	ld a, [hli]
+	ld [hli], a
+	dec b
+	jr nz, .coarse_column
+	ret
+
+.FindCorners:
+; Set the flags in SKY_CORNERS.
+	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_LAND
+	ld b, SKY_LAND_LEVEL
+	call .Compare
+	call .AddIslets
+	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_INNER
+	ld b, SKY_INNER_LEVEL
+	call .Compare
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_LAKE
+	ld b, SKY_LAKE_LEVEL
+	call .Compare
+	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_ERODED
+	ld b, SKY_SHORE_LEVEL
+	call .Compare
+	sky_and SKY_LAKE, SKY_ERODED
+
+; There's a beach along the edge of an island.
+	sky_erode SKY_LAND
+	sky_and SKY_INNER, SKY_ERODED
+	sky_and SKY_LAKE, SKY_INNER
+; Shrink the lakes and grow them again, so there are no small ones. From here on SKY_LAKE is
+; set where there's no water.
+	sky_erode SKY_LAKE
+	ld a, $ff
+	call .CopyEroded
+	sky_erode SKY_LAKE
+	xor a
+	call .CopyEroded
+; The lakes have a beach too.
+	sky_erode SKY_LAKE
+	sky_and SKY_INNER, SKY_ERODED
+
+	ld hl, wWildGenRows
+	ld c, WILDS_BUFFER_SIZE + 1
+.flags_row
+	push bc
+	push hl
+	ld d, h
+	ld a, l
+	add SKY_LAND
+	ld e, a
+	ld a, SKY_ROW_SIZE
+.flags_byte
+	push af
+	push de
+	push hl
+	ld h, d
+	ld l, e
+	ld de, SKY_ROW_SIZE
+	assert SKY_INNER == SKY_LAND + SKY_ROW_SIZE && SKY_LAKE == SKY_INNER + SKY_ROW_SIZE
+	ld b, [hl]
+	add hl, de
+	ld c, [hl]
+	add hl, de
+	ld a, [hl]
+	cpl
+	ld d, a
+	pop hl
+	ld e, 8
+.flags_corner
+	xor a
+	rlc c
+	rla
+	rlc d
+	rla
+	rlc b
+	rla
+	ld [hli], a
+	dec e
+	jr nz, .flags_corner
+	pop de
+	inc e
+	pop af
+	dec a
+	jr nz, .flags_byte
+	pop hl
+	sky_next_row
+	pop bc
+	dec c
+	jr nz, .flags_row
+	ret
+
+.FindGrotto:
+; The walls are as thick as a beach is wide.
+	sky_erode SKY_LAND
+	sky_and SKY_GROTTO, SKY_ERODED
+	ld hl, wWildGenRows
+	ld c, WILDS_BUFFER_SIZE + 1
+.grotto_row
+	push hl
+	ld d, h
+	ld a, l
+	add SKY_GROTTO
+	ld e, a
+	ld b, WILDS_BUFFER_SIZE + 1
+.grotto_byte
+	ld a, [de]
+	inc e
+	push de
+	ld d, a
+	ld e, 8
+.grotto_corner
+	sla d
+	jr nc, .no_grotto
+	set SKY_GROTTO_F, [hl]
+.no_grotto
+	inc l
+	dec b
+	jr z, .grotto_row_done
+	dec e
+	jr nz, .grotto_corner
+	pop de
+	jr .grotto_byte
+.grotto_row_done
+	pop de
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .grotto_row
+	ret
+
+.Compare:
+; Set the bits of the columns from e where the byte in the columns from d is at least b.
+	ld h, HIGH(wWildGenRows)
+	assert LOW(wWildGenRows) == 0
+	ld l, d
+	ld c, WILDS_BUFFER_SIZE + 1
+.compare_row
+	push bc
+	push hl
+	push de
+	ld a, l
+	and SKY_STRIDE
+	or e
+	ld e, a
+	ld d, h
+for n, SKY_ROW_SIZE
+	if n < SKY_ROW_SIZE - 1
+		rept 8
+			ld a, [hli]
+			cp b
+			rl c
+		endr
+	else
+		rept 7
+			ld a, [hli]
+			cp b
+			rl c
+		endr
+		and a
+		rl c
+	endc
+	ld a, c
+	cpl
+	ld [de], a
+	inc e
+endr
+	pop de
+	pop hl
+	sky_next_row
+	pop bc
+	dec c
+	jp nz, .compare_row
+	ret
+
+.And:
+	ld h, HIGH(wWildGenRows)
+	ld l, e
+	ld e, d
+	ld d, h
+	ld c, WILDS_BUFFER_SIZE + 1
+.and_row
+rept SKY_ROW_SIZE
+	ld a, [de]
+	and [hl]
+	ld [hli], a
+	inc e
+endr
+	ld a, e
+	add SKY_STRIDE - SKY_ROW_SIZE
+	ld e, a
+	ld a, l
+	add SKY_STRIDE - SKY_ROW_SIZE
+	ld l, a
+	jr nc, .and_no_carry
+	inc h
+	inc d
+.and_no_carry
+	dec c
+	jr nz, .and_row
+	ret
+
+.CopyEroded:
+; SKY_LAKE = SKY_ERODED xor a
+	ld b, a
+	ld hl, wWildGenRows + SKY_ERODED
+	ld de, wWildGenRows + SKY_LAKE
+	ld c, WILDS_BUFFER_SIZE + 1
+.copy_row
+for n, SKY_ROW_SIZE
+	ld a, [hli]
+	xor b
+	if n == SKY_ROW_SIZE - 1
+		or 1
+	endc
+	ld [de], a
+	inc e
+endr
+	ld a, e
+	add SKY_STRIDE - SKY_ROW_SIZE
+	ld e, a
+	ld a, l
+	add SKY_STRIDE - SKY_ROW_SIZE
+	ld l, a
+	jr nc, .copy_no_carry
+	inc h
+	inc d
+.copy_no_carry
+	dec c
+	jr nz, .copy_row
+	ret
+
+.Erode:
+; First each row by itself: keep a bit if the ones to its left and right are set as well.
+	ld h, HIGH(wWildGenRows)
+	ld l, a
+	ld a, WILDS_BUFFER_SIZE + 1
+.erode_row
+	push af
+	push hl
+	ld a, [hli]
+	ld b, a
+	ld a, [hli]
+	ld c, a
+	ld d, [hl]
+	ld a, l
+	and SKY_STRIDE
+	or SKY_ERODED + 2
+	ld l, a
+	scf
+	ld a, d
+	rla
+	ld [hld], a
+	ld a, c
+	rla
+	ld [hld], a
+	ld a, b
+	rla
+	and b
+	ld [hli], a
+	ld a, [hl]
+	and c
+	ld [hli], a
+	ld a, [hl]
+	and d
+	ld [hl], a
+	scf
+	rr b
+	rr c
+	rr d
+	ld a, [hl]
+	and d
+	or 1
+	ld [hld], a
+	ld a, [hl]
+	and c
+	ld [hld], a
+	ld a, [hl]
+	and b
+	ld [hl], a
+	pop hl
+	sky_next_row
+	pop af
+	dec a
+	jr nz, .erode_row
+
+; Then likewise with the rows above and below.
+	ld hl, wWildGenRows + SKY_ERODED
+	ld b, SKY_ROW_SIZE
+.erode_columns
+	push hl
+	ld c, WILDS_BUFFER_SIZE
+	ld e, $ff
+.erode_down
+	ld d, [hl]
+	push hl
+	sky_next_row
+	ld a, [hl]
+	pop hl
+	and d
+	ld d, a
+	and e
+	ld [hl], a
+	ld e, d
+	sky_next_row
+	dec c
+	jr nz, .erode_down
+	ld a, [hl]
+	and e
+	ld [hl], a
+	pop hl
+	inc l
+	dec b
+	jr nz, .erode_columns
+	ret
+
+.AddIslets:
+; Low land has some islets of 2x2 corners.
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld c, 0
+.islet_row
+	push hl
+	ld b, 0
+.islet_column
+	ld a, [hli]
+	cp SKY_ISLET_LEVEL
+	jr c, .no_islet
+	cp SKY_LAND_LEVEL
+	jr nc, .no_islet
+	push hl
+	call .Hash2x2
+	pop hl
+	cp 6
+	jr nc, .no_islet
+	push hl
+	ld a, b
+	and %111
+	ld e, a
+	ld a, 1
+	inc e
+.islet_bit
+	rrca
+	dec e
+	jr nz, .islet_bit
+	ld e, a
+	ld a, b
+	srl a
+	srl a
+	srl a
+	add SKY_LAND
+	ld d, a
+	dec l
+	ld a, l
+	and SKY_STRIDE
+	or d
+	ld l, a
+	ld a, [hl]
+	or e
+	ld [hl], a
+	pop hl
+.no_islet
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .islet_column
+	pop hl
+	sky_next_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .islet_row
+	ret
+
+.NextMask:
+; Return the next flag of the corners in e, d, c and b.
+	xor a
+	rr b
+	rla
+	rr c
+	rla
+	rr d
+	rla
+	rr e
+	rla
+	ret
+
+.GetPlace:
+; Return the column and row that .GetBlock works on in bc, and the theme in d.
+	ld hl, sp + 4
+	ld a, [hli]
+	ld c, a
+	ld a, [hli]
+	ld b, a
+	inc hl
+	inc hl
+	ld a, [hli]
+	ld h, [hl]
+	add SKY_THEME ; no carry
+	ld l, a
+	ld d, [hl]
+	ret
+
+.GetBlock:
+; Return the block whose first corner is at hl. On the stack: column and row, place in
+; wWildNextBlocks, hl.
+	ld a, [hl]
+	and $f0
+	jr z, .no_fall_block
+	swap a
+	add SKY_FALLS - 1
+	ret
+.no_fall_block
+	ld a, [hli]
+	ld e, a
+	ld a, [hld]
+	ld d, a
+	sky_next_row
+	ld a, [hli]
+	ld c, a
+	ld b, [hl]
+	call .NextMask
+	and a
+	jp z, .air
+	cp %1111
+	ret nz
+	call .NextMask
+	and a
+	jr z, .dry
+	cp %1111
+	jr z, .deep
+	add SKY_WATER
+	ret
+.deep
+	call .GetPlace
+	call .Hash
+	cp SKY_LAGOON_BIG_ROCK_HASH
+	ld b, a
+	ld a, SKY_LAGOON_BIG_ROCK
+	ret c
+	ld a, b
+	cp SKY_LAGOON_ROCKS_HASH
+	ld a, SKY_LAGOON_ROCKS
+	ret c
+	ld a, SKY_WATER + %1111
+	ret
+.dry
+	call .NextMask
+	and a
+	jr z, .beach
+	cp %1111
+	jp z, .grass
+	add SKY_GRASS
+	ret
+
+.beach
+	call .GetPlace
+	ld e, 40
+	ld a, d
+	cp SKY_FOREST
+	jr c, .got_beach
+	ld e, 110
+.got_beach
+	call .Hash
+	cp e
+	jr c, .beach_palm
+	cp SKY_FEATHER_HASH
+	jr c, .some_sand
+	ld b, a
+	cp SKY_ROCK_HASH
+	ld a, SKY_FEATHER
+	ret c
+	ld a, b
+	cp SKY_BIG_ROCK_HASH
+	ld a, SKY_ROCK
+	ret c
+	ld a, SKY_BIG_ROCK
+	ret
+.beach_palm
+	ld a, SKY_BEACH_PALM
+	ret
+.some_sand
+; other bits than those for the palms
+	and %1111
+	cp 2
+	ld a, SKY_PEBBLES
+	ret c
+	ld a, l
+	and %1111
+	cp 2
+	ld a, SKY_SAND_TUFTS
+	ret c
+	ld a, SKY_SAND
+	ret
+
+.GetGrottoBlock:
+; Likewise, but return the block of the grotto.
+	ld a, [hli]
+	ld e, a
+	ld a, [hld]
+	ld d, a
+	sky_next_row
+	ld a, [hli]
+	ld c, a
+	ld b, [hl]
+	ld a, e
+	and $f0
+	ld h, a ; no light comes in through a waterfall
+	call .NextMask
+	call .NextMask
+	ld l, a
+	call .NextMask
+	call .NextMask
+	and a
+	jr z, .grotto_rock
+	cp %1111
+	ret nz ; the block of a wall is its mask
+	ld a, h
+	and a
+	jr nz, .dark
+	ld a, l
+	and a
+	jr z, .dark
+	cp %1111
+	jr z, .below_deep
+	add GROTTO_LIGHT
+	ret
+
+.below_deep
+	call .GetPlace
+	call .Hash
+	cp SKY_LAGOON_BIG_ROCK_HASH
+	ld b, a
+	ld a, GROTTO_BIG_ROCK
+	ret c
+	ld a, b
+	cp SKY_LAGOON_ROCKS_HASH
+	ld a, GROTTO_LAGOON_ROCKS
+	ret c
+	ld de, .GrottoLitWeed
+	call .Hash2x2
+	cp 50
+	jp c, .Find
+	ld de, .GrottoLitFloor
+	jp .Find
+
+.grotto_rock
+	call .GetPlace
+	call .Hash
+	cp 8
+	ld a, GROTTO_PILLAR
+	ret c
+	ld a, WILDS_SEA_ROCK
+	ret
+
+.dark
+	call .GetPlace
+	ld de, .GrottoWeed
+	call .Hash2x2
+	cp 70
+	jp c, .Find
+	ld de, .GrottoFloor
+	jp .Find
+
+.grass
+	call .GetPlace
+	ld a, d
+	ld de, .Forest
+	cp SKY_FOREST
+	jr nc, .Find
+	cp SKY_MEADOW
+	jr nc, .plain
+	ld de, .Meadow
+	cp SKY_FIELD
+	jr nc, .Find
+	call .Hash
+	cp 230
+	jr nc, .Find
+	ld a, SKY_TALL_GRASS
+	ret
+.plain
+	ld de, .Plain
+	call .Hash2x2
+	cp 60
+	jr nc, .Find
+	call .Hash
+	cp 200
+	jr nc, .Find
+	ld a, SKY_TALL_GRASS
+	ret
+
+.air
+	call .GetPlace
+	ld a, d
+	ld de, .FewClouds
+	cp SKY_CLOUDY
+	jr c, .Find
+	ld de, .Clouds
+.Find:
+; Find the block in the table at de by the hash.
+	call .Hash
+	ld h, d
+	ld l, e
+	ld b, a
+.find_loop
+	ld a, [hli]
+	cp b
+	ld a, [hli]
+	jr c, .find_loop
+	ret
+
+; highest hash, block
+.Forest:
+	db 80, SKY_PALM
+	db 104, SKY_TREES
+	db 124, SKY_PINES
+	db 134, SKY_BUSHES
+	db 144, SKY_BUSHES + 1
+	db 152, SKY_MOSSY_ROCK
+	db 172, SKY_TUFTS
+	db 184, SKY_FLOWERS
+	db 255, SKY_GROUND
+.Meadow:
+	db 60, SKY_FLOWERS
+	db 85, SKY_ROSES
+	db 106, SKY_TUFTS
+	db 122, SKY_PINK_BUSHES
+	db 128, SKY_PALM
+	db 135, SKY_MOSSY_ROCK
+	db 255, SKY_GROUND
+.Plain:
+	db 12, SKY_PALM
+	db 22, SKY_TREES
+	db 28, SKY_PINES
+	db 42, SKY_MOSSY_ROCK
+	db 52, SKY_BUSHES
+	db 60, SKY_BUSHES + 1
+	db 68, SKY_PINK_BUSHES
+	db 92, SKY_FLOWERS
+	db 100, SKY_ROSES
+	db 130, SKY_TUFTS
+	db 255, SKY_GROUND
+.GrottoWeed:
+	db 150, WILDS_SEA_WEED
+	db 215, WILDS_SEA_SPARSE_WEED
+	db 230, WILDS_SEA_CORAL
+	db 255, WILDS_SEA_FLOOR
+.GrottoLitWeed:
+	db 150, GROTTO_LIT_WEED
+	db 215, GROTTO_LIT_SPARSE_WEED
+	db 255, GROTTO_LIGHT + %1111
+.GrottoLitFloor:
+; the first ones are for the rocks in the lagoon
+	db 38, GROTTO_LIT_CRYSTALS
+	db 50, GROTTO_LIT_SPARSE_WEED
+	db 115, GROTTO_BRIGHT
+	db 255, GROTTO_LIGHT + %1111
+.GrottoFloor:
+	db 9, WILDS_SEA_CLAM
+	db 21, WILDS_SEA_CORAL
+	db 31, WILDS_SEA_BOULDER
+	db 43, GROTTO_BOULDER
+	db 55, GROTTO_CRYSTALS
+	db 60, GROTTO_CRYSTALS + 1
+	db 72, GROTTO_CRYSTALS + 2
+	db 92, WILDS_SEA_RIPPLES
+	db 104, WILDS_SEA_SPARSE_WEED
+	db 255, WILDS_SEA_FLOOR
+.FewClouds:
+	db 14, SKY_CLOUDS
+	db 30, SKY_CLOUDS + 1
+	db 75, SKY_CLOUDS + 2
+	db 90, SKY_BIG
+	db 255, SKY_CLEAR
+.Clouds:
+	db 70, SKY_CLOUDS
+	db 120, SKY_CLOUDS + 1
+	db 140, SKY_CLOUDS + 2
+	db 190, SKY_BIG
+	db 255, SKY_CLEAR
+
+.ClearSky:
+; Remove the land around the pavilion.
+	call .GetPavilionOffset
+	ld hl, wWildGenRows
+	ld c, 0
+.clear_row
+	ld a, [wWildGenY]
+	add c
+	add LOW(SKY_OFFSET_Y - SKY_EMPTY_Y)
+	sub e
+	cp SKY_EMPTY_SIZE
+	jr nc, .next_clear_row
+	push hl
+	ld b, 0
+.clear_column
+	ld a, [wWildGenX]
+	add b
+	add LOW(SKY_OFFSET_X - SKY_EMPTY_X)
+	sub d
+	cp SKY_EMPTY_SIZE
+	jr nc, .next_clear_column
+	push hl
+	ld [hl], 0
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld l, a
+	ld [hl], 0
+	add SKY_THEME - SKY_LAKE_NOISE
+	ld l, a
+	ld [hl], SKY_CLOUDY + 6
+	pop hl
+.next_clear_column
+	inc l
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .clear_column
+	pop hl
+.next_clear_row
+	sky_next_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .clear_row
+	ret
+
+.GetPavilionOffset:
+	ld a, [wWildGenSeed + 1]
+	and $f0
+	ld d, a
+	ld a, [wWildGenSeed + 3]
+	and $f0
+	ld e, a
+	ret
+
+.PlaceFog:
+; Hide the place of the pavilion in thick clouds.
+	ld hl, wWildNextBlocks
+	ld e, 0
+.fog_row
+	ld d, 0
+.fog_column
+	ld a, [wWildGenX]
+	add d
+	add LOW(SKY_OFFSET_X - SKY_PAVILION_X)
+	ld b, a
+	ld a, [wWildGenY]
+	add e
+	add LOW(SKY_OFFSET_Y - SKY_PAVILION_Y)
+	ld c, a
+	inc a
+	cp SKY_FOG_HEIGHT + 1
+	jr nc, .skip_fog_row
+	call WildGetFogMask
+	and a
+	jr z, .no_fog
+	add SKY_FOG
+	ld [hl], a
+.no_fog
+	inc hl
+	inc d
+	ld a, d
+	cp WILDS_BUFFER_SIZE
+	jr nz, .fog_column
+.next_fog_row
+	inc e
+	ld a, e
+	cp WILDS_BUFFER_SIZE
+	jr nz, .fog_row
+	ret
+.skip_fog_row
+	ld bc, WILDS_BUFFER_SIZE
+	add hl, bc
+	jr .next_fog_row
+
+.PlacePavilion:
+; wWildGenX and wWildGenY aren't needed afterwards.
+	call .GetPavilionOffset
+	ld hl, wWildGenX
+	ld a, [hl]
+	sub d
+	ld [hl], a
+	ld hl, wWildGenY
+	ld a, [hl]
+	sub e
+	ld [hl], a
+	ld a, BANK(wWildShrineFlags)
+	ldh [rWBK], a
+	ld a, [wWildShrineFlags]
+	ld b, a
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	bit WILD_SKY_OPEN_F, b
+	jr z, .PlaceFog
+	ld de, wWildNextBlocks
+	ld c, 0
+.pavilion_row
+	ld a, [wWildGenY]
+	add c
+	add LOW(SKY_OFFSET_Y - SKY_PAVILION_Y)
+	ld hl, SkyPavilionBlocks
+	cp SKY_PAVILION_HEIGHT
+	jr c, .got_pavilion_row
+	ld a, e
+	add WILDS_BUFFER_SIZE
+	ld e, a
+	jr nc, .next_pavilion_row
+	inc d
+	jr .next_pavilion_row
+.got_pavilion_row
+	push bc
+	ld bc, SKY_PAVILION_WIDTH
+	call AddNTimes
+	pop bc
+	ld b, 0
+.pavilion_column
+	ld a, [wWildGenX]
+	add b
+	add LOW(SKY_OFFSET_X - SKY_PAVILION_X)
+	cp SKY_PAVILION_WIDTH
+	jr nc, .next_pavilion_column
+	push hl
+	add l
+	ld l, a
+	jr nc, .pavilion_no_carry
+	inc h
+.pavilion_no_carry
+	ld a, BANK(SkyPavilionBlocks)
+	call GetFarByte
+	pop hl
+	and a
+	jr z, .next_pavilion_column
+	ld [de], a
+.next_pavilion_column
+	inc de
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE
+	jr nz, .pavilion_column
+.next_pavilion_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE
+	jr nz, .pavilion_row
+	ret
+
+.PlaceFalls:
+; Lakes flow off the island in the south, where the coast isn't far. This changes the corners so
+; that both the shore and the coast are straight there, and adds the blocks.
+	ld c, WILDS_BUFFER_SIZE - 2 ; row
+.falls_row
+	ld b, WILDS_BUFFER_SIZE - 3 ; column
+.falls_column
+	call .FindFall
+	jr nc, .next_fall
+; Only one for each piece of shore: this goes from right to left.
+	push de
+	dec b
+	call .FindFall
+	inc b
+	pop de
+	call nc, .DrawFall
+.next_fall
+	dec b
+	jr nz, .falls_column
+	dec c
+	bit 7, c
+	jr z, .falls_row
+	ret
+
+.FindFall:
+; Can the lake flow down from corners b to b + 2 of row c? Return carry if so, and the first row
+; that isn't all land in d.
+	ld a, c
+	call .GetThree
+	bit SKY_WATER_F, a
+	jp z, .no_fall
+	ld a, c
+	inc a
+	call .GetThree
+	bit SKY_WATER_F, a
+	jp nz, .no_fall
+; All of it has to be in the same part of the buffer: visible from this area only, or from both
+; this one and the next one.
+	ld a, b
+	dec a
+	bit 7, a
+	jp nz, .no_fall
+	call .GetLimit
+	sub b
+	jp c, .no_fall
+	cp 2
+	jp c, .no_fall
+	ld d, c
+	inc d
+.find_coast
+	inc d
+	ld a, c
+	call .GetLimit
+	sub 2
+	cp d
+	jp c, .no_fall
+	ld a, d
+	call .GetThree
+	bit SKY_WATER_F, e
+	jp nz, .no_fall
+	bit SKY_LAND_F, a
+	jr nz, .find_coast
+
+; Not if this would remove too much land, or if there's another lake.
+	ld a, d
+	call .GetCorner
+	ld e, 0
+rept 3
+	rept 3
+		ld a, [hli]
+		and 1 << SKY_LAND_F
+		add e
+		ld e, a
+	endr
+	ld a, l
+	add SKY_STRIDE - 3
+	ld l, a
+	ld a, h
+	adc 0
+	ld h, a
+endr
+	ld a, e
+	cp 6
+	jp nc, .no_fall
+	ld a, d
+	dec a
+	call .GetCorner
+	dec l
+	ld e, 0
+rept 5
+	rept 5
+		ld a, [hli]
+		or e
+		ld e, a
+	endr
+	ld a, l
+	add SKY_STRIDE - 5
+	ld l, a
+	ld a, h
+	adc 0
+	ld h, a
+endr
+	bit SKY_WATER_F, e
+	jr nz, .no_fall
+; Not next to another one either.
+	ld a, c
+.find_other_fall
+	push af
+	call .GetCorner
+	dec l
+	ld a, e
+rept 5
+	or [hl]
+	inc l
+endr
+	ld e, a
+	pop af
+	inc a
+	cp d
+	jr nz, .find_other_fall
+	ld a, e
+	and $f0
+	jr nz, .no_fall
+	scf
+	ret
+.no_fall
+	and a
+	ret
+
+.GetLimit:
+; Return the last row or column of the part of the buffer that a is in.
+	cp MAP_CONNECTION_PADDING_WIDTH * 2
+	jr nc, .not_first_part
+	ld a, MAP_CONNECTION_PADDING_WIDTH * 2 - 1
+	ret
+.not_first_part
+	cp WILDS_AREA_SIZE
+	ld a, WILDS_AREA_SIZE - 1
+	ret c
+	ld a, WILDS_BUFFER_SIZE - 1
+	ret
+
+.GetCorner:
+; hl = the corner at column b, row a
+	ld h, a
+	xor a
+	srl h
+	rra
+	or b
+	ld l, a
+	ld a, h
+	add HIGH(wWildGenRows)
+	ld h, a
+	ret
+
+.GetThree:
+; Return the flags that all corners b to b + 2 of row a have in a, and those that any has in e.
+	call .GetCorner
+	ld a, [hli]
+	or [hl]
+	inc l
+	or [hl]
+	ld e, a
+	ld a, [hld]
+	and [hl]
+	dec l
+	and [hl]
+	ret
+
+.DrawFall:
+	push bc
+	ld a, c
+	inc a
+	call .GetCorner
+rept 3
+	res SKY_WATER_F, [hl]
+	inc l
+endr
+; the coast
+	ld a, d
+	call .GetCorner
+	ld e, 3
+.clear_land
+rept 3
+	res SKY_LAND_F, [hl]
+	inc l
+endr
+	dec l
+	dec l
+	dec l
+	sky_next_row
+	dec e
+	jr nz, .clear_land
+	ld a, d
+	dec a
+	call .GetCorner
+	dec l
+	ld e, 5
+.clear_grass
+rept 5
+	res SKY_GRASS_F, [hl]
+	inc l
+endr
+	ld a, l
+	sub 5
+	ld l, a
+	sky_next_row
+	dec e
+	jr nz, .clear_grass
+
+; the way from the lake to the coast
+	ld a, d
+	sub c
+	ld e, a ; rows
+	ld a, c
+	call .GetCorner
+	ld c, 1 << 4 ; mouth
+.draw_channel
+	call .DrawPair
+	ld c, 3 << 4 ; channel
+	dec e
+	ld a, e
+	dec a
+	jr nz, .draw_channel
+	ld c, 5 << 4 ; edge
+	call .DrawPair
+	ld c, 7 << 4 ; fall
+	call .DrawPair
+	ld c, 9 << 4 ; mist
+	call .DrawPair
+	pop bc
+	ret
+
+.DrawPair:
+	ld a, [hl]
+	and ~(1 << SKY_GRASS_F) & $f
+	or c
+	ld [hli], a
+	ld a, [hl]
+	and ~(1 << SKY_GRASS_F) & $f
+	or c
+	add 1 << 4
+	ld [hli], a
+	res SKY_GRASS_F, [hl]
+	dec l
+	dec l
+	sky_next_row
+	ret
+
+.HashPlace:
+; Return a hash of column b, row a.
+	push bc
+	jr .got_place
+
+.Hash2x2:
+; Return a hash of the 2x2 blocks around column b, row c.
+	push bc
+	ld a, [wWildGenX]
+	add b
+	srl a
+	ld b, a
+	ld a, [wWildGenY]
+	add c
+	srl a
+	xor $a7
+	jr .got_place
+
+.Hash:
+	push bc
+	ld a, [wWildGenX]
+	add b
+	ld b, a
+	ld a, [wWildGenY]
+	add c
+.got_place
+	ld h, HIGH(WildSkyPermutation)
+	ld l, a
+	ld a, [wWildGenSeed + 1]
+	xor l
+	ld l, a
+	ld a, [wWildGenSeed + 2]
+	xor [hl]
+	ld l, a
+	ld a, [hl]
+	xor b
+	ld l, a
+	ld a, [hl]
+	pop bc
+	ret
+
+; The thick clouds around the pavilion: first and last column of each row of corners
+WildFogRows:
+	table_width 2
+	db  9, 12
+	db  7, 14
+	db  5, 14
+	db  5, 16
+	db  3, 16
+	db  3, 18
+	db  2, 18
+	db  2, 19
+	db  1, 19
+	db  1, 20
+	db  0, 20
+	db  0, 19
+	db  1, 19
+	db  1, 20
+	db  0, 20
+	db  0, 20
+	db  1, 20
+	db  1, 19
+	db  2, 19
+	db  2, 17
+	db  3, 17
+	db  3, 16
+	db  5, 16
+	db  5, 14
+	db  7, 14
+	db  9, 11
+	assert_table_length SKY_FOG_HEIGHT
+
+WildGetFogMask:
+; Return the mask of the corners of block b, c in the thick clouds. It counts from the first corner
+; of the pavilion, and z if none is. Preserves de and hl.
+	push de
+	ld d, 0
+	inc c
+	call .Row
+	dec c
+	call .Row
+	ld a, d
+	and a
+	pop de
+	ret
+
+.Row:
+	sla d
+	sla d
+	ld a, c
+	cp SKY_FOG_HEIGHT
+	ret nc
+	push hl
+	add a
+	add LOW(WildFogRows)
+	ld l, a
+	adc HIGH(WildFogRows)
+	sub l
+	ld h, a
+	ld a, b
+	cp SKY_PAVILION_WIDTH + 1
+	jr nc, .not_left
+	cp [hl]
+	jr c, .not_left
+	inc hl
+	cp [hl]
+	dec hl
+	jr z, .left
+	jr nc, .not_left
+.left
+	inc d
+.not_left
+	ld a, b
+	inc a
+	cp SKY_PAVILION_WIDTH + 1
+	jr nc, .not_right
+	cp [hl]
+	jr c, .not_right
+	inc hl
+	cp [hl]
+	jr z, .right
+	jr nc, .not_right
+.right
+	inc d
+	inc d
+.not_right
+	pop hl
+	ret
+
+WildIsBelowFog:
+; Return nz if the thick clouds are above the player.
+	ld a, [wWildShrineFlags]
+	cpl
+	and 1 << WILD_SKY_OPEN_F
+	ret z
+	call WildGetPavilionOffset
+	ld a, [wXCoord]
+	srl a
+	ld hl, wWildOriginX
+	add [hl]
+	sub d
+	sub SKY_PAVILION_X
+	ld b, a
+	ld a, [wYCoord]
+	srl a
+	ld hl, wWildOriginY
+	add [hl]
+	sub e
+	sub SKY_PAVILION_Y
+	ld c, a
+	jp WildGetFogMask
+
+WildIsNearPavilion::
+; Return carry if the player is in one of the areas of the pavilion above the clouds, and it isn't
+; hidden.
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld a, [wWildShrineFlags]
+	and 1 << WILD_SKY_OPEN_F
+	ret z
+	call WildGetPavilionOffset
+	ld a, [wWildOriginX]
+	sub SKY_PAVILION_AREA_X
+	sub d
+	cp 2 * WILDS_AREA_SIZE
+	ret nc
+	ld a, [wWildOriginY]
+	sub SKY_PAVILION_AREA_Y
+	sub e
+	cp 2 * WILDS_AREA_SIZE
+	ret
+
+WildCheckLagoon::
+; Return carry if the player is on the water of a lagoon in the sky, or below it in the grotto.
+	ld a, [wYCoord]
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld bc, WILDS_BUFFER_SIZE
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH
+	call AddNTimes
+	ld a, [wXCoord]
+	srl a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld c, [hl]
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld a, c
+	jr z, .grotto
+	cp SKY_LAGOON_ROCKS
+	scf
+	ret z
+	sub SKY_WATER
+	jr .got_mask
+.grotto
+	assert GROTTO_BRIGHT == GROTTO_LIGHT + 16
+	cp GROTTO_BRIGHT
+	ccf
+	ret c
+	sub GROTTO_LIGHT
+.got_mask
+	cp 16
+	ret nc
+	ld b, a
+; the bit of the player's corner
+	ld a, [wXCoord]
+	and 1
+	ld c, a
+	ld a, [wYCoord]
+	and 1
+	add a
+	or c
+	inc a
+.corner
+	srl b
+	dec a
+	jr nz, .corner
+	ret
+
+WildIsMewArea::
+; Return z if the player is in the area above the clouds where Mew is.
+	call WildGetPavilionOffset
+	ld a, [wWildOriginX]
+	sub d
+	cp SKY_MEW_AREA_X
+	ret nz
+	ld a, [wWildOriginY]
+	sub e
+	cp SKY_MEW_AREA_Y
+	ret
+
+WildGetPavilionOffset:
+; Return how far the pavilion is from SKY_PAVILION_X, SKY_PAVILION_Y in d, e.
+	ld a, [wWildSeed + 1]
+	xor SKY_SEED
+	and $f0
+	ld d, a
+	ld a, [wWildSeed + 3]
+	xor SKY_SEED
+	and $f0
+	ld e, a
+	ret
+
+WildGetPavilionOnMap::
+; If the player has a map of it, return carry and the place of the pavilion's middle in e, d.
+	ld a, [wWildShrineFlags]
+	and 1 << WILD_SKY_MAP_F
+	ret z
+	call WildGetPavilionOffset
+	ld a, e
+	add SKY_PAVILION_Y + SKY_PAVILION_HEIGHT / 2
+	ld e, d
+	ld d, a
+	ld a, e
+	add LOW(SKY_PAVILION_X + SKY_PAVILION_WIDTH / 2)
+	ld e, a
+	scf
+	ret
+
+WildSkyInput::
+; SELECT while flying over the shadow of a cloud goes up, and A or B above the clouds goes back
+; down. So does surfing off the edge of an island. Return carry if so.
+	call CheckWilds
+	ret nc
+	ld a, [wWildDungeonFloor]
+	and a
+	jp nz, .no
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jp nz, .not_flying
+	ld a, [wWildSky]
+	and a
+	ldh a, [hJoyPressed]
+	jr nz, .in_sky
+	and PAD_SELECT
+	ret z
+	farcall WildIsInCloudShadow
+	ld hl, WildSkyNoShadowScript
+	jr nc, .script
+	call WildIsBelowFog
+	ld hl, WildSkyUpScript
+	jr z, .script
+	ld hl, WildFogAboveScript
+	jr .script
+.in_sky
+	and PAD_A | PAD_B
+	jp z, .check_fog
+	ld a, [wPlayerTileCollision]
+	cp COLL_WALL
+	jp nz, .no
+	ld hl, WildSkyDownScript
+.script
+	ld a, BANK(WildSkyUpScript)
+	call CallScript
+	scf
+	ret
+.no
+	and a
+	ret
+
+.check_fog
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY
+	jp nz, .no
+	lb bc, 0, 0
+	call .IsFog
+	jr c, .no ; it was made after the player went there
+	ldh a, [hJoyDown]
+	ld e, DOWN
+	lb bc, 0, 1
+	bit B_PAD_DOWN, a
+	jr nz, .got_direction
+	ld e, UP
+	lb bc, 0, -1
+	bit B_PAD_UP, a
+	jr nz, .got_direction
+	ld e, LEFT
+	lb bc, -1, 0
+	bit B_PAD_LEFT, a
+	jr nz, .got_direction
+	ld e, RIGHT
+	lb bc, 1, 0
+	bit B_PAD_RIGHT, a
+	jp z, .no
+.got_direction
+	ld a, e
+	ld [wScriptVar], a
+	call .IsFog
+	jp nc, .no
+	ld hl, WildFogScript
+	jp .script
+
+.IsFog:
+; Return carry if there are thick clouds b, c steps from the player.
+	ld a, [wYCoord]
+	add c
+	add MAP_CONNECTION_PADDING_WIDTH * 2
+	srl a
+	push bc
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	pop bc
+	ld a, [wXCoord]
+	add b
+	add MAP_CONNECTION_PADDING_WIDTH * 2
+	srl a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	sub SKY_FOG + 1
+	cp %1111
+	ret
+
+.not_flying
+	ld b, a
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld a, b
+	cp PLAYER_SURF
+	jr z, .surfing
+	farcall WildTryFeather
+	ret
+.surfing
+	ldh a, [hJoyDown]
+	and PAD_DOWN
+	ret z
+	ld a, [wYCoord]
+	rrca
+	jp c, .no
+	and $7f
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	ld a, [wXCoord]
+	srl a
+	ld c, a
+	ld b, 0
+	add hl, bc
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY
+	jp nz, .no
+	ld a, [hl]
+	sub SKY_FALLS + 4
+	cp 2
+	jp nc, .no
+	ld hl, WildSkyFallScript
+	jp .script
+
+WildFogAboveScript:
+; The way up is below the thick clouds.
+	callasm .HasMap
+	iftrue .Open
+	opentext
+	writetext WildFogText
+	waitbutton
+	closetext
+	end
+.Open:
+	callasm .SetOpen
+	sjump WildSkyUpScript
+.HasMap:
+	ld a, [wWildShrineFlags]
+	and 1 << WILD_SKY_MAP_F
+	ld [wScriptVar], a
+	ret
+.SetOpen:
+	ld hl, wWildShrineFlags
+	set WILD_SKY_OPEN_F, [hl]
+	ret
+
+WildFogScript:
+; The player flies against thick clouds, in direction [wScriptVar].
+	callasm .Start
+	iffalse .Open
+	opentext
+	writetext WildFogText
+	waitbutton
+	closetext
+	playsound SFX_RAZOR_WIND
+	callasm .CanPush
+	ifequal DOWN, .Up
+	ifequal UP, .Down
+	ifequal LEFT, .Right
+	ifequal RIGHT, .Left
+	end
+.Up:
+	applymovement PLAYER, .UpMovement
+	end
+.Down:
+	applymovement PLAYER, .DownMovement
+	end
+.Left:
+	applymovement PLAYER, .LeftMovement
+	end
+.Right:
+	applymovement PLAYER, .RightMovement
+	end
+
+.UpMovement:
+	fix_facing
+	big_step UP
+	big_step UP
+	remove_fixed_facing
+	step_end
+.DownMovement:
+	fix_facing
+	big_step DOWN
+	big_step DOWN
+	remove_fixed_facing
+	step_end
+.LeftMovement:
+	fix_facing
+	big_step LEFT
+	big_step LEFT
+	remove_fixed_facing
+	step_end
+.RightMovement:
+	fix_facing
+	big_step RIGHT
+	big_step RIGHT
+	remove_fixed_facing
+	step_end
+
+.Open:
+	playsound SFX_MOONLIGHT
+	callasm WildSkyMapGlow
+	opentext
+	writetext .OpenText
+	waitbutton
+	closetext
+	playsound SFX_WHIRLWIND
+	callasm WildPartClouds
+	playsound SFX_MASTER_BALL
+	callasm .Clear
+	newloadmap MAPSETUP_LINKRETURN
+	end
+
+.Start:
+; Turn the player, and return FALSE if they have the map.
+	ld a, [wScriptVar]
+	ld [wWildHarvestTool], a
+	add a
+	add a
+	ld [wPlayerDirection], a
+	ld a, [wWildShrineFlags]
+	cpl
+	and 1 << WILD_SKY_MAP_F
+	ld [wScriptVar], a
+	ret
+
+.CanPush:
+; Return the direction, or -1 if there's not enough room in this area: movements of scripts can't
+; lead to the next one.
+	ld a, [wWildHarvestTool]
+	ld [wScriptVar], a
+	ld hl, wYCoord
+	cp LEFT
+	jr c, .got_coord
+	ld hl, wXCoord
+.got_coord
+	and 1
+	assert DOWN == 0 && UP == 1 && LEFT == 2 && RIGHT == 3
+	ld a, [hl]
+	jr nz, .up_or_right
+; away from what's below: up; but away from what's to the left is right
+	ld a, [wScriptVar]
+	and a
+	ld a, [hl]
+	jr z, .to_lower
+.to_higher
+	cp WILDS_AREA_SIZE * 2 - 2
+	ret c
+	jr .no_push
+.up_or_right
+	ld a, [wScriptVar]
+	cp UP
+	ld a, [hl]
+	jr z, .to_higher
+.to_lower
+	cp 2
+	ret nc
+.no_push
+	ld a, -1
+	ld [wScriptVar], a
+	ret
+
+.Clear:
+	farcall WildFadeOut
+	call WildFogAboveScript.SetOpen
+	farcall WildLeavePlace
+	ret
+
+.OpenText:
+	text "The SKY MAP is"
+	line "glowing…"
+
+	para "The clouds are"
+	line "opening!"
+	done
+
+WildFogText:
+	text "The clouds are too"
+	line "thick here!"
+
+	para "Something may be"
+	line "hidden in there…"
+	done
+
+WildSkyNoShadowScript:
+	opentext
+	writetext .Text
+	waitbutton
+	closetext
+	end
+.Text:
+	text "There's no way up"
+	line "from here…"
+
+	para "Look for the"
+	line "shadow of a cloud"
+	cont "on the ground!"
+	done
+
+WildSkyFallScript:
+	opentext
+	writetext .Text
+	pause 20
+	closetext
+	playsound SFX_KINESIS
+	callasm .Slide
+	callasm .Fall
+	newloadmap MAPSETUP_LINKRETURN
+	playsound SFX_WATER_GUN
+	callasm WildSkySplash
+	end
+.Text:
+	text "The current is too"
+	line "strong!"
+	done
+
+.Slide:
+; Down the waterfall, faster and faster
+	ld c, 0
+.slide_loop
+	push bc
+	ld hl, wPlayerStruct + OBJECT_SPRITE_Y_OFFSET
+	ld a, c
+	srl a
+	srl a
+	srl a
+	inc a
+	add [hl]
+	ld [hl], a
+	call UpdateSprites
+	call DelayFrame
+	pop bc
+	inc c
+	ld a, c
+	cp 28
+	jr nz, .slide_loop
+	ret
+
+.Fall:
+	farcall WildFadeOut
+	xor a
+	ld [wPlayerStruct + OBJECT_SPRITE_Y_OFFSET], a
+	ld [wWildSky], a
+
+; Look for water, first in this area, and then in the ones around it.
+	ld a, [wWildOriginX]
+	ld d, a
+	ld a, [wWildOriginY]
+	ld e, a
+	push de
+	ld hl, .Areas
+	ld b, (.AreasEnd - .Areas) / 2
+.area
+	pop de
+	push de
+	ld a, [hli]
+	ld [wWildHarvestItem], a ; to find what's closest to the player
+	add d
+	ld d, a
+	ld a, [hli]
+	ld [wWildHarvestOtherItem], a
+	add e
+	ld e, a
+	push hl
+	push bc
+	call .TryArea
+	pop bc
+	pop hl
+	jr c, .found
+	dec b
+	jr nz, .area
+; There's only land.
+	pop de
+	ld a, d
+	ld [wWildOriginX], a
+	ld a, e
+	ld [wWildOriginY], a
+	xor a
+	ld [wWildHarvestItem], a
+	ld [wWildHarvestOtherItem], a
+	assert PLAYER_NORMAL == 0
+	ld [wPlayerState], a
+	farcall WildGenerateMap
+	ld a, COLL_FLOOR
+	call .FindNearest
+	ld a, COLL_FLOOR
+	jr .land
+
+.found
+	pop hl
+	ld a, COLL_WATER
+.land
+	push af
+	farcall WildMovePlayerToBlock
+	pop af
+	ld [wPlayerTileCollision], a
+	ret
+
+.Areas:
+	db 0, 0
+	db 0, WILDS_AREA_SIZE
+	db WILDS_AREA_SIZE, 0
+	db -WILDS_AREA_SIZE, 0
+	db 0, -WILDS_AREA_SIZE
+	db WILDS_AREA_SIZE, WILDS_AREA_SIZE
+	db -WILDS_AREA_SIZE, WILDS_AREA_SIZE
+	db WILDS_AREA_SIZE, -WILDS_AREA_SIZE
+	db -WILDS_AREA_SIZE, -WILDS_AREA_SIZE
+.AreasEnd
+
+.TryArea:
+; Return carry if there's water in area d, e, and where in d, e.
+	ld hl, wWildOriginX
+	ld a, [hli]
+	cp d
+	jr nz, .other_area
+	ld a, [hl]
+	cp e
+	jr z, .got_area
+.other_area
+; The area of the camp is another map.
+	ld a, [wMapNumber]
+	cp MAP_WILDS_CAMP
+	ret z
+	ld a, d
+	or e
+	ret z
+.got_area
+	ld a, e
+	ld [hld], a
+	ld [hl], d
+	farcall WildGenerateMap
+	ld a, COLL_WATER
+	; fallthrough
+
+.FindNearest:
+; Return the block in d, e that has collision a in its lower left cell and is closest to the
+; player. Return carry if there is one.
+	ld [wWildHarvestTool], a
+	ld a, [wXCoord]
+	srl a
+	ld hl, wWildHarvestItem
+	sub [hl]
+	ld [wWildGenX], a
+	ld a, [wYCoord]
+	srl a
+	ld hl, wWildHarvestOtherItem
+	sub [hl]
+	ld [wWildGenY], a
+	lb de, 8, 8
+	ld a, $ff
+	ld [wWildHarvestQuantity], a ; distance
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
+	ld c, 0
+.nearest_row
+	ld b, 0
+.nearest_column
+	push hl
+	ld a, [hl]
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	push de
+	ld de, TilesetWildsColl + 2
+	add hl, de
+	pop de
+	ld a, BANK(TilesetWildsColl)
+	call GetFarByte
+	ld hl, wWildHarvestTool
+	cp [hl]
+	jr nz, .next_nearest
+	ld a, [wWildGenX]
+	sub b
+	call .Abs
+	ld h, a
+	ld a, [wWildGenY]
+	sub c
+	call .Abs
+	add h
+	ld hl, wWildHarvestQuantity
+	cp [hl]
+	jr nc, .next_nearest
+	ld [hl], a
+	ld d, b
+	ld e, c
+.next_nearest
+	pop hl
+	inc hl
+	inc b
+	ld a, b
+	cp WILDS_AREA_SIZE
+	jr nz, .nearest_column
+	push bc
+	ld bc, WILDS_BUFFER_SIZE - WILDS_AREA_SIZE
+	add hl, bc
+	pop bc
+	inc c
+	ld a, c
+	cp WILDS_AREA_SIZE
+	jr nz, .nearest_row
+	ld a, [wWildHarvestQuantity]
+	cp $ff
+	ret
+
+.Abs:
+	bit 7, a
+	ret z
+	cpl
+	inc a
+	ret
+
+WildSkyUpScript:
+	opentext
+	writetext .Text
+	yesorno
+	closetext
+	iffalse .end
+	playsound SFX_FLY
+	callasm WildSkyRise
+	callasm .Up
+	newloadmap MAPSETUP_LINKRETURN
+	callasm WildSkyRiseOut
+.end
+	end
+.Up:
+	farcall WildFadeOut
+	ld a, TRUE
+	ld [wWildSky], a
+	farcall WildLeavePlace
+	ret
+.Text:
+	text "There's an opening"
+	line "in the clouds!"
+
+	para "Fly up through it?"
+	done
+
+WildSkyDownScript:
+	opentext
+	writetext .Text
+	yesorno
+	closetext
+	iffalse .end
+	playsound SFX_FLY
+	callasm WildSkyDive
+	callasm .Down
+	newloadmap MAPSETUP_LINKRETURN
+	callasm WildSkyDiveOut
+.end
+	end
+.Down:
+	farcall WildFadeOut
+	xor a
+	ld [wWildSky], a
+	farcall WildLeavePlace
+	ret
+.Text:
+	text "Dive back through"
+	line "the clouds?"
+	done
+
+WildSkyChooseMon::
+; Replace [wTempWildMonSpecies] in the sky, the only place where DRATINI and its evolutions live.
+	ld a, [wWildSky]
+	and a
+	ret z
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ld hl, .GrottoMons
+	jr z, .got_mons
+	ld hl, .WaterMons
+	ld a, [wWildMonNewMovement]
+	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
+	jr z, .got_mons
+	ld hl, .NightMons
+	ld a, [wTimeOfDay]
+	cp NITE_F
+	jr nc, .got_mons
+	ld hl, .DayMons
+.got_mons
+	call Random
+	ld b, a
+.loop
+	ld a, [hli]
+	cp b
+	ld a, [hli]
+	jr c, .loop
+	ld [wTempWildMonSpecies], a
+	cp DRAGONITE
+	ret nz
+	ld a, [wCurPartyLevel]
+	cp SKY_DRAGONITE_LEVEL
+	ret nc
+	ld a, SKY_DRAGONITE_LEVEL
+	ld [wCurPartyLevel], a
+	ret
+
+DEF SKY_DRAGONITE_LEVEL EQU 55 ; at least
+
+MACRO sky_mon
+; species, chance out of 256
+	DEF sky_mon_total += \2
+	db sky_mon_total - 1, \1
+ENDM
+
+.DayMons:
+	DEF sky_mon_total = 0
+	sky_mon HOPPIP,    52
+	sky_mon SKIPLOOM,  42
+	sky_mon JUMPLUFF,  36
+	sky_mon NATU,      40
+	sky_mon PIDGEOTTO, 42
+	sky_mon TOGETIC,   16
+	sky_mon DRATINI,   20
+	sky_mon CLEFAIRY,  6
+	sky_mon DRAGONITE, 2
+	assert sky_mon_total == 256
+.NightMons:
+	DEF sky_mon_total = 0
+	sky_mon HOPPIP,    34
+	sky_mon SKIPLOOM,  32
+	sky_mon JUMPLUFF,  32
+	sky_mon NATU,      46
+	sky_mon PIDGEOTTO, 14
+	sky_mon TOGETIC,   16
+	sky_mon DRATINI,   20
+	sky_mon CLEFAIRY,  60
+	sky_mon DRAGONITE, 2
+	assert sky_mon_total == 256
+.GrottoMons:
+	DEF sky_mon_total = 0
+	sky_mon CORSOLA,   44
+	sky_mon STARYU,    40
+	sky_mon CHINCHOU,  38
+	sky_mon HORSEA,    36
+	sky_mon LANTURN,   20
+	sky_mon SEADRA,    18
+	sky_mon STARMIE,   12
+	sky_mon DRATINI,   30
+	sky_mon DRAGONAIR, 12
+	sky_mon LAPRAS,    6
+	assert sky_mon_total == 256
+.WaterMons:
+	DEF sky_mon_total = 0
+	sky_mon GOLDEEN,   60
+	sky_mon SEAKING,   40
+	sky_mon MARILL,    54
+	sky_mon AZUMARILL, 34
+	sky_mon CORSOLA,   30
+	sky_mon MANTINE,   22
+	sky_mon DRATINI,   12
+	sky_mon DRAGONAIR, 4
+	assert sky_mon_total == 256

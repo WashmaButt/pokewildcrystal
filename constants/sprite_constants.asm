@@ -104,6 +104,11 @@
 	const SPRITE_ENTEI ; 64
 	const SPRITE_RAIKOU ; 65
 	const SPRITE_STANDING_YOUNGSTER ; 66
+	const SPRITE_CHRIS_RUN ; 67
+	const SPRITE_KRIS_RUN ; 68
+	const SPRITE_CHRIS_SURF ; 69
+	const SPRITE_KRIS_SURF ; 6a
+	const SPRITE_WILD_HO_OH ; 6b
 DEF NUM_OVERWORLD_SPRITES EQU const_value - 1
 
 ; SpriteMons indexes (see data/sprites/sprite_mons.asm)
@@ -150,6 +155,12 @@ DEF NUM_POKEMON_SPRITES EQU const_value - SPRITE_POKEMON
 	const_next $e0
 	const SPRITE_DAY_CARE_MON_1 ; e0
 	const SPRITE_DAY_CARE_MON_2 ; e1
+	const SPRITE_WILD_MON_1 ; e2
+	const SPRITE_WILD_MON_2 ; e3
+	const SPRITE_WILD_MON_3 ; e4
+	const SPRITE_WILD_MON_4 ; e5
+	const SPRITE_MOUNT ; e6
+	const SPRITE_RIDER ; e7
 
 ; wVariableSprites indexes (see wram.asm)
 	const_next $f0

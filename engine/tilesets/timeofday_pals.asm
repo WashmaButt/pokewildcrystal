@@ -158,23 +158,19 @@ FadeOutToBlack:
 	ret
 
 FillWhiteBGColor:
-; Copy white palette of wBGPals1 Pal0 into white palette of wBGPals1 Pal1-Pal6
+; Make color 0 of wBGPals1 Pal0-Pal6 white, like that of the text. In some areas that of
+; Pal0 isn't, so the next page would appear on patches of another color.
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wBGPals1)
 	ldh [rWBK], a
 
 	ld hl, wBGPals1
-	ld a, [hli]
-	ld e, a
-	ld a, [hli]
-	ld d, a
-	ld hl, wBGPals1 palette 1 color 0
-	ld c, 6
+	ld c, 7
 .loop
-	ld a, e
+	ld a, LOW(PALRGB_WHITE)
 	ld [hli], a
-	ld a, d
+	ld a, HIGH(PALRGB_WHITE)
 	ld [hli], a
 rept 3 colors
 	inc hl

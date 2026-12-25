@@ -91,6 +91,12 @@ GetPlayerSprite:
 
 INCLUDE "data/sprites/player_sprites.asm"
 
+; The player sitting on a Pokemon, without the feet: facing down, up, left.
+; (Loading a sprite also reads as many tiles for walking, but those are never shown.)
+ChrisRidingGFX: INCBIN "gfx/sprites/chris_riding.2bpp"
+KrisRidingGFX:  INCBIN "gfx/sprites/kris_riding.2bpp"
+	assert BANK(ChrisRidingGFX) == BANK(KrisRidingGFX)
+
 AddMapSprites:
 	call GetMapEnvironment
 	call CheckOutdoorMap
@@ -159,6 +165,10 @@ LoadMiscTiles:
 	ld c, EMOTE_BOULDER_DUST
 .outdoor
 	farcall LoadEmote
+	call CheckWilds
+	ret nc
+	farcall WildLoadWeatherGFX
+	farcall WildLoadCampfireGFX
 	ret
 
 SafeGetSprite:
@@ -205,6 +215,8 @@ GetMonSprite:
 	jr z, .BreedMon2
 	cp SPRITE_VARS
 	jr nc, .Variable
+	cp SPRITE_WILD_MON_1
+	jr nc, .WildMon
 	jr .Icon
 
 .Normal:
@@ -220,11 +232,46 @@ GetMonSprite:
 	ld a, [hl]
 	jr .Mon
 
+.WildMon:
+	cp SPRITE_RIDER
+	jr z, .Rider
+	cp SPRITE_MOUNT
+	jr z, .Mount
+	sub SPRITE_WILD_MON_1
+	ld c, a
+	ld e, a
+	ld d, 0
+	ld hl, wWildMonSpecies
+	add hl, de
+	ld a, [hl]
+.GotWildMon
+	and a
+	jr z, .NoBreedmon
+	ld e, a
+	farcall WildGetMonSprite
+	jr .GotSprite
+
+.Mount:
+	ld a, [wWildMount]
+	jr .GotWildMon
+
+.Rider:
+	ld de, ChrisRidingGFX
+	ld a, [wPlayerGender]
+	bit PLAYERGENDER_FEMALE_F, a
+	jr z, .GotRider
+	ld de, KrisRidingGFX
+.GotRider
+	lb bc, BANK(ChrisRidingGFX), 12
+	jr .GotSprite
+
 .BreedMon1
+	ld hl, wBreedMon1DVs
 	ld a, [wBreedMon1Species]
 	jr .Mon
 
 .BreedMon2
+	ld hl, wBreedMon2DVs
 	ld a, [wBreedMon2Species]
 
 .Mon:
@@ -232,8 +279,15 @@ GetMonSprite:
 	and a
 	jr z, .NoBreedmon
 
+	cp UNOWN
+	jr nz, .GotLetter
+	push de
+	predef GetUnownLetter
+	pop de
+.GotLetter
 	farcall LoadOverworldMonIcon
 
+.GotSprite:
 	ld l, WALKING_SPRITE
 	ld h, 0
 	scf

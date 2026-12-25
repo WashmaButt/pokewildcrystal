@@ -20,7 +20,6 @@ gfx/mobile/mobile_trade_sprites.2bpp.lz: LZFLAGS += --align 4
 gfx/new_game/shrink1.2bpp.lz: LZFLAGS += --align 4
 gfx/new_game/shrink2.2bpp.lz: LZFLAGS += --align 4
 
-gfx/pc/pc.2bpp.lz: LZFLAGS += --literal-only --align 1
 
 gfx/player/chris_back.2bpp.lz: LZFLAGS += --align 4
 

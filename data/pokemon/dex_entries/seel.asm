@@ -6,5 +6,5 @@
 	next "keeps it protected"
 
 	page "against the cold."
-	next "It loves iceberg-"
-	next "filled oceans.@"
+	next "It loves iceberg-filled"
+	next "oceans.@"

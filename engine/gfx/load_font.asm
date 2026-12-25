@@ -46,13 +46,9 @@ _LoadFontsExtra1::
 	ld hl, vTiles2 tile '■' ; $60
 	lb bc, BANK(FontsExtra_SolidBlackGFX), 1
 	call Get1bppViaHDMA
-	ld de, PokegearPhoneIconGFX
-	ld hl, vTiles2 tile '☎' ; $62
-	lb bc, BANK(PokegearPhoneIconGFX), 1
-	call Get2bppViaHDMA
-	ld de, FontExtra + 3 tiles ; '<BOLD_D>'
-	ld hl, vTiles2 tile '<BOLD_D>'
-	lb bc, BANK(FontExtra), 22 ; '<BOLD_D>' to 'ぉ'
+	ld de, FontExtra + 2 tiles ; the start menu
+	ld hl, vTiles2 tile $62
+	lb bc, BANK(FontExtra), 23 ; $62 to $78
 	call Get2bppViaHDMA
 	jr LoadFrame
 
@@ -74,6 +70,7 @@ _LoadFontsBattleExtra::
 LoadFrame:
 	ld a, [wTextboxFrame]
 	maskbits NUM_FRAMES
+	jr z, .notebook
 	ld bc, TEXTBOX_FRAME_TILES * TILE_1BPP_SIZE
 	ld hl, Frames
 	call AddNTimes
@@ -82,6 +79,14 @@ LoadFrame:
 	ld hl, vTiles2 tile '┌' ; $79
 	lb bc, BANK(Frames), TEXTBOX_FRAME_TILES ; '┌' to '┘'
 	call Get1bppViaHDMA
+	jr .space
+
+.notebook
+	ld de, FrameNotebookGFX
+	ld hl, vTiles2 tile '┌' ; $79
+	lb bc, BANK(FrameNotebookGFX), TEXTBOX_FRAME_TILES ; '┌' to '┘'
+	call Get2bppViaHDMA
+.space
 	ld hl, vTiles2 tile ' ' ; $7f
 	ld de, TextboxSpaceGFX
 	lb bc, BANK(TextboxSpaceGFX), 1
@@ -108,14 +113,7 @@ LoadHPBar:
 	ld hl, vTiles2 tile $73
 	lb bc, BANK(HPExpBarBorderGFX), 6
 	call Get1bppViaHDMA
-	ld de, ExpBarGFX
-	ld hl, vTiles2 tile $55
-	lb bc, BANK(ExpBarGFX), 9
-	call Get2bppViaHDMA
-	ld de, MobilePhoneTilesGFX + 7 tiles ; mobile phone icon
-	ld hl, vTiles2 tile $5e
-	lb bc, BANK(MobilePhoneTilesGFX), 2
-	call Get2bppViaHDMA
+	farcall BattleUI_LoadGFX
 	ret
 
 StatsScreen_LoadFont:

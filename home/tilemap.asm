@@ -4,9 +4,24 @@ WaitBGMap::
 ; Tell VBlank to update BG Map
 	ld a, 1 ; BG Map 0 tiles
 	ldh [hBGMapMode], a
+; Pages with tiles in VRAM bank 1 also need their attributes
+	ld a, [wAttrmap]
+	bit B_BG_BANK1, a
+	jr nz, .copy_at_once
 ; Wait for it to do its magic
 	ld c, 4
 	call DelayFrames
+	ret
+
+.copy_at_once
+; Callers such as AnimateHPBar count on the registers.
+	push hl
+	push de
+	push bc
+	call CopyTilemapAtOnce
+	pop bc
+	pop de
+	pop hl
 	ret
 
 WaitBGMap2::
@@ -31,15 +46,28 @@ IsCGB::
 	and a
 	ret
 
+ApplyMenuTilemap::
+; In battle, a menu can be over the Pokemon, so it needs its own palette.
+	ld a, [wBattleMode]
+	and a
+	jr nz, CGBOnly_CopyTilemapAtOnce
+	; fallthrough
+
 ApplyTilemap::
 	ldh a, [hCGB]
 	and a
 	jr z, .dmg
 
+; The pages of the notebook use tiles from both VRAM banks.
+	ld a, [wAttrmap]
+	bit B_BG_BANK1, a
+	jr nz, .at_once
+
 	ld a, [wSpriteUpdatesEnabled]
 	cp FALSE
 	jr z, .dmg
 
+.at_once
 	ld a, 1
 	ldh [hBGMapMode], a
 	jr CopyTilemapAtOnce
@@ -75,10 +103,12 @@ _CopyTilemapAtOnce:
 	xor a
 	ldh [hMapAnims], a
 
+; Start neither too early nor too late, or the screen shows half of the change.
 .wait
 	ldh a, [rLY]
-	cp $80 - 1
-	jr c, .wait
+	sub $80 - 1
+	cp 8
+	jr nc, .wait
 
 	di
 	ld a, BANK(vAttrmap0)

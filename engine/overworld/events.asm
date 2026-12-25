@@ -35,16 +35,6 @@ CheckEnabledMapEventsBit5:
 	bit PLAYEREVENTS_UNUSED, [hl]
 	ret
 
-DisableWarpsConnections: ; unreferenced
-	ld hl, wEnabledPlayerEvents
-	res PLAYEREVENTS_WARPS_AND_CONNECTIONS, [hl]
-	ret
-
-DisableCoordEvents: ; unreferenced
-	ld hl, wEnabledPlayerEvents
-	res PLAYEREVENTS_COORD_EVENTS, [hl]
-	ret
-
 DisableStepCount: ; unreferenced
 	ld hl, wEnabledPlayerEvents
 	res PLAYEREVENTS_COUNT_STEPS, [hl]
@@ -186,6 +176,10 @@ NextOverworldFrame:
 	ld a, [wOverworldDelay]
 	and a
 	ret z
+	call WildPrepareNextArea
+	ld a, [wOverworldDelay]
+	and a
+	ret z
 	ld c, a
 	call DelayFrames
 	ret
@@ -203,11 +197,19 @@ HandleMapTimeAndJoypad:
 HandleMapObjects:
 	farcall HandleNPCStep
 	farcall _HandlePlayerStep
+	farcall WildUpdateMons
 	call _CheckObjectEnteringVisibleRange
 	ret
 
 HandleMapBackground:
+	ldh a, [hOAMUpdate]
+	push af
+	ld a, TRUE ; don't show the sprites until the weather is there too
+	ldh [hOAMUpdate], a
 	farcall _UpdateSprites
+	farcall WildDrawWeather
+	pop af
+	ldh [hOAMUpdate], a
 	farcall ScrollScreen
 	farcall PlaceMapNameSign
 	ret
@@ -247,6 +249,10 @@ PlayerEvents:
 
 	call Dummy_CheckEnabledMapEventsBit5 ; This is a waste of time
 
+	farcall WildCheckMonContact
+	ld a, PLAYEREVENT_MAPSCRIPT
+	jr c, .ok
+
 	call CheckTrainerEvent
 	jr c, .ok
 
@@ -284,6 +290,14 @@ PlayerEvents:
 	xor a
 	ld [wLandmarkSignTimer], a
 
+; Anything that happens while running stops the player.
+	ld a, [wPlayerState]
+	cp PLAYER_RUN
+	jr nz, .ok2
+	xor a ; PLAYER_NORMAL
+	ld [wPlayerState], a
+	farcall UpdatePlayerSprite
+
 .ok2
 	scf
 	ret
@@ -313,6 +327,10 @@ CheckTileEvent:
 
 	call CheckWarpTile
 	jr c, .warp_tile
+
+	farcall WildCheckStairs
+	ld a, PLAYEREVENT_MAPSCRIPT
+	ret c
 
 .connections_disabled
 	call CheckCoordEventsEnabled
@@ -513,11 +531,16 @@ CheckAPressOW:
 	ldh a, [hJoyPressed]
 	and PAD_A
 	ret z
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	ret z
 	call TryObjectEvent
 	ret c
 	call TryBGEvent
 	ret c
 	call TryTileCollisionEvent
+	ret c
+	farcall WildTryDiveOW
 	ret c
 	xor a
 	ret
@@ -1078,9 +1101,17 @@ LoadMemScript::
 	ret
 
 TryTileCollisionEvent::
+	farcall WildTryCampfire
+	jr c, .done
 	call GetFacingTileCoord
 	ld [wFacingTileID], a
 	ld c, a
+	cp COLL_BERRY_TREE
+	jr nz, .no_berries
+	farcall WildTryBerryTree
+	jr .done
+
+.no_berries
 	; CheckFacingTileForStdScript preserves c, and
 	; farcall copies c back into a.
 	farcall CheckFacingTileForStdScript

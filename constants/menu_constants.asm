@@ -78,6 +78,13 @@
 	const MONMENUITEM_MOVE       ; 19
 	const MONMENUITEM_MAIL       ; 20
 	const MONMENUITEM_ERROR      ; 21
+	const MONMENUITEM_RIDE       ; 22
+	const MONMENUITEM_WILD_FLY   ; 23
+	const MONMENUITEM_REPEL      ; 24
+	const MONMENUITEM_DIVE       ; 25
+	const MONMENUITEM_CAMPFIRE   ; 26
+	const MONMENUITEM_FOLLOW     ; 27
+	const MONMENUITEM_CHARM      ; 28
 DEF NUM_MONMENUITEMS EQU const_value - 1
 
 ; MonMenuOptions categories

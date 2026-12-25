@@ -100,9 +100,9 @@ SGB_ApplyCreditsPals: ; unreferenced
 	ret
 
 InitPartyMenuPalettes:
-	ld hl, PalPacket_PartyMenu + 1
-	call CopyFourPalettes
+	farcall NotebookUI_LoadPartyPalettes
 	call InitPartyMenuOBPals
+	farcall LoadPartyIconPalettes
 	call WipeAttrmap
 	ret
 
@@ -326,9 +326,7 @@ ApplyHPBarPals:
 	jr z, .Enemy
 	cp $1
 	jr z, .Player
-	cp $2
-	jr z, .PartyMenu
-	ret
+	ret ; the party menu does it in NotebookUI_DrawHPBar
 
 .Enemy:
 	ld de, wBGPals2 palette PAL_BATTLE_BG_ENEMY_HP color 1
@@ -349,25 +347,6 @@ ApplyHPBarPals:
 	call FarCopyWRAM
 	ld a, TRUE
 	ldh [hCGBPalUpdate], a
-	ret
-
-.PartyMenu:
-	ld e, c
-	inc e
-	hlcoord 11, 1, wAttrmap
-	ld bc, 2 * SCREEN_WIDTH
-	ld a, [wCurPartyMon]
-.loop
-	and a
-	jr z, .done
-	add hl, bc
-	dec a
-	jr .loop
-
-.done
-	lb bc, 2, 8
-	ld a, e
-	call FillBoxCGB
 	ret
 
 LoadStatsScreenPals:
@@ -655,10 +634,27 @@ CGB_ApplyPartyMenuHPPals:
 InitPartyMenuOBPals:
 	ld hl, PartyMenuOBPals
 	ld de, wOBPals1
-	ld bc, 2 palettes
+	ld bc, 8 palettes
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
 	ret
+
+CopyMonIconPalette:
+; Copy the two colors of species e with the DVs at bc to object palette d.
+	push de
+	ld a, e
+	call GetMonNormalOrShinyPalettePointer
+	pop af
+	add a
+	add a
+	add a
+	add LOW(wOBPals1 + COLOR_SIZE)
+	ld e, a
+	ld d, HIGH(wOBPals1 + COLOR_SIZE)
+	assert HIGH(wOBPals1 + COLOR_SIZE) == HIGH(wOBPals1 palette 7 color 2)
+	ld bc, 2 * COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	jp FarCopyWRAM
 
 GetBattlemonBackpicPalettePointer:
 	push de
@@ -1264,6 +1260,12 @@ LoadMapPals:
 	ld bc, 8 palettes
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
+	call CheckWilds
+	jr nc, .got_ob_pals
+	farcall WildLoadMonPals
+	farcall WildLoadLightPals
+	ret ; its tileset has no roofs
+.got_ob_pals
 
 	ld a, [wEnvironment]
 	cp TOWN
@@ -1291,6 +1293,17 @@ endr
 	ld bc, 4
 	ld a, BANK(wBGPals1)
 	call FarCopyWRAM
+	ret
+
+ApplyWildMonPals:
+; Show the palettes at once.
+	ld hl, wOBPals1
+	ld de, wOBPals2
+	ld bc, 8 palettes
+	ld a, BANK(wGBCPalettes)
+	call FarCopyWRAM
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
 	ret
 
 INCLUDE "data/maps/environment_colors.asm"

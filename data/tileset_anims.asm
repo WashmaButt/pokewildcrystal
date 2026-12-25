@@ -7,100 +7,51 @@ MACRO tileframe
 	dw \1 ; function
 ENDM
 
-Tileset0Anim:
-TilesetJohtoModernAnim:
-TilesetKantoAnim:
-	tileframe AnimateWaterTile,        vTiles2 tile $14
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe AnimateWaterPalette
-	tileframe WaitTileAnimation
+DEF NUM_WILDS_SHALLOWS_TILES EQU 11
+DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
+DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
+DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
+
+DEF NUM_WILDS_ANIM_FRAMES EQU 20
+
+TilesetWildsAnim:
+	tileframe AnimateWildsStart
+for n, 0, 16, 4
+	tileframe AnimateWildsShoreTiles, n
+endr
+	tileframe AnimateWildsWaterTile
 	tileframe AnimateFlowerTile
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
+for n, NUM_WILDS_SHALLOWS_TILES
+	tileframe AnimateWildsShallowsTile, WildsShallows + n * WILDS_SHALLOWS_LENGTH
+endr
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+	assert @ - TilesetWildsAnim == NUM_WILDS_ANIM_FRAMES * 4
+; near volcanoes, after AnimateWildsStart
+for n, 0, 16, 4
+	tileframe AnimateWildsShoreTiles, n
+endr
+	tileframe AnimateWildsWaterTile
+for n, 0, NUM_WILDS_SHALLOWS_TILES - 1, 2
+	tileframe AnimateTwoWildsShallowsTiles, WildsShallows + n * WILDS_SHALLOWS_LENGTH
+endr
+	tileframe AnimateWildsShallowsTile, WildsShallows + (NUM_WILDS_SHALLOWS_TILES - 1) * WILDS_SHALLOWS_LENGTH
+	assert NUM_WILDS_SHALLOWS_TILES % 2 == 1
+for n, 0, NUM_WILDS_LAVA_SHORE_TILES + 3, 4
+	tileframe AnimateFourWildsLavaTiles, n
+endr
+	tileframe AnimateWildsLavaTile, NUM_WILDS_LAVA_SHORE_TILES + 3
+	assert (NUM_WILDS_LAVA_SHORE_TILES + 4) % 4 == 1
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
-TilesetParkAnim:
-	tileframe AnimateWaterTile,        vTiles2 tile $14
-	tileframe WaitTileAnimation
-	tileframe AnimateFountainTile,     vTiles2 tile $5f
-	tileframe WaitTileAnimation
-	tileframe AnimateWaterPalette
-	tileframe WaitTileAnimation
-	tileframe AnimateFlowerTile
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe StandingTileFrame8
-	tileframe DoneTileAnimation
-
-TilesetForestAnim:
-	tileframe ForestTreeLeftAnimation
-	tileframe ForestTreeRightAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe ForestTreeLeftAnimation2
-	tileframe ForestTreeRightAnimation2
-	tileframe AnimateFlowerTile
-	tileframe AnimateWaterTile,        vTiles2 tile $14
-	tileframe AnimateWaterPalette
-	tileframe StandingTileFrame8
-	tileframe DoneTileAnimation
-
-TilesetJohtoAnim:
-	tileframe AnimateWaterTile,        vTiles2 tile $14
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe AnimateWaterPalette
-	tileframe WaitTileAnimation
-	tileframe AnimateFlowerTile
-	tileframe AnimateWhirlpoolTile,    WhirlpoolFrames1
-	tileframe AnimateWhirlpoolTile,    WhirlpoolFrames2
-	tileframe AnimateWhirlpoolTile,    WhirlpoolFrames3
-	tileframe AnimateWhirlpoolTile,    WhirlpoolFrames4
-	tileframe WaitTileAnimation
-	tileframe StandingTileFrame8
-	tileframe DoneTileAnimation
-
-UnusedTilesetFlowerAnim: ; unreferenced
-; Leftover from pokegold-spaceworld.
-; Scrolls tile $03 like cave water, but also has the standard $03 flower tile.
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $03
-	tileframe ScrollTileRightLeft,     wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $03
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe AnimateFlowerTile
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe DoneTileAnimation
-
-UnusedTilesetWaterAnim: ; unreferenced
-; Leftover from pokegold-spaceworld.
-; Scrolls tile $14 like cave water.
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $14
-	tileframe ScrollTileRightLeft,     wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $14
+TilesetWildsSeaAnim:
+TilesetWildsRuinsAnim:
+	tileframe AnimateSeaweedTile
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe DoneTileAnimation
-
-TilesetPortAnim:
-	tileframe AnimateWaterTile,        vTiles2 tile $14
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe AnimateWaterPalette
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
@@ -108,150 +59,108 @@ TilesetPortAnim:
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
-TilesetEliteFourRoomAnim:
-	tileframe AnimateLavaBubbleTile2
+TilesetWildsGrottoAnim:
+	tileframe AnimateWildsSkyWaterTile, WildsGrottoFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsGrottoFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsGrottoFrames3
+rept 6
 	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe AnimateLavaBubbleTile1
+endr
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+; the tiles of the underground's shores that move: the first ones after those of the rock, in vTiles2
+; and vTiles5
+DEF UNDERGROUND_SHORE_TILE EQU $0e
+DEF UNDERGROUND_SHORE_BANK_1_TILE EQU $0f
+DEF NUM_UNDERGROUND_WATER_SHORE_TILES EQU 44
+DEF NUM_UNDERGROUND_LAVA_SHORE_TILES EQU 56
+DEF NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES EQU 12
+DEF UNDERGROUND_SHORE_LENGTH EQU 3 + 8 * 2 ; of an entry in UndergroundWaterShores
+
+TilesetWildsUgRockAnim:
+TilesetWildsUgJungleAnim:
+TilesetWildsUgSpringAnim:
+TilesetWildsUgDesertAnim:
+TilesetWildsUgCrystalAnim:
+TilesetWildsUgSwampAnim:
+TilesetWildsUgPrimalAnim:
+; the pools
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames4
+for n, NUM_UNDERGROUND_WATER_SHORE_TILES / 4
+	tileframe AnimateUndergroundShoreTiles, UndergroundWaterShores + n * UNDERGROUND_SHORE_LENGTH
+endr
 	tileframe WaitTileAnimation
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
-UnusedTilesetGenericAnim: ; unreferenced
-; Leftover from pokegold-spaceworld.
-; Scrolls tile $53 like a waterfall; scrolls tile $03 like cave water.
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $53
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $53
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $03
-	tileframe ScrollTileRightLeft,     wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $03
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $53
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $53
+TilesetWildsUgLavaAnim:
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsUndergroundLavaFrames4
+for n, NUM_UNDERGROUND_LAVA_SHORE_TILES / 4
+	tileframe AnimateUndergroundShoreTiles, UndergroundLavaShores + n * UNDERGROUND_SHORE_LENGTH
+endr
+	tileframe WaitTileAnimation
+	tileframe WaitTileAnimation
+	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
-UnusedTilesetFontAnim: ; unreferenced
-; Leftover from pokegold-spaceworld.
-; Scrolls tile $54 like a waterfall; scrolls tile $03 like cave water.
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $54
+TilesetWildsSkyAnim:
+; the waterfall and the water, at the pace of Pokemon Orange, and the shores of the lagoons
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames4
+for n, 4
+	tileframe AnimateWildsSkyShoreTile, WildsSkyShores + n * WILDS_SKY_SHORE_LENGTH
+endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $54
+for n, 4, NUM_WILDS_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyShores + n * WILDS_SKY_SHORE_LENGTH
+endr
 	tileframe WaitTileAnimation
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $03
-	tileframe ScrollTileRightLeft,     wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $03
+	tileframe ScrollTileDown,          wTileAnimBuffer
 	tileframe WaitTileAnimation
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $54
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $54
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
-TilesetCaveAnim:
-TilesetDarkCaveAnim:
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $14
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ScrollTileRightLeft,     wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $14
-	tileframe FlickeringCaveEntrancePalette
-	tileframe AnimateWaterPalette
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $40
-	tileframe FlickeringCaveEntrancePalette
+TilesetWildsPavilionAnim:
+; the waterfall and the water, at the pace of Pokemon Orange
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames4
+rept 4
+	tileframe WaitTileAnimation
+endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
+rept 5
+	tileframe WaitTileAnimation
+endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $40
-	tileframe FlickeringCaveEntrancePalette
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
-TilesetIcePathAnim:
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $35
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ScrollTileRightLeft,     wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $35
-	tileframe FlickeringCaveEntrancePalette
-	tileframe AnimateWaterPalette
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $31
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
-	tileframe ScrollTileDown,          wTileAnimBuffer
-	tileframe FlickeringCaveEntrancePalette
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $31
-	tileframe FlickeringCaveEntrancePalette
-	tileframe DoneTileAnimation
-
-TilesetTowerAnim:
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer9
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer10
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer7
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer8
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer5
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer6
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer3
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer4
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer1
-	tileframe AnimateTowerPillarTile,  TowerPillarTilePointer2
-	tileframe StandingTileFrame
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
+TilesetNavelRockAnim:
+TilesetWildsCaveAnim:
+TilesetWildsIceCaveAnim:
+TilesetWildsLavaCaveAnim:
+TilesetWildsUgIceAnim:
 	tileframe WaitTileAnimation
 	tileframe DoneTileAnimation
 
-UnusedTilesetRocketHouseAnim: ; unreferenced
-; Leftover from pokegold-spaceworld.
-; Scrolls tile $4f like cave water.
-	tileframe ReadTileToAnimBuffer,    vTiles2 tile $4f
-	tileframe ScrollTileRightLeft,     wTileAnimBuffer
-	tileframe WriteTileFromAnimBuffer, vTiles2 tile $4f
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe WaitTileAnimation
-	tileframe DoneTileAnimation
-
-TilesetBattleTowerOutsideAnim:
-TilesetHouseAnim:
-TilesetPlayersHouseAnim:
 TilesetPokecenterAnim:
 TilesetGateAnim:
-TilesetLabAnim:
-TilesetFacilityAnim:
-TilesetMartAnim:
-TilesetMansionAnim:
-TilesetGameCornerAnim:
-TilesetTraditionalHouseAnim:
-TilesetTrainStationAnim:
-TilesetChampionsRoomAnim:
-TilesetLighthouseAnim:
-TilesetPlayersRoomAnim:
-TilesetPokeComCenterAnim:
-TilesetBattleTowerInsideAnim:
-TilesetRuinsOfAlphAnim:
-TilesetRadioTowerAnim:
-TilesetUndergroundAnim:
-TilesetBetaWordRoomAnim:
-TilesetHoOhWordRoomAnim:
-TilesetKabutoWordRoomAnim:
-TilesetOmanyteWordRoomAnim:
-TilesetAerodactylWordRoomAnim:
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation
 	tileframe WaitTileAnimation

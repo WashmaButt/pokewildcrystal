@@ -189,20 +189,9 @@ _WouldYouLikeToSaveTheGameText::
 	line "save the game?"
 	done
 
-_SavingDontTurnOffThePowerText::
-	text "SAVING… DON'T TURN"
-	line "OFF THE POWER."
-	done
-
 _SavedTheGameText::
 	text "<PLAYER> saved"
 	line "the game."
-	done
-
-_AlreadyASaveFileText::
-	text "There is already a"
-	line "save file. Is it"
-	cont "OK to overwrite?"
 	done
 
 _AnotherSaveFileText::
@@ -215,18 +204,6 @@ _SaveFileCorruptedText::
 	text "The save file is"
 	line "corrupted!"
 	prompt
-
-_ChangeBoxSaveText::
-	text "When you change a"
-	line "#MON BOX, data"
-	cont "will be saved. OK?"
-	done
-
-_MoveMonWOMailSaveText::
-	text "Each time you move"
-	line "a #MON, data"
-	cont "will be saved. OK?"
-	done
 
 _WindowAreaExceededErrorText:: ; unreferenced
 	text "The window save"
@@ -1452,8 +1429,8 @@ _DeleterEggText::
 	done
 
 _DeleterNoComeAgainText::
-	text "No? Come visit me"
-	line "again."
+	text "OK. No move was"
+	line "forgotten."
 	done
 
 _DeleterAskWhichMoveText::
@@ -1461,19 +1438,15 @@ _DeleterAskWhichMoveText::
 	line "it forget, then?"
 	prompt
 
-_DeleterIntroText::
-	text "Um… Oh, yes, I'm"
-	line "the MOVE DELETER."
-
-	para "I can make #MON"
-	line "forget moves."
-
-	para "Shall I make a"
-	line "#MON forget?"
-	done
-
 _DeleterAskWhichMonText::
-	text "Which #MON?"
+	text "Which #MON will"
+	line "forget a move?"
+	prompt
+
+_ReminderNoMovesText::
+	text "This #MON has"
+	line "no moves to"
+	cont "recall."
 	prompt
 
 _DSTIsThatOKText::

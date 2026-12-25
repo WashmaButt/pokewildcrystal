@@ -14,6 +14,24 @@ InitMapNameSign::
 	ld c, a
 	call GetWorldMapLocation
 	ld [wCurLandmark], a
+	call CheckWilds
+	jr nc, .not_wilds
+	farcall WildUpdateBiome
+	ld a, [wWildDungeonFloor]
+	and a
+	ld a, [wWildDungeonType]
+	ld b, WILDS_DUNGEON_LANDMARK
+	jr nz, .got_wilds_landmark
+	ld a, [wWildBiome]
+	ld b, WILDS_LANDMARK
+.got_wilds_landmark
+	add b
+	ld [wCurLandmark], a
+.not_wilds
+; The wilds have no signs: they'd make every change of biome slower.
+	ld a, [wMapGroup]
+	cp GROUP_WILDS
+	jp z, .dont_do_map_sign
 	call .CheckNationalParkGate
 	jr z, .gate
 

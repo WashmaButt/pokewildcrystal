@@ -27,7 +27,7 @@ PlaceMenuItemQuantity:
 .done
 	ret
 
-PlaceMoneyTopRight:
+PlaceMoneyTopRight: ; unreferenced
 	ld hl, MoneyTopRightMenuHeader
 	call CopyMenuHeader
 	jr PlaceMoneyTextbox

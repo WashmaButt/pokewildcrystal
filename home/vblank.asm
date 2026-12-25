@@ -28,6 +28,14 @@ VBlank::
 
 	call GameTimer
 
+	ld a, [wWildNextState]
+	cp WILD_NEXT_WORKING
+	jr nz, .done
+	ld a, [wOverworldDelay]
+	and a
+	jp z, WildPauseNextArea
+.done
+
 	pop hl
 	pop de
 	pop bc

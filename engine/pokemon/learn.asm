@@ -164,9 +164,20 @@ ForgetMove:
 	ld [w2DMenuFlags2], a
 	ld a, $20
 	ld [w2DMenuCursorOffsets], a
+	ld a, [wBattleMode]
+	and a
+	call nz, CGBOnly_CopyTilemapAtOnce ; the box needs its own palette
 	call StaticMenuJoypad
 	push af
+	ld a, [wBattleMode]
+	and a
+	jr z, .not_in_battle
+	farcall LoadBattleAttrmap
+.not_in_battle
 	call SafeLoadTempTilemapToTilemap
+	ld a, [wBattleMode]
+	and a
+	call nz, CGBOnly_CopyTilemapAtOnce
 	pop af
 	pop hl
 	bit B_PAD_B, a
@@ -194,7 +205,7 @@ ForgetMove:
 	ld hl, MoveCantForgetHMText
 	call PrintText
 	pop hl
-	jr .loop
+	jp .loop
 
 .cancel
 	scf

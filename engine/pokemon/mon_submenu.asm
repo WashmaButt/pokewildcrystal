@@ -9,9 +9,7 @@ MonSubmenu:
 	call LoadMenuHeader
 	call .GetTopCoord
 	call PopulateMonMenu
-
-	ld a, 1
-	ldh [hBGMapMode], a
+	call ApplyTilemap
 	call MonMenuLoop
 	ld [wMenuSelection], a
 
@@ -122,6 +120,7 @@ GetMonSubmenuItems:
 	ld a, [wLinkMode]
 	and a
 	jr nz, .skip_moves
+	call AddWildFieldMoves
 	ld a, MON_MOVES
 	call GetPartyParamLocation
 	ld d, h
@@ -137,6 +136,22 @@ GetMonSubmenuItems:
 	call IsFieldMove
 	pop hl
 	jr nc, .next
+; Leave room for the other options.
+	ld d, a
+	ld a, [wMonSubmenuCount]
+	cp NUM_MOVES
+	jr nc, .next
+; It may have the same field move already.
+	push hl
+	push de
+	ld a, d
+	ld hl, wMonSubmenuItems
+	ld de, 1
+	call IsInArray
+	pop de
+	pop hl
+	jr c, .next
+	ld a, d
 	call AddMonMenuItem
 
 .next
@@ -189,6 +204,39 @@ GetMonSubmenuItems:
 	call AddMonMenuItem
 	call TerminateMonSubmenu
 	ret
+
+AddWildFieldMoves:
+; In the generated world, some Pokemon have field moves whatever their moves are.
+	call CheckWilds
+	ret nc
+	farcall WildGetFieldMoves
+	bit WILD_DIVE_F, e
+	ld a, MONMENUITEM_DIVE
+	call nz, AddMonMenuItem
+	bit WILD_RIDE_F, e
+	ld a, MONMENUITEM_RIDE
+	call nz, AddMonMenuItem
+	bit WILD_FLY_F, e
+	ld a, MONMENUITEM_WILD_FLY
+	call nz, AddMonMenuItem
+	bit WILD_REPEL_F, e
+	ld a, MONMENUITEM_REPEL
+	call nz, AddMonMenuItem
+	bit WILD_CAMPFIRE_F, e
+	ld a, MONMENUITEM_CAMPFIRE
+	call nz, AddMonMenuItem
+	farcall WildGetMoreFieldMoves
+	bit WILD_HEADBUTT_F, e
+	ld a, MONMENUITEM_HEADBUTT
+	call nz, AddMonMenuItem
+	bit WILD_FLASH_F, e
+	ld a, MONMENUITEM_FLASH
+	call nz, AddMonMenuItem
+	bit WILD_CHARM_F, e
+	ld a, MONMENUITEM_CHARM
+	call nz, AddMonMenuItem
+	ld a, MONMENUITEM_FOLLOW
+	jp AddMonMenuItem
 
 IsFieldMove:
 	ld b, a
@@ -252,7 +300,7 @@ BattleMonMenu:
 	call MenuBox
 	call UpdateSprites
 	call PlaceVerticalMenuItems
-	call WaitBGMap
+	call ApplyTilemap
 	call CopyMenuData
 	ld a, [wMenuDataFlags]
 	bit STATICMENU_CURSOR_F, a

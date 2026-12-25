@@ -292,11 +292,6 @@ _NameCardLinkCommErrorText::
 	line "error."
 	prompt
 
-_BadgeRequiredText::
-	text "Sorry! A new BADGE"
-	line "is required."
-	prompt
-
 _CantUseItemText::
 	text "Can't use that"
 	line "here."
@@ -749,11 +744,6 @@ _UsedMove2Text::
 	line "used @"
 	text_end
 
-_UsedInsteadText::
-	text "instead,"
-	cont "@"
-	text_end
-
 _MoveNameText::
 	text_ram wStringBuffer2
 	text_end
@@ -922,33 +912,6 @@ _WasSentToBillsPCText::
 _PCGottaHavePokemonText::
 	text "You gotta have"
 	line "#MON to call!"
-	prompt
-
-_PCWhatText::
-	text "What?"
-	done
-
-_PCMonHoldingMailText::
-	text "There is a #MON"
-	line "holding MAIL."
-
-	para "Please remove the"
-	line "MAIL."
-	prompt
-
-_PCNoSingleMonText::
-	text "You don't have a"
-	line "single #MON!"
-	prompt
-
-_PCCantDepositLastMonText::
-	text "You can't deposit"
-	line "your last #MON!"
-	prompt
-
-_PCCantTakeText::
-	text "You can't take any"
-	line "more #MON."
 	prompt
 
 _ContestCaughtMonText::

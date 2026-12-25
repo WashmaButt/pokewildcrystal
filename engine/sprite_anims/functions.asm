@@ -23,12 +23,12 @@ DoSpriteAnimFrame:
 	dw SpriteAnimFunc_GameFreakLogo
 	dw SpriteAnimFunc_GSGameFreakLogoStar
 	dw SpriteAnimFunc_GSGameFreakLogoSparkle
-	dw SpriteAnimFunc_SlotsGolem
-	dw SpriteAnimFunc_SlotsChansey
-	dw SpriteAnimFunc_SlotsChanseyEgg
+	dw SpriteAnimFunc_Null ; removed: SlotsGolem
+	dw SpriteAnimFunc_Null ; removed: SlotsChansey
+	dw SpriteAnimFunc_Null ; removed: SlotsChanseyEgg
 	dw SpriteAnimFunc_MailCursor
-	dw SpriteAnimFunc_UnusedCursor
-	dw SpriteAnimFunc_MemoryGameCursor
+	dw SpriteAnimFunc_Null ; removed: UnusedCursor
+	dw SpriteAnimFunc_Null ; removed: MemoryGameCursor
 	dw SpriteAnimFunc_PokegearArrow
 	dw SpriteAnimFunc_TradePokeBall
 	dw SpriteAnimFunc_TradeTubeBulge
@@ -40,9 +40,9 @@ DoSpriteAnimFrame:
 	dw SpriteAnimFunc_FlyLeaf
 	dw SpriteAnimFunc_FlyTo
 	dw SpriteAnimFunc_GSIntroHoOhLugia
-	dw SpriteAnimFunc_EZChatCursor
-	dw SpriteAnimFunc_MobileTradeSentPulse
-	dw SpriteAnimFunc_MobileTradeOTPulse
+	dw SpriteAnimFunc_Null ; removed: EZChatCursor
+	dw SpriteAnimFunc_Null ; removed: MobileTradeSentPulse
+	dw SpriteAnimFunc_Null ; removed: MobileTradeOTPulse
 	dw SpriteAnimFunc_IntroSuicune
 	dw SpriteAnimFunc_IntroPichuWooper
 	dw SpriteAnimFunc_Celebi
@@ -64,7 +64,7 @@ SpriteAnimFunc_PartyMon:
 
 	ld hl, SPRITEANIMSTRUCT_XCOORD
 	add hl, bc
-	ld [hl], 8 * 2
+	ld [hl], 8 * 3
 
 	ld hl, SPRITEANIMSTRUCT_YOFFSET
 	add hl, bc
@@ -123,7 +123,7 @@ SpriteAnimFunc_PartyMonSelected:
 
 	ld hl, SPRITEANIMSTRUCT_XCOORD
 	add hl, bc
-	ld [hl], 8 * 2
+	ld [hl], 8 * 3
 	ret
 
 .three_offset_right
@@ -353,64 +353,8 @@ SpriteAnimFunc_GSGameFreakLogoSparkle:
 	call DeinitializeSprite
 	ret
 
-SpriteAnimFunc_SlotsGolem:
-	callfar Slots_AnimateGolem
-	ret
-
-SpriteAnimFunc_SlotsChansey:
-	callfar Slots_AnimateChansey
-	ld hl, wSlotsDelay
-	ld a, [hl]
-	cp $2
-	ret nz
-	ld [hl], $3
-	ld a, SPRITE_ANIM_FRAMESET_SLOTS_CHANSEY_2
-	call _ReinitSpriteAnimFrame
-	ret
-
-SpriteAnimFunc_SlotsChanseyEgg:
-	ld hl, SPRITEANIMSTRUCT_JUMPTABLE_INDEX
-	add hl, bc
-	ld a, [hl]
-	dec [hl]
-	ld e, a
-	and $1
-	jr z, .move_vertical
-
-	ld hl, SPRITEANIMSTRUCT_XCOORD
-	add hl, bc
-	ld a, [hl]
-	cp 15 * TILE_WIDTH
-	jr c, .move_right
-	call DeinitializeSprite
-	ld a, $4
-	ld [wSlotsDelay], a
-	ld de, SFX_PLACE_PUZZLE_PIECE_DOWN
-	call PlaySFX
-	ret
-
-.move_right
-	inc [hl]
-.move_vertical
-	ld a, e
-	ld d, 32
-	call AnimSeqs_Sine
-
-	ld hl, SPRITEANIMSTRUCT_YOFFSET
-	add hl, bc
-	ld [hl], a
-	ret
-
-SpriteAnimFunc_UnusedCursor:
-	callfar UnusedCursor_InterpretJoypad_AnimateCursor
-	ret
-
 SpriteAnimFunc_PokegearArrow:
 	callfar AnimatePokegearModeIndicatorArrow
-	ret
-
-SpriteAnimFunc_MemoryGameCursor:
-	callfar MemoryGame_InterpretJoypad_AnimateCursor
 	ret
 
 SpriteAnimFunc_TradePokeBall:
@@ -739,14 +683,6 @@ SpriteAnimFunc_FlyTo:
 	ld [hl], a
 	ret
 
-SpriteAnimFunc_MobileTradeSentPulse:
-	farcall MobileTradeAnim_AnimateSentPulse
-	ret
-
-SpriteAnimFunc_MobileTradeOTPulse:
-	farcall MobileTradeAnim_AnimateOTPulse
-	ret
-
 SpriteAnimFunc_IntroSuicune:
 	ld a, [wIntroSceneTimer]
 	and a
@@ -834,10 +770,6 @@ SpriteAnimFunc_IntroSuicuneAway:
 	ld a, [hl]
 	add 16
 	ld [hl], a
-	ret
-
-SpriteAnimFunc_EZChatCursor:
-	farcall AnimateEZChatCursor
 	ret
 
 SpriteAnimFunc_Celebi:

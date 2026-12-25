@@ -97,6 +97,9 @@ SkipUpdateMapSprites:
 
 CheckUpdatePlayerSprite:
 	nop
+	ld a, [wPlayerState]
+	cp PLAYER_RIDE
+	jr nc, .mounted
 	call .CheckForcedBiking
 	jr c, .ok
 	call .CheckSurfing
@@ -105,9 +108,24 @@ CheckUpdatePlayerSprite:
 	jr c, .ok
 	ret
 
+.get_off
+	ld a, PLAYER_NORMAL
+	ld [wPlayerState], a
 .ok
 	call UpdatePlayerSprite
 	ret
+
+.mounted
+; Pokemon can only be ridden outdoors in the generated world, and not to the camp after
+; losing a battle or using TELEPORT.
+	call CheckWilds
+	jr nc, .get_off
+	ldh a, [hMapEntryMethod]
+	cp MAPSETUP_WARP
+	jr z, .get_off
+	cp MAPSETUP_TELEPORT
+	ret nz
+	jr .get_off
 
 .CheckForcedBiking:
 	and a

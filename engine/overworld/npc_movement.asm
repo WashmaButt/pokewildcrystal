@@ -272,7 +272,10 @@ WillObjectBumpIntoSomeoneElse:
 	ld hl, OBJECT_MAP_Y
 	add hl, bc
 	ld e, [hl]
-	jr IsNPCAtCoord
+	call IsNPCAtCoord
+	ret c
+	farcall WildIsCampfireAt
+	ret
 
 IsObjectFacingSomeoneElse: ; unreferenced
 	ldh a, [hMapObjectIndex]

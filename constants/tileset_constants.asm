@@ -36,6 +36,26 @@
 	const TILESET_KABUTO_WORD_ROOM     ; 22
 	const TILESET_OMANYTE_WORD_ROOM    ; 23
 	const TILESET_AERODACTYL_WORD_ROOM ; 24
+	const TILESET_NAVEL_ROCK           ; 25
+	const TILESET_WILDS                ; 26
+	const TILESET_WILDS_SEA            ; 27
+	const TILESET_WILDS_CAVE           ; 28
+	const TILESET_WILDS_ICE_CAVE       ; 29
+	const TILESET_WILDS_LAVA_CAVE      ; 2a
+	const TILESET_WILDS_RUINS          ; 2b
+	const TILESET_WILDS_SKY            ; 2c
+	const TILESET_WILDS_PAVILION       ; 2d
+	const TILESET_WILDS_GROTTO         ; 2e
+; one for each UNDERGROUND_* biome; these have to be the last ones
+	const TILESET_WILDS_UG_ROCK         ; 2f
+	const TILESET_WILDS_UG_ICE          ; 30
+	const TILESET_WILDS_UG_LAVA         ; 31
+	const TILESET_WILDS_UG_JUNGLE       ; 32
+	const TILESET_WILDS_UG_SPRING       ; 33
+	const TILESET_WILDS_UG_DESERT       ; 34
+	const TILESET_WILDS_UG_CRYSTAL      ; 35
+	const TILESET_WILDS_UG_SWAMP        ; 36
+	const TILESET_WILDS_UG_PRIMAL       ; 37
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size
@@ -55,3 +75,14 @@ DEF ROOF_LENGTH EQU 9
 	const PAL_BG_BROWN  ; 5
 	const PAL_BG_ROOF   ; 6
 	const PAL_BG_TEXT   ; 7
+
+; the same, but colors 1-3 of the tile are drawn above sprites
+	const_next BG_PRIO
+	const PAL_BG_PRIORITY_GRAY   ; 80
+	const PAL_BG_PRIORITY_RED    ; 81
+	const PAL_BG_PRIORITY_GREEN  ; 82
+	const PAL_BG_PRIORITY_WATER  ; 83
+	const PAL_BG_PRIORITY_YELLOW ; 84
+	const PAL_BG_PRIORITY_BROWN  ; 85
+	const PAL_BG_PRIORITY_ROOF   ; 86
+	const PAL_BG_PRIORITY_TEXT   ; 87

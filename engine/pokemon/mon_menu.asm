@@ -106,7 +106,7 @@ CancelPokemonAction:
 
 PokemonActionSubmenu:
 	hlcoord 1, 15
-	lb bc, 2, 18
+	lb bc, 2, 17
 	call ClearBox
 	farcall MonSubmenu
 	call GetCurNickname
@@ -147,6 +147,13 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_CANCEL,     CancelPokemonAction
 	dbw MONMENUITEM_MOVE,       ManagePokemonMoves
 	dbw MONMENUITEM_MAIL,       MonMailAction
+	dbw MONMENUITEM_RIDE,       MonMenu_Ride
+	dbw MONMENUITEM_WILD_FLY,   MonMenu_WildFly
+	dbw MONMENUITEM_REPEL,      MonMenu_Repel
+	dbw MONMENUITEM_DIVE,       MonMenu_Dive
+	dbw MONMENUITEM_CAMPFIRE,   MonMenu_Campfire
+	dbw MONMENUITEM_FOLLOW,     MonMenu_Follow
+	dbw MONMENUITEM_CHARM,      MonMenu_Charm
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!
@@ -269,6 +276,11 @@ GiveTakePartyMonItem:
 
 TryGiveItemToPartymon:
 	call SpeechTextbox
+; Official games don't have WOOD, so it must not get there with a traded Pokemon.
+	ld a, [wCurItem]
+	cp WOOD
+	ld hl, ItemCantHeldText
+	jp z, MenuTextboxBackup
 	call PartyMonItemName
 	call GetPartyItemLocation
 	ld a, [hl]
@@ -593,7 +605,15 @@ OpenPartyStats:
 	ld a, 0
 	ret
 
+MonMenu_Harvest:
+	ld b, $4
+	ld a, $2
+	ret
+
 MonMenu_Cut:
+	ld c, HARVEST_CUT
+	farcall WildHarvestFromMenu
+	jp c, MonMenu_Harvest
 	farcall CutFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -613,7 +633,6 @@ MonMenu_Fly:
 	jr z, .Fail
 	cp $0
 	jr z, .Error
-	farcall StubbedTrainerRankings_Fly
 	ld b, $4
 	ld a, $2
 	ret
@@ -630,7 +649,50 @@ MonMenu_Fly:
 	ld a, $1
 	ret
 
+MonMenu_Ride:
+	farcall WildRideFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_WildFly:
+	farcall WildFlyFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_Dive:
+	farcall WildDiveFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_Campfire:
+	farcall WildCampfireFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_Follow:
+	farcall WildFollowFunction
+	jr MonMenu_WildFieldMove
+
+MonMenu_Charm:
+	ld c, WILD_USING_CHARM
+	jr MonMenu_WildAura
+
+MonMenu_Repel:
+	ld c, WILD_USING_REPEL
+	; fallthrough
+
+MonMenu_WildAura:
+	farcall WildAuraFunction
+	; fallthrough
+
+MonMenu_WildFieldMove:
+	ld a, [wFieldMoveSucceeded]
+	and a
+	ld a, $3
+	ret z
+	ld b, $4
+	ld a, $2
+	ret
+
 MonMenu_Flash:
+	farcall WildFlashFunction
+	jr c, MonMenu_WildFieldMove
 	farcall FlashFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -709,6 +771,9 @@ MonMenu_Surf:
 	ret
 
 MonMenu_Dig:
+	ld c, HARVEST_DIG
+	farcall WildHarvestFromMenu
+	jp c, MonMenu_Harvest
 	farcall DigFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -763,6 +828,8 @@ MonMenu_Softboiled_MilkDrink:
 	ret
 
 MonMenu_Headbutt:
+	farcall WildHeadbuttFromMenu
+	jp c, MonMenu_Harvest
 	farcall HeadbuttFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -776,6 +843,9 @@ MonMenu_Headbutt:
 	ret
 
 MonMenu_RockSmash:
+	ld c, HARVEST_SMASH
+	farcall WildHarvestFromMenu
+	jp c, MonMenu_Harvest
 	farcall RockSmashFunction
 	ld a, [wFieldMoveSucceeded]
 	cp $1
@@ -860,6 +930,32 @@ ManagePokemonMoves:
 	ld a, [wCurPartySpecies]
 	cp EGG
 	jr z, .egg
+	ld a, [wLinkMode]
+	and a
+	jr nz, .reorder
+
+	ld hl, ManageMovesMenuHeader
+	call LoadMenuHeader
+	call VerticalMenu
+	call ExitMenu
+	ld a, 3
+	ret c
+	ld a, [wMenuCursorY]
+	dec a
+	jr z, .reorder
+	dec a
+	jr z, .recall
+	dec a
+	ld a, 3
+	ret nz
+	farcall ForgetMoveInPartyMenu
+	jr .egg
+
+.recall
+	farcall RecallMoveInPartyMenu
+	jr .egg
+
+.reorder
 	ld hl, wOptions
 	ld a, [hl]
 	push af
@@ -872,6 +968,20 @@ ManagePokemonMoves:
 .egg
 	ld a, $0
 	ret
+
+ManageMovesMenuHeader:
+	db MENU_BACKUP_TILES ; flags
+	menu_coords 10, 8, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	dw .MenuData
+	db 1 ; default option
+
+.MenuData:
+	db STATICMENU_CURSOR ; flags
+	db 4 ; items
+	db "REORDER@"
+	db "RECALL@"
+	db "FORGET@"
+	db "CANCEL@"
 
 MoveScreenLoop:
 	ld a, [wCurPartyMon]

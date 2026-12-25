@@ -192,11 +192,59 @@ SetBoxmonOrEggmonCaughtData:
 .NotPokecenter2F:
 	call GetWorldMapLocation
 	ld b, a
+	cp WILDS_LANDMARK
+	call nc, .GetWildsLandmark
 	ld a, [wPlayerGender]
 	rrca ; shift bit 0 (PLAYERGENDER_FEMALE_F) to bit 7 (CAUGHT_GENDER_MASK)
 	or b
 	ld [hl], a
 	ret
+
+.GetWildsLandmark:
+; Official games would show garbage for a landmark they don't have.
+	push hl
+	push de
+	ld a, [wWildBiome]
+	ld e, a
+	ld d, 0
+	ld hl, WildsCaughtLandmarks
+	add hl, de
+	ld b, [hl]
+	pop de
+	pop hl
+	ret
+
+GetWildsLandmarkBiome::
+; Return the first biome whose Pokemon have caught location e in c, and carry if there is one.
+	ld hl, WildsCaughtLandmarks
+	ld c, 0
+.loop
+	ld a, [hli]
+	cp e
+	scf
+	ret z
+	inc c
+	ld a, c
+	cp NUM_BIOMES
+	jr nz, .loop
+	and a
+	ret
+
+WildsCaughtLandmarks:
+; The most similar place in Johto or Kanto.
+	table_width 1
+	db LANDMARK_ROUTE_29      ; BIOME_GRASSLAND
+	db LANDMARK_ILEX_FOREST   ; BIOME_FOREST
+	db LANDMARK_RUINS_OF_ALPH ; BIOME_DESERT
+	db LANDMARK_ICE_PATH      ; BIOME_SNOWFIELD
+	db LANDMARK_MT_MORTAR     ; BIOME_HIGHLANDS
+	db LANDMARK_ROUTE_38      ; BIOME_SAVANNA
+	db LANDMARK_ILEX_FOREST   ; BIOME_DEEP_FOREST
+	db LANDMARK_LAKE_OF_RAGE  ; BIOME_SWAMP
+	db LANDMARK_LAVENDER_TOWN ; BIOME_GRAVEYARD
+	db LANDMARK_CINNABAR_ISLAND ; BIOME_VOLCANO
+	db LANDMARK_ROUTE_40      ; BIOME_BEACH
+	assert_table_length NUM_BIOMES
 
 SetBoxMonCaughtData:
 	ld a, BANK(sBoxMon1CaughtLevel)

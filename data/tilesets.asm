@@ -13,41 +13,60 @@ ENDM
 Tilesets::
 ; entries correspond to TILESET_* constants (see constants/tileset_constants.asm)
 	table_width TILESET_LENGTH
-	tileset Tileset0
-	tileset TilesetJohto
-	tileset TilesetJohtoModern
-	tileset TilesetKanto
-	tileset TilesetBattleTowerOutside
-	tileset TilesetHouse
-	tileset TilesetPlayersHouse
+	tileset TilesetPokecenter ; removed: 0
+	tileset TilesetPokecenter ; removed: Johto
+	tileset TilesetPokecenter ; removed: JohtoModern
+	tileset TilesetPokecenter ; removed: Kanto
+	tileset TilesetPokecenter ; removed: BattleTowerOutside
+	tileset TilesetPokecenter ; removed: House
+	tileset TilesetPokecenter ; removed: PlayersHouse
 	tileset TilesetPokecenter
 	tileset TilesetGate
-	tileset TilesetPort
-	tileset TilesetLab
-	tileset TilesetFacility
-	tileset TilesetMart
-	tileset TilesetMansion
-	tileset TilesetGameCorner
-	tileset TilesetEliteFourRoom
-	tileset TilesetTraditionalHouse
-	tileset TilesetTrainStation
-	tileset TilesetChampionsRoom
-	tileset TilesetLighthouse
-	tileset TilesetPlayersRoom
-	tileset TilesetPokeComCenter
-	tileset TilesetBattleTowerInside
-	tileset TilesetTower
-	tileset TilesetCave
-	tileset TilesetPark
-	tileset TilesetRuinsOfAlph
-	tileset TilesetRadioTower
-	tileset TilesetUnderground
-	tileset TilesetIcePath
-	tileset TilesetDarkCave
-	tileset TilesetForest
-	tileset TilesetBetaWordRoom
-	tileset TilesetHoOhWordRoom
-	tileset TilesetKabutoWordRoom
-	tileset TilesetOmanyteWordRoom
-	tileset TilesetAerodactylWordRoom
+	tileset TilesetPokecenter ; removed: Port
+	tileset TilesetPokecenter ; removed: Lab
+	tileset TilesetPokecenter ; removed: Facility
+	tileset TilesetPokecenter ; removed: Mart
+	tileset TilesetPokecenter ; removed: Mansion
+	tileset TilesetPokecenter ; removed: GameCorner
+	tileset TilesetPokecenter ; removed: EliteFourRoom
+	tileset TilesetPokecenter ; removed: TraditionalHouse
+	tileset TilesetPokecenter ; removed: TrainStation
+	tileset TilesetPokecenter ; removed: ChampionsRoom
+	tileset TilesetPokecenter ; removed: Lighthouse
+	tileset TilesetPokecenter ; removed: PlayersRoom
+	tileset TilesetPokecenter ; removed: PokeComCenter
+	tileset TilesetPokecenter ; removed: BattleTowerInside
+	tileset TilesetPokecenter ; removed: Tower
+	tileset TilesetPokecenter ; removed: Cave
+	tileset TilesetPokecenter ; removed: Park
+	tileset TilesetPokecenter ; removed: RuinsOfAlph
+	tileset TilesetPokecenter ; removed: RadioTower
+	tileset TilesetPokecenter ; removed: Underground
+	tileset TilesetPokecenter ; removed: IcePath
+	tileset TilesetPokecenter ; removed: DarkCave
+	tileset TilesetPokecenter ; removed: Forest
+	tileset TilesetPokecenter ; removed: BetaWordRoom
+	tileset TilesetPokecenter ; removed: HoOhWordRoom
+	tileset TilesetPokecenter ; removed: KabutoWordRoom
+	tileset TilesetPokecenter ; removed: OmanyteWordRoom
+	tileset TilesetPokecenter ; removed: AerodactylWordRoom
+	tileset TilesetNavelRock
+	tileset TilesetWilds
+	tileset TilesetWildsSea
+	tileset TilesetWildsCave
+	tileset TilesetWildsIceCave
+	tileset TilesetWildsLavaCave
+	tileset TilesetWildsRuins
+	tileset TilesetWildsSky
+	tileset TilesetWildsPavilion
+	tileset TilesetWildsGrotto
+	tileset TilesetWildsUgRock
+	tileset TilesetWildsUgIce
+	tileset TilesetWildsUgLava
+	tileset TilesetWildsUgJungle
+	tileset TilesetWildsUgSpring
+	tileset TilesetWildsUgDesert
+	tileset TilesetWildsUgCrystal
+	tileset TilesetWildsUgSwamp
+	tileset TilesetWildsUgPrimal
 	assert_table_length NUM_TILESETS + 1

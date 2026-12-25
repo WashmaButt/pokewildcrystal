@@ -152,6 +152,7 @@ BattleTransitionTiles:
 INCBIN "gfx/overworld/battle_transition_tiles.2bpp"
 
 BattleTransitionJumptable:
+; The screen flashes only once, instead of three times, so that battles start sooner.
 	jumptable .Jumptable, wJumptableIndex
 
 .Jumptable:
@@ -161,8 +162,8 @@ BattleTransitionJumptable:
 	dw StartTrainerBattle_LoadPokeBallGraphics ; 01
 	dw StartTrainerBattle_SetUpBGMap ; 02
 	dw StartTrainerBattle_Flash ; 03
-	dw StartTrainerBattle_Flash ; 04
-	dw StartTrainerBattle_Flash ; 05
+	dw StartTrainerBattle_NextScene ; 04
+	dw StartTrainerBattle_NextScene ; 05
 	dw StartTrainerBattle_NextScene ; 06
 	dw StartTrainerBattle_SetUpForWavyOutro ; 07
 	dw StartTrainerBattle_SineWave ; 08
@@ -171,8 +172,8 @@ BattleTransitionJumptable:
 	dw StartTrainerBattle_LoadPokeBallGraphics ; 09
 	dw StartTrainerBattle_SetUpBGMap ; 0a
 	dw StartTrainerBattle_Flash ; 0b
-	dw StartTrainerBattle_Flash ; 0c
-	dw StartTrainerBattle_Flash ; 0d
+	dw StartTrainerBattle_NextScene ; 0c
+	dw StartTrainerBattle_NextScene ; 0d
 	dw StartTrainerBattle_NextScene ; 0e
 	; There is no setup for this one
 	dw StartTrainerBattle_ZoomToBlack ; 0f
@@ -181,8 +182,8 @@ BattleTransitionJumptable:
 	dw StartTrainerBattle_LoadPokeBallGraphics ; 10
 	dw StartTrainerBattle_SetUpBGMap ; 11
 	dw StartTrainerBattle_Flash ; 12
-	dw StartTrainerBattle_Flash ; 13
-	dw StartTrainerBattle_Flash ; 14
+	dw StartTrainerBattle_NextScene ; 13
+	dw StartTrainerBattle_NextScene ; 14
 	dw StartTrainerBattle_NextScene ; 15
 	dw StartTrainerBattle_SetUpForSpinOutro ; 16
 	dw StartTrainerBattle_SpinToBlack ; 17
@@ -191,8 +192,8 @@ BattleTransitionJumptable:
 	dw StartTrainerBattle_LoadPokeBallGraphics ; 18
 	dw StartTrainerBattle_SetUpBGMap ; 19
 	dw StartTrainerBattle_Flash ; 1a
-	dw StartTrainerBattle_Flash ; 1b
-	dw StartTrainerBattle_Flash ; 1c
+	dw StartTrainerBattle_NextScene ; 1b
+	dw StartTrainerBattle_NextScene ; 1c
 	dw StartTrainerBattle_NextScene ; 1d
 	dw StartTrainerBattle_SetUpForRandomScatterOutro ; 1e
 	dw StartTrainerBattle_SpeckleToBlack ; 1f
@@ -381,6 +382,18 @@ StartTrainerBattle_SetUpForSpinOutro:
 StartTrainerBattle_SpinToBlack:
 	xor a
 	ldh [hBGMapMode], a
+; two wedges at once
+	call .draw_wedge
+	call .draw_wedge
+	ld a, [wJumptableIndex]
+	cp BATTLETRANSITION_FINISH
+	ret z
+	ld a, 1
+	ldh [hBGMapMode], a
+	call DelayFrame
+	jp DelayFrame
+
+.draw_wedge
 	ld a, [wBattleTransitionCounter]
 	ld e, a
 	ld d, 0
@@ -393,10 +406,6 @@ endr
 	jr z, .end
 	ld [wBattleTransitionSineWaveOffset], a
 	call .load
-	ld a, 1
-	ldh [hBGMapMode], a
-	call DelayFrame
-	call DelayFrame
 	ld hl, wBattleTransitionCounter
 	inc [hl]
 	ret

@@ -40,13 +40,7 @@ UsedMoveText:
 .grammar
 	call GetMoveGrammar ; convert move id to grammar index
 
-; everything except 'CheckObedience' made redundant in localization
-
-	; check obedience
-	ld a, [wAlreadyDisobeyed]
-	and a
-	ld hl, UsedMove2Text
-	ret nz
+; made redundant in localization
 
 	; check move grammar
 	ld a, [wMoveGrammar]
@@ -59,24 +53,12 @@ UsedMoveText:
 UsedMove1Text:
 	text_far _UsedMove1Text
 	text_asm
-	jr UsedMoveText_CheckObedience
+	jr UsedMoveText_GetMoveName
 
 UsedMove2Text:
 	text_far _UsedMove2Text
 	text_asm
-UsedMoveText_CheckObedience:
-; check obedience
-	ld a, [wAlreadyDisobeyed]
-	and a
-	jr z, .GetMoveNameText
-; print "instead,"
-	ld hl, .UsedInsteadText
-	ret
-
-.UsedInsteadText:
-	text_far _UsedInsteadText
-	text_asm
-.GetMoveNameText:
+UsedMoveText_GetMoveName:
 	ld hl, MoveNameText
 	ret
 

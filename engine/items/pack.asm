@@ -1,3 +1,6 @@
+; The list is on a page of the notebook. The tabs of the pockets are on its right.
+DEF PACK_LIST_RIGHT EQU 17
+
 ; Pack.Jumptable and BattlePack.Jumptable indexes
 	const_def
 	const PACKSTATE_INITGFX            ;  0
@@ -66,7 +69,7 @@ Pack:
 	ld [wCurPocket], a
 	call ClearPocketList
 	call DrawPocketName
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_JumptableNext
 	ret
 
@@ -94,7 +97,7 @@ Pack:
 	ld [wCurPocket], a
 	call ClearPocketList
 	call DrawPocketName
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_JumptableNext
 	ret
 
@@ -124,7 +127,7 @@ Pack:
 	call DrawPocketName
 	xor a
 	ldh [hBGMapMode], a
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_JumptableNext
 	ret
 
@@ -207,7 +210,7 @@ Pack:
 	xor a
 	ldh [hBGMapMode], a
 	call Pack_InitGFX
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_InitColors
 	ret
 
@@ -216,7 +219,7 @@ Pack:
 	ld [wCurPocket], a
 	call ClearPocketList
 	call DrawPocketName
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_JumptableNext
 	ret
 
@@ -456,7 +459,7 @@ UseItem:
 	xor a
 	ldh [hBGMapMode], a
 	call Pack_InitGFX
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_InitColors
 	ret
 
@@ -609,7 +612,7 @@ GiveItem:
 	xor a
 	ldh [hBGMapMode], a
 	call Pack_InitGFX
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_InitColors
 	ret
 
@@ -678,7 +681,7 @@ BattlePack:
 	ld [wCurPocket], a
 	call ClearPocketList
 	call DrawPocketName
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_JumptableNext
 	ret
 
@@ -706,7 +709,7 @@ BattlePack:
 	ld [wCurPocket], a
 	call ClearPocketList
 	call DrawPocketName
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_JumptableNext
 	ret
 
@@ -736,7 +739,7 @@ BattlePack:
 	call DrawPocketName
 	xor a
 	ldh [hBGMapMode], a
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	ld hl, PackEmptyText
 	call Pack_PrintTextNoScroll
 	call Pack_JumptableNext
@@ -757,7 +760,7 @@ BattlePack:
 	ld [wCurPocket], a
 	call ClearPocketList
 	call DrawPocketName
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_JumptableNext
 	ret
 
@@ -872,7 +875,7 @@ TMHMSubmenu:
 	xor a
 	ldh [hBGMapMode], a
 	call Pack_InitGFX
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	call Pack_InitColors
 	ret
 
@@ -983,7 +986,7 @@ DepositSellPack:
 .TMHMPocket:
 	ld a, TM_HM_POCKET
 	call InitPocket
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	farcall TMHMPocket
 	ld a, [wCurItem]
 	ld [wCurItem], a
@@ -1009,7 +1012,7 @@ InitPocket:
 	ld [wCurPocket], a
 	call ClearPocketList
 	call DrawPocketName
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	ret
 
 DepositSellTutorial_InterpretJoypad:
@@ -1099,7 +1102,7 @@ TutorialPack:
 
 .ItemsMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .ItemsMenuData
 	db 1 ; default option
 
@@ -1110,7 +1113,7 @@ TutorialPack:
 	dbw 0, wDudeNumItems
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 .KeyItems:
 	ld a, KEY_ITEM_POCKET
@@ -1119,7 +1122,7 @@ TutorialPack:
 
 .KeyItemsMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .KeyItemsMenuData
 	db 1 ; default option
 
@@ -1130,12 +1133,12 @@ TutorialPack:
 	dbw 0, wDudeNumKeyItems
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 .TMHM:
 	ld a, TM_HM_POCKET
 	call InitPocket
-	call WaitBGMap_DrawPackGFX
+	call WaitBGMap
 	farcall TMHMPocket
 	ld a, [wCurItem]
 	ld [wCurItem], a
@@ -1148,7 +1151,7 @@ TutorialPack:
 
 .BallsMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .BallsMenuData
 	db 1 ; default option
 
@@ -1159,7 +1162,7 @@ TutorialPack:
 	dbw 0, wDudeNumBalls
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 .DisplayPocket:
 	push hl
@@ -1207,41 +1210,6 @@ Pack_PrintTextNoScroll:
 	pop af
 	ld [wOptions], a
 	ret
-
-WaitBGMap_DrawPackGFX:
-	call WaitBGMap
-DrawPackGFX:
-	ld a, [wCurPocket]
-	maskbits NUM_POCKETS
-	ld e, a
-	ld d, 0
-	ld a, [wBattleType]
-	cp BATTLETYPE_TUTORIAL
-	jr z, .male_dude
-	ld a, [wPlayerGender]
-	bit PLAYERGENDER_FEMALE_F, a
-	jr nz, .female
-.male_dude
-	ld hl, PackGFXPointers
-	add hl, de
-	add hl, de
-	ld a, [hli]
-	ld e, a
-	ld d, [hl]
-	ld hl, vTiles2 tile $50
-	lb bc, BANK(PackGFX), 15
-	call Request2bpp
-	ret
-
-.female
-	farcall DrawKrisPackGFX
-	ret
-
-PackGFXPointers:
-	dw PackGFX + (15 tiles) * 1 ; ITEM_POCKET
-	dw PackGFX + (15 tiles) * 3 ; BALL_POCKET
-	dw PackGFX + (15 tiles) * 0 ; KEY_ITEM_POCKET
-	dw PackGFX + (15 tiles) * 2 ; TM_HM_POCKET
 
 Pack_InterpretJoypad:
 	ld hl, wMenuJoypad
@@ -1332,89 +1300,17 @@ Pack_InitGFX:
 	call ClearTilemap
 	call ClearSprites
 	call DisableLCD
-	ld hl, PackMenuGFX
-	ld de, vTiles2
-	ld bc, $60 tiles
-	ld a, BANK(PackMenuGFX)
-	call FarCopyBytes
-; Background (blue if male, pink if female)
-	hlcoord 0, 1
-	ld bc, 11 * SCREEN_WIDTH
-	ld a, $24
-	call ByteFill
-; This is where the items themselves will be listed.
-	hlcoord 5, 1
-	lb bc, 11, 15
-	call ClearBox
-; ◀▶ POCKET       ▼▲ ITEMS
-	hlcoord 0, 0
-	ld a, $28
-	ld c, SCREEN_WIDTH
-.loop
-	ld [hli], a
-	inc a
-	dec c
-	jr nz, .loop
+	farcall PackNotebook_LoadGFX
 	call DrawPocketName
-	call PlacePackGFX
 ; Place the textbox for displaying the item description
 	hlcoord 0, SCREEN_HEIGHT - 4 - 2
 	lb bc, 4, SCREEN_WIDTH - 2
 	call Textbox
-	call EnableLCD
-	call DrawPackGFX
-	ret
-
-PlacePackGFX:
-	hlcoord 0, 3
-	ld a, $50
-	ld de, SCREEN_WIDTH - 5
-	ld b, 3
-.row
-	ld c, 5
-.column
-	ld [hli], a
-	inc a
-	dec c
-	jr nz, .column
-	add hl, de
-	dec b
-	jr nz, .row
-	ret
+	jp EnableLCD
 
 DrawPocketName:
-	ld a, [wCurPocket]
-	; * 15
-	ld d, a
-	swap a
-	sub d
-	ld d, 0
-	ld e, a
-	ld hl, .tilemap
-	add hl, de
-	ld d, h
-	ld e, l
-	hlcoord 0, 7
-	ld c, 3
-.row
-	ld b, 5
-.col
-	ld a, [de]
-	inc de
-	ld [hli], a
-	dec b
-	jr nz, .col
-	ld a, c
-	ld c, SCREEN_WIDTH - 5
-	add hl, bc
-	ld c, a
-	dec c
-	jr nz, .row
+	farcall PackNotebook_PlacePage
 	ret
-
-.tilemap: ; 5x12
-; the 5x3 pieces correspond to *_POCKET constants
-INCBIN "gfx/pack/pack_menu.tilemap"
 
 Pack_GetItemName:
 	ld a, [wCurItem]
@@ -1432,7 +1328,7 @@ Pack_ClearTilemap: ; unreferenced
 
 ClearPocketList:
 	hlcoord 5, 2
-	lb bc, 10, SCREEN_WIDTH - 5
+	lb bc, 10, PACK_LIST_RIGHT - 5 + 1
 	call ClearBox
 	ret
 
@@ -1446,7 +1342,7 @@ Pack_InitColors:
 
 ItemsPocketMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
@@ -1457,11 +1353,11 @@ ItemsPocketMenuHeader:
 	dbw 0, wNumItems
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 PC_Mart_ItemsPocketMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
@@ -1472,11 +1368,11 @@ PC_Mart_ItemsPocketMenuHeader:
 	dbw 0, wNumItems
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 KeyItemsPocketMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
@@ -1487,11 +1383,11 @@ KeyItemsPocketMenuHeader:
 	dbw 0, wNumKeyItems
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 PC_Mart_KeyItemsPocketMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
@@ -1502,11 +1398,11 @@ PC_Mart_KeyItemsPocketMenuHeader:
 	dbw 0, wNumKeyItems
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 BallsPocketMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
@@ -1517,11 +1413,11 @@ BallsPocketMenuHeader:
 	dbw 0, wNumBalls
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 PC_Mart_BallsPocketMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 1, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
@@ -1532,7 +1428,7 @@ PC_Mart_BallsPocketMenuHeader:
 	dbw 0, wNumBalls
 	dba PlaceMenuItemName
 	dba PlaceMenuItemQuantity
-	dba UpdateItemDescription
+	dba PackNotebook_UpdateItem
 
 PackNoItemText: ; unreferenced
 	text_far _PackNoItemText
@@ -1577,8 +1473,3 @@ PackEmptyText:
 YouCantUseItInABattleText: ; unreferenced
 	text_far _YouCantUseItInABattleText
 	text_end
-
-PackMenuGFX:
-INCBIN "gfx/pack/pack_menu.2bpp"
-PackGFX:
-INCBIN "gfx/pack/pack.2bpp"

@@ -451,7 +451,6 @@ Script_SpecialElmCall: ; unreferenced
 RingTwice_StartCall:
 	call .Ring
 	call .Ring
-	farcall StubbedTrainerRankings_PhoneCalls
 	ret
 
 .Ring:
@@ -479,7 +478,6 @@ PhoneCall::
 	ld [wPhoneCaller + 1], a
 	call .Ring
 	call .Ring
-	farcall StubbedTrainerRankings_PhoneCalls
 	ret
 
 .Ring:
@@ -592,6 +590,10 @@ Phone_TextboxWithName:
 	ret
 
 Phone_CallerTextbox:
+	ld de, PokegearPhoneIconGFX
+	ld hl, vTiles2 tile '☎'
+	lb bc, BANK(PokegearPhoneIconGFX), 1
+	call Get2bpp
 	hlcoord 0, 0
 	ld b, 2
 	ld c, SCREEN_WIDTH - 2

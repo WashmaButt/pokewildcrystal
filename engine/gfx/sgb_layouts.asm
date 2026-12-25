@@ -45,9 +45,7 @@ SGBLayoutJumptable:
 	dw .SGB_Pokepic
 	dw .SGB_MagnetTrain
 	dw .SGB_PackPals
-	dw .SGB_TrainerCard
 	dw .SGB_PokedexUnownMode
-	dw .SGB_BillsPC
 	dw .SGB_UnownPuzzle
 	dw .SGB_GamefreakLogo
 	dw .SGB_PlayerOrMonFrontpicPals
@@ -226,34 +224,6 @@ SGBLayoutJumptable:
 	ld de, BlkPacket_Pokedex_PC
 	ret
 
-.SGB_BillsPC:
-	ld hl, PalPacket_Pal01
-	ld de, wSGBPals
-	ld bc, PALPACKET_LENGTH
-	call CopyBytes
-	ld hl, wSGBPals + 3
-	ld [hl], LOW(palred 31 + palgreen 20 + palblue 10)
-	inc hl
-	ld [hl], HIGH(palred 31 + palgreen 20 + palblue 10)
-	inc hl
-	ld [hl], LOW(palred 26 + palgreen 10 + palblue 6)
-	inc hl
-	ld [hl], HIGH(palred 26 + palgreen 10 + palblue 6)
-	ld a, [wCurPartySpecies]
-	ld bc, wTempMonDVs
-	call GetPlayerOrMonPalettePointer
-	ld a, [hli]
-	ld [wSGBPals + 9], a
-	ld a, [hli]
-	ld [wSGBPals + 10], a
-	ld a, [hli]
-	ld [wSGBPals + 11], a
-	ld a, [hl]
-	ld [wSGBPals + 12], a
-	ld hl, wSGBPals
-	ld de, BlkPacket_Pokedex_PC
-	ret
-
 .SGB_PokedexUnownMode:
 	call .SGB_Pokedex
 	ld de, BlkPacket_PokedexUnownMode
@@ -401,7 +371,6 @@ endr
 	ret
 
 .SGB_Unused0D:
-.SGB_TrainerCard:
 	ld hl, PalPacket_Diploma
 	ld de, BlkPacket_AllPal0
 	ret

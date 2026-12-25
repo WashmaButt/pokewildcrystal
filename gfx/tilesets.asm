@@ -4,48 +4,6 @@ MACRO tilecoll
 ENDM
 
 
-SECTION "Tileset Data 1", ROMX
-
-TilesetKantoGFX::
-INCBIN "gfx/tilesets/kanto.2bpp.lz"
-
-TilesetKantoMeta::
-INCBIN "data/tilesets/kanto_metatiles.bin"
-
-TilesetKantoColl::
-INCLUDE "data/tilesets/kanto_collision.asm"
-
-Tileset0GFX::
-TilesetJohtoGFX::
-INCBIN "gfx/tilesets/johto.2bpp.lz"
-
-Tileset0Meta::
-TilesetJohtoMeta::
-INCBIN "data/tilesets/johto_metatiles.bin"
-
-Tileset0Coll::
-TilesetJohtoColl::
-INCLUDE "data/tilesets/johto_collision.asm"
-
-TilesetIcePathGFX::
-INCBIN "gfx/tilesets/ice_path.2bpp.lz"
-
-TilesetIcePathMeta::
-INCBIN "data/tilesets/ice_path_metatiles.bin"
-
-TilesetIcePathColl::
-INCLUDE "data/tilesets/ice_path_collision.asm"
-
-TilesetPlayersRoomGFX::
-INCBIN "gfx/tilesets/players_room.2bpp.lz"
-
-TilesetPlayersRoomMeta::
-INCBIN "data/tilesets/players_room_metatiles.bin"
-
-TilesetPlayersRoomColl::
-INCLUDE "data/tilesets/players_room_collision.asm"
-
-
 SECTION "Tileset Data 2", ROMX
 
 TilesetPokecenterGFX::
@@ -57,163 +15,8 @@ INCBIN "data/tilesets/pokecenter_metatiles.bin"
 TilesetPokecenterColl::
 INCLUDE "data/tilesets/pokecenter_collision.asm"
 
-TilesetPortGFX::
-INCBIN "gfx/tilesets/port.2bpp.lz"
-
-TilesetPortMeta::
-INCBIN "data/tilesets/port_metatiles.bin"
-
-TilesetPortColl::
-INCLUDE "data/tilesets/port_collision.asm"
-
-TilesetPlayersHouseGFX::
-INCBIN "gfx/tilesets/players_house.2bpp.lz"
-
-TilesetPlayersHouseMeta::
-INCBIN "data/tilesets/players_house_metatiles.bin"
-
-TilesetPlayersHouseColl::
-INCLUDE "data/tilesets/players_house_collision.asm"
-
-TilesetMansionGFX::
-INCBIN "gfx/tilesets/mansion.2bpp.lz"
-
-TilesetMansionMeta::
-INCBIN "data/tilesets/mansion_metatiles.bin"
-
-TilesetMansionColl::
-INCLUDE "data/tilesets/mansion_collision.asm"
-
-TilesetCaveGFX::
-INCBIN "gfx/tilesets/cave.2bpp.lz"
-
-TilesetCaveMeta::
-TilesetDarkCaveMeta::
-INCBIN "data/tilesets/cave_metatiles.bin"
-
-TilesetCaveColl::
-TilesetDarkCaveColl::
-INCLUDE "data/tilesets/cave_collision.asm"
-
-
-SECTION "Tileset Data 3", ROMX
-
-TilesetTowerGFX::
-INCBIN "gfx/tilesets/tower.2bpp.lz"
-
-TilesetTowerMeta::
-INCBIN "data/tilesets/tower_metatiles.bin"
-
-TilesetTowerColl::
-INCLUDE "data/tilesets/tower_collision.asm"
-
-TilesetLabGFX::
-INCBIN "gfx/tilesets/lab.2bpp.lz"
-
-TilesetLabMeta::
-INCBIN "data/tilesets/lab_metatiles.bin"
-
-TilesetLabColl::
-INCLUDE "data/tilesets/lab_collision.asm"
-
-TilesetMartGFX::
-INCBIN "gfx/tilesets/mart.2bpp.lz"
-
-TilesetMartMeta::
-INCBIN "data/tilesets/mart_metatiles.bin"
-
-TilesetMartColl::
-INCLUDE "data/tilesets/mart_collision.asm"
-
-TilesetGameCornerGFX::
-INCBIN "gfx/tilesets/game_corner.2bpp.lz"
-
-TilesetGameCornerMeta::
-INCBIN "data/tilesets/game_corner_metatiles.bin"
-
-TilesetGameCornerColl::
-INCLUDE "data/tilesets/game_corner_collision.asm"
-
-TilesetTrainStationGFX::
-INCBIN "gfx/tilesets/train_station.2bpp.lz"
-
-TilesetTrainStationMeta::
-INCBIN "data/tilesets/train_station_metatiles.bin"
-
-TilesetTrainStationColl::
-INCLUDE "data/tilesets/train_station_collision.asm"
-
-TilesetForestMeta::
-INCBIN "data/tilesets/forest_metatiles.bin"
-
-
-SECTION "Tileset Data 4", ROMX
-
-TilesetEliteFourRoomGFX::
-INCBIN "gfx/tilesets/elite_four_room.2bpp.lz"
-
-TilesetEliteFourRoomMeta::
-INCBIN "data/tilesets/elite_four_room_metatiles.bin"
-
-TilesetEliteFourRoomColl::
-INCLUDE "data/tilesets/elite_four_room_collision.asm"
-
-TilesetParkGFX::
-INCBIN "gfx/tilesets/park.2bpp.lz"
-
-TilesetParkMeta::
-INCBIN "data/tilesets/park_metatiles.bin"
-
-TilesetParkColl::
-INCLUDE "data/tilesets/park_collision.asm"
-
-TilesetRadioTowerGFX::
-INCBIN "gfx/tilesets/radio_tower.2bpp.lz"
-
-TilesetRadioTowerMeta::
-INCBIN "data/tilesets/radio_tower_metatiles.bin"
-
-TilesetRadioTowerColl::
-INCLUDE "data/tilesets/radio_tower_collision.asm"
-
-TilesetUndergroundGFX::
-INCBIN "gfx/tilesets/underground.2bpp.lz"
-
-TilesetUndergroundMeta::
-INCBIN "data/tilesets/underground_metatiles.bin"
-
-TilesetUndergroundColl::
-INCLUDE "data/tilesets/underground_collision.asm"
-
-TilesetDarkCaveGFX::
-INCBIN "gfx/tilesets/dark_cave.2bpp.lz"
-
-UnusedTilesetJohtoMeta:: ; unreferenced
-INCBIN "data/tilesets/unused_johto_metatiles.bin"
-
-UnusedTilesetJohtoColl:: ; unreferenced
-INCLUDE "data/tilesets/unused_johto_collision.asm"
-
 
 SECTION "Tileset Data 5", ROMX
-
-TilesetPokeComCenterGFX::
-INCBIN "gfx/tilesets/pokecom_center.2bpp.lz"
-
-TilesetPokeComCenterMeta::
-INCBIN "data/tilesets/pokecom_center_metatiles.bin"
-
-TilesetPokeComCenterColl::
-INCLUDE "data/tilesets/pokecom_center_collision.asm"
-
-TilesetBattleTowerInsideGFX::
-INCBIN "gfx/tilesets/battle_tower_inside.2bpp.lz"
-
-TilesetBattleTowerInsideMeta::
-INCBIN "data/tilesets/battle_tower_inside_metatiles.bin"
-
-TilesetBattleTowerInsideColl::
-INCLUDE "data/tilesets/battle_tower_inside_collision.asm"
 
 TilesetGateGFX::
 INCBIN "gfx/tilesets/gate.2bpp.lz"
@@ -224,114 +27,191 @@ INCBIN "data/tilesets/gate_metatiles.bin"
 TilesetGateColl::
 INCLUDE "data/tilesets/gate_collision.asm"
 
-TilesetJohtoModernGFX::
-TilesetBattleTowerOutsideGFX::
-INCBIN "gfx/tilesets/johto_modern.2bpp.lz"
 
-TilesetJohtoModernMeta::
-INCBIN "data/tilesets/johto_modern_metatiles.bin"
+SECTION "Tileset Data 9", ROMX
 
-TilesetJohtoModernColl::
-INCLUDE "data/tilesets/johto_modern_collision.asm"
+; TilesetWildsGFX and TilesetWildsMeta are in engine/tilesets/wilds_tiles.asm.
 
-TilesetTraditionalHouseGFX::
-INCBIN "gfx/tilesets/traditional_house.2bpp.lz"
+TilesetWildsColl::
+INCLUDE "data/tilesets/wilds_collision.asm"
 
-TilesetTraditionalHouseMeta::
-INCBIN "data/tilesets/traditional_house_metatiles.bin"
+TilesetWildsSeaGFX::
+INCBIN "gfx/tilesets/wilds_sea.2bpp.lz"
 
-TilesetTraditionalHouseColl::
-INCLUDE "data/tilesets/traditional_house_collision.asm"
+TilesetWildsSeaMeta::
+INCBIN "data/tilesets/wilds_sea_metatiles.bin"
 
+TilesetWildsSeaColl::
+INCLUDE "data/tilesets/wilds_sea_collision.asm"
 
-SECTION "Tileset Data 6", ROMX
+TilesetWildsCaveGFX::
+INCBIN "gfx/tilesets/wilds_cave.2bpp.lz"
 
-TilesetForestGFX::
-INCBIN "gfx/tilesets/forest.2bpp.lz"
+TilesetWildsCaveMeta::
+INCBIN "data/tilesets/wilds_cave_metatiles.bin"
 
-TilesetChampionsRoomGFX::
-INCBIN "gfx/tilesets/champions_room.2bpp.lz"
+TilesetWildsCaveColl::
+INCLUDE "data/tilesets/wilds_cave_collision.asm"
 
-TilesetChampionsRoomMeta::
-INCBIN "data/tilesets/champions_room_metatiles.bin"
+TilesetWildsIceCaveGFX::
+INCBIN "gfx/tilesets/wilds_ice_cave.2bpp.lz"
 
-TilesetChampionsRoomColl::
-INCLUDE "data/tilesets/champions_room_collision.asm"
+TilesetWildsIceCaveMeta::
+INCBIN "data/tilesets/wilds_ice_cave_metatiles.bin"
 
-TilesetHouseGFX::
-INCBIN "gfx/tilesets/house.2bpp.lz"
+TilesetWildsIceCaveColl::
+INCLUDE "data/tilesets/wilds_ice_cave_collision.asm"
 
-TilesetHouseMeta::
-INCBIN "data/tilesets/house_metatiles.bin"
+TilesetWildsLavaCaveGFX::
+INCBIN "gfx/tilesets/wilds_lava_cave.2bpp.lz"
 
-TilesetHouseColl::
-INCLUDE "data/tilesets/house_collision.asm"
+TilesetWildsLavaCaveMeta::
+INCBIN "data/tilesets/wilds_lava_cave_metatiles.bin"
 
-TilesetLighthouseGFX::
-INCBIN "gfx/tilesets/lighthouse.2bpp.lz"
+TilesetWildsLavaCaveColl::
+INCLUDE "data/tilesets/wilds_lava_cave_collision.asm"
 
-TilesetLighthouseMeta::
-INCBIN "data/tilesets/lighthouse_metatiles.bin"
+TilesetWildsSkyGFX::
+INCBIN "gfx/tilesets/wilds_sky.2bpp.lz"
 
-TilesetLighthouseColl::
-INCLUDE "data/tilesets/lighthouse_collision.asm"
+TilesetWildsSkyMeta::
+INCBIN "data/tilesets/wilds_sky_metatiles.bin"
 
-TilesetForestColl::
-INCLUDE "data/tilesets/forest_collision.asm"
+TilesetWildsSkyColl::
+INCLUDE "data/tilesets/wilds_sky_collision.asm"
 
-TilesetFacilityGFX::
-INCBIN "gfx/tilesets/facility.2bpp.lz"
+TilesetWildsPavilionColl::
+INCLUDE "data/tilesets/wilds_pavilion_collision.asm"
 
-TilesetFacilityMeta::
-INCBIN "data/tilesets/facility_metatiles.bin"
+TilesetWildsGrottoColl::
+INCLUDE "data/tilesets/wilds_grotto_collision.asm"
 
-TilesetFacilityColl::
-INCLUDE "data/tilesets/facility_collision.asm"
+TilesetNavelRockGFX::
+INCBIN "gfx/tilesets/navel_rock.2bpp.lz"
 
-TilesetBattleTowerOutsideMeta::
-INCBIN "data/tilesets/battle_tower_outside_metatiles.bin"
+TilesetNavelRockMeta::
+INCBIN "data/tilesets/navel_rock_metatiles.bin"
 
-TilesetBattleTowerOutsideColl::
-INCLUDE "data/tilesets/battle_tower_outside_collision.asm"
+TilesetNavelRockColl::
+INCLUDE "data/tilesets/navel_rock_collision.asm"
 
-TilesetBetaWordRoomMeta::
-INCBIN "data/tilesets/beta_word_room_metatiles.bin"
+TilesetWildsRuinsGFX::
+INCBIN "gfx/tilesets/wilds_ruins.2bpp.lz"
 
-TilesetBetaWordRoomColl::
-TilesetHoOhWordRoomColl::
-TilesetKabutoWordRoomColl::
-TilesetOmanyteWordRoomColl::
-TilesetAerodactylWordRoomColl::
-INCLUDE "data/tilesets/beta_word_room_collision.asm"
+TilesetWildsRuinsMeta::
+INCBIN "data/tilesets/wilds_ruins_metatiles.bin"
+
+TilesetWildsRuinsColl::
+INCLUDE "data/tilesets/wilds_ruins_collision.asm"
 
 
-SECTION "Tileset Data 7", ROMX
+SECTION "Tileset Data 10", ROMX
 
-TilesetRuinsOfAlphGFX::
-TilesetBetaWordRoomGFX::
-TilesetHoOhWordRoomGFX::
-TilesetKabutoWordRoomGFX::
-TilesetOmanyteWordRoomGFX::
-TilesetAerodactylWordRoomGFX::
-INCBIN "gfx/tilesets/ruins_of_alph.2bpp.lz"
+TilesetWildsPavilionGFX::
+INCBIN "gfx/tilesets/wilds_pavilion.2bpp.lz"
 
-TilesetRuinsOfAlphMeta::
-INCBIN "data/tilesets/ruins_of_alph_metatiles.bin"
+TilesetWildsPavilionMeta::
+INCBIN "data/tilesets/wilds_pavilion_metatiles.bin"
 
-TilesetRuinsOfAlphColl::
-INCLUDE "data/tilesets/ruins_of_alph_collision.asm"
+TilesetWildsGrottoGFX::
+INCBIN "gfx/tilesets/wilds_grotto.2bpp.lz"
+
+TilesetWildsGrottoMeta::
+INCBIN "data/tilesets/wilds_grotto_metatiles.bin"
+
+SkyPavilionBlocks::
+	table_width SKY_PAVILION_WIDTH
+INCLUDE "data/wild/sky_pavilion.asm"
+	assert_table_length SKY_PAVILION_HEIGHT
 
 
-SECTION "Tileset Data 8", ROMX
+SECTION "Tileset Data 11", ROMX
 
-TilesetHoOhWordRoomMeta::
-INCBIN "data/tilesets/ho_oh_word_room_metatiles.bin"
+; the underground, made from the tiles of the other wilds tilesets
 
-TilesetKabutoWordRoomMeta::
-INCBIN "data/tilesets/kabuto_word_room_metatiles.bin"
+TilesetWildsUgRockGFX::
+INCBIN "gfx/tilesets/wilds_ug_rock.2bpp.lz"
 
-TilesetOmanyteWordRoomMeta::
-INCBIN "data/tilesets/omanyte_word_room_metatiles.bin"
+TilesetWildsUgRockMeta::
+INCBIN "data/tilesets/wilds_ug_rock_metatiles.bin"
 
-TilesetAerodactylWordRoomMeta::
-INCBIN "data/tilesets/aerodactyl_word_room_metatiles.bin"
+TilesetWildsUgRockColl::
+INCLUDE "data/tilesets/wilds_ug_rock_collision.asm"
+
+TilesetWildsUgIceGFX::
+INCBIN "gfx/tilesets/wilds_ug_ice.2bpp.lz"
+
+TilesetWildsUgIceMeta::
+INCBIN "data/tilesets/wilds_ug_ice_metatiles.bin"
+
+TilesetWildsUgIceColl::
+INCLUDE "data/tilesets/wilds_ug_ice_collision.asm"
+
+TilesetWildsUgLavaGFX::
+INCBIN "gfx/tilesets/wilds_ug_lava.2bpp.lz"
+
+TilesetWildsUgLavaMeta::
+INCBIN "data/tilesets/wilds_ug_lava_metatiles.bin"
+
+TilesetWildsUgLavaColl::
+INCLUDE "data/tilesets/wilds_ug_lava_collision.asm"
+
+TilesetWildsUgJungleGFX::
+INCBIN "gfx/tilesets/wilds_ug_jungle.2bpp.lz"
+
+TilesetWildsUgJungleMeta::
+INCBIN "data/tilesets/wilds_ug_jungle_metatiles.bin"
+
+TilesetWildsUgJungleColl::
+INCLUDE "data/tilesets/wilds_ug_jungle_collision.asm"
+
+
+SECTION "Tileset Data 12", ROMX
+
+TilesetWildsUgSpringGFX::
+INCBIN "gfx/tilesets/wilds_ug_spring.2bpp.lz"
+
+TilesetWildsUgSpringMeta::
+INCBIN "data/tilesets/wilds_ug_spring_metatiles.bin"
+
+TilesetWildsUgSpringColl::
+INCLUDE "data/tilesets/wilds_ug_spring_collision.asm"
+
+TilesetWildsUgDesertGFX::
+INCBIN "gfx/tilesets/wilds_ug_desert.2bpp.lz"
+
+TilesetWildsUgDesertMeta::
+INCBIN "data/tilesets/wilds_ug_desert_metatiles.bin"
+
+TilesetWildsUgDesertColl::
+INCLUDE "data/tilesets/wilds_ug_desert_collision.asm"
+
+TilesetWildsUgCrystalGFX::
+INCBIN "gfx/tilesets/wilds_ug_crystal.2bpp.lz"
+
+TilesetWildsUgCrystalMeta::
+INCBIN "data/tilesets/wilds_ug_crystal_metatiles.bin"
+
+TilesetWildsUgCrystalColl::
+INCLUDE "data/tilesets/wilds_ug_crystal_collision.asm"
+
+TilesetWildsUgSwampGFX::
+INCBIN "gfx/tilesets/wilds_ug_swamp.2bpp.lz"
+
+TilesetWildsUgSwampMeta::
+INCBIN "data/tilesets/wilds_ug_swamp_metatiles.bin"
+
+TilesetWildsUgSwampColl::
+INCLUDE "data/tilesets/wilds_ug_swamp_collision.asm"
+
+
+SECTION "Tileset Data 13", ROMX
+
+TilesetWildsUgPrimalGFX::
+INCBIN "gfx/tilesets/wilds_ug_primal.2bpp.lz"
+
+TilesetWildsUgPrimalMeta::
+INCBIN "data/tilesets/wilds_ug_primal_metatiles.bin"
+
+TilesetWildsUgPrimalColl::
+INCLUDE "data/tilesets/wilds_ug_primal_collision.asm"

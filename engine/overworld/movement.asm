@@ -668,6 +668,15 @@ NormalStep:
 	add hl, bc
 	ld [hl], OBJECT_ACTION_STEP
 
+; Flying over grass doesn't shake it.
+	ldh a, [hMapObjectIndex]
+	and a ; PLAYER
+	jr nz, .on_ground
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .skip_grass
+
+.on_ground
 	ld hl, OBJECT_TILE_COLLISION
 	add hl, bc
 	ld a, [hl]

@@ -8,6 +8,14 @@ EnableScriptMode::
 	ret
 
 ScriptEvents::
+	ld a, [wScriptRunning]
+	and a
+	jr z, .keep_next_area
+	cp PLAYEREVENT_CONNECTION
+	jr z, .keep_next_area
+	cp PLAYEREVENT_JOYCHANGEFACING
+	call nz, WildCancelNextArea
+.keep_next_area
 	call StartScript
 .loop
 	ld a, [wScriptMode]
@@ -1185,11 +1193,7 @@ Script_reloadmapafterbattle:
 
 .notblackedout
 	bit BATTLESCRIPT_TRAINER_F, d
-	jr z, .was_wild
-	farcall MomTriesToBuySomething
-	jr .done
-
-.was_wild
+	jr nz, .done
 	ld a, [wBattleResult]
 	bit BATTLERESULT_BOX_FULL, a
 	jr z, .done
@@ -2317,8 +2321,6 @@ Script_endall:
 Script_halloffame:
 	ld hl, wGameTimerPaused
 	res GAME_TIMER_COUNTING_F, [hl]
-	farcall StubbedTrainerRankings_HallOfFame
-	farcall StubbedTrainerRankings_HallOfFame2
 	farcall HallOfFame
 	ld hl, wGameTimerPaused
 	set GAME_TIMER_COUNTING_F, [hl]

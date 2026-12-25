@@ -42,7 +42,7 @@ DoBattle:
 	call EnemySwitch
 
 .wild
-	ld c, 40
+	ld c, 8
 	call DelayFrames
 
 .player_2
@@ -110,6 +110,7 @@ DoBattle:
 	call SpikesDamage
 
 .not_linked_2
+	farcall WildStartBattleWeather
 	jp BattleTurn
 
 .tutorial_debug
@@ -175,14 +176,6 @@ BattleTurn:
 	call HandleBerserkGene
 	call UpdateBattleMonInParty
 	farcall AIChooseMove
-
-	call IsMobileBattle
-	jr nz, .not_disconnected
-	farcall Function100da5
-	farcall StartMobileInactivityTimer
-	farcall Function100dd8
-	jp c, .quit
-.not_disconnected
 
 	call CheckPlayerLockedIn
 	jr c, .skip_iteration
@@ -629,7 +622,7 @@ ParsePlayerAction:
 	ld [wFXAnimID], a
 	call MoveSelectionScreen
 	push af
-	call SafeLoadTempTilemapToTilemap
+	call CloseBattleTextbox
 	call UpdateBattleHuds
 	ld a, [wCurPlayerMove]
 	cp STRUGGLE
@@ -773,7 +766,14 @@ TryEnemyFlee:
 	and 1 << FRZ | SLP_MASK
 	jr nz, .Stay
 
+; These don't leave their lairs. They're still in OftenFleeMons for the FAST BALL.
 	ld a, [wTempEnemyMonSpecies]
+	assert ARTICUNO + 1 == ZAPDOS && ZAPDOS + 1 == MOLTRES
+	cp ARTICUNO
+	jr c, .can_flee
+	cp MOLTRES + 1
+	jr c, .Stay
+.can_flee
 	ld de, 1
 	ld hl, AlwaysFleeMons
 	call IsInArray
@@ -1505,7 +1505,6 @@ HandleFutureSight:
 	callfar UpdateMoveData
 	xor a
 	ld [wAttackMissed], a
-	ld [wAlreadyDisobeyed], a
 	ld a, EFFECTIVE
 	ld [wTypeModifier], a
 	callfar DoMove
@@ -2025,7 +2024,7 @@ HandleEnemyMonFaint:
 
 	ld a, $1
 	ldh [hBGMapMode], a
-	ld c, 60
+	ld c, 20
 	call DelayFrames
 
 	ld a, [wBattleMode]
@@ -2210,6 +2209,16 @@ IsAnyMonHoldingExpShare:
 
 	push hl
 	push bc
+	ld bc, MON_LEVEL
+	add hl, bc
+	ld a, [hl]
+	cp MAX_LEVEL
+	pop bc
+	pop hl
+	jr nc, .next
+
+	push hl
+	push bc
 	ld bc, MON_ITEM
 	add hl, bc
 	pop bc
@@ -2259,8 +2268,8 @@ FaintYourPokemon:
 	ld a, [wBattleMonSpecies]
 	call PlayStereoCry
 	call PlayerMonFaintedAnimation
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 	ld hl, BattleText_MonFainted
 	jp StdBattleTextbox
@@ -2362,8 +2371,6 @@ WinTrainerBattle:
 	ld hl, BattleText_EnemyWasDefeated
 	call StdBattleTextbox
 
-	call IsMobileBattle
-	jr z, .mobile
 	ld a, [wLinkMode]
 	and a
 	ret nz
@@ -2373,7 +2380,7 @@ WinTrainerBattle:
 	jr nz, .battle_tower
 
 	call BattleWinSlideInEnemyTrainerFrontpic
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 	ld a, [wBattleType]
@@ -2390,17 +2397,9 @@ WinTrainerBattle:
 
 	jp .give_money
 
-.mobile
-	call BattleWinSlideInEnemyTrainerFrontpic
-	ld c, 40
-	call DelayFrames
-	ld c, $4 ; win
-	farcall Mobile_PrintOpponentBattleMessage
-	ret
-
 .battle_tower
 	call BattleWinSlideInEnemyTrainerFrontpic
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 	call EmptyBattleTextbox
 	ld c, BATTLETOWERTEXT_LOSS_TEXT
@@ -2527,7 +2526,6 @@ AddBattleMoneyToAccount:
 	push bc
 	ld b, h
 	ld c, l
-	farcall StubbedTrainerRankings_AddToBattlePayouts
 	pop bc
 	pop hl
 .loop
@@ -2840,13 +2838,7 @@ JumpToPartyMenuAndPrintText:
 	ret
 
 SelectBattleMon:
-	call IsMobileBattle
-	jr z, .mobile
 	farcall PartyMenuSelect
-	ret
-
-.mobile
-	farcall Mobile_PartyMenuSelect
 	ret
 
 PickPartyMonInBattle:
@@ -2930,7 +2922,7 @@ LostBattle:
 	call ClearBox
 	call BattleWinSlideInEnemyTrainerFrontpic
 
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 	ld a, [wDebugFlags]
@@ -2947,7 +2939,7 @@ LostBattle:
 	call ClearBox
 	call BattleWinSlideInEnemyTrainerFrontpic
 
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 	call EmptyBattleTextbox
@@ -2982,28 +2974,11 @@ LostBattle:
 
 .not_tied
 	ld hl, LostAgainstText
-	call IsMobileBattle
-	jr z, .mobile
 
 .text
 	call StdBattleTextbox
 
 .end
-	scf
-	ret
-
-.mobile
-; Remove the enemy from the screen.
-	hlcoord 0, 0
-	lb bc, 8, 21
-	call ClearBox
-	call BattleWinSlideInEnemyTrainerFrontpic
-
-	ld c, 40
-	call DelayFrames
-
-	ld c, $3 ; lost
-	farcall Mobile_PrintOpponentBattleMessage
 	scf
 	ret
 
@@ -3903,7 +3878,6 @@ InitBattleMon:
 	ld bc, PARTYMON_STRUCT_LENGTH - MON_ATK
 	call CopyBytes
 	call ApplyStatusEffectOnPlayerStats
-	call BadgeStatBoosts
 	ret
 
 BattleCheckPlayerShininess:
@@ -4071,7 +4045,7 @@ SendOutPlayerMon:
 	ld a, $f0
 	ld [wCryTracks], a
 	ld a, [wCurPartySpecies]
-	call PlayStereoCry
+	call PlayStereoCry2 ; don't wait for its end
 
 .statused
 	call UpdatePlayerHUD
@@ -4594,14 +4568,10 @@ DrawPlayerHUD:
 	ldh [hBGMapMode], a
 
 	; Clear the area
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 
-	farcall DrawPlayerHUDBorder
-
-	hlcoord 18, 9
-	ld [hl], $73 ; vertical bar
 	call PrintPlayerHUD
 
 	; HP bar
@@ -4619,11 +4589,18 @@ DrawPlayerHUD:
 	ld d, h
 	ld e, l
 
+	hlcoord 8, 11
+	ld a, BATTLE_UI_EXP_LABEL_TILE_1
+	ld [hli], a
+	ld [hl], BATTLE_UI_EXP_LABEL_TILE_2
+	hlcoord 18, 11
+	ld [hl], BATTLE_UI_EXP_END_TILE
 	hlcoord 10, 11
 	ld a, [wTempMonLevel]
 	ld b, a
 	call FillInExpBar
 	pop de
+	farcall BattleUI_DrawPlayerIcons
 	ret
 
 UpdatePlayerHPPal:
@@ -4699,14 +4676,6 @@ PrintPlayerHUD:
 	hlcoord 17, 8
 	ld [hl], a
 	hlcoord 14, 8
-	push af ; back up gender
-	push hl
-	ld de, wBattleMonStatus
-	predef PlaceNonFaintStatus
-	pop hl
-	pop bc
-	ret nz
-	ld a, b
 	cp ' '
 	jr nz, .copy_level ; male or female
 	dec hl ; genderless
@@ -4735,7 +4704,7 @@ DrawEnemyHUD:
 	lb bc, 4, 11
 	call ClearBox
 
-	farcall DrawEnemyHUDBorder
+	farcall DrawEnemyCaughtIcon
 
 	ld a, [wTempEnemyMonSpecies]
 	ld [wCurSpecies], a
@@ -4776,14 +4745,6 @@ DrawEnemyHUD:
 	ld [hl], a
 
 	hlcoord 6, 1
-	push af
-	push hl
-	ld de, wEnemyMonStatus
-	predef PlaceNonFaintStatus
-	pop hl
-	pop bc
-	jr nz, .skip_level
-	ld a, b
 	cp ' '
 	jr nz, .print_level
 	dec hl
@@ -4791,7 +4752,7 @@ DrawEnemyHUD:
 	ld a, [wEnemyMonLevel]
 	ld [wTempMonLevel], a
 	call PrintLevel
-.skip_level
+	farcall BattleUI_DrawEnemyIcons
 
 	ld hl, wEnemyMonHP
 	ld a, [hli]
@@ -4895,10 +4856,12 @@ BattleMenu:
 .ok
 
 .loop
+	farcall BattleUI_ShowWeather
 	ld a, [wBattleType]
 	cp BATTLETYPE_CONTEST
 	jr nz, .not_contest
 	farcall ContestBattleMenu
+	farcall BattleUI_HideWeather
 	jr .next
 .not_contest
 
@@ -4909,6 +4872,9 @@ BattleMenu:
 	farcall _DudeAutoInput_DownA
 .skip_dude_pack_select
 	call LoadBattleMenu2
+	push af
+	farcall BattleUI_HideWeather
+	pop af
 	ret c
 
 .next
@@ -4933,28 +4899,8 @@ BattleMenu_Fight:
 	ret
 
 LoadBattleMenu2:
-	call IsMobileBattle
-	jr z, .mobile
-
 	farcall LoadBattleMenu
 	and a
-	ret
-
-.mobile
-	farcall Mobile_LoadBattleMenu
-	ld a, [wcd2b]
-	and a
-	ret z
-
-	ld hl, wcd2a
-	bit 4, [hl]
-	jr nz, .error
-	ld hl, BattleText_LinkErrorBattleCanceled
-	call StdBattleTextbox
-	ld c, 60
-	call DelayFrames
-.error
-	scf
 	ret
 
 BattleMenu_Pack:
@@ -5107,13 +5053,7 @@ BattleMenuPKMN_Loop:
 	jp BattleMenu
 
 .GetMenu:
-	call IsMobileBattle
-	jr z, .mobile
 	farcall BattleMonMenu
-	ret
-
-.mobile
-	farcall MobileBattleMonMenu
 	ret
 
 Battle_StatsScreen:
@@ -5121,11 +5061,11 @@ Battle_StatsScreen:
 
 	ld hl, vTiles2 tile $31
 	ld de, vTiles0
-	ld bc, $11 tiles
+	ld bc, $31 tiles
 	call CopyBytes
 
 	ld hl, vTiles2
-	ld de, vTiles0 tile $11
+	ld de, vTiles0 tile $31
 	ld bc, $31 tiles
 	call CopyBytes
 
@@ -5142,10 +5082,10 @@ Battle_StatsScreen:
 
 	ld hl, vTiles0
 	ld de, vTiles2 tile $31
-	ld bc, $11 tiles
+	ld bc, $31 tiles
 	call CopyBytes
 
-	ld hl, vTiles0 tile $11
+	ld hl, vTiles0 tile $31
 	ld de, vTiles2
 	ld bc, $31 tiles
 	call CopyBytes
@@ -5249,7 +5189,7 @@ EnemyMonEntrance:
 BattleMonEntrance:
 	call WithdrawMonText
 
-	ld c, 50
+	ld c, 25
 	call DelayFrames
 
 	ld hl, wPlayerSubStatus4
@@ -5261,8 +5201,8 @@ BattleMonEntrance:
 	call RecallPlayerMon
 .ok
 
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 
 	ld a, [wCurBattleMon]
@@ -5283,11 +5223,11 @@ BattleMonEntrance:
 	ret
 
 PassedBattleMonEntrance:
-	ld c, 50
+	ld c, 25
 	call DelayFrames
 
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 
 	ld a, [wCurPartyMon]
@@ -5330,12 +5270,6 @@ CheckAmuletCoin:
 	ret
 
 MoveSelectionScreen:
-	call IsMobileBattle
-	jr nz, .not_mobile
-	farcall Mobile_MoveSelectionScreen
-	ret
-
-.not_mobile
 	ld hl, wEnemyMonMoves
 	ld a, [wMoveSelectionMenuType]
 	dec a
@@ -5442,6 +5376,7 @@ MoveSelectionScreen:
 
 .battle_player_moves
 	call MoveInfoBox
+	call CGBOnly_CopyTilemapAtOnce ; the box needs its own palette
 	ld a, [wSwappingMove]
 	and a
 	jr z, .interpret_joypad
@@ -5529,7 +5464,7 @@ MoveSelectionScreen:
 
 .place_textbox_start_over
 	call StdBattleTextbox
-	call SafeLoadTempTilemapToTilemap
+	call CloseBattleTextbox
 	jp MoveSelectionScreen
 
 .empty_string
@@ -5695,26 +5630,14 @@ MoveInfoBox:
 	ld [wStringBuffer1], a
 	call .PrintPP
 
-	hlcoord 1, 9
-	ld de, .Type
-	call PlaceString
-
-	hlcoord 7, 11
-	ld [hl], '/'
-
 	callfar UpdateMoveData
-	ld a, [wPlayerMoveStruct + MOVE_ANIM]
-	ld b, a
-	hlcoord 2, 10
-	predef PrintMoveType
+	farcall BattleUI_DrawMoveInfo
 
 .done
 	ret
 
 .Disabled:
 	db "Disabled!@"
-.Type:
-	db "TYPE/@"
 
 .PrintPP:
 	hlcoord 5, 11
@@ -5736,6 +5659,12 @@ MoveInfoBox:
 	lb bc, 1, 2
 	call PrintNum
 	ret
+
+CloseBattleTextbox:
+; Remove a text box that was over the Pokemon or the HP bars, and give them their palettes back.
+	farcall LoadBattleAttrmap
+	call SafeLoadTempTilemapToTilemap
+	jp CGBOnly_CopyTilemapAtOnce
 
 CheckPlayerHasUsableMoves:
 	ld a, STRUGGLE
@@ -6067,6 +5996,8 @@ LoadEnemyMon:
 	farcall GetTrainerDVs
 ; These are the DVs we'll use if we're actually in a trainer battle
 	ld a, [wBattleMode]
+	and a
+	jp z, .GenerateDVs ; a gift for the box
 	dec a
 	jr nz, .UpdateDVs
 
@@ -6101,14 +6032,17 @@ LoadEnemyMon:
 
 ; If it hasn't, we need to initialize the DVs
 ; (HP is initialized at the end of the battle)
-	call GetRoamMonDVs
-	inc hl
 	call BattleRandom
-	ld [hld], a
-	ld c, a
-	call BattleRandom
-	ld [hl], a
 	ld b, a
+	call BattleRandom
+	ld c, a
+	farcall WildAdjustDVs
+	push bc
+	call GetRoamMonDVs
+	pop bc
+	ld a, b
+	ld [hli], a
+	ld [hl], c
 ; We're done with DVs
 	jr .UpdateDVs
 
@@ -6130,6 +6064,7 @@ LoadEnemyMon:
 	ld b, a
 	call BattleRandom
 	ld c, a
+	farcall WildAdjustDVs
 
 .UpdateDVs:
 ; Input DVs in register bc
@@ -6765,95 +6700,6 @@ ApplyStatLevelMultiplier:
 StatLevelMultipliers_Applied:
 INCLUDE "data/battle/stat_multipliers.asm"
 
-BadgeStatBoosts:
-; Raise the stats of the battle mon in wBattleMon
-; depending on which badges have been obtained.
-
-; Every other badge boosts a stat, starting from the first.
-; GlacierBadge also boosts Special Defense, although the relevant code is buggy (see below).
-
-; 	ZephyrBadge:  Attack
-; 	PlainBadge:   Speed
-; 	MineralBadge: Defense
-; 	GlacierBadge: Special Attack and Special Defense
-
-; The boosted stats are in order, except PlainBadge and MineralBadge's boosts are swapped.
-
-	ld a, [wLinkMode]
-	and a
-	ret nz
-
-	ld a, [wInBattleTowerBattle]
-	and a
-	ret nz
-
-	ld a, [wJohtoBadges]
-
-; Swap badges 3 (PlainBadge) and 5 (MineralBadge).
-	ld d, a
-	and (1 << PLAINBADGE)
-	add a
-	add a
-	ld b, a
-	ld a, d
-	and (1 << MINERALBADGE)
-	rrca
-	rrca
-	ld c, a
-	ld a, d
-	and ((1 << ZEPHYRBADGE) | (1 << HIVEBADGE) | (1 << FOGBADGE) | (1 << STORMBADGE) | (1 << GLACIERBADGE) | (1 << RISINGBADGE))
-	or b
-	or c
-	ld b, a
-
-	ld hl, wBattleMonAttack
-	ld c, 4
-.CheckBadge:
-; BUG: Glacier Badge may not boost Special Defense depending on the value of Special Attack (see docs/bugs_and_glitches.md)
-	ld a, b
-	srl b
-	call c, BoostStat
-	inc hl
-	inc hl
-; Check every other badge.
-	srl b
-	dec c
-	jr nz, .CheckBadge
-	srl a
-	call c, BoostStat
-	ret
-
-BoostStat:
-; Raise stat at hl by 1/8.
-
-	ld a, [hli]
-	ld d, a
-	ld e, [hl]
-	srl d
-	rr e
-	srl d
-	rr e
-	srl d
-	rr e
-	ld a, [hl]
-	add e
-	ld [hld], a
-	ld a, [hl]
-	adc d
-	ld [hli], a
-
-; Cap at 999.
-	ld a, [hld]
-	sub LOW(MAX_STAT_VALUE)
-	ld a, [hl]
-	sbc HIGH(MAX_STAT_VALUE)
-	ret c
-	ld a, HIGH(MAX_STAT_VALUE)
-	ld [hli], a
-	ld a, LOW(MAX_STAT_VALUE)
-	ld [hld], a
-	ret
-
 _LoadBattleFontsHPBar:
 	callfar LoadBattleFontsHPBar
 	ret
@@ -7069,6 +6915,15 @@ GiveExperiencePoints:
 	inc de
 	dec c
 	jr nz, .stat_exp_loop
+
+; a Pokemon at the highest level only gets stat exp
+	pop bc
+	ld hl, MON_LEVEL
+	add hl, bc
+	ld a, [hl]
+	cp MAX_LEVEL
+	jp nc, .next_mon
+	push bc
 	xor a
 	ldh [hMultiplicand + 0], a
 	ldh [hMultiplicand + 1], a
@@ -7277,7 +7132,6 @@ GiveExperiencePoints:
 	ld [wApplyStatLevelMultipliersToEnemy], a
 	call ApplyStatLevelMultiplierOnAllStats
 	callfar ApplyStatusEffectOnPlayerStats
-	callfar BadgeStatBoosts
 	callfar UpdatePlayerHUD
 	call EmptyBattleTextbox
 	call LoadTilemapToTempTilemap
@@ -7309,10 +7163,13 @@ GiveExperiencePoints:
 	hlcoord 11, 1
 	ld bc, 4
 	predef PrintTempMonStats
+	hlcoord 8, 11 ; the part of the exp bar next to the box
+	ld [hl], ' '
+	call CGBOnly_CopyTilemapAtOnce
 	ld c, 30
 	call DelayFrames
 	call WaitPressAorB_BlinkCursor
-	call SafeLoadTempTilemapToTilemap
+	call CloseBattleTextbox
 	xor a ; PARTYMON
 	ld [wMonType], a
 	ld a, [wCurSpecies]
@@ -7361,16 +7218,32 @@ GiveExperiencePoints:
 	jp ResetBattleParticipants
 
 .EvenlyDivideExpAmongParticipants:
-; count number of battle participants
+; count number of battle participants who can still gain experience
 	ld a, [wBattleParticipantsNotFainted]
 	ld b, a
 	ld c, PARTY_LENGTH
-	ld d, 0
+	ld de, 0
 .count_loop
+	push bc
+	push de
+	ld a, e
+	ld hl, wPartyMon1Level
+	call GetPartyLocation
+	ld a, [hl]
+	cp MAX_LEVEL
+	pop de
+	pop bc
+	jr c, .gains_exp
+	srl b
+	jr .counted
+.gains_exp
 	xor a
 	srl b
 	adc d
 	ld d, a
+.counted
+	inc e
+	ld a, d
 	dec c
 	jr nz, .count_loop
 	cp 2
@@ -7929,7 +7802,7 @@ PlaceExpBar:
 	sub $8
 	jr c, .next
 	ld b, a
-	ld a, $6a ; full bar
+	ld a, BATTLE_UI_EXP_FULL_TILE
 	ld [hld], a
 	dec c
 	jr z, .finish
@@ -7942,11 +7815,11 @@ PlaceExpBar:
 	jr .skip
 
 .loop2
-	ld a, $62 ; empty bar
+	ld a, BATTLE_UI_EXP_EMPTY_TILE
 
 .skip
 	ld [hld], a
-	ld a, $62 ; empty bar
+	ld a, BATTLE_UI_EXP_EMPTY_TILE
 	dec c
 	jr nz, .loop2
 
@@ -8046,7 +7919,6 @@ CallDoBattle: ; unreferenced
 	ret
 
 BattleIntro:
-	farcall StubbedTrainerRankings_Battles ; mobile
 	call LoadTrainerOrWildMonPic
 	xor a
 	ld [wTempBattleMonSpecies], a
@@ -8071,8 +7943,8 @@ BattleIntro:
 	xor a
 	ldh [hBGMapMode], a
 	call EmptyBattleTextbox
-	hlcoord 9, 7
-	lb bc, 5, 11
+	hlcoord 8, 7
+	lb bc, 5, 12
 	call ClearBox
 	hlcoord 1, 0
 	lb bc, 4, 10
@@ -8127,7 +7999,6 @@ BackUpBGMap2:
 
 InitEnemyTrainer:
 	ld [wTrainerClass], a
-	farcall StubbedTrainerRankings_TrainerBattles
 	xor a
 	ld [wTempEnemyMonSpecies], a
 	callfar GetTrainerAttributes
@@ -8183,7 +8054,6 @@ InitEnemyTrainer:
 InitEnemyWildmon:
 	ld a, WILD_BATTLE
 	ld [wBattleMode], a
-	farcall StubbedTrainerRankings_WildBattles
 	call LoadEnemyMon
 	ld hl, wEnemyMonMoves
 	ld de, wWildMonMoves
@@ -8359,7 +8229,6 @@ CheckPayDay:
 	ret
 
 ShowLinkBattleParticipantsAfterEnd:
-	farcall StubbedTrainerRankings_LinkBattles
 	farcall BackupGSBallFlag
 	ld a, [wCurOTMon]
 	ld hl, wOTPartyMon1Status
@@ -8389,17 +8258,14 @@ DisplayLinkBattleResult:
 	jr c, .win ; WIN
 	jr z, .lose ; LOSE
 	; DRAW
-	farcall StubbedTrainerRankings_ColosseumDraws
 	ld de, .Draw
 	jr .store_result
 
 .win
-	farcall StubbedTrainerRankings_ColosseumWins
 	ld de, .YouWin
 	jr .store_result
 
 .lose
-	farcall StubbedTrainerRankings_ColosseumLosses
 	ld de, .YouLose
 	jr .store_result
 
@@ -8606,6 +8472,7 @@ ReadAndPrintLinkBattleRecord:
 	db "TOTAL  WIN LOSE DRAW@"
 
 BattleEnd_HandleRoamMons:
+	farcall WildEndLegendBattle
 	ld a, [wBattleType]
 	cp BATTLETYPE_ROAMING
 	jr nz, .not_roaming
@@ -9124,8 +8991,6 @@ BattleStartMessage:
 	cp BATTLETYPE_FISH
 	jr nz, .NotFishing
 
-	farcall StubbedTrainerRankings_HookedEncounters
-
 	ld hl, HookedPokemonAttackedText
 	jr .PrintBattleStartText
 
@@ -9143,11 +9008,5 @@ BattleStartMessage:
 	farcall BattleStart_TrainerHuds
 	pop hl
 	call StdBattleTextbox
-
-	call IsMobileBattle2
-	ret nz
-
-	ld c, $2 ; start
-	farcall Mobile_PrintOpponentBattleMessage
 
 	ret
