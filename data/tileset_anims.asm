@@ -12,16 +12,36 @@ DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
 DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
 DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
 
+DEF NUM_WILDS_ANIM_FRAMES EQU 20
+
 TilesetWildsAnim:
+	tileframe AnimateWildsStart
 for n, 0, 16, 4
 	tileframe AnimateWildsShoreTiles, n
 endr
-	tileframe WaitTileAnimation
 	tileframe AnimateWildsWaterTile
 	tileframe AnimateFlowerTile
 for n, NUM_WILDS_SHALLOWS_TILES
 	tileframe AnimateWildsShallowsTile, WildsShallows + n * WILDS_SHALLOWS_LENGTH
 endr
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+	assert @ - TilesetWildsAnim == NUM_WILDS_ANIM_FRAMES * 4
+; near volcanoes, after AnimateWildsStart
+for n, 0, 16, 4
+	tileframe AnimateWildsShoreTiles, n
+endr
+	tileframe AnimateWildsWaterTile
+for n, 0, NUM_WILDS_SHALLOWS_TILES - 1, 2
+	tileframe AnimateTwoWildsShallowsTiles, WildsShallows + n * WILDS_SHALLOWS_LENGTH
+endr
+	tileframe AnimateWildsShallowsTile, WildsShallows + (NUM_WILDS_SHALLOWS_TILES - 1) * WILDS_SHALLOWS_LENGTH
+	assert NUM_WILDS_SHALLOWS_TILES % 2 == 1
+for n, 0, NUM_WILDS_LAVA_SHORE_TILES + 3, 4
+	tileframe AnimateFourWildsLavaTiles, n
+endr
+	tileframe AnimateWildsLavaTile, NUM_WILDS_LAVA_SHORE_TILES + 3
+	assert (NUM_WILDS_LAVA_SHORE_TILES + 4) % 4 == 1
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 

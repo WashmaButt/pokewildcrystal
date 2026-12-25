@@ -49,7 +49,7 @@ DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c
-; $0d is free
+DEF WILDS_BLOCK_LAVA_SHORE    EQU $0d ; its skin is one of 14, by the mask of the corners in lava
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
 DEF WILDS_BLOCK_SNOWY_CAVE    EQU $0f ; an entrance away from cliffs
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
@@ -106,6 +106,12 @@ DEF WILDS_EXTRA_TILES         EQU $c8 ; to $e7
 DEF WILDS_FLOWER_TILE         EQU $04
 DEF WILDS_WATER_TILE          EQU $15
 DEF WILDS_SHORE_TILES         EQU $74
+DEF WILDS_LAVA_TILES          EQU 438 ; four of lava, then the shores
+DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
+; wWildVolcanoColors: the palettes that have other colors now
+	const_def
+	const WILD_VOLCANO_LAVA_F   ; 0: PAL_BG_RED
+	const WILD_VOLCANO_GROUND_F ; 1: PAL_BG_GRAY
 ; where they are in VRAM
 DEF WILDS_SHORE_TILE          EQU $13 ; in vTiles5
 DEF NUM_WILDS_SHORE_TILES     EQU 16
@@ -114,6 +120,11 @@ DEF NUM_WILDS_SHORE_TILES     EQU 16
 DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
 DEF WILDS_WATER_LEVEL    EQU 74  ; below this is water
 DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
+; lava, only where the volcano around it is flat; see WildPlaceBlocks
+DEF WILDS_LAVA_MIN_LEVEL  EQU 128
+DEF WILDS_LAVA_MAX_LEVEL  EQU 130 ; not from here up...
+DEF WILDS_LAVA_HIGH_LEVEL EQU 142 ; ...but from here up again, on top of cliffs
+DEF WILDS_LAVA_VEGETATION EQU 78  ; it takes the place of tall grass
 DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
 DEF WILDS_SWAMP_LEVEL    EQU 88  ; below this, forests are swamps
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
@@ -137,6 +148,7 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
 DEF WILDS_HOT  EQU 94 ; from here up is desert
+DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
 DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
 DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...
 DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this

@@ -55,9 +55,37 @@ WildVariantSkins:
 	db $00, $38, $00, $38, $00, $38, $00, $00
 	db $00, $39, $3a, $3b, $00, $39, $3a, $3b
 	db $00, $3c, $3d, $00, $3c, $3d, $00, $3c
-	db $00, $3e, $00, $3e, $00, $3e, $00, $3e
-	db $00, $00, $00, $3f, $00, $00, $00, $00
+	db $00, $3e, $00, $52, $00, $3e, $00, $52
+	db $00, $00, $3f, $51, $00, $50, $00, $51
 	db $00, $40, $41, $00, $40, $41, $00, $40
 	assert @ - WildVariantSkins <= $100
 
-DEF NUM_WILDS_SKINS_USED EQU 322
+DEF NUM_WILDS_SKINS_USED EQU 339
+DEF WILDS_LAVA_SHORE_SKINS EQU $142 ; for each mask of corners, from 1 to 14
+
+; what WildCheckVolcano has to know about a block
+	const_def
+	const WILD_COLORS_VOLCANO_F ; 0
+	const WILD_COLORS_GRAY_F    ; 1: it needs the usual PAL_BG_GRAY
+	const WILD_COLORS_RED_F     ; 2: it needs the usual PAL_BG_RED; flowers don't count
+
+	align 8
+WildBlockColors:
+	table_width 1
+	db 0, 0, 6, 6, 6, 6, 0, 0, 2, 0, 0, 2, 4, 1, 2, 2 ; $00
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $10
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $20
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2 ; $30
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $40
+	db 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0 ; $50
+	db 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2 ; $60
+	db 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ; $70
+	db 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $80
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $90
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2 ; $a0
+	db 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0 ; $b0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $c0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $d0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2 ; $e0
+	db 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 2 ; $f0
+	assert_table_length $100

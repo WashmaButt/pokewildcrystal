@@ -28,7 +28,7 @@ LoadSpecialMapPalette:
 	jr nc, .wilds_underground
 	cp TILESET_WILDS_CAVE
 	jr nc, .wilds_dungeon
-	jr .do_nothing
+	jp .do_nothing
 
 .pokecom_2f
 	call LoadPokeComPalette
@@ -73,6 +73,7 @@ LoadSpecialMapPalette:
 .wilds
 	ld hl, WildsPalette
 	call LoadWildsPalette
+	call WildLoadVolcanoColors
 	scf
 	ret
 
@@ -240,6 +241,58 @@ NavelRockPalette:
 ; from Polished Crystal, like its tiles and blocks
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/navel_rock.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildLoadVolcanoColors::
+; Replace the palettes in wBGPals1 that volcanoes use.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wTimeOfDayPal)
+	ldh [rWBK], a
+	ld a, [wWildVolcanoColors]
+	ld b, a
+	ld a, [wTimeOfDayPal]
+	maskbits NUM_DAYTIMES
+	ld c, a
+	ld a, BANK(wBGPals1)
+	ldh [rWBK], a
+	bit WILD_VOLCANO_LAVA_F, b
+	call nz, .Load
+	pop af
+	ldh [rWBK], a
+	ret
+
+.Load:
+	ld a, c
+	swap a
+	assert 2 palettes == 1 << 4
+	add LOW(WildsVolcanoPalettes)
+	ld l, a
+	adc HIGH(WildsVolcanoPalettes)
+	sub l
+	ld h, a
+	ld de, wBGPals1 palette PAL_BG_GRAY
+	assert PAL_BG_RED == PAL_BG_GRAY + 1
+	bit WILD_VOLCANO_GROUND_F, b
+	ld bc, 2 palettes
+	jp nz, CopyBytes
+	ld c, 1 palettes
+	add hl, bc
+	ld de, wBGPals1 palette PAL_BG_RED
+	call CopyBytes
+; The ground at the shores has to look like the rest.
+	ld hl, wBGPals1 palette PAL_BG_GRAY color 0
+	ld de, wBGPals1 palette PAL_BG_RED color 0
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+	ret
+
+WildsVolcanoPalettes:
+	table_width 2 palettes
+INCLUDE "gfx/tilesets/wilds_volcano.pal"
 	assert_table_length NUM_DAYTIMES
 
 WildsPalette:

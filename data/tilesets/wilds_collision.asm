@@ -11,7 +11,7 @@
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 0a
 	tilecoll FLOOR, FLOOR, BERRY_TREE, FLOOR ; 0b
 	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 0c
-	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 0d
+	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 0d (see WildGetLavaCollision)
 	tilecoll WALL, WALL, WALL, WALL ; 0e
 	tilecoll CAVE_74, WALL, FLOOR, FLOOR ; 0f
 	tilecoll SHALLOW_WATER, FLOOR, FLOOR, FLOOR ; 10

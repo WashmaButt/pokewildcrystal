@@ -453,6 +453,72 @@ WildsGetScreenSkins:
 	ld h, a
 	ret
 
+WildGetLavaCollision::
+; Return the collision of the tile at d, e, which is at a shore of lava, in c.
+	call GetBlockLocation
+	ld bc, wWildBlockSkins - wOverworldMapBlocks
+	add hl, bc
+	ld c, [hl]
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSkinList)
+	ldh [rWBK], a
+	ld b, HIGH(wWildSkinList)
+	assert LOW(wWildSkinList) == 0
+	ld a, [bc]
+	sub LOW(WILDS_LAVA_SHORE_SKINS) - 1
+	ld c, a ; mask of the corners in lava
+	pop af
+	ldh [rWBK], a
+	bit 0, e
+	jr z, .upper
+	srl c
+	srl c
+.upper
+	bit 0, d
+	jr z, .left
+	srl c
+.left
+	bit 0, c
+	ld c, COLL_WALL
+	ret nz
+	ld c, COLL_FLOOR
+	ret
+
+WildCheckVolcano:
+; Set wWildVolcanoColors. If there's a volcano, PAL_BG_RED has the colors of lava, and PAL_BG_GRAY has
+; those of its rock, unless something else in the area needs the usual ones.
+	ld hl, wOverworldMapBlocks
+	ld d, HIGH(WildBlockColors)
+	assert LOW(WildBlockColors) == 0
+	ld b, 0
+	ld c, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4
+	assert WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE % 4 == 0 && WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4 < $100
+.loop
+rept 4
+	ld e, [hl]
+	inc hl
+	ld a, [de]
+	or b
+	ld b, a
+endr
+	dec c
+	jr nz, .loop
+	ld a, b
+	ld b, 0
+	bit WILD_COLORS_VOLCANO_F, a
+	jr z, .done
+	bit WILD_COLORS_RED_F, a
+	jr nz, .done
+	set WILD_VOLCANO_LAVA_F, b
+	bit WILD_COLORS_GRAY_F, a
+	jr nz, .done
+	set WILD_VOLCANO_GROUND_F, b
+.done
+	ld a, b
+	ld [wWildVolcanoColors], a
+	ret
+
 WildLoadSkins::
 ; Choose a skin for every block in wOverworldMapBlocks, and get their tiles into VRAM.
 ; wWildBlockSkins has the hashes of the blocks.
@@ -461,6 +527,7 @@ WildLoadSkins::
 	xor a
 	ld [wWildPlainSkins], a
 	ld [wWildSlotQueueLength], a
+	call WildCheckVolcano
 	call .Load
 	jr nc, .done
 ; There are too many tiles. Start over without the variants.
@@ -550,6 +617,12 @@ WildChooseSkins:
 	ld bc, wWildBlockSkins
 .loop
 	ld e, [hl]
+	ld a, e
+	cp WILDS_BLOCK_LAVA_SHORE
+	jr z, .lava_shore
+	cp WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
+	jr z, .flowers
+.got_look
 	ld d, HIGH(WildBlockVariants)
 	assert LOW(WildBlockVariants) == 0
 	ld a, [de]
@@ -590,6 +663,24 @@ WildChooseSkins:
 	jr nz, .berry_loop
 	and a
 	ret
+
+.lava_shore
+; The hash is the mask of its corners.
+	ld a, [bc]
+	add LOW(WILDS_LAVA_SHORE_SKINS) - 1
+	ld e, a
+	assert HIGH(WILDS_LAVA_SHORE_SKINS) == HIGH(WILDS_LAVA_SHORE_SKINS + 13) && HIGH(WILDS_LAVA_SHORE_SKINS) == 1
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jr .got_skin
+
+.flowers
+; There are none near volcanoes, which need their palette.
+	ld a, [wWildVolcanoColors]
+	and a
+	jr z, .got_look
+	assert WILDS_DETAIL == WILDS_GROUND + 1
+	dec e
+	jr .got_look
 
 .variants
 ; a = row of WildVariantSkins; the hash chooses the column

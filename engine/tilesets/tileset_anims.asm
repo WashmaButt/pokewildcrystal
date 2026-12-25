@@ -325,6 +325,8 @@ AnimateWildsShallowsTile:
 	ld a, [de]
 	and a
 	ret z
+.got_slot
+; Write the tile at hl to slot a.
 	cp WILDS_BANK_1_SLOTS
 	jr c, .bank_0
 	sub WILDS_BANK_1_SLOTS
@@ -349,6 +351,111 @@ AnimateWildsShallowsTile:
 	add hl, hl
 	add hl, hl
 	jp WriteTile
+
+AnimateWildsStart:
+; Near a volcano, use the rest of TilesetWildsAnim, which has lava, too.
+	ld a, [wWildVolcanoColors]
+	and a
+	ret z
+	ld a, NUM_WILDS_ANIM_FRAMES
+	ldh [hTileAnimFrame], a
+	ret
+
+AnimateTwoWildsShallowsTiles:
+	push de
+	call AnimateWildsShallowsTile
+	xor a
+	ldh [rVBK], a
+	inc a ; BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	pop de
+	ld hl, WILDS_SHALLOWS_LENGTH
+	add hl, de
+	ld d, h
+	ld e, l
+	jp AnimateWildsShallowsTile
+
+AnimateFourWildsLavaTiles:
+rept 3
+	push de
+	call AnimateWildsLavaTile
+	pop de
+	inc e
+endr
+	; fallthrough
+
+AnimateWildsLavaTile:
+; Update tile e of WILDS_LAVA_TILES: first the four of lava, then the shores. Like those of shallow
+; water, they have places in VRAM only while the area needs them.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld d, 0
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a
+	ld hl, wWildTileSlots + WILDS_LAVA_TILES
+	add hl, de
+	ld a, [hl]
+	and a
+	jr z, .done
+	push af ; slot
+	ld a, BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	ld a, [wTileAnimationTimer]
+	and %111
+	ld l, a
+	ld h, d
+	ld a, e
+	sub 4
+	jr nc, .shore
+; There are eight frames of the first tile, then of the next one.
+	ld a, e
+	add a
+	add a
+	add a
+	add l
+	ld l, a
+	ld de, WildsUndergroundLavaTiles
+	jr .got_frame
+
+.shore
+	ld e, a
+	add hl, hl
+	push de
+	ld de, .ShoreFrames
+	add hl, de
+	pop de
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	add hl, de
+	ld de, UndergroundLavaShoreTiles
+.got_frame
+rept 4
+	add hl, hl
+endr
+	assert TILE_SIZE == 1 << 4
+	add hl, de
+	xor a
+	ldh [rVBK], a
+	pop af
+	jp AnimateWildsShallowsTile.got_slot
+
+.done
+	ld a, BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	ret
+
+.ShoreFrames:
+; the first tile for each value of the timer, like UndergroundLavaShores
+	dw 0 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 0 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 1 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 1 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 3 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 2 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 5 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+	dw 4 * NUM_UNDERGROUND_LAVA_SHORE_TILES
 
 GetWildsShoreFrame:
 ; Point hl to the current one of the frames at hl. Preserves bc and de.

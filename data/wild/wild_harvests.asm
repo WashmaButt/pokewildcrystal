@@ -145,6 +145,7 @@ WildHarvests:
 ; volcano
 	harvest $056, SMASH, VOLCANIC_ROCK
 	harvest $13e, SMASH, VOLCANIC_ROCK
+	harvest $152, SMASH, VOLCANIC_ROCK
 	harvest $057, SMASH, VOLCANIC_ROCK
 ; beach
 	harvest $02e, DIG,   BEACH

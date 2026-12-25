@@ -1703,6 +1703,9 @@ GetCoordTileCollision::
 	ld a, [hl]
 	and a
 	jr z, .nope
+	cp WILDS_BLOCK_LAVA_SHORE
+	jr z, .lava
+.got_block
 	ld l, a
 	ld h, 0
 	add hl, hl
@@ -1725,6 +1728,15 @@ GetCoordTileCollision::
 .nocarry2
 	ld a, [wTilesetCollisionBank]
 	call GetFarByte
+	ret
+
+.lava
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	ld a, WILDS_BLOCK_LAVA_SHORE
+	jr nz, .got_block
+	farcall WildGetLavaCollision
+	ld a, c
 	ret
 
 .nope

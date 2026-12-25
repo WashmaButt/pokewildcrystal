@@ -2060,7 +2060,7 @@ wOBP1:: db
 
 wBattleAfterAnim:: db
 
-	ds 1
+wWildVolcanoColors:: db ; WILD_VOLCANO_*_F
 
 wOptions::
 ; bit 0-2: number of frames to delay when printing text

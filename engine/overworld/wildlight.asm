@@ -1324,6 +1324,7 @@ WildApplyLightPals:
 	ld de, wBGPals1
 	ld bc, PAL_BG_TEXT palettes
 	call FarCopyBytes
+	farcall WildLoadVolcanoColors
 	ld a, TRUE
 	ld c, 8
 	call WildCopyLightPals
@@ -1375,6 +1376,12 @@ WildCopyLightPals:
 	ld hl, wBGPals1
 	dec b
 	jr nz, .got_table
+	cp PAL_BG_RED + 1
+	assert PAL_BG_GRAY == 0 && PAL_BG_RED == 1
+	jr nc, .usual_colors
+	call .CheckVolcano
+	jr nz, .volcano
+.usual_colors
 	ld hl, wWildLightBrightness
 	ld c, [hl]
 	swap c
@@ -1383,6 +1390,7 @@ WildCopyLightPals:
 	ld hl, WildLightPalettes
 .got_table
 	call .GetPalette
+.got_light
 	ld d, h
 	ld e, l
 	pop af
@@ -1404,6 +1412,28 @@ WildCopyLightPals:
 	jr nz, .loop
 	ret
 
+.volcano
+	ld hl, wWildLightBrightness
+	ld c, [hl]
+	swap c ; 2 palettes each
+	ld b, 0
+	ld hl, WildVolcanoLightPalettes
+	add hl, bc
+	call .GetPalette
+	jr .got_light
+
+.CheckVolcano:
+; Return nz if palette a has the colors of a volcano. Clobbers only hl.
+	ld hl, wWildVolcanoColors
+	assert WILD_VOLCANO_LAVA_F == 0 && WILD_VOLCANO_GROUND_F == 1
+	and a
+	jr z, .gray
+	bit WILD_VOLCANO_LAVA_F, [hl]
+	ret
+.gray
+	bit WILD_VOLCANO_GROUND_F, [hl]
+	ret
+
 .GetPalette:
 ; Point hl to palette a from there.
 	add a
@@ -1419,6 +1449,17 @@ WildLightPalettes:
 ; the day and night colors mixed, with a warm tint; three times, from dim to bright
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_light.pal"
+	assert_table_length NUM_WILD_LIGHT_LEVELS
+
+WildVolcanoLightPalettes:
+; likewise, for the rock and lava of volcanoes
+	table_width 2 palettes
+	RGB 08,06,08, 13,09,10, 05,03,06, 01,00,02
+	RGB 08,06,08, 31,21,06, 26,08,03, 06,01,03
+	RGB 11,08,08, 18,11,10, 07,04,05, 02,01,02
+	RGB 11,08,08, 31,22,07, 27,08,03, 07,02,02
+	RGB 16,11,09, 25,16,11, 11,06,05, 03,02,02
+	RGB 16,11,09, 31,25,08, 29,10,03, 09,02,02
 	assert_table_length NUM_WILD_LIGHT_LEVELS
 
 WildLightAttrmap::

@@ -118,7 +118,7 @@ WildBiomeScatter:
 	db  72, 100, 236,  78 ; BIOME_DEEP_FOREST
 	db  30,  52, 220,  74 ; BIOME_SWAMP
 	db  26,  54, 238,  80 ; BIOME_GRAVEYARD
-	db   8,  30, 255,  84 ; BIOME_VOLCANO (lava instead of grass)
+	db   8,  30,   0,   0 ; BIOME_VOLCANO (it has lava instead)
 	assert_table_length NUM_BLOCK_BIOMES
 
 WildBiomeBerryTrees:
@@ -1543,6 +1543,10 @@ WildPlaceBlocks:
 	jp .got_block
 
 .plateau
+	ld a, d
+	cp BIOME_VOLCANO
+	jp z, .volcano
+.no_lava
 	push hl
 	ld a, d
 	add a
@@ -1595,7 +1599,13 @@ WildPlaceBlocks:
 	ld b, WILDS_SINGLE_TREE
 	cp [hl]
 	jr c, .got_scatter
+; Volcanoes have neither details nor grass; .volcano has put the lava there.
+	ld a, d
+	cp BIOME_VOLCANO
+	ld b, WILDS_GROUND
+	jr z, .got_scatter
 	inc hl
+	ld a, [wWildGenHash]
 	ld b, WILDS_DETAIL
 	cp [hl]
 	jr nc, .check_grass
@@ -1615,9 +1625,6 @@ WildPlaceBlocks:
 	ld a, c
 	and a
 	jr z, .no_grass
-	ld a, d
-	cp BIOME_VOLCANO
-	jr z, .lava
 	ld hl, WildGrassMasks
 	ld b, 0
 	add hl, bc
@@ -1643,12 +1650,6 @@ WildPlaceBlocks:
 	pop hl
 	jp .got_block
 
-.lava
-; Only whole blocks have lava.
-	ld a, c
-	cp %1111
-	jr nz, .got_scatter
-	ld b, WILDS_DETAIL
 .got_scatter
 	pop hl
 	ld a, d
@@ -1700,8 +1701,76 @@ WildPlaceBlocks:
 	set 2, c
 	ret
 
+.volcano
+; Lava goes around rocks, so it comes first. Whether a corner has any depends on nothing else, so
+; it always closes up.
+	push hl
+	call .CheckLava
+	rl b ; top left
+	inc l
+	call .CheckLava
+	rl b ; top right
+	ld a, l
+	add WILDS_ROW_STRIDE - 1
+	ld l, a
+	jr nc, .no_lava_carry
+	inc h
+.no_lava_carry
+	call .CheckLava
+	rl b ; bottom left
+	inc l
+	call .CheckLava
+	rl b ; bottom right
+	pop hl
+	ld a, b
+	and %1111
+	jp z, .no_lava
+	cp %1111
+	ld a, WILDS_BIOME_BLOCKS + BIOME_VOLCANO * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
+	jp z, .got_block
+; The first corner is in the lowest bit of a mask.
+	xor a
+rept 4
+	rr b
+	rla
+endr
+	ld [wWildGenHash], a ; for WildChooseSkins
+	ld a, WILDS_BLOCK_LAVA_SHORE
+	jp .got_block
+
+.CheckLava:
+; Return carry if the corner at hl has lava. Preserves b, d and hl.
+	ld e, l
+	ld a, [hl] ; WILDS_ELEVATION
+	cp WILDS_LAVA_HIGH_LEVEL
+	jr nc, .flat
+	cp WILDS_LAVA_MAX_LEVEL
+	jr nc, .lava_done
+	cp WILDS_LAVA_MIN_LEVEL
+	ccf
+	jr nc, .lava_done
+.flat
+	ld a, l
+	add WILDS_TEMPERATURE
+	ld l, a
+	ld a, [hl]
+	cp WILDS_LAVA_HOT
+	ccf
+	jr nc, .lava_done
+	ld a, l
+	add WILDS_VEGETATION - WILDS_TEMPERATURE
+	ld l, a
+	ld a, [hl]
+	cp WILDS_LAVA_VEGETATION
+	ccf
+.lava_done
+	ld l, e
+	ret
+
 WildGetBlockBiome:
 ; Return the BIOME_* of block a, or carry if it doesn't belong to one.
+	cp WILDS_BLOCK_LAVA_SHORE
+	jr z, .volcano
 	cp WILDS_BLOCK_BEACH
 	ret c
 	cp WILDS_LARGE_TREE_BLOCKS
@@ -1719,6 +1788,11 @@ WildGetBlockBiome:
 
 .beach
 	ld a, BIOME_BEACH
+	and a
+	ret
+
+.volcano
+	ld a, BIOME_VOLCANO
 	and a
 	ret
 
