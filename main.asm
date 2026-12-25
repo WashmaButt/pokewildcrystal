@@ -562,6 +562,11 @@ INCLUDE "engine/overworld/wildskymap.asm"
 INCLUDE "engine/overworld/wildskyanims.asm"
 
 
+SECTION "Wild Underground Map", ROMX
+
+INCLUDE "engine/overworld/wildundergroundmap.asm"
+
+
 SECTION "Wild Scenes", ROMX
 
 INCLUDE "engine/overworld/wildscenes.asm"

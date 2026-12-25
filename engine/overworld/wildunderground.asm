@@ -29,7 +29,7 @@
 
 DEF UNDERGROUND_CELL_SIZE EQU 32
 DEF UNDERGROUND_SEED      EQU $a7 ; xored with every byte of wWildSeed
-DEF UNDERGROUND_VERSION   EQU 4 ; increase this when places in it change
+DEF UNDERGROUND_VERSION   EQU 4 ; increase this when places in it change (and clear wWildUndergroundExplored)
 DEF UNDERGROUND_CELLS_IN_REACH EQU 3 ; tunnels start this far away
 
 ; bits of UNDERGROUND_FEATURES
@@ -103,17 +103,8 @@ WildMakeUnderground::
 	pop af
 	ld [wMapTileset], a
 	call UndergroundFindEntrances
-
-	ld hl, wWildSeed
-	ld de, wWildGenSeed
-	ld b, 4
-.seed_loop
-	ld a, [hli]
-	xor UNDERGROUND_SEED
-	ld [de], a
-	inc de
-	dec b
-	jr nz, .seed_loop
+	farcall WildMarkExplored
+	call UndergroundSetSeed
 	ld a, [wWildOriginX]
 	sub UNDERGROUND_MARGIN
 	ld [wWildGenX], a
@@ -126,10 +117,9 @@ WildMakeUnderground::
 	push af
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
-	farcall WildUndergroundNoise
-	call UndergroundDigTunnels
-	ld hl, UndergroundDigCell
-	call UndergroundForEachCell
+	ld a, UNDERGROUND_CORNERS
+	ld [wWildGenSize], a
+	call UndergroundMakeCorners
 	call UndergroundTrimPools
 	call UndergroundDigLadders
 	call UndergroundPlaceBlocks
@@ -142,6 +132,135 @@ WildMakeUnderground::
 	call UndergroundPlaceLairs
 	call UndergroundPlaceLadders
 	farcall WildRemoveHarvested
+	ret
+
+UndergroundMakeCorners:
+; Set the UNDERGROUND_FEATURES of wWildGenSize rows of corners from wWildGenX, wWildGenY.
+	farcall WildUndergroundNoise
+	call UndergroundDigTunnels
+	ld hl, UndergroundDigCell
+	jp UndergroundForEachCell
+
+UndergroundSetSeed:
+	ld hl, wWildSeed
+	ld de, wWildGenSeed
+	ld b, 4
+.loop
+	ld a, [hli]
+	xor UNDERGROUND_SEED
+	ld [de], a
+	inc de
+	dec b
+	jr nz, .loop
+	ret
+
+WildStartUndergroundMap::
+; Find the lairs for the map.
+	call UndergroundSetSeed
+	jp UndergroundFindLairs
+
+WildMakeUndergroundMapArea::
+; Set the UNDERGROUND_FEATURES of the area at wWildGenX, wWildGenY. This is called from WRAM bank 2.
+; Return its biome in c. If wUndergroundMapMargin isn't 0, there are UNDERGROUND_MARGIN corners around
+; it, and WildFindUndergroundEntrances has been called. Then turn wUndergroundEntrances into ladders.
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	call UndergroundSetSeed
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	ld a, [wWildGenX]
+	call UndergroundGetCell
+	ld d, a
+	ld a, [wWildGenY]
+	call UndergroundGetCell
+	ld e, a
+	call UndergroundGetCellBiome
+	ld c, a
+	push bc
+	ld a, [wUndergroundMapMargin]
+	ld b, a
+	add a
+	add WILDS_AREA_SIZE + 1
+	ld [wWildGenSize], a
+	ld hl, wWildGenX
+	ld a, [hl]
+	sub b
+	ld [hli], a
+	assert wWildGenX + 1 == wWildGenY
+	ld a, [hl]
+	sub b
+	ld [hl], a
+	push bc
+	call UndergroundMakeCorners
+	pop af
+	and a
+	call nz, .GetLadders
+	pop bc
+	ret
+
+.GetLadders:
+	call UndergroundDigLadders
+	ld a, [wUndergroundNumEntrances]
+	ld b, a
+	ld hl, wUndergroundEntrances
+.loop
+	ld d, [hl]
+	inc hl
+	ld e, [hl]
+	call UndergroundGetLadder
+	ld a, e
+	ld [hld], a
+	ld a, d
+	ld [hli], a
+	inc hl
+	inc hl
+	dec b
+	jr nz, .loop
+	ret
+
+WildFindUndergroundEntrances::
+; List the entrances in the area at d, e in wUndergroundEntrances. This is called from WRAM bank 2, and
+; replaces wOverworldMapBlocks.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildOriginX)
+	ldh [rWBK], a
+	ld hl, wWildOriginX
+	ld a, [hl]
+	ld [hl], d
+	inc hl
+	ld b, [hl]
+	ld [hl], e
+	ld c, a
+	push bc
+	ld a, [wMapNumber]
+	ld b, a
+	ld a, [wMapTileset]
+	ld c, a
+	push bc
+	ld a, d
+	or e
+	ld a, MAP_WILDS_CAMP
+	jr z, .got_map
+	ld a, MAP_WILDS
+.got_map
+	ld [wMapNumber], a
+	ld a, TILESET_WILDS
+	ld [wMapTileset], a
+	farcall WildFindSurfaceCaves
+	call UndergroundFindEntrances
+	pop bc
+	ld a, b
+	ld [wMapNumber], a
+	ld a, c
+	ld [wMapTileset], a
+	pop bc
+	ld a, c
+	ld [wWildOriginX], a
+	ld a, b
+	ld [wWildOriginY], a
+	pop af
+	ldh [rWBK], a
 	ret
 
 UndergroundHash:
@@ -731,9 +850,13 @@ UndergroundDigTunnels:
 ; Start UNDERGROUND_FEATURES with the tunnels that aren't between two cells.
 	ld hl, wWildGenRows + UNDERGROUND_TUNNELS
 	ld de, wWildGenRows + UNDERGROUND_FEATURES
-	ld b, UNDERGROUND_CORNERS
+	ld a, [wWildGenSize]
+	ld b, a
 .row
-	ld c, UNDERGROUND_CORNERS
+	push hl
+	push de
+	ld a, [wWildGenSize]
+	ld c, a
 .column
 	ld a, [hli]
 	sub UNDERGROUND_TUNNEL
@@ -744,18 +867,19 @@ UndergroundDigTunnels:
 	inc de
 	dec c
 	jr nz, .column
+	pop de
+	pop hl
 	ld a, l
-	add WILDS_ROW_STRIDE - UNDERGROUND_CORNERS
+	add WILDS_ROW_STRIDE
 	ld l, a
+	ld e, UNDERGROUND_FEATURES
 	jr nc, .no_carry
 	inc h
+	jr .got_row
 .no_carry
-	ld a, e
-	add WILDS_ROW_STRIDE - UNDERGROUND_CORNERS
-	ld e, a
-	jr nc, .no_carry2
-	inc d
-.no_carry2
+	set 7, e
+.got_row
+	ld d, h
 	dec b
 	jr nz, .row
 	ret
@@ -920,7 +1044,7 @@ UndergroundDigCell:
 ; Leave out what's not in wWildGenRows from the range b to c of a cell that starts at a.
 ; Return no carry if there is nothing left.
 	ld e, a
-	ld a, UNDERGROUND_CORNERS
+	ld a, [wWildGenSize]
 	sub e
 	cp c
 	jr nc, .got_end

@@ -685,9 +685,7 @@ endr
 	assert_table_length NUM_BIOMES
 
 WildUndergroundNoise::
-; Work out the layers for the underground. This is called from WRAM bank 2.
-	ld a, UNDERGROUND_CORNERS
-	ld [wWildGenSize], a
+; Work out the layers for wWildGenSize corners of the underground. This is called from WRAM bank 2.
 	ld hl, WildUndergroundNoiseLayers
 	ld b, NUM_WILDS_UNDERGROUND_LAYERS
 	; fallthrough

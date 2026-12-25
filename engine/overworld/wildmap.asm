@@ -7,7 +7,8 @@
 ;   of both coordinates.
 ; Areas are drawn from wWildSeed once the player has been there.
 ;
-; Above the clouds it shows the islands instead (see engine/overworld/wildskymap.asm).
+; Above the clouds it shows the islands instead (see engine/overworld/wildskymap.asm), and in the
+; underground its rooms and tunnels (see engine/overworld/wildundergroundmap.asm).
 
 DEF WILDS_MAP_COLUMN EQU 2
 DEF WILDS_MAP_ROW    EQU 1
@@ -34,7 +35,7 @@ DEF NUM_WILDS_MAP_PAGE_TILES EQU const_value
 DEF WILDS_MAP_TITLE_TILE  EQU $10 ; 16 tiles
 DEF WILDS_MAP_FOOTER_TILE EQU $20 ; 16 tiles
 
-WildMarkExplored:
+WildMarkExplored::
 ; Remember that the player has been in the current area.
 	call WildGetAreaNumber
 	call WildGetExploredFlag
@@ -65,9 +66,17 @@ WildGetExploredFlag:
 	ld hl, wWildSky
 	inc [hl]
 	dec [hl]
-	ld hl, wWildExplored
-	jr z, .got_flags
 	ld hl, wWildSkyExplored
+	jr nz, .got_flags
+	push af
+	ld hl, wMapTileset
+	ld a, [hl]
+	cp TILESET_WILDS_UG_ROCK
+	ld hl, wWildExplored
+	jr c, .got_surface
+	ld hl, wWildUndergroundExplored
+.got_surface
+	pop af
 .got_flags
 	add l
 	ld l, a
@@ -117,7 +126,13 @@ WildShowMap::
 	ld hl, WildMapPals
 	ld a, [wWildSky]
 	and a
-	jr z, .got_pals
+	jr nz, .sky_pals
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr c, .got_pals
+	ld hl, WildUndergroundMapPals
+	jr .got_pals
+.sky_pals
 	ld hl, WildSkyMapPals
 .got_pals
 	ld de, wBGPals1
@@ -170,6 +185,11 @@ WildShowMap::
 	call PlaySFX
 	call ClearBGPalettes
 	call ClearSprites
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	ret c
+; That map has used wOverworldMapBlocks.
+	farcall WildMakeUnderground
 	ret
 
 .LoadGFX:
@@ -194,7 +214,7 @@ WildShowMap::
 
 	ld hl, WildMapMarkersGFX
 	ld de, vTiles0
-	ld bc, 3 tiles
+	ld bc, 5 tiles
 	call CopyBytes
 	ld hl, WildMapPageGFX
 	ld de, vTiles2
@@ -205,10 +225,16 @@ WildShowMap::
 	ld a, [wWildSky]
 	and a
 	jr nz, .sky_name
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr nc, .underground_name
 	ld a, [wWildBiome]
 	add WILDS_LANDMARK
 	ld e, a
 	farcall GetLandmarkName
+	jr .got_name
+.underground_name
+	farcall WildGetUndergroundName
 	jr .got_name
 .sky_name
 	ld hl, .SkyName
@@ -547,6 +573,13 @@ WildDrawMap:
 ; Draw the explored tiles over the fog. This can take a few seconds when everything
 ; is explored, so it's done with the screen on. Stop and return carry if a button is
 ; pressed.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr c, .not_underground
+	farcall WildDrawUndergroundMap
+	ret
+
+.not_underground
 	xor a
 .loop
 	ld [wWildGenCount], a
@@ -1226,6 +1259,8 @@ endr
 	pop de
 	ret
 
+WildMapShowTileWithPalette::
+	ld a, c
 WildMapShowTile:
 ; Copy wWildMapTile to tile [wWildGenCount] on the screen, and give it palette a.
 	or OAM_BANK1
@@ -1502,6 +1537,24 @@ WildMapMarkersGFX:
 	dw `03111130
 	dw `00311300
 	dw `00033000
+; ladder
+	dw `33333330
+	dw `31333130
+	dw `31111130
+	dw `31333130
+	dw `31111130
+	dw `31333130
+	dw `33333330
+	dw `00000000
+; stairs to the lair of a legendary Pokemon
+	dw `00030000
+	dw `00323000
+	dw `03212300
+	dw `32111230
+	dw `03212300
+	dw `00323000
+	dw `00030000
+	dw `00000000
 
 WildMapPals:
 	RGB 19,29,11, 12,23,05, 09,15,29, 13,09,05 ; grassland
@@ -1522,6 +1575,17 @@ WildSkyMapPals:
 	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; spine
 	RGB 12,12,14, 16,16,18, 31,31,31, 20,27,31 ; fog, and tiles with only clouds
 	RGB 10,24,16, 30,27,17, 08,14,28, 20,27,31 ; tall grass
+	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page
+
+WildUndergroundMapPals:
+; Rooms: rock, tunnels, floor of two biomes
+	RGB 07,05,07, 20,16,12, 15,17,22, 21,29,31 ; rock, ice
+	RGB 07,05,07, 20,16,12, 30,11,04, 05,19,07 ; lava, jungle
+	RGB 31,28,16, 25,20,08, 09,15,29, 13,09,05 ; edge of the page
+	RGB 07,05,07, 20,16,12, 12,26,22, 07,12,30 ; spring, water
+	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; spine
+	RGB 07,05,07, 20,16,12, 31,27,11, 24,12,30 ; desert, crystal, and fog
+	RGB 07,05,07, 20,16,12, 14,15,04, 21,29,08 ; swamp, primal
 	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page
 
 WildMapObjectPal:

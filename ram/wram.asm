@@ -3467,6 +3467,7 @@ wWildSkyExploredEnd::
 wWildUndergroundVersion:: db ; the UNDERGROUND_VERSION that the game was saved with, or 0
 wWildUndergroundLairs:: db ; a bit for each LEGEND_* below the current room
 
+UNION
 	ds 15
 
 ; fight counts
@@ -3498,6 +3499,10 @@ wWiltonFightCount::  db
 wKenjiFightCount::   db ; unreferenced
 wParryFightCount::   db
 wErinFightCount::    db
+NEXTU
+; The generated world has no trainers, so it uses these for more of the underground.
+wWildUndergroundExplored:: flag_array 256 ; like wWildExplored
+ENDU
 
 ; the generated world (see engine/overworld/wildgen.asm)
 wWildSeed:: ds 4
@@ -3895,6 +3900,26 @@ wWildGenAreaX:: db
 wWildGenAreaY:: db
 wWildGenCaveColumns:: ds 2
 wWildGenHasBiomes:: db
+
+; the map of the underground (see engine/overworld/wildundergroundmap.asm)
+wUndergroundMapSaved:: ; copies of wWildMapPlayerX and what follows
+wUndergroundMapPlayerX:: db
+wUndergroundMapPlayerY:: db
+	ds 1
+wUndergroundMapWorldView:: db
+wUndergroundMapSavedEnd::
+wUndergroundMapX:: db ; the area being drawn
+wUndergroundMapY:: db
+wUndergroundMapCallback:: dw
+wUndergroundMapCount:: db ; areas left
+wUndergroundMapDirection:: db ; of the spiral: right, down, left, up
+wUndergroundMapLength:: db ; of the spiral's side
+wUndergroundMapSteps:: db ; left on it
+wUndergroundMapPalette:: db
+wUndergroundMapColor:: db
+wUndergroundMapPoolColor:: db
+wUndergroundMapNextSprite:: db
+wUndergroundMapMargin:: db ; corners around the area, if its ladders are known
 
 
 SECTION UNION "Battle Tower RAM", WRAMX
