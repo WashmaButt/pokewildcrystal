@@ -83,6 +83,10 @@ WildCraftMenu::
 
 WildInitCraftPage:
 ; Place page wWildCraftPage, and list what can be made there in wCurMartItems.
+; Its strip is still on the screen when the page changes. Keep the attributes that tell
+; PackNotebook_UpdateStrip which icons it can't replace yet.
+	lda_coord 0, 5, wAttrmap
+	push af
 	call WildGetCraftPage
 	decoord 0, 0
 	ld bc, CRAFT_PAGE_AREA
@@ -90,6 +94,8 @@ WildInitCraftPage:
 	decoord 0, 0, wAttrmap
 	ld bc, CRAFT_PAGE_AREA
 	call CopyBytes
+	pop af
+	ldcoord_a 0, 5, wAttrmap
 	hlcoord 0, 12, wAttrmap
 	ld bc, 6 * SCREEN_WIDTH
 	ld a, PAL_BG_TEXT

@@ -92,10 +92,12 @@ _CopyTilemapAtOnce:
 	xor a
 	ldh [hMapAnims], a
 
+; Start neither too early nor too late, or the screen shows half of the change.
 .wait
 	ldh a, [rLY]
-	cp $80 - 1
-	jr c, .wait
+	sub $80 - 1
+	cp 8
+	jr nc, .wait
 
 	di
 	ld a, BANK(vAttrmap0)

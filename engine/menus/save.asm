@@ -3,7 +3,7 @@ SaveMenu:
 	farcall DisplaySaveInfoOnSave
 	call SpeechTextbox
 	call UpdateSprites
-	farcall SaveMenu_CopyTilemapAtOnce
+	call CGBOnly_CopyTilemapAtOnce
 	ld hl, WouldYouLikeToSaveTheGameText
 	call SaveTheGame_yesorno
 	jr nz, .refused
@@ -19,7 +19,7 @@ SaveMenu:
 .refused
 	call ExitMenu
 	call GSReloadPalettes
-	farcall SaveMenu_CopyTilemapAtOnce
+	call CGBOnly_CopyTilemapAtOnce
 	scf
 	ret
 

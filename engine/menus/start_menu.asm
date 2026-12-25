@@ -155,7 +155,11 @@ StartMenu::
 	call ClearBGPalettes
 	call Call_ExitMenu
 	call ReloadTilesetAndPalettes
+	call .SetUpMenuItems
+	ld a, [wBattleMenuCursorPosition]
+	ld [wMenuCursorPosition], a
 	call .DrawPage
+	call MenuWriteText
 	call .DrawBugContestStatus
 	call UpdateSprites
 	call GSReloadPalettes
