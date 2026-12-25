@@ -7,10 +7,21 @@ WaitBGMap::
 ; Pages with tiles in VRAM bank 1 also need their attributes
 	ld a, [wAttrmap]
 	bit B_BG_BANK1, a
-	jr nz, CopyTilemapAtOnce
+	jr nz, .copy_at_once
 ; Wait for it to do its magic
 	ld c, 4
 	call DelayFrames
+	ret
+
+.copy_at_once
+; Callers such as AnimateHPBar count on the registers.
+	push hl
+	push de
+	push bc
+	call CopyTilemapAtOnce
+	pop bc
+	pop de
+	pop hl
 	ret
 
 WaitBGMap2::
