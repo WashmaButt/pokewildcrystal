@@ -410,6 +410,15 @@ DEF NUM_UNDERGROUND_BIOMES EQU const_value
 
 DEF UNDERGROUND_FLOOR         EQU 2 ; wWildDungeonFloor; the lairs are below it
 DEF MAX_UNDERGROUND_ENTRANCES EQU 8 ; per area
+
+; wWildNextState (see home/wild_next_area.asm)
+	const_def
+	const WILD_NEXT_NONE      ; 0
+	const WILD_NEXT_PAUSED    ; 1
+	const WILD_NEXT_WORKING   ; 2
+	const WILD_NEXT_FINISHING ; 3: like that, but without pauses
+	const WILD_NEXT_READY     ; 4
+	const WILD_NEXT_TAKEN     ; 5: the player has just entered it
 DEF UNDERGROUND_CAVERN_LEVELS EQU 3 ; how much stronger Pokemon are in giant caverns
 
 ; block IDs of all underground tilesets

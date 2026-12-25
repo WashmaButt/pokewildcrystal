@@ -94,6 +94,39 @@ INCLUDE "engine/overworld/wildsky_permutation.asm"
 
 WildMakeUnderground::
 ; Fill wOverworldMapBlocks with the part of the underground below the current area.
+	ld hl, wWildNextState
+	ld a, [hl]
+	ld [hl], WILD_NEXT_NONE
+	cp WILD_NEXT_TAKEN
+	jr z, .taken
+	call WildPrepareUnderground
+	jr .prepared
+.taken
+	farcall WildSwapNextVariables
+.prepared
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildNextBlocks)
+	ldh [rWBK], a
+	ld hl, wWildNextBlocks
+	ld de, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+	call CopyBytes
+	pop af
+	ldh [rWBK], a
+	farcall WildMarkExplored
+	call UndergroundFindLairs
+
+; Place everything that isn't scattered.
+	ld hl, UndergroundPlaceVein
+	call UndergroundForEachCell
+	call UndergroundPlaceLairs
+	call UndergroundPlaceLadders
+	farcall WildRemoveHarvested
+	ret
+
+WildPrepareUnderground::
+; Fill wWildNextBlocks with everything that depends only on the seed.
 ; Entrances of caves are where the surface has them, so look for them there first.
 	ld a, [wMapTileset]
 	push af
@@ -103,7 +136,6 @@ WildMakeUnderground::
 	pop af
 	ld [wMapTileset], a
 	call UndergroundFindEntrances
-	farcall WildMarkExplored
 	call UndergroundSetSeed
 	ld a, [wWildOriginX]
 	sub UNDERGROUND_MARGIN
@@ -111,7 +143,6 @@ WildMakeUnderground::
 	ld a, [wWildOriginY]
 	sub UNDERGROUND_MARGIN
 	ld [wWildGenY], a
-	call UndergroundFindLairs
 
 	ldh a, [rWBK]
 	push af
@@ -125,13 +156,6 @@ WildMakeUnderground::
 	call UndergroundPlaceBlocks
 	pop af
 	ldh [rWBK], a
-
-; Place everything that isn't scattered.
-	ld hl, UndergroundPlaceVein
-	call UndergroundForEachCell
-	call UndergroundPlaceLairs
-	call UndergroundPlaceLadders
-	farcall WildRemoveHarvested
 	ret
 
 UndergroundMakeCorners:
@@ -219,8 +243,7 @@ WildMakeUndergroundMapArea::
 	ret
 
 WildFindUndergroundEntrances::
-; List the entrances in the area at d, e in wUndergroundEntrances. This is called from WRAM bank 2, and
-; replaces wOverworldMapBlocks.
+; List the entrances in the area at d, e in wUndergroundEntrances. This is called from WRAM bank 2.
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wWildOriginX)
@@ -544,12 +567,18 @@ UndergroundFindEntrances:
 ; List the entrances of caves in the current area, from the blocks of the surface.
 	xor a
 	ld [wUndergroundNumEntrances], a
-	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * (WILDS_BUFFER_SIZE + 1)
+	ld hl, wWildNextBlocks + MAP_CONNECTION_PADDING_WIDTH * (WILDS_BUFFER_SIZE + 1)
 	ld e, 0
 .row
 	ld d, 0
 .column
-	ld a, [hli]
+	ld a, BANK(wWildNextBlocks)
+	ldh [rWBK], a
+	ld b, [hl]
+	inc hl
+	ld a, BANK(wWildOriginX)
+	ldh [rWBK], a
+	ld a, b
 	cp WILDS_BLOCK_SNOWY_CAVE
 	jr z, .found
 	cp WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
@@ -557,7 +586,7 @@ UndergroundFindEntrances:
 	cp WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	jr z, .found
 	cp WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_BLOCKS * 2 + WILDS_CLIFF_ENTRANCE
-	call z, .Add
+	jr z, .found
 .next
 	inc d
 	ld a, d
@@ -604,8 +633,57 @@ UndergroundFindEntrances:
 	jr .Add
 
 .found
-	call .Add
+	call .IsFree
+	call c, .Add
 	jr .next
+
+.IsFree:
+; Return carry if neither Celebi's shrine nor the camp has replaced the block at d, e.
+; Preserves a, de and hl.
+	ld b, a
+	push hl
+	ld hl, wWildShrineX
+	ld a, [hli]
+	or [hl]
+	jr z, .no_shrine
+	ld a, [wWildOriginY]
+	add e
+	sub [hl]
+	inc a
+	cp 3
+	jr nc, .no_shrine
+	dec hl
+	ld a, [wWildOriginX]
+	add d
+	sub [hl]
+	inc a
+	cp 3
+	jr nc, .no_shrine
+	pop hl
+	and a
+	ret
+
+.no_shrine
+	pop hl
+	ld a, [wMapNumber]
+	cp MAP_WILDS_CAMP
+	jr nz, .free
+	ld a, d
+	sub WILDS_CAMP_X - 3
+	cp 6
+	jr nc, .free
+	ld a, e
+	sub WILDS_CAMP_Y - 2
+	cp 5
+	jr nc, .free
+	ld a, b
+	and a
+	ret
+
+.free
+	ld a, b
+	scf
+	ret
 
 .Add:
 ; Add the entrance at d, e with block a. Preserves de and hl.
@@ -2002,7 +2080,7 @@ UndergroundPlaceBlocks:
 ; Turn the corners into blocks.
 	ld a, -1
 	ld [wUndergroundScatterCell], a
-	ld de, wOverworldMapBlocks
+	ld de, wWildNextBlocks
 	assert UNDERGROUND_MARGIN == MAP_CONNECTION_PADDING_WIDTH + 1
 	ld a, 1
 .row

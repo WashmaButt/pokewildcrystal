@@ -8,6 +8,14 @@ EnableScriptMode::
 	ret
 
 ScriptEvents::
+	ld a, [wScriptRunning]
+	and a
+	jr z, .keep_next_area
+	cp PLAYEREVENT_CONNECTION
+	jr z, .keep_next_area
+	cp PLAYEREVENT_JOYCHANGEFACING
+	call nz, WildCancelNextArea
+.keep_next_area
 	call StartScript
 .loop
 	ld a, [wScriptMode]

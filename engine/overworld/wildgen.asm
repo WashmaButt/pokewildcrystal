@@ -351,6 +351,15 @@ WildMoveToNextArea::
 
 WildGenerateMap::
 ; Fill wOverworldMapBlocks with the current area and the blocks around it.
+	ld a, [wWildNextState]
+	cp WILD_NEXT_TAKEN
+	jr z, .taken
+	ld hl, wOverworldMapBlocks
+	ld bc, wOverworldMapBlocksEnd - wOverworldMapBlocks
+	xor a
+	call ByteFill
+	call WildCancelNextArea
+.taken
 	call WildSetTileset
 	ld a, [wWildDungeonFloor]
 	and a
@@ -374,6 +383,41 @@ WildGenerateMap::
 	ret
 
 WildGenerateSurface:
+	ld hl, wWildNextState
+	ld a, [hl]
+	ld [hl], WILD_NEXT_NONE
+	cp WILD_NEXT_TAKEN
+	call nz, WildPrepareSurface
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildNextBlocks)
+	ldh [rWBK], a
+	ld hl, wWildNextBlocks
+	ld de, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+	call CopyBytes
+	ld hl, wWildNextHashes
+	ld de, wWildBlockSkins
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+	call CopyBytes
+	pop af
+	ldh [rWBK], a
+
+	ld a, [wWildSky]
+	and a
+	jp nz, WildRemovePickedBerries
+	call WildCheckSeaFloor
+	jp z, WildMakeSeaFloor
+	farcall WildPlaceShrine
+	call WildRemovePickedBerries
+
+	ld a, [wMapNumber]
+	cp MAP_WILDS_CAMP
+	jp z, WildPlaceCamp
+	ret
+
+WildPrepareSurface::
+; Fill wWildNextBlocks and wWildNextHashes with everything that depends only on the seed.
 	ld hl, wWildSeed
 	ld de, wWildGenSeed
 	ld bc, 4
@@ -403,37 +447,31 @@ WildGenerateSurface:
 	ld [wWildGenSize], a
 	call WildAddNoiseLayers
 	farcall WildMakeSky
-	jr c, .sky
+	jr c, .done
 	call WildFindFeatures
 	call WildPlaceBlocks
-
+.done
 	pop af
 	ldh [rWBK], a
-	call WildCheckSeaFloor
-	jp z, WildMakeSeaFloor
-	farcall WildPlaceShrine
-	call WildRemovePickedBerries
-
-	ld a, [wMapNumber]
-	cp MAP_WILDS_CAMP
-	jp z, WildPlaceCamp
 	ret
-
-.sky
-	pop af
-	ldh [rWBK], a
-	jp WildRemovePickedBerries
 
 DEF BORDER EQU 2 ; how far the vegetation moves the borders of biomes to either side
 
 WildFindSurfaceCaves::
 ; Like WildGenerateSurface, but only put the entrances of caves in the current area where they are
-; in wOverworldMapBlocks. There may be a few other blocks, but the rest is 0. That's all that the
-; underground has to know, and it takes much less time.
-	ld hl, wOverworldMapBlocks
+; in wWildNextBlocks. There may be a few other blocks, but the rest is 0. That's all that the
+; underground has to know, and it takes much less time. Celebi's shrine and the camp may be in the way
+; (see UndergroundFindEntrances).
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildNextBlocks)
+	ldh [rWBK], a
+	ld hl, wWildNextBlocks
 	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 	xor a
 	call ByteFill
+	pop af
+	ldh [rWBK], a
 	call WildCheckSeaFloor
 	ret z
 	ld hl, wWildSeed
@@ -564,11 +602,6 @@ WildFindSurfaceCaves::
 
 	pop af
 	ldh [rWBK], a
-; These may be in the way.
-	farcall WildPlaceShrine
-	ld a, [wMapNumber]
-	cp MAP_WILDS_CAMP
-	jp z, WildPlaceCamp
 	ret
 
 .GetCaveColumn:
@@ -616,7 +649,7 @@ WildFindSurfaceCaves::
 	push af
 	ld a, d
 	ld bc, WILDS_BUFFER_SIZE
-	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * (WILDS_BUFFER_SIZE + 1)
+	ld hl, wWildNextBlocks + MAP_CONNECTION_PADDING_WIDTH * (WILDS_BUFFER_SIZE + 1)
 	ld d, 0
 	add hl, de
 	call AddNTimes
@@ -1225,7 +1258,7 @@ WildFindFeatures:
 
 WildPlaceBlocks:
 	ld hl, wWildGenRows
-	ld de, wOverworldMapBlocks
+	ld de, wWildNextBlocks
 	ld a, WILDS_BUFFER_SIZE
 	ld [wWildGenEndColumn], a
 .place_rows
@@ -1260,7 +1293,7 @@ WildPlaceBlocks:
 	pop de
 	ld [de], a
 	push hl
-	ld hl, wWildBlockSkins - wOverworldMapBlocks
+	ld hl, wWildNextHashes - wWildNextBlocks
 	add hl, de
 	ld a, [wWildGenHash]
 	ld [hl], a

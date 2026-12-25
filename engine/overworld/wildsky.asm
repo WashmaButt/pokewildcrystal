@@ -141,7 +141,7 @@ MACRO sky_erode
 ENDM
 
 WildMakeSky::
-; Fill wOverworldMapBlocks from the noise in wWildGenRows. Return carry if the player is
+; Fill wWildNextBlocks from the noise in wWildGenRows. Return carry if the player is
 ; in the sky.
 	ld a, BANK(wWildSky)
 	ldh [rWBK], a
@@ -170,7 +170,7 @@ WildMakeSky::
 	call nz, .FindGrotto
 	call .PlaceFalls
 	ld hl, wWildGenRows + SKY_CORNERS
-	ld de, wOverworldMapBlocks
+	ld de, wWildNextBlocks
 	ld c, 0 ; row
 .row
 	ld b, 0 ; column
@@ -644,7 +644,7 @@ endr
 
 .GetBlock:
 ; Return the block whose first corner is at hl. On the stack: column and row, place in
-; wOverworldMapBlocks, hl.
+; wWildNextBlocks, hl.
 	ld a, [hl]
 	and $f0
 	jr z, .no_fall_block
@@ -977,7 +977,7 @@ endr
 
 .PlaceFog:
 ; Hide the place of the pavilion in thick clouds.
-	ld hl, wOverworldMapBlocks
+	ld hl, wWildNextBlocks
 	ld e, 0
 .fog_row
 	ld d, 0
@@ -1034,7 +1034,7 @@ endr
 	ldh [rWBK], a
 	bit WILD_SKY_OPEN_F, b
 	jr z, .PlaceFog
-	ld de, wOverworldMapBlocks
+	ld de, wWildNextBlocks
 	ld c, 0
 .pavilion_row
 	ld a, [wWildGenY]

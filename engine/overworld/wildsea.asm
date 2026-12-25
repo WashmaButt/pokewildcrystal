@@ -230,7 +230,8 @@ WildCheckSeaRoom:
 	ld e, a
 	ldh a, [rWBK]
 	push af
-	ld a, BANK(wWildGenRows) ; free until the next area is generated
+	call WildRestartNextArea
+	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 	assert LOW(wWildGenRows) == 0
 

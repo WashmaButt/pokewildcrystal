@@ -707,16 +707,17 @@ endr
 	ret
 
 LoadBlockData::
-	ld hl, wOverworldMapBlocks
-	ld bc, wOverworldMapBlocksEnd - wOverworldMapBlocks
-	ld a, 0
-	call ByteFill
 	call CheckWilds
 	jr nc, .not_wilds
+	farcall WildTakeNextArea
 	farcall WildGenerateMap
 	jr .done
 
 .not_wilds
+	ld hl, wOverworldMapBlocks
+	ld bc, wOverworldMapBlocksEnd - wOverworldMapBlocks
+	ld a, 0
+	call ByteFill
 	call ChangeMap
 	call FillMapConnections
 .done

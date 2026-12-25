@@ -176,6 +176,10 @@ NextOverworldFrame:
 	ld a, [wOverworldDelay]
 	and a
 	ret z
+	call WildPrepareNextArea
+	ld a, [wOverworldDelay]
+	and a
+	ret z
 	ld c, a
 	call DelayFrames
 	ret

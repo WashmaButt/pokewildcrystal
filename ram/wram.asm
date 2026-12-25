@@ -994,6 +994,14 @@ wWildGenCellSize:: db
 wUnusedMapBufferEnd::
 
 
+SECTION "Wild Next Area RAM", WRAM0
+
+wWildNextState:: db ; WILD_NEXT_*
+wWildNextDirection:: db
+wWildNextSP:: dw ; while it's paused
+wWildNextMainSP:: dw ; while it's working
+
+
 SECTION UNION "Overworld Map", WRAM0
 
 ; overworld map blocks
@@ -1010,6 +1018,7 @@ UNION
 wWildBlockSkins:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 NEXTU
 ; the underground, which has no skins (see engine/overworld/wildunderground.asm)
+wUndergroundVariables::
 wUndergroundNumEntrances:: db
 wUndergroundEntrances:: ds MAX_UNDERGROUND_ENTRANCES * 3 ; x and y in the area, block of the surface
 wUndergroundLairCells:: ds NUM_UNDERGROUND_LAIRS ; x and y as digits, or -1
@@ -1055,7 +1064,15 @@ wUndergroundAlong:: db
 wUndergroundAcross:: db
 wUndergroundSlope:: db
 wUndergroundPrevious:: db
+wUndergroundVariablesEnd::
 ENDU
+; the next area, while it's being prepared (see engine/overworld/wildnextarea.asm)
+wWildNextPlace:: ds 4 ; wWildOriginX, wWildOriginY, wMapNumber, wMapTileset
+wWildNextVariables:: ds wUnusedMapBufferEnd - wUnusedMapBuffer
+wWildNextUndergroundVariables:: ds wUndergroundVariablesEnd - wUndergroundVariables
+wWildNextStack:: ds 192
+wWildNextStackBottom::
+	assert wWildNextStackBottom <= wOverworldMapBlocksEnd
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -3816,7 +3833,13 @@ wPokemonDataEnd::
 wGameDataEnd::
 
 
-SECTION "Pic Animations", WRAMX
+SECTION UNION "Pic Animations", WRAMX
+
+; the generator puts blocks here first (see engine/overworld/wildnextarea.asm)
+wWildNextBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+
+
+SECTION UNION "Pic Animations", WRAMX
 
 wTempTilemap::
 ; 20x18 grid of 8x8 tiles
@@ -3860,7 +3883,10 @@ SECTION "Wild Generator RAM", WRAMX, ALIGN[8]
 
 ; one row per block corner, WILDS_ROW_STRIDE bytes apart (see engine/overworld/wildgen.asm)
 UNION
-wWildGenRows:: ds $80 * UNDERGROUND_CORNERS ; the surface needs fewer
+wWildGenRows:: ds $80 * UNDERGROUND_CORNERS
+NEXTU
+	ds $80 * (WILDS_BUFFER_SIZE + 1) ; the surface needs fewer
+wWildNextHashes:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; for wWildNextBlocks
 NEXTU
 ; the world map (see engine/overworld/wildmap.asm); all in one page
 wWildMapElevation:: ds 3 * 3 * 2 ; at each corner of the 8x8-block quarters of an area
