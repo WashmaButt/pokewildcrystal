@@ -26,6 +26,17 @@ DEF WILDS_FEATURES    rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_ROW_STRIDE EQU $80
 	assert _RS <= WILDS_ROW_STRIDE
 
+; the same for the underground
+	rsreset
+DEF UNDERGROUND_SHAPE    rb UNDERGROUND_CORNERS
+DEF UNDERGROUND_PLANTS   rb UNDERGROUND_CORNERS ; and pillars
+DEF UNDERGROUND_TUNNELS  rb UNDERGROUND_CORNERS
+DEF UNDERGROUND_WETNESS  rb UNDERGROUND_CORNERS
+DEF UNDERGROUND_FEATURES rb UNDERGROUND_CORNERS
+DEF UNDERGROUND_ROW_END  rb 1 ; right of the last corner
+DEF UNDERGROUND_HAS_POOL rb 1 ; anywhere in the row?
+	assert _RS <= WILDS_ROW_STRIDE
+
 ; Blending rounds down, which can take it a bit below the lowest noise value.
 ; This is added to all noise values so they stay positive.
 DEF WILDS_NOISE_MARGIN EQU 4
@@ -63,9 +74,13 @@ ENDM
 WildNoiseLayers:
 	noise_layer 5, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
 	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
+.Vegetation
 	noise_layer 2, 1, 2, $a5, 3, $00, FALSE, WILDS_VEGETATION
+.Temperature
 	noise_layer 5, 1, 3, $3c, 0, $c3, FALSE, WILDS_TEMPERATURE
+.Moisture
 	noise_layer 5, 1, 0, $96, 3, $69, FALSE, WILDS_MOISTURE
+.Rivers
 	noise_layer 5, 1, 2, $2d, 1, $d2, FALSE, WILDS_FEATURES
 .End
 DEF NUM_WILDS_LAYERS EQU (WildNoiseLayers.End - WildNoiseLayers) / 8
@@ -82,10 +97,10 @@ DEF NUM_WILDS_SKY_LAYERS EQU (WildSkyNoiseLayers.End - WildSkyNoiseLayers) / 8
 
 WildUndergroundNoiseLayers:
 ; the edges of rooms, pillars and grass, tunnels, pools
-	noise_layer 3, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
-	noise_layer 2, 1, 2, $a5, 3, $00, FALSE, WILDS_VEGETATION
-	noise_layer 4, 1, 3, $3c, 0, $c3, FALSE, WILDS_TEMPERATURE
-	noise_layer 3, 1, 1, $5a, 2, $69, FALSE, WILDS_MOISTURE
+	noise_layer 3, 1, 0, $00, 1, $00, FALSE, UNDERGROUND_SHAPE
+	noise_layer 2, 1, 2, $a5, 3, $00, FALSE, UNDERGROUND_PLANTS
+	noise_layer 4, 1, 3, $3c, 0, $c3, FALSE, UNDERGROUND_TUNNELS
+	noise_layer 3, 1, 1, $5a, 2, $69, FALSE, UNDERGROUND_WETNESS
 .End
 DEF NUM_WILDS_UNDERGROUND_LAYERS EQU (WildUndergroundNoiseLayers.End - WildUndergroundNoiseLayers) / 8
 
@@ -358,8 +373,7 @@ WildGenerateMap::
 	farcall WildLoadSkins
 	ret
 
-WildGenerateSurface::
-; Do the same without any side effects. The underground needs this as well.
+WildGenerateSurface:
 	ld hl, wWildSeed
 	ld de, wWildGenSeed
 	ld bc, 4
@@ -385,6 +399,8 @@ WildGenerateSurface::
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 
+	ld a, WILDS_BUFFER_SIZE + 1
+	ld [wWildGenSize], a
 	call WildAddNoiseLayers
 	farcall WildMakeSky
 	jr c, .sky
@@ -400,13 +416,224 @@ WildGenerateSurface::
 
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
-	jr z, WildPlaceCamp
+	jp z, WildPlaceCamp
 	ret
 
 .sky
 	pop af
 	ldh [rWBK], a
 	jp WildRemovePickedBerries
+
+DEF BORDER EQU 2 ; how far the vegetation moves the borders of biomes to either side
+
+WildFindSurfaceCaves::
+; Like WildGenerateSurface, but only put the entrances of caves in the current area where they are
+; in wOverworldMapBlocks. There may be a few other blocks, but the rest is 0. That's all that the
+; underground has to know, and it takes much less time.
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+	xor a
+	call ByteFill
+	call WildCheckSeaFloor
+	ret z
+	ld hl, wWildSeed
+	ld de, wWildGenSeed
+	ld bc, 4
+	call CopyBytes
+	ld a, [wWildOriginX]
+	ld [wWildGenX], a
+	ld a, [wWildOriginY]
+	ld [wWildGenY], a
+
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	ld a, [wWildGenX]
+	ld [wWildGenAreaX], a
+	ld a, [wWildGenY]
+	ld [wWildGenAreaY], a
+	ld a, WILDS_AREA_SIZE + 1
+	ld [wWildGenSize], a
+	xor a
+	ld [wWildGenHasBiomes], a
+	ld hl, WildNoiseLayers
+	ld b, (WildNoiseLayers.Vegetation - WildNoiseLayers) / 8 ; the elevation
+	call WildAddNoiseLayers
+	ld hl, WildNoiseLayers.Temperature
+	call WildAddNoiseLayer
+	ld hl, WildNoiseLayers.Rivers
+	call WildAddNoiseLayer
+	call WildFindFeatures
+
+; Find the two columns that can have entrances in cliffs, as in WildPlaceBlocks.
+	ld hl, wWildGenY
+	inc [hl]
+	ld a, [wWildGenX]
+	rrca
+	rrca
+	rrca
+	and $1f
+	ld b, a
+	call .GetCaveColumn
+	ld [wWildGenCaveColumns], a
+	inc b
+	call .GetCaveColumn
+	add WILDS_AREA_SIZE / 2
+	ld [wWildGenCaveColumns + 1], a
+
+	ld hl, wWildGenRows
+	ld d, 0
+.row
+	push hl
+	ld h, HIGH(WildPermutation)
+	ld a, [wWildGenAreaY]
+	add d
+	ld l, a
+	ld a, [wWildGenSeed + 1]
+	xor l
+	ld l, a
+	ld a, [wWildGenSeed + 2]
+	xor [hl]
+	ld l, a
+	ld a, [hl]
+	ld [wWildGenRowHash], a
+	pop hl
+	push hl
+	ld e, 0
+.column
+; a = corners with water (bits 0-3) and cliffs (bits 4-7)
+	push hl
+	ld a, l
+	add WILDS_FEATURES
+	ld l, a
+	ld a, [hli]
+	ld b, a
+	ld a, [hl]
+	add a
+	or b
+	pop hl
+	jr z, .no_cliff
+	cp %1111 << 4 ; above them
+	jr z, .no_cliff
+	cp (WILDS_FRONT_CLIFF + 1) << 4
+	jr nz, .next
+	ld a, [wWildGenCaveColumns]
+	cp e
+	jr z, .place
+	ld a, [wWildGenCaveColumns + 1]
+	cp e
+	jr nz, .next
+.place
+	call .PlaceBlock
+	jr .next
+
+.no_cliff
+	push hl
+	ld a, l
+	add WILDS_TEMPERATURE
+	ld l, a
+	ld a, [hl]
+	cp WILDS_COLD + BORDER
+	jr nc, .not_snowy
+	ld a, [wWildGenX]
+	add e
+	ld l, a
+	ld a, [wWildGenRowHash]
+	xor l
+	ld l, a
+	ld h, HIGH(WildPermutation)
+	ld a, [hl]
+	cp -WILDS_SNOWY_CAVE_CHANCE
+	ccf
+.not_snowy
+	pop hl
+	call c, .PlaceBlock
+.next
+	inc l
+	inc e
+	bit 4, e
+	assert WILDS_AREA_SIZE == 1 << 4
+	jr z, .column
+	pop hl
+	ld bc, WILDS_ROW_STRIDE
+	add hl, bc
+	inc d
+	bit 4, d
+	jr z, .row
+
+	pop af
+	ldh [rWBK], a
+; These may be in the way.
+	farcall WildPlaceShrine
+	ld a, [wMapNumber]
+	cp MAP_WILDS_CAMP
+	jp z, WildPlaceCamp
+	ret
+
+.GetCaveColumn:
+; Return the column of half b, relative to the half. Preserves b.
+	ld a, b
+	and $1f
+	ld h, HIGH(WildPermutation)
+	call WildPlaceBlocks.GetEntranceHash
+	and %11
+	add 2
+	ret
+
+.PlaceBlock:
+; Have WildPlaceBlocks work out the block at e, d of the area, with its corner at hl.
+; Preserves de and hl.
+	push hl
+	push de
+	ld a, [wWildGenHasBiomes]
+	and a
+	jr nz, .has_biomes
+	inc a
+	ld [wWildGenHasBiomes], a
+	push hl
+	push de
+	ld a, [wWildGenAreaY]
+	ld [wWildGenY], a
+	ld hl, WildNoiseLayers.Vegetation
+	call WildAddNoiseLayer
+	ld hl, WildNoiseLayers.Moisture
+	call WildAddNoiseLayer
+	pop de
+	pop hl
+.has_biomes
+	push hl
+	ld a, [wWildGenAreaY]
+	add d
+	ld [wWildGenY], a
+	ld a, [wWildGenAreaX]
+	add e
+	ld [wWildGenX], a
+	ld a, e
+	inc a
+	ld [wWildGenEndColumn], a
+	ld a, [wWildGenRowHash]
+	push af
+	ld a, d
+	ld bc, WILDS_BUFFER_SIZE
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * (WILDS_BUFFER_SIZE + 1)
+	ld d, 0
+	add hl, de
+	call AddNTimes
+	ld d, h
+	ld e, l
+	pop bc
+	pop hl
+	push bc
+	ld a, 1
+	call WildPlaceBlocks.place_rows
+	pop af
+	ld [wWildGenRowHash], a
+	ld a, [wWildGenAreaX]
+	ld [wWildGenX], a
+	pop de
+	pop hl
+	ret
 
 DEF WILDS_CENTER_BLOCK EQU (WILDS_CAMP_Y + MAP_CONNECTION_PADDING_WIDTH) * WILDS_BUFFER_SIZE + WILDS_CAMP_X + MAP_CONNECTION_PADDING_WIDTH
 
@@ -459,12 +686,14 @@ endr
 
 WildUndergroundNoise::
 ; Work out the layers for the underground. This is called from WRAM bank 2.
+	ld a, UNDERGROUND_CORNERS
+	ld [wWildGenSize], a
 	ld hl, WildUndergroundNoiseLayers
 	ld b, NUM_WILDS_UNDERGROUND_LAYERS
 	; fallthrough
 
 WildAddNoiseLayers:
-; Work out the b layers at hl.
+; Work out the b layers at hl, for wWildGenSize rows of as many corners.
 .loop
 	push bc
 	push hl
@@ -507,7 +736,9 @@ WildAddNoiseLayer:
 	ld a, [wWildGenX]
 	and c
 	ld [wWildGenFractionX], a
-	add WILDS_BUFFER_SIZE
+	ld hl, wWildGenSize
+	add [hl]
+	dec a
 	call .DivideByCellSize
 	inc a
 	ld [wWildGenCells], a
@@ -540,7 +771,7 @@ WildAddNoiseLayer:
 	ld a, [wWildGenField]
 	ld c, a
 	ld b, HIGH(wWildGenRows)
-	ld a, WILDS_BUFFER_SIZE + 1
+	ld a, [wWildGenSize]
 	ld [wWildGenRow], a
 .row_loop
 	push bc
@@ -599,7 +830,7 @@ WildSetDrawPointers:
 ; For each cell, find where to jump into the unrolled loop of WildDrawNoiseRow
 ; to draw as many blocks as the area has of it.
 	ld hl, wWildGenCellState
-	ld a, WILDS_BUFFER_SIZE + 1
+	ld a, [wWildGenSize]
 	ld [wWildGenCount], a
 	ld a, [wWildGenFractionX]
 	ld c, a
@@ -883,11 +1114,12 @@ WildFindFeatures:
 	ld hl, wWildGenRows + WILDS_ELEVATION
 	ld de, wWildGenCellState ; there is no row above the first one; any free space will do
 	assert WILDS_BUFFER_SIZE + 1 <= WILDS_CELL_STATE_SIZE * 7
-	ld a, WILDS_BUFFER_SIZE + 1
+	ld a, [wWildGenSize]
 .row
 	push af
 	push hl
-	ld c, WILDS_BUFFER_SIZE + 1
+	ld a, [wWildGenSize]
+	ld c, a
 .column
 	push de
 	ld a, [hl]
@@ -997,6 +1229,8 @@ WildPlaceBlocks:
 	ld hl, wWildGenRows
 	ld de, wOverworldMapBlocks
 	ld a, WILDS_BUFFER_SIZE
+	ld [wWildGenEndColumn], a
+.place_rows
 	ld [wWildGenRow], a
 .row
 	push hl
@@ -1037,7 +1271,9 @@ WildPlaceBlocks:
 	inc l
 	ld a, l
 	and WILDS_ROW_STRIDE - 1
-	cp WILDS_BUFFER_SIZE
+	ld c, a
+	ld a, [wWildGenEndColumn]
+	cp c
 	jr nz, .column
 	pop hl
 	ld bc, WILDS_ROW_STRIDE
@@ -1096,8 +1332,7 @@ WildPlaceBlocks:
 	ld [wWildGenHash], a
 
 ; Choose the biome: d = BIOME_*.
-; The vegetation moves the borders around a bit, so they aren't too smooth.
-DEF BORDER EQU 2 ; by this much to either side
+; The vegetation moves the borders around by up to BORDER, so they aren't too smooth.
 	push hl
 	ld a, l
 	add WILDS_VEGETATION

@@ -31,14 +31,6 @@ DEF UNDERGROUND_CELL_SIZE EQU 32
 DEF UNDERGROUND_SEED      EQU $a7 ; xored with every byte of wWildSeed
 DEF UNDERGROUND_VERSION   EQU 4 ; increase this when places in it change
 DEF UNDERGROUND_CELLS_IN_REACH EQU 3 ; tunnels start this far away
-DEF UNDERGROUND_CORNERS   EQU WILDS_BUFFER_SIZE + 1
-
-; layout of a row in wWildGenRows, in place of the surface's fields
-DEF UNDERGROUND_SHAPE    EQU WILDS_ELEVATION
-DEF UNDERGROUND_PLANTS   EQU WILDS_VEGETATION ; and pillars
-DEF UNDERGROUND_TUNNELS  EQU WILDS_TEMPERATURE
-DEF UNDERGROUND_WETNESS  EQU WILDS_MOISTURE
-DEF UNDERGROUND_FEATURES EQU WILDS_FEATURES
 
 ; bits of UNDERGROUND_FEATURES
 	const_def
@@ -102,12 +94,12 @@ INCLUDE "engine/overworld/wildsky_permutation.asm"
 
 WildMakeUnderground::
 ; Fill wOverworldMapBlocks with the part of the underground below the current area.
-; Entrances of caves are where the surface has them, so make that first.
+; Entrances of caves are where the surface has them, so look for them there first.
 	ld a, [wMapTileset]
 	push af
 	ld a, TILESET_WILDS
 	ld [wMapTileset], a
-	farcall WildGenerateSurface
+	farcall WildFindSurfaceCaves
 	pop af
 	ld [wMapTileset], a
 	call UndergroundFindEntrances
@@ -123,10 +115,10 @@ WildMakeUnderground::
 	dec b
 	jr nz, .seed_loop
 	ld a, [wWildOriginX]
-	sub MAP_CONNECTION_PADDING_WIDTH
+	sub UNDERGROUND_MARGIN
 	ld [wWildGenX], a
 	ld a, [wWildOriginY]
-	sub MAP_CONNECTION_PADDING_WIDTH
+	sub UNDERGROUND_MARGIN
 	ld [wWildGenY], a
 	call UndergroundFindLairs
 
@@ -770,6 +762,12 @@ UndergroundDigTunnels:
 
 UndergroundDigCell:
 ; Dig the room of cell d, e, the paths in it, and the tunnels to its neighbors on the left and above.
+	ld a, [wUndergroundLeft]
+	call .IsInReach
+	jp nc, .tunnels
+	ld a, [wUndergroundTop]
+	call .IsInReach
+	jp nc, .tunnels
 	call UndergroundGetCavern
 	ld b, a
 	ld a, c
@@ -886,10 +884,59 @@ UndergroundDigCell:
 .features_done
 	pop de
 
-	xor a
-	call UndergroundDigEdge
+.tunnels
+	ld a, [wUndergroundLeft]
+	ld b, a
+	ld a, [wUndergroundTop]
+	ld c, a
+	push bc
+	call .IsTunnelInReach
+	ld a, 0
+	call c, UndergroundDigEdge
+	pop bc
+	ld a, b
+	ld b, c
+	ld c, a
+	call .IsTunnelInReach
+	ret nc
 	ld a, 1
 	jp UndergroundDigEdge
+
+.IsTunnelInReach:
+; Return carry if a tunnel with its middle at b, in the cell that starts at c in the other axis, may
+; be in wWildGenRows.
+	ld a, b
+	add UNDERGROUND_CELL_SIZE / 2
+	cp UNDERGROUND_CORNERS + UNDERGROUND_CELL_SIZE
+	ret nc
+	ld a, c
+.IsInReach:
+; Return carry if any part of a cell that starts at a is.
+	add UNDERGROUND_CELL_SIZE - 1
+	cp UNDERGROUND_CORNERS + UNDERGROUND_CELL_SIZE - 1
+	ret
+
+.GetRange:
+; Leave out what's not in wWildGenRows from the range b to c of a cell that starts at a.
+; Return no carry if there is nothing left.
+	ld e, a
+	ld a, UNDERGROUND_CORNERS
+	sub e
+	cp c
+	jr nc, .got_end
+	ld c, a
+.got_end
+	xor a
+	sub e
+	bit 7, a
+	jr nz, .got_start
+	cp b
+	jr c, .got_start
+	ld b, a
+.got_start
+	ld a, b
+	cp c
+	ret
 
 .GetLimits:
 ; Set the limits of the room. A giant cavern has no wall at the side of its other half. It has a
@@ -1035,8 +1082,26 @@ UndergroundDigCell:
 	db  4, -4
 
 .DigRoom:
-; Go through all corners of the biome.
-	ld a, [wUndergroundStartY]
+; Go through all corners of the biome that are in wWildGenRows.
+	ld hl, wUndergroundStartX
+	ld a, [hli]
+	ld b, a
+	ld c, [hl]
+	ld a, [wUndergroundLeft]
+	call .GetRange
+	ret nc
+	ld [hl], c ; wUndergroundEndX
+	ld a, b
+	ld [wUndergroundFirstX], a
+	inc hl
+	ld a, [hli] ; wUndergroundStartY
+	ld b, a
+	ld c, [hl]
+	ld a, [wUndergroundTop]
+	call .GetRange
+	ret nc
+	ld [hl], c ; wUndergroundEndY
+	ld a, b
 .room_row
 	ld [wUndergroundY], a
 	ld b, a
@@ -1044,8 +1109,6 @@ UndergroundDigCell:
 	ld [wUndergroundMargin], a
 	ld a, [wUndergroundTop]
 	add b
-	cp UNDERGROUND_CORNERS
-	jp nc, .next_row
 	call UndergroundGetRow
 	ld a, l
 	ld [wUndergroundRow], a
@@ -1059,13 +1122,11 @@ UndergroundDigCell:
 	sub b
 	call UndergroundAbsolute
 	ld [wUndergroundBlob2DistanceY], a
-	ld a, [wUndergroundStartX]
+	ld a, [wUndergroundFirstX]
 	ld c, a
 .room_column
 	ld a, [wUndergroundLeft]
 	add c
-	cp UNDERGROUND_CORNERS
-	jp nc, .next_column
 	ld hl, wUndergroundRow
 	add [hl]
 	inc hl
@@ -1083,6 +1144,11 @@ UndergroundDigCell:
 	ld d, a
 .got_distance
 	pop hl
+; Most of them are too far away from both.
+	assert UNDERGROUND_ROOM_EDGE <= UNDERGROUND_BIOME_EDGE
+	ld a, d
+	cp UNDERGROUND_BIOME_EDGE
+	jr nc, .next_column
 	ld e, 0 ; new features
 ; The rooms keep one more block of distance from the edges at the left and the top.
 	ld a, c
@@ -1161,7 +1227,6 @@ UndergroundDigCell:
 	ld a, [wUndergroundEndX]
 	cp c
 	jp nz, .room_column
-.next_row
 	ld a, [wUndergroundY]
 	inc a
 	ld hl, wUndergroundEndY
@@ -1543,8 +1608,9 @@ UndergroundTrimPools:
 	ld [hl], a
 	ld de, UNDERGROUND_CORNERS + 1
 	add hl, de
-	ld [hl], a
-	ld de, WILDS_ROW_STRIDE - (UNDERGROUND_CORNERS + 1)
+	ld [hli], a ; UNDERGROUND_ROW_END
+	ld [hl], a ; UNDERGROUND_HAS_POOL
+	ld de, WILDS_ROW_STRIDE - (UNDERGROUND_CORNERS + 2)
 	add hl, de
 	dec b
 	jr nz, .sides_loop
@@ -1569,13 +1635,29 @@ UndergroundTrimPools:
 .pool_row
 	ld a, e
 	call UndergroundGetRow
+; Skip the row if there were none the last time.
 	ld a, l
-	add UNDERGROUND_FEATURES
+	add UNDERGROUND_HAS_POOL
+	ld l, a
+	ld a, [hl]
+	and a
+	jr z, .next_pool_row
+	ld [hl], 0
+	ld a, l
+	sub UNDERGROUND_HAS_POOL - UNDERGROUND_FEATURES
 	ld l, a
 	ld d, UNDERGROUND_CORNERS
 .pool_column
 	bit UNDERGROUND_POOL_F, [hl]
 	jr z, .next_pool_corner
+	push hl
+	ld a, l
+	or WILDS_ROW_STRIDE - 1
+	ld l, a
+	dec l
+	assert UNDERGROUND_HAS_POOL == WILDS_ROW_STRIDE - 2
+	ld [hl], 1
+	pop hl
 	push hl
 	ld b, h
 	ld c, l
@@ -1589,6 +1671,7 @@ UndergroundTrimPools:
 	inc l
 	dec d
 	jr nz, .pool_column
+.next_pool_row
 	inc e
 	ld a, e
 	cp UNDERGROUND_CORNERS
@@ -1767,7 +1850,7 @@ UndergroundDigLadders:
 
 .GetPath:
 ; Return the coordinate of the paths in the area that has world coordinate a.
-	add MAP_CONNECTION_PADDING_WIDTH
+	add UNDERGROUND_MARGIN
 	and WILDS_AREA_SIZE
 	ld a, 12
 	ret z
@@ -1779,10 +1862,10 @@ UndergroundDigLadders:
 	push bc
 	push de
 	ld a, d
-	add MAP_CONNECTION_PADDING_WIDTH
+	add UNDERGROUND_MARGIN
 	ld d, a
 	ld a, e
-	add MAP_CONNECTION_PADDING_WIDTH
+	add UNDERGROUND_MARGIN
 	ld e, a
 	ld b, UNDERGROUND_DUG_PATH
 	call UndergroundDig
@@ -1796,12 +1879,13 @@ UndergroundPlaceBlocks:
 	ld a, -1
 	ld [wUndergroundScatterCell], a
 	ld de, wOverworldMapBlocks
-	xor a
+	assert UNDERGROUND_MARGIN == MAP_CONNECTION_PADDING_WIDTH + 1
+	ld a, 1
 .row
 	ld [wUndergroundY], a
 	call UndergroundGetRow
 	ld a, l
-	add UNDERGROUND_FEATURES
+	add UNDERGROUND_FEATURES + 1
 	ld l, a
 	push hl
 ; Hash the y coordinate once per row.
@@ -1818,7 +1902,7 @@ UndergroundPlaceBlocks:
 	ld a, [hl]
 	ld [wUndergroundRowHash], a
 	pop hl
-	xor a
+	ld a, 1
 .column
 	ld [wUndergroundX], a
 	push de
@@ -1831,11 +1915,11 @@ UndergroundPlaceBlocks:
 	inc l
 	ld a, [wUndergroundX]
 	inc a
-	cp WILDS_BUFFER_SIZE
+	cp WILDS_BUFFER_SIZE + 1
 	jr nz, .column
 	ld a, [wUndergroundY]
 	inc a
-	cp WILDS_BUFFER_SIZE
+	cp WILDS_BUFFER_SIZE + 1
 	jr nz, .row
 	ret
 
@@ -2079,11 +2163,13 @@ UndergroundPlaceFeature:
 	; fallthrough
 
 UndergroundPlaceBlock:
-; Put block b at d, e of wOverworldMapBlocks, if that's in it.
+; Put block b below corner d, e into wOverworldMapBlocks, if that's in it.
+	dec d
 	ld a, d
 	cp WILDS_BUFFER_SIZE
 	ret nc
 	ld a, e
+	dec a
 	cp WILDS_BUFFER_SIZE
 	ret nc
 	push bc
@@ -2154,10 +2240,10 @@ UndergroundPlaceLadders:
 	push hl
 	call UndergroundGetLadder
 	ld a, d
-	add MAP_CONNECTION_PADDING_WIDTH
+	add UNDERGROUND_MARGIN
 	ld d, a
 	ld a, e
-	add MAP_CONNECTION_PADDING_WIDTH
+	add UNDERGROUND_MARGIN
 	ld e, a
 	ldh a, [rWBK]
 	push af

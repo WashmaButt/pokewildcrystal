@@ -5,6 +5,11 @@
 DEF WILDS_AREA_SIZE   EQU 16 ; blocks
 DEF WILDS_BUFFER_SIZE EQU WILDS_AREA_SIZE + 2 * MAP_CONNECTION_PADDING_WIDTH ; blocks
 
+; The underground works out one more row of blocks on each side of that, because pools depend on what's
+; next to them (see engine/overworld/wildunderground.asm).
+DEF UNDERGROUND_MARGIN  EQU MAP_CONNECTION_PADDING_WIDTH + 1
+DEF UNDERGROUND_CORNERS EQU WILDS_AREA_SIZE + 2 * UNDERGROUND_MARGIN + 1
+
 ; the camp's center, in blocks (the camp is always in the area at 0, 0)
 DEF WILDS_CAMP_X EQU 8
 DEF WILDS_CAMP_Y EQU 8

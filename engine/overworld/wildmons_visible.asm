@@ -5,7 +5,7 @@
 ; appear just outside the screen, and are gone once they're out of range again.
 
 WildUpdateMons::
-; Remove Pokemon that are too far away, and sometimes add one.
+; Remove Pokemon that are too far away or got into a wall, and sometimes add one.
 	call CheckWilds
 	ret nc
 	call WildTakeOff
@@ -31,7 +31,11 @@ WildUpdateMons::
 	ld a, [hl]
 	pop bc
 	cp -1
-	call z, WildRemoveMon
+	jr z, .prune
+	call WildIsMonInWall
+	jr nc, .prune_next
+.prune
+	call WildRemoveMon
 .prune_next
 	inc c
 	ld a, c
@@ -681,9 +685,89 @@ WildMoveMonsToNextArea:
 	jr nz, .loop
 	ret
 
+WildIsMonInWall:
+; Return carry if the Pokemon in slot c, with object struct a, is where nobody can be in the
+; underground. Preserves bc.
+	ld b, a
+	ld a, [wWildDungeonFloor]
+	cp UNDERGROUND_FLOOR
+	jr nz, .no
+	push bc
+	ld a, b
+	call GetObjectStruct
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
+	call WildIsPointInBuffer
+	jr nc, .outside_buffer
+	call GetCoordTileCollision
+	call GetTilePermission
+	cp WALL_TILE
+	pop bc
+	scf
+	ret z
+.no
+	and a
+	ret
+
+.outside_buffer
+	pop bc
+	and a
+	ret
+
+WildIsPointInBuffer:
+; Return carry if there's a block in wOverworldMapBlocks for object coordinates d, e.
+	ld a, d
+	cp WILD_MON_COORD_LIMIT
+	ret nc
+	ld a, e
+	cp WILD_MON_COORD_LIMIT
+	ret
+
 WildGetMonStep::
 ; Choose what the Pokemon with object struct bc does next. Return in e a direction, plus
 ; 4 to go at the player's speed, or STANDING.
+	push bc
+	call .Choose
+	pop bc
+	ld a, e
+	cp STANDING
+	ret z
+; Beyond the blocks that are loaded, there may be a wall.
+	and %11
+	push de
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld d, [hl]
+	inc hl
+	ld e, [hl]
+	assert DOWN == 0 && UP == 1 && LEFT == 2 && RIGHT == 3
+	and a
+	jr z, .down
+	dec a
+	jr z, .up
+	dec a
+	jr z, .left
+	inc d
+	jr .got_point
+.down
+	inc e
+	jr .got_point
+.up
+	dec e
+	jr .got_point
+.left
+	dec d
+.got_point
+	call WildIsPointInBuffer
+	pop de
+	ret c
+	ld e, STANDING
+	ret
+
+.Choose:
 	ld hl, OBJECT_MAP_OBJECT_INDEX
 	add hl, bc
 	ld a, [hl]

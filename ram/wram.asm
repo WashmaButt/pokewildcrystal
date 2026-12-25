@@ -1040,6 +1040,7 @@ wUndergroundStartX:: db
 wUndergroundEndX:: db
 wUndergroundStartY:: db
 wUndergroundEndY:: db
+wUndergroundFirstX:: db ; the same as wUndergroundStartX, unless that is outside of wWildGenRows
 ; the last cell of a block, as digits, and its biome
 wUndergroundScatterCell:: db
 wUndergroundScatterBiome:: db
@@ -3854,7 +3855,7 @@ SECTION "Wild Generator RAM", WRAMX, ALIGN[8]
 
 ; one row per block corner, WILDS_ROW_STRIDE bytes apart (see engine/overworld/wildgen.asm)
 UNION
-wWildGenRows:: ds $80 * (WILDS_BUFFER_SIZE + 1)
+wWildGenRows:: ds $80 * UNDERGROUND_CORNERS ; the surface needs fewer
 NEXTU
 ; the world map (see engine/overworld/wildmap.asm); all in one page
 wWildMapElevation:: ds 3 * 3 * 2 ; at each corner of the 8x8-block quarters of an area
@@ -3887,6 +3888,13 @@ ENDU
 wWildGenCellState:: ds WILDS_CELL_STATE_SIZE * 7 + 2
 wWildGenStatePointer:: db
 wWildGenLastColumn:: db
+wWildGenSize:: db ; corners in a row or column
+wWildGenEndColumn:: db ; where WildPlaceBlocks stops
+; the search for caves (see WildFindSurfaceCaves)
+wWildGenAreaX:: db
+wWildGenAreaY:: db
+wWildGenCaveColumns:: ds 2
+wWildGenHasBiomes:: db
 
 
 SECTION UNION "Battle Tower RAM", WRAMX
