@@ -1326,14 +1326,14 @@ BattleCommand_CheckHit:
 	bit SUBSTATUS_PROTECT, a
 	ret z
 
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 ; 'protecting itself!'
 	ld hl, ProtectingItselfText
 	call StdBattleTextbox
 
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 	ld a, 1
@@ -6380,8 +6380,8 @@ AnimateFailedMove:
 	jp BattleCommand_RaiseSub
 
 BattleCommand_MoveDelay:
-; Wait 40 frames.
-	ld c, 40
+; Wait 25 frames.
+	ld c, 25
 	jp DelayFrames
 
 BattleCommand_ClearText:

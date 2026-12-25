@@ -42,7 +42,7 @@ DoBattle:
 	call EnemySwitch
 
 .wild
-	ld c, 40
+	ld c, 8
 	call DelayFrames
 
 .player_2
@@ -2024,7 +2024,7 @@ HandleEnemyMonFaint:
 
 	ld a, $1
 	ldh [hBGMapMode], a
-	ld c, 60
+	ld c, 20
 	call DelayFrames
 
 	ld a, [wBattleMode]
@@ -2380,7 +2380,7 @@ WinTrainerBattle:
 	jr nz, .battle_tower
 
 	call BattleWinSlideInEnemyTrainerFrontpic
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 	ld a, [wBattleType]
@@ -2399,7 +2399,7 @@ WinTrainerBattle:
 
 .battle_tower
 	call BattleWinSlideInEnemyTrainerFrontpic
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 	call EmptyBattleTextbox
 	ld c, BATTLETOWERTEXT_LOSS_TEXT
@@ -2922,7 +2922,7 @@ LostBattle:
 	call ClearBox
 	call BattleWinSlideInEnemyTrainerFrontpic
 
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 	ld a, [wDebugFlags]
@@ -2939,7 +2939,7 @@ LostBattle:
 	call ClearBox
 	call BattleWinSlideInEnemyTrainerFrontpic
 
-	ld c, 40
+	ld c, 20
 	call DelayFrames
 
 	call EmptyBattleTextbox
@@ -4045,7 +4045,7 @@ SendOutPlayerMon:
 	ld a, $f0
 	ld [wCryTracks], a
 	ld a, [wCurPartySpecies]
-	call PlayStereoCry
+	call PlayStereoCry2 ; don't wait for its end
 
 .statused
 	call UpdatePlayerHUD
@@ -5189,7 +5189,7 @@ EnemyMonEntrance:
 BattleMonEntrance:
 	call WithdrawMonText
 
-	ld c, 50
+	ld c, 25
 	call DelayFrames
 
 	ld hl, wPlayerSubStatus4
@@ -5223,7 +5223,7 @@ BattleMonEntrance:
 	ret
 
 PassedBattleMonEntrance:
-	ld c, 50
+	ld c, 25
 	call DelayFrames
 
 	hlcoord 8, 7

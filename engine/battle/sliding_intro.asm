@@ -26,7 +26,7 @@ BattleIntroSlidingPics:
 .subfunction2
 	ld d, $90
 	ld e, $72
-	ld a, $48
+	ld a, $90 / 4 ; 4 pixels per frame
 	inc a
 .loop1
 	push af
@@ -37,10 +37,10 @@ BattleIntroSlidingPics:
 	ld a, d
 	ldh [hSCX], a
 	call .subfunction5
-	inc e
+rept 4
 	inc e
 	dec d
-	dec d
+endr
 	pop af
 	push af
 	cp $1
@@ -61,8 +61,9 @@ BattleIntroSlidingPics:
 	ld c, $12 ; 18
 	ld de, OBJ_SIZE
 .loop3
+rept 4
 	dec [hl]
-	dec [hl]
+endr
 	add hl, de
 	dec c
 	jr nz, .loop3
