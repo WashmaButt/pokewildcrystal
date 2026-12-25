@@ -1,35 +1,158 @@
-# Pokémon Crystal [![Build Status][ci-badge]][ci]
+<div align="center">
 
-This is a disassembly of Pokémon Crystal.
+# PokéWild Crystal
 
-It builds the following ROMs:
+**Pokémon Crystal, turned into an open world that is different in every save file.**
 
-- Pokemon - Crystal Version (UE) (V1.0) [C][!].gbc `sha1: f4cd194bdee0d04ca4eac29e09b8e4e9d818c133`
-- Pokemon - Crystal Version (UE) (V1.1) [C][!].gbc `sha1: f2f52230b536214ef7c9924f483392993e226cfb`
-- Pokemon - Crystal Version (A) [C][!].gbc `sha1: a0fc810f1d4e124434f7be2c989ab5b5892ddf36`
-- CRYSTAL_ps3_010328d.bin `sha1: c60d57a24bbe8ecf7cba54ab3f90669f97bd330d`
-- CRYSTAL_ps3_us_revise_010710d.bin `sha1: 391ae86b1d5a26db712ffe6c28bbf2a1f804c3c4`
-- CGBBYTE1.784.patch `sha1: a25517f60ca0e887d39ec698aa56a0040532a4b3`
+<img src="docs/readme/fly.gif" width="480" alt="Flying over a graveyard, a beach, a snowfield, highlands, a forest and a volcano">
 
-To set up the repository, see [INSTALL.md](INSTALL.md).
+A Game Boy Color take on [PokéWilds](https://github.com/sheerst/pokewilds), built on the [pret disassembly of Pokémon Crystal](https://github.com/pret/pokecrystal).
 
+[The world](#a-new-world-for-every-save) ·
+[Above and below](#three-layers-to-explore) ·
+[Living in it](#living-in-the-wild) ·
+[Legendary Pokémon](#legendary-pokémon) ·
+[Interface](#a-new-interface) ·
+[Build it](#building-the-rom) ·
+[Credits](#credits)
 
-## See also
+</div>
 
-- [**FAQ**](FAQ.md)
-- [**Documentation**][docs]
-- [**Wiki**][wiki] (includes [tutorials][tutorials])
-- [**Symbols**][symbols]
-- [**Tools**][tools]
+There are no gyms, no badges and no story. You wake up at a camp, a wild Pokémon joins you, and the rest is up to you: explore, harvest, craft, and look for 250 of the 251 Pokémon (Unown doesn't live here yet).
 
-You can find us on [Discord (pret, #pokecrystal)](https://discord.gg/d5dubZ3).
+## A new world for every save
 
-For other pret projects, see [pret.github.io](https://pret.github.io/).
+Each new game draws a seed and generates a world of 512×512 steps, about four times the size of Kanto and Johto's towns and routes put together. It wraps around at the edges, so you can walk in one direction and come back to your camp.
 
-[docs]: https://pret.github.io/pokecrystal/
-[wiki]: https://github.com/pret/pokecrystal/wiki
-[tutorials]: https://github.com/pret/pokecrystal/wiki/Tutorials
-[symbols]: https://github.com/pret/pokecrystal/tree/symbols
-[tools]: https://github.com/pret/gb-asm-tools
-[ci]: https://github.com/pret/pokecrystal/actions
-[ci-badge]: https://github.com/pret/pokecrystal/actions/workflows/main.yml/badge.svg
+![The maps of four save files, fully explored](docs/readme/worlds.png)
+
+It has eleven biomes and the sea, each with its own trees, Pokémon and materials.
+
+![The biomes: grassland, forest, deep forest, savanna, swamp, graveyard, desert, volcano, snowfield, highlands, beach and sea](docs/readme/biomes.png)
+
+- **Wild Pokémon are visible.** Some are calm, some run away, and some chase you. A few are friendly and join you when you talk to them.
+- **What lives where** depends on the biome, the time of day and the distance from your camp. Levels rise as you go farther.
+- **Weather** comes and goes: rain, snow, sandstorms and strong sun.
+- **Shiny Pokémon** already have their other colors in the world, before the battle.
+
+## Three layers to explore
+
+![Maps of the sky, the surface and the underground of the same world](docs/readme/maps.png)
+
+### Above the clouds
+
+Fly over the shadow of a cloud and press SELECT to go up. The sky has floating islands with lagoons, grottoes and waterfalls, and somewhere among them, a pavilion hidden in thick clouds where Mew lives.
+
+<table>
+<tr>
+<td align="center"><img src="docs/readme/sky.gif" width="320" alt="Flying up through an opening in the clouds, to the sky islands"><br>The way up</td>
+<td align="center"><img src="docs/readme/mew.gif" width="320" alt="Flying over the Sky Pavilion to Mew"><br>The Sky Pavilion</td>
+</tr>
+</table>
+
+### Under the ground
+
+All caves lead to one giant underground of rooms and tunnels. It has nine biomes of its own, including a primeval cave where fossil Pokémon survived.
+
+<table>
+<tr>
+<td align="center"><img src="docs/readme/underground.gif" width="320" alt="Walking through several biomes of the underground"></td>
+<td align="center"><img src="docs/readme/underground.png" width="440" alt="The nine biomes of the underground"></td>
+</tr>
+</table>
+
+### Under the sea
+
+DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and sunken ruins.
+
+<img src="docs/readme/dive.gif" width="320" alt="Diving to the sea floor">
+
+## Living in the wild
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/readme/craft.gif" width="320" alt="Smashing a rock and crafting a Poké Ball"></td>
+<td align="center" width="50%"><img src="docs/readme/follow.gif" width="320" alt="Pikachu follows the player and rolls in the grass"></td>
+</tr>
+<tr>
+<td valign="top"><b>Harvest and craft.</b> Press A in front of a tree, a rock or loose ground to gather materials, then make balls, medicine and tools anywhere. There are more than 50 recipes, most of them based on Pokémon Legends: Arceus.</td>
+<td valign="top"><b>Bring a friend.</b> Any Pokémon of your party can follow you. Talk to it to see how it feels, or let it live in a place it likes, where it finds gifts for you and may have eggs.</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/readme/campfire.gif" width="320" alt="Lighting a campfire at night and sleeping until the morning"></td>
+<td align="center"><img src="docs/readme/battle.gif" width="320" alt="A battle between Charizard and Scyther"></td>
+</tr>
+<tr>
+<td valign="top"><b>Camp at night.</b> Fire Pokémon can light a campfire. Sleep next to it to heal your party and wait for the morning. Fire, Electric and Ghost Pokémon also glow in the dark.</td>
+<td valign="top"><b>See more in battle.</b> The move menu shows the category, type, effectiveness, power and accuracy of each move. Battles also start faster than in the original game.</td>
+</tr>
+</table>
+
+Your Pokémon help you get around, whatever moves they know: depending on their species and type, they can let you ride, fly, surf or dive, light up the night, or keep wild Pokémon away.
+
+## Legendary Pokémon
+
+Each world hides one of each. Some wait at the bottom of a dungeon, some roam the surface, and some have to be called.
+
+<table>
+<tr>
+<td align="center"><img src="docs/readme/articuno.gif" width="320" alt="Meeting Articuno in its lair"><br>Articuno in its lair</td>
+<td align="center"><img src="docs/readme/celebi.gif" width="320" alt="Celebi appears at its shrine"><br>Celebi at its forest shrine</td>
+</tr>
+</table>
+
+## A new interface
+
+The menus are pages of a notebook, like in PokéWilds: the Pokédex tells where each species lives in your world, and the PC shows the box and your party as small sprites on one page.
+
+![The START menu, the Pokédex, the page of a species, the party, the stats of a Pokémon and crafting](docs/readme/menus.png)
+
+## Controls
+
+| Button | What it does |
+|---|---|
+| Hold B | Run |
+| A | Talk, harvest, surf, dive, pick berries, sleep at a campfire |
+| A or B while flying | Land, or go back down from the sky |
+| SELECT while flying over the shadow of a cloud | Go up to the sky |
+| START | Pokédex, party, pack, crafting, map and saving |
+| A Pokémon in the party menu | FLY, RIDE, CAMPFIRE, FOLLOW and its other abilities |
+
+## Building the ROM
+
+No ROM is provided here. You need `make`, `gcc`, `git` and [**rgbds 1.0.4**](https://rgbds.gbdev.io/install); [INSTALL.md](INSTALL.md) explains how to install them on each system.
+
+```bash
+git clone https://github.com/WashmaButt/pokewildcrystal
+cd pokewildcrystal
+make
+```
+
+This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy Color. `make compare` is of no use here, since the game no longer matches the original.
+
+## Good to know
+
+- **Compatibility:** the data of Pokémon is stored as in the original game. An early version traded with an unmodified Crystal in an emulator; this hasn't been tested again with the current one.
+- **Not tested:** real hardware, and the Time Capsule with the first generation.
+- **Removed:** the maps, story and trainers of Johto and Kanto can't be played anymore.
+
+## Where the code is
+
+| Files | Contents |
+|---|---|
+| [`engine/overworld/wild*.asm`](engine/overworld) | World generation, sky, underground, sea, weather, harvesting, crafting, followers, legendary Pokémon |
+| [`data/wild/`](data/wild) | Which Pokémon live where, harvests, recipes, lines and gifts |
+| [`engine/pokedex/notebook.asm`](engine/pokedex/notebook.asm) | The notebook style of the Pokédex |
+| [`engine/battle/battle_ui.asm`](engine/battle/battle_ui.asm) | The battle interface |
+
+For the parts that come from the original game, see pret's [documentation](https://pret.github.io/pokecrystal/), [wiki](https://github.com/pret/pokecrystal/wiki) and [FAQ](FAQ.md).
+
+## Credits
+
+- [**pret/pokecrystal**](https://github.com/pret/pokecrystal), the disassembly this is built on, and the tutorials of its wiki. You can find pret on [Discord](https://discord.gg/d5dubZ3).
+- [**PokéWilds**](https://github.com/sheerst/pokewilds) by sheerst and its artists, for the idea, many rules and a large part of the tiles.
+- [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees and Navel Rock.
+- [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands.
+- The artists of the overworld sprites, listed in [`gfx/wild_mons.asm`](gfx/wild_mons.asm), and of the party icons, listed in [`gfx/icons.asm`](gfx/icons.asm).
+
+This is a fan project, made for fun. It isn't affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company, who own Pokémon.
