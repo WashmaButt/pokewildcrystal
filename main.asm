@@ -593,6 +593,11 @@ SECTION "Select Menu", ROMX
 INCLUDE "engine/overworld/select_menu.asm"
 
 
+SECTION "Wild Build", ROMX
+
+INCLUDE "engine/overworld/wildbuild.asm"
+
+
 SECTION "Wild Craft", ROMX
 
 INCLUDE "engine/overworld/wildcraft.asm"

@@ -292,6 +292,7 @@ PlayerEvents:
 	xor a
 	ld [wLandmarkSignTimer], a
 	farcall WildHidePopUp
+	farcall WildUpdateBuildMode
 
 ; Anything that happens while running stops the player.
 	ld a, [wPlayerState]
@@ -537,6 +538,8 @@ CheckAPressOW:
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	ret z
+	farcall WildTryBuild
+	jp c, WildBuildEvent
 	call TryObjectEvent
 	ret c
 	call TryBGEvent
@@ -546,6 +549,12 @@ CheckAPressOW:
 	farcall WildTryDiveOW
 	ret c
 	xor a
+	ret
+
+WildBuildEvent:
+; farcall doesn't preserve a.
+	ld a, PLAYEREVENT_MAPSCRIPT
+	scf
 	ret
 
 PlayTalkObject:
@@ -841,6 +850,8 @@ CheckMenuOW:
 	xor a
 	ldh [hMenuReturn], a
 	ldh [hUnusedByte], a
+	farcall WildTryBuildMenu
+	jp c, WildBuildEvent
 	ldh a, [hJoyPressed]
 
 	bit B_PAD_SELECT, a

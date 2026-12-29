@@ -164,6 +164,7 @@ EnterMapWarp:
 	ld a, [wNextMapNumber]
 	ld [wMapNumber], a
 	farcall WildLeaveNavelRock
+	farcall WildLeaveCableClub
 	ret
 
 .SaveDigWarp:

@@ -309,6 +309,8 @@ SRAM $05
 	"SRAM Mobile 2"
 SRAM $06
 	"SRAM Wild Homes"
+SRAM $07
+	"SRAM Wild Builds"
 HRAM
 	"OAM DMA"
 	"HRAM"

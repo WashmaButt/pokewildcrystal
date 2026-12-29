@@ -314,7 +314,7 @@ WildDrawCampfire::
 	ld hl, WildDrawSprites.FlippedSprites
 	jr WildDrawSprites
 
-WildGetSpritePlace:
+WildGetSpritePlace::
 ; Turn cell d, e on the screen into OAM coordinates.
 	ld a, [wBGMapAnchor]
 	and TILEMAP_WIDTH - 1
@@ -685,6 +685,8 @@ WildTryCampfire::
 	call GetFacingTileCoord
 	call WildIsCampfireAt
 	jr c, .campfire
+	farcall WildUseBuild
+	ret c
 	farcall WildTryShrine
 	ret c
 	farcall WildTryHarvest
@@ -793,6 +795,34 @@ WildTryCampfire::
 
 	para "Your #MON are"
 	line "full of energy."
+	done
+
+WildBedScript::
+; for the beds the player can build (see engine/overworld/wildbuild.asm)
+	opentext
+	callasm WildTryCampfire.CheckNight
+	iftrue .Night
+	writetext .SleepUntilNightText
+	sjump .Ask
+
+.Night:
+	writetext .SleepUntilMorningText
+.Ask:
+	yesorno
+	iftrue WildTryCampfire.Sleep
+	closetext
+	end
+
+.SleepUntilNightText:
+	text "Your bed!"
+	line "Sleep until the"
+	cont "night?"
+	done
+
+.SleepUntilMorningText:
+	text "Your bed!"
+	line "Sleep until the"
+	cont "morning?"
 	done
 
 WildSleep:

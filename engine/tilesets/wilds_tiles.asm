@@ -541,6 +541,7 @@ WildLoadSkins::
 .done
 	farcall WildCopyQueuedTiles
 	call WildRemoveOldSkins
+	call WildShowBuilds
 	pop af
 	ldh [rWBK], a
 	ret
@@ -661,8 +662,7 @@ WildChooseSkins:
 	inc e
 	dec b
 	jr nz, .berry_loop
-	and a
-	ret
+	jp WildUseBuildSkins
 
 .lava_shore
 ; The hash is the mask of its corners.
@@ -1107,6 +1107,8 @@ WildUpdateSkin::
 	add hl, de
 	ld [hl], b
 	ret
+
+INCLUDE "engine/tilesets/wilds_builds.asm"
 
 WildAnimatedTiles:
 ; tile, slot

@@ -52,6 +52,13 @@ _LoadFontsExtra1::
 	call Get2bppViaHDMA
 	jr LoadFrame
 
+LoadMailFontExtra::
+; "<PO>" and "<KE>" are in the place of some graphics of the start menu.
+	ld de, FontExtra
+	ld hl, vTiles2 tile '<PO>'
+	lb bc, BANK(FontExtra), 2
+	jp Get2bpp
+
 _LoadFontsExtra2::
 	ld de, FontsExtra2_UpArrowGFX
 	ld hl, vTiles2 tile '▲' ; $61

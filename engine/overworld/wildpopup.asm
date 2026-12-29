@@ -42,6 +42,16 @@ WildPopUpNothing::
 	lb bc, 0, POPUP_NOTHING
 	jr WildAddPopUp
 
+WildPopUpMaterials::
+; Tell about the WOOD or STONE from WildGiveMaterials, if there was any.
+	ld a, [wScriptVar]
+	and a
+	ret z
+	add POPUP_WOOD - 1
+	ld c, a
+	ld b, 0
+	jr WildAddPopUp
+
 WildPopUpNoneLeft::
 	lb bc, 0, POPUP_NONE_LEFT
 	jr WildAddPopUp
@@ -506,12 +516,16 @@ endr
 	const_def
 	const POPUP_NOTHING   ; 0
 	const POPUP_NONE_LEFT ; 1
+	const POPUP_WOOD      ; 2
+	const POPUP_STONE     ; 3
 DEF POPUP_AURAS EQU const_value
 ; for each WILD_USING_* constant: on, off
 
 WildPopUpStrings:
 	db "NOTHING@"
 	db "NONE LEFT@"
+	db "WOOD ×{d:WILD_WOOD_PER_TREE}@"
+	db "STONE ×{d:WILD_STONE_PER_ROCK}@"
 	db "REPEL ON@"
 	db "REPEL OFF@"
 	db "CHARM ON@"

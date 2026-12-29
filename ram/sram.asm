@@ -401,4 +401,19 @@ sSavedOtherWildHomes:: ds (NUM_WILD_HOME_LAYERS - 1) * NUM_WILD_HOMES * WILD_HOM
 sSavedOtherWildHomesCheck:: dw ; WILD_HOMES_CHECK_VALUE xor the player's ID
 	assert @ <= SRAM_CHECK_ADDRESS
 
+
+SECTION "SRAM Wild Builds", SRAM
+
+; what the player has built (see engine/overworld/wildbuild.asm)
+sWildBuilds:: ds NUM_WILD_BUILDS * WILD_BUILD_LENGTH
+sWildWood:: db
+sWildStone:: db
+sWildBed:: ds WILD_BUILD_LENGTH ; copy of the entry of the bed the player slept in last, or 0
+sWildBuildsEnd::
+
+; the same, as it was saved
+sSavedWildBuilds:: ds sWildBuildsEnd - sWildBuilds
+sSavedWildBuildsCheck:: dw ; WILD_BUILDS_CHECK_VALUE xor the player's ID
+	assert @ <= SRAM_CHECK_ADDRESS
+
 ENDSECTION

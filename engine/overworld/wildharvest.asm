@@ -405,12 +405,23 @@ WildHarvestScript:
 	playsound SFX_ITEM
 	waitsfx
 	readmem wWildHarvestOtherItem
-	iffalse .Done
+	iffalse .Materials
 	promptbutton
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	writetext WildHarvestedMoreText
 	playsound SFX_ITEM
 	waitsfx
+.Materials:
+	callasm WildHarvestMaterials
+	iffalse .Done
+	ifequal 2, .Stone
+	promptbutton
+	writetext WildHarvestedWoodText
+	sjump .Done
+
+.Stone:
+	promptbutton
+	writetext WildHarvestedStoneText
 .Done:
 	waitbutton
 	closetext
@@ -425,11 +436,11 @@ WildHarvestScript:
 	writetext WildDugUpText
 	playsound SFX_ITEM
 	waitsfx
-	sjump .Done
+	sjump .Materials
 
 .Nothing:
 	writetext WildDugUpNothingText
-	sjump .Done
+	sjump .Materials
 
 .Fossil:
 	writetext WildDugUpFossilText
@@ -453,6 +464,8 @@ WildHarvestScript:
 	readmem wWildHarvestOtherItem
 	ifequal HARVEST_FOSSIL, .FastFossil
 	callasm WildPopUpLoot
+	callasm WildHarvestMaterials
+	callasm WildPopUpMaterials
 	end
 
 .FastFull:
@@ -462,6 +475,20 @@ WildHarvestScript:
 .FastFossil:
 	opentext
 	sjump .Fossil
+
+WildHarvestMaterials:
+	farcall WildGiveMaterials
+	ret
+
+WildHarvestedWoodText:
+	text "And {d:WILD_WOOD_PER_TREE} WOOD to"
+	line "build with!"
+	done
+
+WildHarvestedStoneText:
+	text "And {d:WILD_STONE_PER_ROCK} STONE to"
+	line "build with!"
+	done
 
 WildTakeLoot:
 ; Choose what the player finds and put it in the pack. Set wScriptVar to FALSE if there's no
@@ -699,7 +726,7 @@ WildRemoveHarvested::
 	ld e, [hl]
 	inc hl
 	push hl
-	call z, .Remove
+	call z, WildClearHarvestBlock
 	pop hl
 	pop bc
 	dec b
@@ -716,7 +743,7 @@ WildRemoveHarvested::
 	ret nc
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
-	jr nz, .got_block
+	jr nz, WildClearBlock
 	ld e, [hl]
 	ld d, 0
 	push hl
@@ -735,12 +762,13 @@ WildRemoveHarvested::
 	pop hl
 	cp COLL_WALL
 	ret nz
-	jr .got_block
+	jr WildClearBlock
 
-.Remove:
+WildClearHarvestBlock::
+; Replace block d, e of the world with bare ground, if it can be harvested.
 	call WildGetHarvestBlock
 	ret nc
-.got_block
+WildClearBlock:
 	call WildGetBareGround
 	ret z
 	ld [hl], a

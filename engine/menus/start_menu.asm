@@ -9,6 +9,7 @@
 	const STARTMENUITEM_POKEGEAR ; 6
 	const STARTMENUITEM_QUIT     ; 7
 	const STARTMENUITEM_CRAFT    ; 8
+	const STARTMENUITEM_BUILD    ; 9
 
 ; Tiles of the page (see gfx/font/font_extra.png)
 DEF STARTMENU_SPINE_TILE EQU $63 ; two rows
@@ -195,6 +196,7 @@ StartMenu::
 	dw StartMenu_Pokegear, .PokegearString
 	dw StartMenu_Quit,     .QuitString
 	dw StartMenu_Craft,    .CraftString
+	dw StartMenu_Build,    .BuildString
 
 .PokedexString:  db "#DEX@"
 .PartyString:    db "#MON@"
@@ -202,9 +204,10 @@ StartMenu::
 .SaveString:     db "SAVE@"
 .OptionString:   db "OPTION@"
 .ExitString:     db "EXIT@"
-.PokegearString: db "<POKE>GEAR@"
+.PokegearString: db "#GEAR@"
 .QuitString:     db "QUIT@"
 .CraftString:    db "CRAFT@"
+.BuildString:    db "BUILD@"
 
 .OpenMenu:
 	ld a, [wMenuSelection]
@@ -282,6 +285,7 @@ StartMenu::
 	db 0, 0 ; POKEGEAR
 	db 0, 0 ; QUIT
 	db $62, $74 ; CRAFT
+	db $70, $71 ; BUILD
 
 .GetMenuItemPointer:
 	ld e, a
@@ -323,6 +327,8 @@ endr
 	ld a, STARTMENUITEM_PACK
 	call .AppendMenuList
 	ld a, STARTMENUITEM_CRAFT
+	call .AppendMenuList
+	ld a, STARTMENUITEM_BUILD
 	call .AppendMenuList
 .no_pack
 
@@ -494,6 +500,11 @@ StartMenu_Craft:
 	farcall WildCraftMenu
 	call CloseSubmenu
 	ld a, 0
+	ret
+
+StartMenu_Build:
+	farcall WildQueueBuildMenu
+	ld a, 4
 	ret
 
 StartMenu_Pack:

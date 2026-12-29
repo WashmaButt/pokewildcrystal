@@ -931,6 +931,11 @@ wWildHomeDay:: db
 
 wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
 
+; the building mode (see engine/overworld/wildbuild.asm)
+wWildBuildPiece:: db ; BUILD_* that the player is placing, or 0
+wWildBuildFlags:: db ; WILD_BUILD_*_F
+wWildBuildNumCopies:: db ; skins made for pieces
+
 
 SECTION "Unused Map Buffer", WRAM0
 
@@ -4206,6 +4211,12 @@ wScratchAttrmap:: ds TILEMAP_AREA
 NEXTU
 wDecompressScratch:: ds $80 tiles
 wDecompressEnemyFrontpic:: ds $80 tiles
+
+NEXTU
+; what the player has built, while an area is being loaded (see engine/overworld/wildbuild.asm)
+wWildBuildGrid:: ds WILD_BUILD_GRID_SIZE ; a BUILD_* for each cell
+wWildBuildSkins:: ds 1 + NUM_BUILDS ; whether a piece is in the area, and then the index of its skin
+wWildBuildCopies:: ds NUM_WILDS_LOADED_SKINS * 6
 
 NEXTU
 ; unidentified uses

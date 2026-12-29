@@ -2822,6 +2822,7 @@ _UpdateSprites::
 	ldh [hOAMUpdate], a
 	call InitSprites
 	farcall WildDrawBerry
+	farcall WildDrawBuildCursor
 	farcall WildDrawCampfire
 	farcall WildDrawCloudShadow
 	call .fill

@@ -117,6 +117,7 @@ _ResetWRAM:
 	call CloseSRAM
 
 	farcall WildClearHomes
+	farcall WildClearBuilds
 
 	ld a, BAG_VERSION
 	ld [wBagVersion], a ; the bag is already empty

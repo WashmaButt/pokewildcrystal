@@ -91,6 +91,10 @@ DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and
 <td valign="top"><b>Camp at night.</b> Fire Pokémon can light a campfire. Sleep next to it to heal your party and wait for the morning. Fire, Electric and Ghost Pokémon also glow in the dark.</td>
 <td valign="top"><b>See more in battle.</b> The move menu shows the category, type, effectiveness, power and accuracy of each move. Battles also start faster than in the original game.</td>
 </tr>
+<tr>
+<td align="center"><img src="docs/readme/build.gif" width="320" alt="Building fences and a bed, then using the PC and the bed of a finished base"></td>
+<td valign="top"><b>Build a base.</b> Trees give wood and rocks give stone. Choose BUILD in the START menu to put fences, walls, paths and furniture anywhere on the surface. A bed heals your party and is where you wake up after losing, a PC opens your boxes, and a link machine leads to the Cable Club. Taking a piece back returns what it cost.</td>
+</tr>
 </table>
 
 The bag has room for every item, up to 255 of each. It sorts them by itself into medicine, balls, berries, materials, other items and key items.
@@ -130,7 +134,8 @@ SELECT has four shortcuts, one for each direction of the D-pad, like the registe
 | A while flying over the shadow of a cloud | Go up to the sky (B still lands) |
 | SELECT, then a direction | Use a shortcut, or choose one if it's empty |
 | SELECT twice, then a direction | Change a shortcut |
-| START | Pokédex, party, pack, crafting and saving |
+| START | Pokédex, party, pack, crafting, building and saving |
+| While building: A, START, SELECT | Place or take back a piece, choose another, stop |
 | A Pokémon in the party menu | FLY, RIDE, CAMPFIRE, FOLLOW and its other abilities |
 
 ## Building the ROM

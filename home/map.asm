@@ -659,14 +659,9 @@ ClearObjectStructs::
 	ret
 
 GetWarpDestCoords::
-; WILDS has no warps. WildLeaveNavelRock has set the coordinates.
-	ld a, [wMapGroup]
-	cp GROUP_WILDS
-	jr nz, .has_warps
-	ld a, [wMapNumber]
-	cp MAP_WILDS
-	jr z, .skip
-.has_warps
+; WILDS has no warps. WildLeaveNavelRock or WildLeaveCableClub has set the coordinates.
+	farcall WildHasWarpCoords
+	jr c, .skip
 	call GetMapScriptsBank
 	rst Bankswitch
 
@@ -1703,6 +1698,10 @@ GetCoordTileCollision::
 	ld a, [hl]
 	and a
 	jr z, .nope
+	call WildIsBuiltUp
+	ld a, COLL_WALL
+	ret c
+	ld a, [hl]
 	cp WILDS_BLOCK_LAVA_SHORE
 	jr z, .lava
 .got_block
@@ -1741,6 +1740,42 @@ GetCoordTileCollision::
 
 .nope
 	ld a, -1
+	ret
+
+WildIsBuiltUp:
+; Return carry if the player has built something solid at d, e, which is in the block at hl. Preserves
+; de and hl. See engine/tilesets/wilds_builds.asm.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .no
+	push hl
+	ld bc, wWildBlockSkins - wOverworldMapBlocks
+	add hl, bc
+	ld l, [hl]
+	ld h, HIGH(wWildSkinMarks)
+	assert LOW(wWildSkinMarks) == 0
+	ldh a, [rWBK]
+	ld c, a
+	ld a, BANK(wWildSkinMarks)
+	ldh [rWBK], a
+	ld b, [hl]
+	ld a, c
+	ldh [rWBK], a
+	pop hl
+	bit 0, e
+	jr nz, .lower
+	sla b
+	sla b
+.lower
+	bit 0, d
+	jr nz, .right
+	sla b
+.right
+	sla b
+	ret
+
+.no
+	and a
 	ret
 
 GetBlockLocation::

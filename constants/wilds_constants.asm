@@ -342,6 +342,43 @@ DEF WILD_BERRY_MAX_HARVEST EQU 5
 DEF WILD_BERRY_CELL_SIZE   EQU 8
 DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
 
+; what the player can build (see engine/overworld/wildbuild.asm)
+	const_def 1
+	const BUILD_FENCE        ; 1
+	const BUILD_STONE_WALL   ; 2
+	const BUILD_HEDGE        ; 3
+	const BUILD_DIRT_PATH    ; 4
+	const BUILD_STONE_PATH   ; 5
+	const BUILD_WOOD_FLOOR   ; 6
+	const BUILD_TABLE        ; 7
+	const BUILD_BED          ; 8
+	const BUILD_PC           ; 9
+	const BUILD_LINK_MACHINE ; 10
+DEF NUM_BUILDS EQU const_value - 1
+	assert NUM_BUILDS < 1 << 6
+DEF NUM_WILD_BUILDS EQU 1000 ; pieces in the world
+rsreset
+DEF WILD_BUILD_KIND rb ; BUILD_* << 2, with bit 0: right half of the block, bit 1: lower half; or 0
+DEF WILD_BUILD_X    rb ; block coordinates in the world
+DEF WILD_BUILD_Y    rb
+DEF WILD_BUILD_LENGTH EQU _RS
+DEF WILD_BUILDS_CHECK_VALUE EQU $5742
+DEF MAX_BUILD_MATERIAL EQU 255
+DEF WILD_WOOD_PER_TREE  EQU 3
+DEF WILD_STONE_PER_ROCK EQU 3
+; wWildBuildFlags
+	const_def
+	const WILD_BUILD_BUSY_F   ; 0: the script that runs belongs to the building mode
+	const WILD_BUILD_FAILED_F ; 1: there weren't enough tiles or skins for all pieces
+	const WILD_BUILD_SHOWN_F  ; 2: there are pieces in the current area
+; wWildDungeonType while the player is in the Cable Club: wWildDungeonX and Y are their coordinates
+DEF WILD_IN_CABLE_CLUB   EQU $ff
+DEF WILD_LEFT_CABLE_CLUB EQU $fe
+; pieces of the area in wWildBuildGrid: a byte for each cell, 64 per row
+DEF WILD_BUILD_GRID_WIDTH EQU 64
+DEF WILD_BUILD_GRID_HEIGHT EQU (WILDS_BUFFER_SIZE + 2) * 2 - 1 ; there's no room for the last row, which nothing needs
+DEF WILD_BUILD_GRID_SIZE  EQU WILD_BUILD_GRID_HEIGHT * WILD_BUILD_GRID_WIDTH
+
 ; weather (see engine/overworld/wildweather.asm)
 	const_def
 	const WILD_WEATHER_CLEAR     ; 0

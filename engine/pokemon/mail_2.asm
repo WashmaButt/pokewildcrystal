@@ -27,6 +27,7 @@ ReadAnyMail:
 	call ClearTilemap
 	call DisableLCD
 	call LoadFontsExtra
+	farcall LoadMailFontExtra
 	pop de
 	push de
 	ld a, BANK(sPartyMail)

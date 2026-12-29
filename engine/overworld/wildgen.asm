@@ -379,6 +379,7 @@ WildGenerateMap::
 	ret nz
 	call WildCheckSeaFloor
 	ret z
+	farcall WildPrepareBuilds
 	farcall WildLoadSkins
 	ret
 
@@ -671,7 +672,8 @@ WildFindSurfaceCaves::
 DEF WILDS_CENTER_BLOCK EQU (WILDS_CAMP_Y + MAP_CONNECTION_PADDING_WIDTH) * WILDS_BUFFER_SIZE + WILDS_CAMP_X + MAP_CONNECTION_PADDING_WIDTH
 
 WildPlaceCamp:
-; Clear some ground in the biome's style and put a Pokemon Center on it.
+; Clear some ground in the biome's style. The Pokemon Center that older versions had here is gone: the
+; player can build what it was for (see engine/overworld/wildbuild.asm).
 	ld a, [wOverworldMapBlocks + WILDS_CENTER_BLOCK]
 	call WildGetBlockBiome
 	jr nc, .got_biome
@@ -697,16 +699,6 @@ WildPlaceCamp:
 	pop bc
 	dec b
 	jr nz, .row
-	ld hl, wOverworldMapBlocks + WILDS_CENTER_BLOCK - 2 * WILDS_BUFFER_SIZE - 1
-	ld a, WILDS_BLOCK_POKECENTER
-	ld [hli], a
-	inc a
-	ld [hl], a
-	ld hl, wOverworldMapBlocks + WILDS_CENTER_BLOCK - WILDS_BUFFER_SIZE - 1
-	inc a
-	ld [hli], a
-	inc a
-	ld [hl], a
 	ret
 
 WildCampGround:
