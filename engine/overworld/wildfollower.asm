@@ -960,7 +960,8 @@ WildGetHomeStep::
 	ret
 
 WildLoadShinyPals::
-; Shiny Pokemon have other colors, the player's as well as wild ones. The palettes of all slots are already loaded.
+; Shiny Pokemon have other colors, the player's as well as wild ones. Those of the player's other
+; Pokemon vary with their DVs. The palettes of all slots are already loaded.
 	ld c, 0
 .loop
 	push bc
@@ -997,18 +998,51 @@ WildLoadShinyPals::
 	ld b, h
 	ld c, l
 	farcall CheckShininess
-.not_shiny
+	jr nc, .vary
 	pop bc
-	ret nc
 	push bc
 	call WildGetSlotUnownLetter ; for its color
 	pop bc
 .LoadShinyPal:
-	farcall WildGetMonPalette ; in e
+	call .GetColors
 	ld b, 0
 	ld hl, wWildMonSpecies
 	add hl, bc
 	ld c, [hl]
+	farcall WildLoadShinyColors
+	ret
+
+.vary
+; Change the colors that are already there.
+	ld h, b
+	ld l, c
+	pop bc
+	push hl
+	call .GetColors
+	pop bc
+	push de
+	ld h, d
+	ld l, e
+	ld de, wVariedMonColors
+	call .CopyColors
+	farcall VaryMonColors
+	ld hl, wVariedMonColors
+	pop de
+.CopyColors:
+	push bc
+	ld bc, 2 * COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	pop bc
+	ret
+
+.not_shiny
+	pop bc
+	ret
+
+.GetColors:
+; Point de to the colors of slot c. Preserve bc.
+	farcall WildGetMonPalette ; in e
 	ld l, e
 	ld h, 0
 	add hl, hl
@@ -1018,7 +1052,6 @@ WildLoadShinyPals::
 	add hl, de
 	ld d, h
 	ld e, l
-	farcall WildLoadShinyColors
 	ret
 
 .ShinyBits:

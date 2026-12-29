@@ -766,17 +766,33 @@ _GetMonPalettePointer:
 	add hl, bc
 	ret
 
+GetMonColors::
+; Copy the two colors that species e has with the DVs at bc to wVariedMonColors.
+	ld a, e
+	; fallthrough
+
 GetMonNormalOrShinyPalettePointer:
+; Point hl to a copy of the two colors that species a has with the DVs at bc. Preserve de.
 	push bc
 	call _GetMonPalettePointer
 	pop bc
 	push hl
 	call CheckShininess
 	pop hl
-	ret nc
-rept 4
+	jr nc, .not_shiny
+rept 2 * COLOR_SIZE
 	inc hl
 endr
+.not_shiny
+	push de
+	push bc
+	ld de, wVariedMonColors
+	ld bc, 2 * COLOR_SIZE
+	call CopyBytes
+	pop bc
+	farcall VaryMonColors
+	pop de
+	ld hl, wVariedMonColors
 	ret
 
 PushSGBPals:

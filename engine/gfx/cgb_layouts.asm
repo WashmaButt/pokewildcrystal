@@ -80,10 +80,8 @@ _CGB_BattleGrayscale:
 _CGB_BattleColors:
 	ld de, wBGPals1
 	call GetBattlemonBackpicPalettePointer
-	push hl
 	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_BG_PLAYER
 	call GetEnemyFrontpicPalettePointer
-	push hl
 	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_BG_ENEMY
 	ld a, [wEnemyHPPal]
 	ld l, a
@@ -104,14 +102,21 @@ _CGB_BattleColors:
 	ld hl, ExpBarPalette
 	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_BG_EXP
 	farcall BattleUI_InitStatusPalette
-	ld de, wOBPals1
-	pop hl
-	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_OB_ENEMY
-	pop hl
-	call LoadPalette_White_Col1_Col2_Black ; PAL_BATTLE_OB_PLAYER
+	ld de, wOBPals1 palette PAL_BATTLE_OB_ENEMY
+	ld hl, wBGPals1 palette PAL_BATTLE_BG_ENEMY
+	call .CopyPalette
+	ld hl, wBGPals1 palette PAL_BATTLE_BG_PLAYER
+	call .CopyPalette ; PAL_BATTLE_OB_PLAYER
 	ld a, SCGB_BATTLE_COLORS
 	ld [wDefaultSGBLayout], a
 	call ApplyPals
+	jr _CGB_FinishBattleScreenLayout
+
+.CopyPalette:
+	ld bc, 1 palettes
+	ld a, BANK(wOBPals1)
+	jp FarCopyWRAM
+
 _CGB_FinishBattleScreenLayout:
 	call InitPartyMenuBGPal7
 	call LoadBattleAttrmap
