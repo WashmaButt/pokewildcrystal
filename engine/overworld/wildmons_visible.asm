@@ -125,6 +125,8 @@ WildSpawnMon:
 	dec a
 	jr nz, .object_loop
 
+	farcall WildIsFencedIn
+	ret c
 	push de
 	call GetCoordTileCollision
 	pop de
@@ -229,6 +231,7 @@ WildAddMon:
 	ld a, e
 	call GetMapObject
 	farcall CopyObjectStruct
+	farcall WildAlignNewSprite
 	ret
 
 WildGetSpawnPoint:

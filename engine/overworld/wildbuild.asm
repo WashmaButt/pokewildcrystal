@@ -70,7 +70,7 @@ WildReturnOldBuilds:
 	ld a, [hl]
 	srl a
 	srl a
-	cp BUILD_STONE_WALL
+	cp BUILD_GATE ; it was a stone wall
 	jr z, .return
 	cp NUM_BUILDS + 1
 	jr c, .next
@@ -79,9 +79,9 @@ WildReturnOldBuilds:
 	push hl
 	push bc
 	ld hl, .Costs
-	sub BUILD_STONE_WALL
+	sub BUILD_GATE
 	jr z, .got_cost
-	sub NUM_BUILDS - BUILD_STONE_WALL
+	sub NUM_BUILDS - BUILD_GATE
 	add a
 	ld c, a
 	ld b, 0
@@ -981,6 +981,7 @@ WildBuildMenu:
 	db BUILD_WINDOW
 	db BUILD_DOOR
 	db BUILD_FENCE
+	db BUILD_GATE
 	db BUILD_HEDGE
 	db BUILD_DIRT_PATH
 	db BUILD_STONE_PATH
@@ -1116,7 +1117,7 @@ endr
 WildBuildNames:
 	list_start
 	li "WOOD FENCE"
-	li "STONE WALL"
+	li "FENCE GATE"
 	li "HEDGE"
 	li "DIRT PATH"
 	li "PAVING"
@@ -1146,7 +1147,7 @@ WildBuildCosts:
 ; wood, stone
 	table_width 2
 	db  1,  0 ; BUILD_FENCE
-	db  0,  1 ; BUILD_STONE_WALL
+	db  2,  0 ; BUILD_GATE
 	db  1,  0 ; BUILD_HEDGE
 	db  0,  0 ; BUILD_DIRT_PATH
 	db  0,  1 ; BUILD_STONE_PATH
@@ -1295,3 +1296,122 @@ WildRemoveCursorGFX: ; a quarter of a cross
 	dw `00031113
 	dw `00003111
 	dw `00000311
+
+WildAlignNewSprite::
+; CopyObjectStruct puts the sprite of map object [hMapObjectIndex] where it belongs at the end of the
+; player's step. If the player is still on the way, move it by what the screen has scrolled, or it
+; would be shown up to a cell away from where the object is until it's gone.
+	ld a, [wPlayerStepFlags]
+	and a
+	ret z
+	bit PLAYERSTEP_STOP_F, a
+	ret nz
+	ldh a, [hMapObjectIndex]
+	call GetMapObject
+	ld hl, MAPOBJECT_OBJECT_STRUCT_ID
+	add hl, bc
+	ld a, [hl]
+	cp -1
+	ret z
+	call GetObjectStruct
+	ld hl, OBJECT_SPRITE_X
+	add hl, bc
+	ld a, [wPlayerStepVectorX]
+	ld d, a
+	ldh a, [hSCX]
+	call .Align
+	assert OBJECT_SPRITE_Y == OBJECT_SPRITE_X + 1
+	inc hl
+	ld a, [wPlayerStepVectorY]
+	ld d, a
+	ldh a, [hSCY]
+; fallthrough
+
+.Align:
+; It isn't scrolled by d yet in this frame. The screen is at a multiple of 16 between steps.
+	add d
+	and $f
+	ret z
+	bit 7, d
+	jr z, .got_distance
+	sub 16
+.got_distance
+	ld e, a
+	ld a, [hl]
+	sub e
+	ld [hl], a
+	ret
+
+WildIsFencedIn::
+; Return carry if the player has fenced in the point d, e, so that no wild Pokemon appears there. That's
+; if something is in the way in all four directions, and at least two of them have a piece. From inside
+; of a fence of any shape, this always finds it. Preserves de.
+	ld a, [wWildBuildFlags]
+	bit WILD_BUILD_SHOWN_F, a
+	ret z ; carry isn't set
+	ld hl, .Directions
+	lb bc, NUM_DIRECTIONS, 0 ; c = number of pieces
+.direction_loop
+	push de
+	push bc
+	ld b, MAX_YARD_SIZE
+.step_loop
+	ld a, d
+	add [hl]
+	ld d, a
+	cp WILD_MON_COORD_LIMIT
+	jr nc, .blocked ; it can't be seen from here
+	inc hl
+	ld a, e
+	add [hl]
+	dec hl
+	ld e, a
+	cp WILD_MON_COORD_LIMIT
+	jr nc, .blocked
+	push hl
+	push bc
+	push de
+	call GetBlockLocation
+	pop de
+	call WildIsBuiltUp
+	jr c, .piece
+	push de
+	call GetCoordTileCollision
+	pop de
+	call GetTilePermission
+	and a ; LAND_TILE
+	pop bc
+	pop hl
+	jr nz, .blocked
+	dec b
+	jr nz, .step_loop
+	pop bc
+	pop de
+	and a
+	ret
+
+.piece
+	pop bc
+	pop hl
+	pop bc
+	inc c
+	jr .next_direction
+
+.blocked
+	pop bc
+.next_direction
+	pop de
+	inc hl
+	inc hl
+	dec b
+	jr nz, .direction_loop
+	ld a, c
+	cp 2
+	ccf
+	ret
+
+.Directions:
+	db 0, 1
+	db 0, -1
+	db -1, 0
+	db 1, 0

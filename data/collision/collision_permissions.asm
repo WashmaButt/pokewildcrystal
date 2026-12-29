@@ -139,7 +139,7 @@ CollisionPermissionTable::
 	db LAND_TILE         ; 87
 	db WALL_TILE         ; 88
 	db WALL_TILE         ; 89
-	db WALL_TILE         ; 8a
+	db WALL_TILE         ; COLL_GATE
 	db WALL_TILE         ; 8b
 	db WALL_TILE         ; 8c
 	db LAND_TILE         ; 8d

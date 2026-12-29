@@ -345,7 +345,7 @@ DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
 ; what the player can build (see engine/overworld/wildbuild.asm)
 	const_def 1
 	const BUILD_FENCE        ; 1
-	const BUILD_STONE_WALL   ; 2 (removed: there are houses now. See WildReturnOldBuilds)
+	const BUILD_GATE         ; 2 (a stone wall in the first version. See WildReturnOldBuilds)
 	const BUILD_HEDGE        ; 3
 	const BUILD_DIRT_PATH    ; 4
 	const BUILD_STONE_PATH   ; 5
@@ -395,6 +395,7 @@ DEF WILD_BUILD_Y    rb
 DEF WILD_BUILD_LENGTH EQU _RS
 DEF WILD_BUILDS_CHECK_VALUE EQU $5742
 DEF MAX_BUILD_MATERIAL EQU 999
+DEF MAX_YARD_SIZE EQU 20 ; wild Pokemon don't appear between fences that are at most this far away
 DEF WILD_WOOD_PER_TREE  EQU 3
 DEF WILD_STONE_PER_ROCK EQU 3
 ; wWildBuildFlags
@@ -430,6 +431,7 @@ DEF OLD_WILD_HOUSES_SIZE  EQU NUM_OLD_WILD_HOUSES * OLD_WILD_HOUSE_LENGTH + 3
 
 DEF HOUSE_STYLE_SKINS EQU 3 ; roof, wall, and one for window and door
 ; looks of cells in the keys of WildFindBuildCopy, other than BUILD_*
+DEF BUILD_LOOK_SIDE_GATE EQU NUM_BUILDS + 1 ; the gate of a fence that goes up and down
 DEF BUILD_LOOK_FENCE EQU $40 ; + mask of the neighbors
 DEF BUILD_LOOK_HOUSE EQU $80 ; + style * NUM_HOUSE_LOOKS + one of these:
 DEF HOUSE_LOOK_ROOF   EQU 0  ; + mask
@@ -438,6 +440,8 @@ DEF HOUSE_LOOK_WINDOW EQU 32 ; + the upper two bits of the mask
 DEF HOUSE_LOOK_DOOR   EQU 36
 DEF NUM_HOUSE_LOOKS   EQU 37
 	assert BUILD_LOOK_HOUSE + NUM_HOUSE_STYLES * NUM_HOUSE_LOOKS <= $100
+; in wWildSkinAttributes: the piece only stops others than the player. The GBC doesn't use that bit.
+DEF BUILD_GATE_F EQU B_OAM_PAL1
 
 ; inside: cells of the furniture, in the order of WildFurniture
 	const_def 1

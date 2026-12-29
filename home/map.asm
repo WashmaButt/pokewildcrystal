@@ -1700,7 +1700,6 @@ GetCoordTileCollision::
 	and a
 	jr z, .nope
 	call WildIsBuiltUp
-	ld a, COLL_WALL
 	ret c
 	ld a, [hl]
 	cp WILDS_BLOCK_LAVA_SHORE
@@ -1743,9 +1742,9 @@ GetCoordTileCollision::
 	ld a, -1
 	ret
 
-WildIsBuiltUp:
-; Return carry if the player has built something solid at d, e, which is in the block at hl. Preserves
-; de and hl. See engine/tilesets/wilds_builds.asm.
+WildIsBuiltUp::
+; Return carry and its collision in a if the player has built something solid at d, e, which is in the
+; block at hl. Preserves de and hl. See engine/tilesets/wilds_builds.asm.
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
 	jr nz, .no
@@ -1773,6 +1772,43 @@ WildIsBuiltUp:
 	sla b
 .right
 	sla b
+	ret nc
+
+; Only the player can use gates and doors.
+	push hl
+	ld bc, wWildBlockSkins - wOverworldMapBlocks
+	add hl, bc
+	ld a, [hl]
+	swap a
+	ld h, a
+	and $f0
+	assert LOW(wWildSkinAttributes) == 0
+	bit 0, d
+	jr z, .got_x
+	or 2
+.got_x
+	bit 0, e
+	jr z, .got_y
+	or 2 * METATILE_WIDTH
+.got_y
+	ld l, a
+	ld a, h
+	and $f
+	add HIGH(wWildSkinAttributes)
+	ld h, a
+	ldh a, [rWBK]
+	ld c, a
+	ld a, BANK(wWildSkinAttributes)
+	ldh [rWBK], a
+	bit BUILD_GATE_F, [hl]
+	ld a, c
+	ldh [rWBK], a
+	pop hl
+	ld a, COLL_GATE
+	jr nz, .got_collision
+	ld a, COLL_WALL
+.got_collision
+	scf
 	ret
 
 .no

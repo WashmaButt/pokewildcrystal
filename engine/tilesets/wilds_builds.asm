@@ -151,6 +151,8 @@ WildShowBuilds:
 	ld a, [hl]
 	cp FIRST_BUILD_PART
 	jr nc, .HousePart
+	cp BUILD_GATE
+	jr z, .gate
 	cp BUILD_FENCE
 	jr nz, .got_look
 	ld b, BUILD_LOOK_FENCE
@@ -188,9 +190,41 @@ WildShowBuilds:
 	inc e
 	ret
 
+.gate:
+; It belongs to a fence that goes up and down if there's one above or below, but none on the sides.
+	push hl
+	ld b, BUILD_GATE
+	dec l
+	call .IsFence
+	jr z, .got_gate
+	inc l
+	inc l
+	call .IsFence
+	jr z, .got_gate
+	dec l
+	push de
+	ld de, -WILD_BUILD_GRID_WIDTH
+	add hl, de
+	call .IsFence
+	jr z, .side_gate
+	ld de, 2 * WILD_BUILD_GRID_WIDTH
+	add hl, de
+	call .IsFence
+	jr nz, .got_side
+.side_gate
+	ld b, BUILD_LOOK_SIDE_GATE
+.got_side
+	pop de
+.got_gate
+	pop hl
+	ld a, b
+	jr .got_look
+
 .IsFence:
 	ld a, [hl]
 	cp BUILD_FENCE
+	ret z
+	cp BUILD_GATE
 	ret
 
 .HousePart:
@@ -451,6 +485,10 @@ WildAddBuildCopy:
 	jp nc, .HouseLook
 	push de
 	ld d, a
+	cp BUILD_LOOK_SIDE_GATE
+	ld a, BUILD_GATE
+	jr z, .got_kind
+	ld a, d
 	and BUILD_LOOK_FENCE
 	ld a, d
 	jr z, .got_kind
@@ -563,7 +601,11 @@ WildAddBuildCopy:
 	or PAL_BG_BROWN
 	ld h, a
 .got_attribute
+	call WildIsGateLook
 	ld a, h
+	jr nz, .not_gate
+	set BUILD_GATE_F, a
+.not_gate
 	ld [bc], a
 	pop bc
 	pop hl
@@ -576,7 +618,7 @@ WildAddBuildCopy:
 	ret
 
 .HouseLook:
-; Likewise for the part of a house with look a. Only doors aren't solid.
+; Likewise for the part of a house with look a.
 	push de
 	sub BUILD_LOOK_HOUSE
 	ld e, 1 + NUM_BUILDS
@@ -592,8 +634,6 @@ WildAddBuildCopy:
 
 .got_style
 	ld d, a
-	cp HOUSE_LOOK_DOOR
-	jr z, .door
 	push de
 	ld a, c
 	add 4
@@ -611,13 +651,6 @@ WildAddBuildCopy:
 	inc e
 	cp HOUSE_LOOK_WINDOW
 	jr c, .got_skin
-.door
-	ld a, d
-	assert HOUSE_LOOK_WALL < HOUSE_LOOK_WINDOW
-	cp HOUSE_LOOK_DOOR
-	jr nz, .last_skin
-	inc e
-.last_skin
 	inc e
 .got_skin
 	set 7, d
@@ -655,8 +688,14 @@ WildGetPieceTile:
 .not_house
 	bit 6, d
 	assert BUILD_LOOK_FENCE == 1 << 6
+	jr nz, .four_of_each
+	ld a, d
+	cp BUILD_LOOK_SIDE_GATE
 	ld a, c
-	ret z
+	ret nz
+	add 4
+	ret
+
 .four_of_each
 ; There are four of each: bit 0 is for the neighbor on that side, bit 1 for the one above or below.
 	push bc
@@ -685,6 +724,17 @@ WildGetPieceTile:
 	pop bc
 	ret
 
+WildIsGateLook:
+; Return z if only the player can go through a piece with look d, as for WildGetPieceTile. Preserves the
+; other registers.
+	ld a, d
+	cp BUILD_GATE
+	ret z
+	cp BUILD_LOOK_SIDE_GATE
+	ret z
+	cp BUILD_LOOK_HOUSE + HOUSE_LOOK_DOOR
+	ret
+
 WildGetLoadedSkin:
 ; Point hl to the tiles or attributes of the skin at index a. Preserves the other registers.
 	swap a
@@ -710,7 +760,7 @@ WildBuildTilePlaces: ; tiles of a cell
 WildBuildIsSolid:
 	table_width 1
 	db TRUE  ; BUILD_FENCE
-	db TRUE  ; BUILD_STONE_WALL
+	db TRUE  ; BUILD_GATE
 	db TRUE  ; BUILD_HEDGE
 	db FALSE ; BUILD_DIRT_PATH
 	db FALSE ; BUILD_STONE_PATH

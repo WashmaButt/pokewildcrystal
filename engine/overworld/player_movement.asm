@@ -776,6 +776,10 @@ DoPlayerMovement::
 	ld h, [hl]
 	ld l, a
 	ld a, [hl]
+	cp COLL_GATE
+	jr nz, .not_gate
+	ld a, COLL_FLOOR
+.not_gate
 	ld [wWalkingTileCollision], a
 	ret
 
