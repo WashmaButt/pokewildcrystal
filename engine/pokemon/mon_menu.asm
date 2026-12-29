@@ -193,6 +193,7 @@ SwitchPartyMons:
 	ld [wPartyMenuActionText], a
 
 	farcall LoadPartyMenuGFX
+	call SetDefaultBGPAndOBP ; the icons have the colors of their new places from the start
 	farcall InitPartyMenuWithCancel
 	farcall InitPartyMenuGFX
 

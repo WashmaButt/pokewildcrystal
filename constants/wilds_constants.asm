@@ -296,6 +296,12 @@ DEF WILD_SHINY_DVS  EQU %00101010
 
 ; campfire (see engine/overworld/wildcampfire.asm)
 DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
+; where it is, in the same byte; for caves, bits 4 and 5 are the floor
+DEF WILD_CAMPFIRE_SURFACE     EQU 0 << 2
+DEF WILD_CAMPFIRE_UNDERGROUND EQU 1 << 2
+DEF WILD_CAMPFIRE_SKY         EQU 2 << 2
+DEF WILD_CAMPFIRE_CAVE        EQU 3 << 2
+DEF WILD_CAMPFIRE_LAYER_MASK  EQU %00111100
 DEF WILD_CAMPFIRE_TILE  EQU $64 ; in VRAM bank 0
 DEF WILD_WAKE_UP_HOUR   EQU 6
 DEF WILD_SHADOW_TILE    EQU $6e ; after the campfire: shadows of clouds

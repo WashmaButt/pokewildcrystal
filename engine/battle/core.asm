@@ -4968,11 +4968,14 @@ BattleMenu_Pack:
 	cp BALL
 	jr z, .ball
 	call ClearBGPalettes
-
-.ball
 	xor a
 	ldh [hBGMapMode], a
 	call _LoadBattleFontsHPBar
+
+.ball
+; _ReturnToBattle_UseBall has already loaded the tiles of the HUDs, and they are on the screen.
+	xor a
+	ldh [hBGMapMode], a
 	call ClearSprites
 	ld a, [wBattleType]
 	cp BATTLETYPE_TUTORIAL
