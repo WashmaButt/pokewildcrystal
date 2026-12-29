@@ -472,3 +472,13 @@ AnimateTileset::
 	pop af
 	rst Bankswitch
 	ret
+
+AnimateUndergroundWaterTiles::
+; A function of the tileset animations, with its tiles in another bank. It runs in VBlank, where a
+; farcall could spoil one that was interrupted.
+	ld a, BANK(_AnimateUndergroundWaterTiles)
+	rst Bankswitch
+	call _AnimateUndergroundWaterTiles
+	ld a, BANK(_AnimateTileset)
+	rst Bankswitch
+	ret

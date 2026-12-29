@@ -378,6 +378,11 @@ SECTION "bank3F", ROMX
 INCLUDE "engine/tilesets/tileset_anims.asm"
 
 
+SECTION "Underground Water", ROMX
+
+INCLUDE "engine/tilesets/underground_water_anim.asm"
+
+
 SECTION "NPC Trades", ROMX
 
 INCLUDE "engine/events/npc_trade.asm"
