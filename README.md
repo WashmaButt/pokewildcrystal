@@ -135,7 +135,7 @@ SELECT has four shortcuts, one for each direction of the D-pad, like the registe
 | SELECT, then a direction | Use a shortcut, or choose one if it's empty |
 | SELECT twice, then a direction | Change a shortcut |
 | START | Pokédex, party, pack, crafting, building and saving |
-| While building: A, START, SELECT | Place or take back a house or a piece, choose another, stop |
+| While building: A, START, SELECT | Place a piece (or take one back with REMOVE), choose another, stop |
 | A Pokémon in the party menu | FLY, RIDE, CAMPFIRE, FOLLOW and its other abilities |
 
 ## Building the ROM

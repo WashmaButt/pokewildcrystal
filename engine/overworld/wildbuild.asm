@@ -2,8 +2,8 @@
 ; open ground, and take them back.
 ;
 ; BUILD in the START menu shows a list. After that, a frame marks the place in front of the player: A
-; puts the piece there, or removes what's there. START shows the list again, and SELECT ends it.
-; Anything else that happens, such as a battle, ends it too.
+; puts the piece there. With REMOVE, there's a cross instead, and A takes back what's there. START shows
+; the list again, and SELECT ends it. Anything else that happens, such as a battle, ends it too.
 ;
 ; All pieces are in sWildBuilds, with their place in the world. Like sWildHomes, that's a working
 ; copy: sSavedWildBuilds is what the save file has. WildGenerateMap calls WildPrepareBuilds to put the
@@ -462,17 +462,24 @@ WildTryBuild::
 .outside
 	call WildGetFacingBuild
 	call CloseSRAM
-	jr nc, .place
-	call WildIsHouseSelected
+	ld a, [wWildBuildPiece]
+	jr nc, .nothing_there
+	cp FIRST_BUILD_REMOVAL
+	ld hl, WildBuildOccupiedScript
+	jr c, .got_script
+	cp BUILD_REMOVE
 	ld hl, .RemoveScript
-	jr nc, .got_script
+	jr z, .got_script
 	call WildIsFacingHouse
-	ld hl, .RemoveScript
+	ld hl, .NoRoomScript
 	jr nc, .got_script
 	ld hl, WildRemoveHouseScript
 	jr .got_script
 
-.place
+.nothing_there
+	cp FIRST_BUILD_REMOVAL
+	ld hl, .NoRoomScript
+	jr nc, .got_script
 	call WildIsHouseSelected
 	jr nc, .piece
 	call WildCheckBuildMaterials
@@ -514,6 +521,20 @@ WildIsHouseSelected:
 	sub FIRST_BUILD_HOUSE
 	cp NUM_HOUSE_SIZES
 	ret
+
+WildBuildOccupiedScript:
+	playsound SFX_WRONG
+	opentext
+	writetext .OccupiedText
+	waitbutton
+	closetext
+	callasm WildLoadBuildCursor
+	end
+
+.OccupiedText:
+	text "Choose REMOVE to"
+	line "take that back."
+	done
 
 WildNoBuildMaterialsScript:
 	playsound SFX_WRONG
@@ -705,6 +726,11 @@ WildLoadBuildCursor:
 	ld a, 1
 	ldh [rVBK], a
 	ld de, WildBuildCursorGFX
+	ld a, [wWildBuildPiece]
+	cp FIRST_BUILD_REMOVAL
+	jr c, .got_gfx
+	ld de, WildRemoveCursorGFX
+.got_gfx
 	ld hl, vTiles0 tile BUILD_CURSOR_TILE
 	lb bc, BANK(WildBuildCursorGFX), 1
 	call Get2bpp
@@ -964,6 +990,8 @@ WildBuildMenu:
 
 .Outside:
 	db .OutsideEnd - @ - 1
+	db BUILD_REMOVE
+	db BUILD_REMOVE_HOUSE
 	db BUILD_SMALL_HOUSE
 	db BUILD_MEDIUM_HOUSE
 	db BUILD_LARGE_HOUSE
@@ -979,7 +1007,8 @@ WildBuildMenu:
 .OutsideEnd
 
 .Inside:
-	db NUM_FURNITURE
+	db 1 + NUM_FURNITURE
+	db BUILD_REMOVE
 for n, NUM_FURNITURE
 	db FIRST_BUILD_FURNITURE + n
 endr
@@ -1016,6 +1045,21 @@ endr
 .UpdateText:
 ; Print what the piece costs, what the player has, and the style at the top.
 	call SpeechTextbox
+	ld a, [wMenuSelection]
+	ld de, .RemoveString
+	cp BUILD_REMOVE
+	jr z, .removal
+	ld de, .RemoveHouseString
+	cp BUILD_REMOVE_HOUSE
+	jr nz, .no_removal
+.removal
+	hlcoord 1, 14
+	call PlaceString
+	hlcoord 1, 0
+	ld de, .NoStyleString
+	jp PlaceString
+
+.no_removal
 	hlcoord 1, 14
 	ld de, .TitleString
 	call PlaceString
@@ -1067,6 +1111,14 @@ endr
 	lb bc, 1, 3
 	jp PrintNum
 
+.RemoveString:
+	db   "Take back a piece"
+	next "and what it cost.@"
+
+.RemoveHouseString:
+	db   "Take down a whole"
+	next "building.@"
+
 .NoStyleString:
 	db "────────────────@"
 
@@ -1106,6 +1158,8 @@ endr
 	li "LINK MACHINE"
 	li "BOOKSHELF"
 	li "TV"
+	li "REMOVE"
+	li "REMOVE HOUSE"
 	assert_list_length NUM_BUILD_ITEMS
 
 WildBuildCosts:
@@ -1133,6 +1187,8 @@ WildBuildCosts:
 	db  3,  9 ; BUILD_LINK_MACHINE
 	db  8,  0 ; BUILD_BOOKSHELF
 	db  3,  5 ; BUILD_TV
+	db  0,  0 ; BUILD_REMOVE
+	db  0,  0 ; BUILD_REMOVE_HOUSE
 	assert_table_length NUM_BUILD_ITEMS
 
 WildUseBuild::
@@ -1154,10 +1210,13 @@ WildDrawBuildCursor::
 	bit TEXT_STATE_F, a
 	ret nz
 	ld a, [wWildBuildPiece]
+	cp FIRST_BUILD_REMOVAL
+	jr nc, .one_cell
 	cp FIRST_BUILD_FURNITURE
 	jr nc, .furniture
 	call WildIsHouseSelected
 	jr c, .house
+.one_cell
 	call GetFacingTileCoord
 	ld hl, wWildHouseLeft
 	ld a, d
@@ -1255,3 +1314,13 @@ WildBuildCursorGFX:
 	dw `00000000
 	dw `00000000
 	dw `00000000
+
+WildRemoveCursorGFX: ; a quarter of a cross
+	dw `33300000
+	dw `31130000
+	dw `31113000
+	dw `03111300
+	dw `00311130
+	dw `00031113
+	dw `00003111
+	dw `00000311

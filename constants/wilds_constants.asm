@@ -388,6 +388,10 @@ DEF FIRST_BUILD_FURNITURE EQU const_value
 	const BUILD_TV
 DEF NUM_FURNITURE   EQU const_value - FIRST_BUILD_FURNITURE
 	assert NUM_FURNITURE < 1 << 4
+; only for wWildBuildPiece: these take things back
+DEF FIRST_BUILD_REMOVAL EQU const_value
+	const BUILD_REMOVE
+	const BUILD_REMOVE_HOUSE
 DEF NUM_BUILD_ITEMS EQU const_value - 1
 DEF NUM_WILD_BUILDS EQU 1000 ; pieces in the world
 rsreset

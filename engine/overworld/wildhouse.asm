@@ -2593,8 +2593,11 @@ WildTryFurniture:
 ; Called when the player presses A in the building mode. Return the script in hl.
 	call WildGetFacingRoomCell
 	call WildFindFurniture
-	ld hl, .RemoveScript
-	ret c
+	ld a, [wWildBuildPiece]
+	jr c, .occupied
+	cp FIRST_BUILD_REMOVAL
+	ld hl, .NoRoomScript
+	ret nc
 	call .CheckSpot
 	ld hl, .AtWallScript
 	bit 0, a
@@ -2606,6 +2609,13 @@ WildTryFurniture:
 	ld hl, .PlaceScript
 	ret c
 	ld hl, WildNoBuildMaterialsScript
+	ret
+
+.occupied
+	cp FIRST_BUILD_REMOVAL
+	ld hl, .RemoveScript
+	ret nc
+	ld hl, WildBuildOccupiedScript
 	ret
 
 .CheckSpot:
