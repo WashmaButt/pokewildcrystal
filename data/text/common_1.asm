@@ -1351,6 +1351,16 @@ _RepelWoreOffText::
 	line "wore off."
 	done
 
+_UseAnotherRepelText::
+	text "REPEL's effect"
+	line "wore off."
+
+	para "Use another"
+	line "@"
+	text_ram wStringBuffer1
+	text "?"
+	done
+
 _PlayerFoundItemText::
 	text "<PLAYER> found"
 	line "@"

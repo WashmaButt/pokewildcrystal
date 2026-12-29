@@ -66,25 +66,18 @@ MonNotebook_LoadMon:
 
 .LoadPalettes:
 	call DexNotebook_LoadEntryMon.LoadPalettes
-	ld bc, wTempMonDVs
-	farcall CheckShininess
-	ret nc
 	ld a, [wTempSpecies]
-	ld l, a
-	ld h, 0
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	ld de, PokemonPalettes + 2 * COLOR_SIZE
-	add hl, de
+	ld e, a
+	ld bc, wTempMonDVs
+	farcall GetMonColors
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wBGPals1)
 	ldh [rWBK], a
-	push hl
+	ld hl, wVariedMonColors
 	ld de, wBGPals1 palette 1 color 1
 	call DexNotebook_LoadEntryMon.CopyMonPalette
-	pop hl
+	ld hl, wVariedMonColors
 	ld de, wBGPals2 palette 1 color 1
 	call DexNotebook_LoadEntryMon.CopyMonPalette
 	pop af

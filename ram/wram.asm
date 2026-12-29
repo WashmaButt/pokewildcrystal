@@ -1010,6 +1010,12 @@ wWildNextSP:: dw ; while it's paused
 wWildNextMainSP:: dw ; while it's working
 
 
+SECTION "Varied Mon Colors", WRAM0
+
+wVariedMonColors:: ds 2 * COLOR_SIZE ; see engine/gfx/vary_colors.asm
+wLastRepel:: db ; the kind of Repel that was used last, or 0
+
+
 SECTION UNION "Overworld Map", WRAM0
 
 ; overworld map blocks

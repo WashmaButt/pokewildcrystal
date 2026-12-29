@@ -2074,6 +2074,8 @@ UseRepel:
 
 	ld a, b
 	ld [wRepelEffect], a
+	ld a, [wCurItem]
+	ld [wLastRepel], a
 	jp UseItemText
 
 RepelUsedEarlierIsStillInEffectText:

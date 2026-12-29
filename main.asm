@@ -603,6 +603,11 @@ SECTION "Wilds Skins", ROMX, ALIGN[8]
 INCLUDE "engine/tilesets/wilds_tiles.asm"
 
 
+SECTION "Vary Colors", ROMX
+
+INCLUDE "engine/gfx/vary_colors.asm"
+
+
 SECTION "Mon Icon Palettes", ROMX
 
 INCLUDE "engine/gfx/mon_icon_palettes.asm"
