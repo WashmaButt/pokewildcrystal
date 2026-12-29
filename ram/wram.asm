@@ -2188,6 +2188,18 @@ wWildCraftOldItemsEnd::
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
+; SELECT menu
+wReadyMode:: db ; READY_MODE_*
+wReadySlot:: db ; READY_*
+wReadyDrawnSlot:: db
+wReadyIconSpecies:: db
+wReadyListCount:: db
+; an item or a Pokemon and its READY_LIST_*, or only a field move
+wReadyList:: ds (PARTY_LENGTH + MAX_KEY_ITEMS + 1) * 2 + 1
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
 ; town map data
 wTownMapPlayerIconLandmark:: db
 UNION
@@ -3352,8 +3364,7 @@ wPokegearFlags::
 wRadioTuningKnob:: db
 wLastDexMode:: db
 	ds 1
-wWhichRegisteredItem:: db
-wRegisteredItem:: db
+	ds 2
 
 wPlayerState:: db
 
@@ -3365,7 +3376,8 @@ wMooMooBerries:: db
 wUndergroundSwitchPositions:: db
 wFarfetchdPosition:: db
 
-	ds 13
+wReadySlots:: ds NUM_READY_SLOTS * 2 ; see engine/overworld/select_menu.asm
+	ds 5
 
 ; map scene ids
 wPokecenter2FSceneID::                            db

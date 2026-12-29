@@ -428,6 +428,11 @@ HoldSwitchmonIcon:
 	jr nz, .loop
 	ret
 
+GetReadyMonIcon::
+; For the SELECT menu (see engine/overworld/select_menu.asm).
+	ld a, [wReadyIconSpecies]
+	; fallthrough
+
 GetMonMenuIcon:
 ; Return the icon of species a in b:de. For Unown, wUnownLetter chooses the icon.
 	ld hl, MonMenuIcons

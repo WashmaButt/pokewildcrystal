@@ -55,7 +55,6 @@ INCLUDE "engine/events/forced_movement.asm"
 INCLUDE "engine/events/itemfinder.asm"
 INCLUDE "engine/menus/start_menu.asm"
 INCLUDE "engine/pokemon/mon_menu.asm"
-INCLUDE "engine/overworld/select_menu.asm"
 INCLUDE "engine/events/elevator.asm"
 INCLUDE "engine/events/bug_contest/contest.asm"
 INCLUDE "engine/events/repel.asm"
@@ -582,6 +581,11 @@ INCLUDE "engine/overworld/wildscenes.asm"
 SECTION "Wild Effects", ROMX
 
 INCLUDE "engine/overworld/wildeffects.asm"
+
+
+SECTION "Select Menu", ROMX
+
+INCLUDE "engine/overworld/select_menu.asm"
 
 
 SECTION "Wild Craft", ROMX

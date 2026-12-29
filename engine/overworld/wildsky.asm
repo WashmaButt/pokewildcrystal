@@ -1597,8 +1597,9 @@ WildGetPavilionOnMap::
 	ret
 
 WildSkyInput::
-; SELECT while flying over the shadow of a cloud goes up, and A or B above the clouds goes back
-; down. So does surfing off the edge of an island. Return carry if so.
+; A while flying over the shadow of a cloud goes up, even where the player could land on water or
+; on the ground: B is for that. A or B above the clouds goes back down, and so does surfing off
+; the edge of an island. Return carry if so.
 	call CheckWilds
 	ret nc
 	ld a, [wWildDungeonFloor]
@@ -1611,11 +1612,10 @@ WildSkyInput::
 	and a
 	ldh a, [hJoyPressed]
 	jr nz, .in_sky
-	and PAD_SELECT
+	and PAD_A
 	ret z
 	farcall WildIsInCloudShadow
-	ld hl, WildSkyNoShadowScript
-	jr nc, .script
+	ret nc ; it's for landing
 	call WildIsBelowFog
 	ld hl, WildSkyUpScript
 	jr z, .script
@@ -1886,21 +1886,6 @@ WildFogText:
 
 	para "Something may be"
 	line "hidden in there…"
-	done
-
-WildSkyNoShadowScript:
-	opentext
-	writetext .Text
-	waitbutton
-	closetext
-	end
-.Text:
-	text "There's no way up"
-	line "from here…"
-
-	para "Look for the"
-	line "shadow of a cloud"
-	cont "on the ground!"
 	done
 
 WildSkyFallScript:

@@ -527,3 +527,23 @@ DEF WILD_SHRINE_TRIES     EQU 4   ; ...or the one after this many
 ; for the hash of a corner
 DEF DUNGEON_GAP_HASH  EQU 56 ; a gap in the wall between two cells of the maze
 DEF DUNGEON_ROOM_HASH EQU 50 ; no walls around a cell
+
+; shortcuts of the SELECT menu (see engine/overworld/select_menu.asm)
+	const_def
+	const READY_UP    ; 0
+	const READY_LEFT  ; 1
+	const READY_RIGHT ; 2
+	const READY_DOWN  ; 3
+DEF NUM_READY_SLOTS EQU const_value
+DEF READY_ITEM EQU $ff ; instead of a MONMENUITEM_*
+; wReadyMode
+	const_def
+	const READY_MODE_USE      ; 0
+	const READY_MODE_CHANGE   ; 1
+	const READY_MODE_REGISTER ; 2: from the bag
+	const READY_MODE_OPENING  ; 3: the letters aren't loaded yet
+; wReadyList
+	const_def
+	const READY_LIST_NOTHING ; 0
+	const READY_LIST_ITEM    ; 1
+	const READY_LIST_MON     ; 2

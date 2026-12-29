@@ -1113,7 +1113,7 @@ ReturnToBattle_UseBall:
 	ret
 
 TownMapEffect:
-	farcall PokegearMap
+	farcall WildShowMap
 	ret
 
 BicycleEffect:

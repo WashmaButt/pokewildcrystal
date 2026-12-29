@@ -341,14 +341,4 @@ RemoveMoveItems::
 	ld [de], a
 	ld a, c
 	ld [wNumKeyItems], a
-
-	ld a, [wRegisteredItem]
-	cp ITEM_19
-	jr z, .registered
-	cp ITEM_2D
-	ret nz
-.registered
-	xor a
-	ld [wWhichRegisteredItem], a
-	ld [wRegisteredItem], a
 	ret
