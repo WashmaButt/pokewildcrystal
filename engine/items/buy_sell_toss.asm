@@ -11,6 +11,7 @@ RooftopSale_SelectQuantityToBuy:
 	ld [wBuySellItemPrice + 0], a
 	ld a, e
 	ld [wBuySellItemPrice + 1], a
+	call BuySell_LimitQuantity
 	ld hl, BuyItem_MenuHeader
 	call LoadMenuHeader
 	call Toss_Sell_Loop
@@ -22,9 +23,43 @@ SelectQuantityToSell:
 	ld [wBuySellItemPrice + 0], a
 	ld a, e
 	ld [wBuySellItemPrice + 1], a
+; They're sold for half the price.
+	inc de
+	srl d
+	rr e
+	call BuySell_LimitQuantity
 	ld hl, SellItem_MenuHeader
 	call LoadMenuHeader
 	call Toss_Sell_Loop
+	ret
+
+BuySell_LimitQuantity:
+; Lower [wItemQuantity] if that many items at price de would be worth more than the player can have.
+	ld b, 0
+	ld c, b
+	ld h, b
+	ld l, b
+.loop
+	add hl, de
+	jr nc, .no_carry
+	inc c
+.no_carry
+	ld a, l
+	sub LOW(MAX_MONEY + 1)
+	ld a, h
+	sbc HIGH(MAX_MONEY + 1)
+	ld a, c
+	sbc (MAX_MONEY + 1) >> 16
+	jr nc, .limit
+	inc b
+	ld a, [wItemQuantity]
+	cp b
+	jr nz, .loop
+	ret
+
+.limit
+	ld a, b
+	ld [wItemQuantity], a
 	ret
 
 Toss_Sell_Loop:
@@ -83,10 +118,13 @@ BuySellToss_InterpretJoypad:
 
 .up
 	ld hl, wItemQuantityChange
-	inc [hl]
 	ld a, [wItemQuantity]
 	cp [hl]
-	jr nc, .finish_up
+	jr z, .back_to_1
+	inc [hl]
+	jr .finish_up
+
+.back_to_1
 	ld [hl], 1
 
 .finish_up
@@ -113,8 +151,10 @@ BuySellToss_InterpretJoypad:
 	add 10
 	ld b, a
 	ld a, [wItemQuantity]
+	jr c, .max
 	cp b
 	jr nc, .finish_right
+.max
 	ld b, a
 
 .finish_right
@@ -131,7 +171,7 @@ BuySellToss_UpdateQuantityDisplay:
 	ld [hl], '×'
 	inc hl
 	ld de, wItemQuantityChange
-	lb bc, PRINTNUM_LEADINGZEROS | 1, 2
+	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
 	call PrintNum
 	ld a, [wMenuDataPointer]
 	ld e, a
@@ -203,18 +243,18 @@ BuySell_DisplaySubtotal:
 
 TossItem_MenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 15, 9, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 14, 9, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
 	dw NoPriceToDisplay
 	db 0 ; default option
 
 BuyItem_MenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 15, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	menu_coords 6, 15, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
 	dw DisplayPurchasePrice
 	db -1 ; default option
 
 SellItem_MenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 7, 15, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
+	menu_coords 6, 15, SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1
 	dw DisplaySellingPrice
 	db 0 ; default option

@@ -27,8 +27,11 @@ WildCampfireFunction::
 .Script:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	writetext .LitText
 	waitbutton
+.Fast:
 	closetext
 	playsound SFX_EMBER
 	callasm WildLightCampfire

@@ -459,7 +459,6 @@ BuyMenuLoop:
 	ld a, 3 ; useless load
 	call CompareMoney
 	jr c, .insufficient_funds
-	ld hl, wNumItems
 	call ReceiveItem
 	jr nc, .insufficient_bag_space
 	ld a, [wMartItemID]
@@ -781,7 +780,6 @@ SellMenu:
 	ld bc, hMoneyTemp
 	call GiveMoney
 	ld a, [wMartItemID]
-	ld hl, wNumItems
 	call TossItem
 	predef PartyMonItemName
 	hlcoord 1, 14

@@ -1016,47 +1016,19 @@ DebugRoom_SaveItem:
 	ret c
 	ld a, BANK(sPlayerData)
 	call OpenSRAM
-	ld hl, sPlayerData + (wPCItems - wPlayerData)
+	ld hl, sPlayerData + (wBagQuantities - wPlayerData) - 1
 	ld a, [wDebugRoomItemID]
 	ld c, a
-.loop1
-	ld a, [hl]
-	cp c
-	jr z, .found
-	cp -1
-	jr z, .not_found
-	inc hl
-	inc hl
-	jr .loop1
-
-.found
-	inc hl
+	ld b, 0
+	add hl, bc
 	ld a, [wDebugRoomItemQuantity]
 	add [hl]
-	cp MAX_ITEM_STACK + 1
-	jr c, .max
+	assert MAX_ITEM_STACK == $ff
+	jr nc, .got_quantity
 	ld a, MAX_ITEM_STACK
-.max
+.got_quantity
 	ld [hl], a
 	ld hl, .ItemNumberAddedText
-	jr .done
-
-.not_found
-	ld a, [sPlayerData + (wNumPCItems - wPlayerData)]
-	cp MAX_PC_ITEMS
-	jr nc, .full
-	inc a
-	ld [sPlayerData + (wNumPCItems - wPlayerData)], a
-	ld a, [wDebugRoomItemID]
-	ld [hli], a
-	ld a, [wDebugRoomItemQuantity]
-	ld [hli], a
-	ld [hl], -1 ; terminator
-	ld hl, .CreatedNewItemText
-	jr .done
-
-.full
-	ld hl, .StockFullText
 .done
 	call CloseSRAM
 	call MenuTextbox
@@ -1067,14 +1039,6 @@ DebugRoom_SaveItem:
 
 .ItemNumberAddedText:
 	text "Item number added!"
-	done
-
-.CreatedNewItemText:
-	text "Created new item!"
-	done
-
-.StockFullText:
-	text "Stock full!!"
 	done
 
 DebugRoom_PrintItemName:

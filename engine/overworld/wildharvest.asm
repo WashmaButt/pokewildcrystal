@@ -292,6 +292,9 @@ WildPickApricornScript:
 	callasm WildPickApricorn
 	iffalse .None
 	ifequal -1, .PackIsFull
+	callasm WildCheckFastMoves
+	iftrue .Fast
+	readmem wCurItem
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	callasm WildPickEffect
 	opentext
@@ -302,14 +305,28 @@ WildPickApricornScript:
 	closetext
 	end
 
+.Fast:
+	playsound SFX_GRASS_RUSTLE
+	callasm WildPickEffect
+	callasm WildPopUpItem
+	end
+
 .None:
+	callasm WildCheckFastMoves
+	iftrue .FastNone
 	opentext
 	writetext WildNoApricornText
 	waitbutton
 	closetext
 	end
 
+.FastNone:
+	callasm WildPopUpNoneLeft
+	end
+
 .PackIsFull:
+	callasm WildCheckFastMoves
+	iftrue WildHarvestScript.FastFull
 	opentext
 	writetext WildHarvestPackIsFullText
 	waitbutton
@@ -360,9 +377,14 @@ WildPickApricorn:
 WildHarvestFromMenuScript:
 	refreshmap
 	special UpdateTimePals
-	sjump WildHarvestScript.GotMon
+	callasm WildCheckFastMoves
+	iffalse WildHarvestScript.GotMon
+	closetext
+	sjump WildHarvestScript.Fast
 
 WildHarvestScript:
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	opentext
 .GotMon:
 	callasm WildTakeLoot
@@ -421,6 +443,25 @@ WildHarvestScript:
 	waitbutton
 	closetext
 	end
+
+.Fast:
+	callasm WildTakeLoot
+	iffalse .FastFull
+	callasm WildRemoveHarvest
+	callasm WildRedrawMap
+	callasm WildHarvestEffect
+	readmem wWildHarvestOtherItem
+	ifequal HARVEST_FOSSIL, .FastFossil
+	callasm WildPopUpLoot
+	end
+
+.FastFull:
+	callasm WildPopUpNoRoom
+	end
+
+.FastFossil:
+	opentext
+	sjump .Fossil
 
 WildTakeLoot:
 ; Choose what the player finds and put it in the pack. Set wScriptVar to FALSE if there's no
@@ -497,7 +538,6 @@ WildTakeLoot:
 	ld [wItemQuantityChange], a
 	ld a, b
 	ld [wCurItem], a
-	ld hl, wNumItems
 	jp ReceiveItem
 
 WildGetHarvestNames:
@@ -925,6 +965,15 @@ WildTryFeather::
 	ret
 
 WildFeatherScript:
+	callasm WildCheckFastMoves
+	iffalse .Slow
+	callasm .Update
+	callasm WildRedrawMap
+	playsound SFX_GRASS_RUSTLE
+	callasm WildPopUpLoot
+	end
+
+.Slow:
 	opentext
 	readmem wWildHarvestItem
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
@@ -1154,7 +1203,8 @@ WildDugUpFossilText:
 	done
 
 WildHarvestPackIsFullText:
-	text "The PACK is full…"
+	text "You can't carry"
+	line "more than 255."
 	done
 
 WildPickedApricornText:

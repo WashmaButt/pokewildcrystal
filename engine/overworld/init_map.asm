@@ -22,6 +22,7 @@ ReanchorBGMap_NoOAMUpdate::
 	ret
 
 .ReanchorBGMap:
+	farcall WildHidePopUp ; usually hidden already
 	xor a
 	ldh [hLCDCPointer], a
 	ldh [hBGMapMode], a

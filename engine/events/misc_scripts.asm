@@ -47,7 +47,6 @@ FindItemInBallScript::
 	ld [wCurItem], a
 	ld a, [wItemBallQuantity]
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	ret nc
 	ld a, $1

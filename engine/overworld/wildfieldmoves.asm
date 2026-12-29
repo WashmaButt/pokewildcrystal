@@ -124,8 +124,11 @@ WildFieldMoveFailed:
 WildRideScript:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	writetext WildRideText
 	waitbutton
+.Fast:
 	closetext
 	callasm WildJumpUp
 	loadvar VAR_MOVEMENT, PLAYER_RIDE
@@ -135,8 +138,11 @@ WildRideScript:
 WildFlyScript:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	writetext WildFlyText
 	waitbutton
+.Fast:
 	closetext
 	callasm WildJumpUp
 	loadvar VAR_MOVEMENT, PLAYER_FLY

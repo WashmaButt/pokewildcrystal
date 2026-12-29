@@ -101,7 +101,6 @@ INCLUDE "engine/items/update_item_description.asm"
 INCLUDE "engine/events/pokepic.asm"
 INCLUDE "engine/overworld/map_objects_2.asm"
 INCLUDE "engine/menus/scrolling_menu.asm"
-INCLUDE "engine/items/switch_items.asm"
 INCLUDE "engine/menus/menu_2.asm"
 INCLUDE "engine/pokemon/mon_submenu.asm"
 INCLUDE "engine/battle/menu.asm"
@@ -606,6 +605,11 @@ INCLUDE "engine/tilesets/wilds_tiles.asm"
 SECTION "Vary Colors", ROMX
 
 INCLUDE "engine/gfx/vary_colors.asm"
+
+
+SECTION "Bag", ROMX
+
+INCLUDE "engine/items/bag.asm"
 
 
 SECTION "Mon Icon Palettes", ROMX

@@ -633,6 +633,15 @@ WildFindFreePalette:
 	inc bc
 	and a
 	jr z, .done
+	cp PAL_BG_TEXT
+	jr nz, .got_palette
+; Popups need that one.
+	ld a, [wOptions2]
+	cpl
+	and 1 << FAST_FIELD_MOVES
+	jr z, .done
+	ld a, PAL_BG_TEXT
+.got_palette
 	add LOW(wWildUsedPalettes)
 	ld l, a
 	ld h, HIGH(wWildUsedPalettes)
@@ -1261,6 +1270,16 @@ WildNeedLight:
 	ld h, HIGH(wWildNeededPalettes)
 	inc [hl]
 	pop hl
+	ret
+
+WildForgetLight::
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildLightState)
+	ldh [rWBK], a
+	call WildClearLight
+	pop af
+	ldh [rWBK], a
 	ret
 
 WildClearLight:

@@ -59,8 +59,8 @@ _ObtainedFruitText::
 	done
 
 _FruitPackIsFullText::
-	text "But the PACK is"
-	line "full…"
+	text "But you can't"
+	line "carry more…"
 	done
 
 _NothingHereText::

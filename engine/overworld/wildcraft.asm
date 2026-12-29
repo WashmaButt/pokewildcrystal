@@ -7,7 +7,7 @@ DEF CRAFT_PAGE_AREA EQU 12 * SCREEN_WIDTH
 WildCraftMenu::
 	call ClearTilemap
 ; The strip shows the icons of items.
-	ld a, ITEM_POCKET
+	xor a ; not the shop
 	ld [wCurPocket], a
 	ldh a, [rVBK]
 	push af
@@ -183,7 +183,7 @@ WildPrintCraftable:
 	ld bc, 6
 	add hl, bc
 	ld de, wWildCraftNumber
-	lb bc, 1, 2
+	lb bc, PRINTNUM_LEFTALIGN | 1, 3
 	jp PrintNum
 
 .MakeString:
@@ -267,19 +267,12 @@ WildPrintMaterials:
 	push hl
 	call PlaceString
 	pop hl
-	ld bc, 13
+	ld bc, 11
 	add hl, bc
 	pop bc
-	push bc
 	ld a, b
 	call WildCountMaterial
 	ld [wWildCraftNumber], a
-	ld de, wWildCraftNumber
-	lb bc, 1, 2
-	call PrintNum
-	ld a, '/'
-	ld [hli], a
-	pop bc
 	ld a, [wItemQuantityChange]
 	ld b, a
 	xor a
@@ -287,9 +280,34 @@ WildPrintMaterials:
 	add c
 	dec b
 	jr nz, .multiply
-	ld [wWildCraftNumber], a
 	ld de, wWildCraftNumber
-	lb bc, 1, 2
+	cp 100
+	push af ; how many it takes
+	ld c, 2 ; digits
+	jr nc, .three_digits
+	inc hl
+	jr .print_owned
+.three_digits
+	inc c
+; When the name reaches the number, only print how many it takes.
+	ld a, [hl]
+	cp ' '
+	jr z, .print_owned
+	inc hl
+	inc hl
+	inc hl
+	jr .slash
+.print_owned
+	push bc
+	lb bc, 1, 3
+	call PrintNum
+	pop bc
+.slash
+	ld a, '/'
+	ld [hli], a
+	pop af
+	ld [wWildCraftNumber], a
+	ld b, 1
 	jp PrintNum
 
 .AnyApricornString:
@@ -315,10 +333,16 @@ WildCraftItem:
 
 	ld a, [wItemQuantityChange]
 	ld [wWildCraftNumber], a
-	ld hl, wNumItems
-	ld de, wWildCraftOldItems
-	ld bc, wWildCraftOldItemsEnd - wWildCraftOldItems
-	call CopyBytes
+; Is there room for them?
+	ld b, a
+	ld a, [wWildCraftedItem]
+	push bc
+	call WildCountItem
+	pop bc
+	add b
+	assert MAX_ITEM_STACK == $ff
+	ld hl, WildNoRoomForCraftText
+	jr c, .print
 	call WildUseMaterials
 	ld a, [wWildCraftedItem]
 	ld [wCurItem], a
@@ -327,15 +351,9 @@ WildCraftItem:
 	ld a, [wWildCraftedItem]
 	cp SKY_MAP
 	jr z, .sky_map
-	ld hl, wNumItems
 	call ReceiveItem
-	jr c, .made
-; Give the materials back.
-	ld hl, wWildCraftOldItems
-	ld de, wNumItems
-	ld bc, wWildCraftOldItemsEnd - wWildCraftOldItems
-	call CopyBytes
-	ld hl, WildNoRoomForCraftText
+	jr .made
+
 .print
 	call .Print
 	jp JoyWaitAorB
@@ -353,7 +371,7 @@ WildCraftItem:
 	call GetItemName
 	ld hl, wStringBuffer3
 	ld de, wWildCraftNumber
-	lb bc, PRINTNUM_LEFTALIGN | 1, 2
+	lb bc, PRINTNUM_LEFTALIGN | 1, 3
 	call PrintNum
 	ld [hl], '@'
 	call WaitSFX
@@ -373,7 +391,7 @@ WildCraftItem:
 
 .QuantityMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 15, 9, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 14, 9, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
 	dw WildUpdateCraftQuantity
 	db 0 ; default option
 
@@ -402,8 +420,7 @@ WildGetRecipe:
 	jr .loop
 
 WildGetCraftable:
-; Return in b how many of item a the player has the materials for. A number of materials always
-; has two digits.
+; Return in b how many of item a the player has the materials for.
 	push af
 	call WildGetRecipe
 	pop af
@@ -453,7 +470,7 @@ WildCountMaterial:
 	ld a, [hli]
 	and a
 	jr z, .all
-	call .Count
+	call WildCountItem
 	and a
 	jr nz, .each_loop
 	pop hl
@@ -464,22 +481,21 @@ WildCountMaterial:
 	ret
 
 .Count:
+	cp ANY_APRICORN
+	jr nz, WildCountItem
 	push de
 	push hl
-	ld c, a
 	ld d, 0
-	ld hl, wItems
-.loop
+	ld hl, WildApricorns
+.any_loop
 	ld a, [hli]
-	cp -1
+	and a
 	jr z, .done
-	call WildIsMaterial
-	ld a, [hli]
-	jr nz, .loop
+	call WildCountItem
 	add d
 	ld d, a
-	cp MAX_ITEM_STACK
-	jr c, .loop
+	assert MAX_ITEM_STACK == $ff
+	jr nc, .any_loop
 	ld d, MAX_ITEM_STACK
 .done
 	ld a, d
@@ -487,32 +503,16 @@ WildCountMaterial:
 	pop de
 	ret
 
-WildIsMaterial:
-; Return z if item a can be used as material c. Preserves all but a.
-	cp c
-	ret z
-	inc c
-	assert ANY_APRICORN == -1
-	jr z, .any
-	dec c
-	cp c
-	ret
-
-.any
-	dec c
-	cp RED_APRICORN
-	ret z
-	cp BLU_APRICORN
-	ret z
-	cp YLW_APRICORN
-	ret z
-	cp GRN_APRICORN
-	ret z
-	cp WHT_APRICORN
-	ret z
-	cp BLK_APRICORN
-	ret z
-	cp PNK_APRICORN
+WildCountItem:
+; Return in a how many of item a are in the bag. Preserves all but a.
+	push hl
+	add LOW(wBagQuantities - 1)
+	ld l, a
+	adc HIGH(wBagQuantities - 1)
+	sub l
+	ld h, a
+	ld a, [hl]
+	pop hl
 	ret
 
 WildUseMaterials:
@@ -552,6 +552,8 @@ WildUseMaterials:
 
 .UseOne:
 	ld a, c
+	cp ANY_APRICORN
+	jr z, .any
 	cp EACH_APRICORN
 	jr nz, .UseMaterial
 	ld hl, WildApricorns
@@ -565,35 +567,29 @@ WildUseMaterials:
 	pop hl
 	jr .each_loop
 
-.UseMaterial:
-; Take from the largest stack, so that apricorns of a rare color are left for last.
-	ld hl, wItems
-	lb de, 0, 0 ; quantity, index
-	ld b, 0
-.loop
+.any
+; Take the color that the player has the most of, so that rare ones are left for last.
+	ld hl, WildApricorns
+	ld d, 0 ; quantity
+.any_loop
 	ld a, [hli]
-	cp -1
-	jr z, .found
-	call WildIsMaterial
-	jr nz, .next
-	ld a, d
-	cp [hl]
-	jr nc, .next
-	ld d, [hl]
-	ld a, b
-	ld [wCurItemQuantity], a
-	dec hl
-	ld a, [hli]
-	ld [wCurItem], a
-.next
-	inc hl
-	inc b
-	jr .loop
+	and a
+	jr z, .UseMaterial
+	ld b, a
+	call WildCountItem
+	cp d
+	jr c, .any_loop
+	jr z, .any_loop
+	ld d, a
+	ld c, b
+	jr .any_loop
 
-.found
+.UseMaterial:
+; Remove one of item c.
+	ld a, c
+	ld [wCurItem], a
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	jp TossItem
 
 WildApricorns:
@@ -612,7 +608,8 @@ WildNotEnoughMaterialsText:
 	done
 
 WildNoRoomForCraftText:
-	text "The PACK is full…"
+	text "You can't carry"
+	line "more than 255."
 	done
 
 WildMadeItemText:

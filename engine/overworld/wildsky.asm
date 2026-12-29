@@ -2102,11 +2102,14 @@ WildSkyFallScript:
 	ret
 
 WildSkyUpScript:
+	callasm WildCheckFastMoves
+	iftrue .Go
 	opentext
 	writetext .Text
 	yesorno
 	closetext
 	iffalse .end
+.Go:
 	playsound SFX_FLY
 	callasm WildSkyRise
 	callasm .Up
@@ -2128,11 +2131,14 @@ WildSkyUpScript:
 	done
 
 WildSkyDownScript:
+	callasm WildCheckFastMoves
+	iftrue .Go
 	opentext
 	writetext .Text
 	yesorno
 	closetext
 	iffalse .end
+.Go:
 	playsound SFX_FLY
 	callasm WildSkyDive
 	callasm .Down

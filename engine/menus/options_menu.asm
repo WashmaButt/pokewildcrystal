@@ -6,8 +6,9 @@
 	const OPT_SOUND         ; 3
 	const OPT_PRINT         ; 4
 	const OPT_FRAME         ; 5
-	const OPT_CANCEL        ; 6
-DEF NUM_OPTIONS EQU const_value ; 7
+	const OPT_FIELD_MOVES   ; 6
+	const OPT_CANCEL        ; 7
+DEF NUM_OPTIONS EQU const_value ; 8
 
 _Option:
 ; BUG: Options menu fails to clear joypad state on initialization (see docs/bugs_and_glitches.md)
@@ -27,7 +28,7 @@ _Option:
 	ld [wJumptableIndex], a
 
 ; display the settings of each option when the menu is opened
-	ld c, NUM_OPTIONS - 2 ; omit frame type, the last option
+	ld c, OPT_FRAME ; the ones before the frame type
 .print_text_loop
 	push bc
 	xor a
@@ -39,6 +40,9 @@ _Option:
 	dec c
 	jr nz, .print_text_loop
 	call UpdateFrame ; display the frame type
+	xor a
+	ldh [hJoyPressed], a
+	call Options_FieldMoves
 
 	xor a
 	ld [wJumptableIndex], a
@@ -86,6 +90,8 @@ StringOptions:
 	db "        :<LF>"
 	db "FRAME<LF>"
 	db "        :TYPE<LF>"
+	db "FIELD MOVES<LF>"
+	db "        :<LF>"
 	db "CANCEL@"
 
 GetOptionPointer:
@@ -99,6 +105,7 @@ GetOptionPointer:
 	dw Options_Sound
 	dw Options_Print
 	dw Options_Frame
+	dw Options_FieldMoves
 	dw Options_Cancel
 
 	const_def
@@ -441,6 +448,33 @@ UpdateFrame:
 	call LoadFontsExtra
 	and a
 	ret
+
+Options_FieldMoves:
+; FAST: no questions or text boxes, only popups (see engine/overworld/wildpopup.asm).
+	ld hl, wOptions2
+	ldh a, [hJoyPressed]
+	and PAD_LEFT | PAD_RIGHT
+	jr z, .display
+	ld a, [hl]
+	xor 1 << FAST_FIELD_MOVES
+	ld [hl], a
+; The light at night doesn't use the colors of the popups when they're on.
+	push hl
+	farcall WildForgetLight
+	pop hl
+.display
+	bit FAST_FIELD_MOVES, [hl]
+	ld de, .Normal
+	jr z, .got_string
+	ld de, .Fast
+.got_string
+	hlcoord 11, 15
+	call PlaceString
+	and a
+	ret
+
+.Normal: db "NORMAL@"
+.Fast:   db "FAST  @"
 
 Options_Cancel:
 	ldh a, [hJoyPressed]

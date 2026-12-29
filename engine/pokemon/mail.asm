@@ -440,7 +440,6 @@ MailboxPC:
 	call .GetMailType
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	jr c, .put_in_bag
 	ld hl, .MailPackFullText

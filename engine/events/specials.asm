@@ -143,7 +143,6 @@ GetMysteryGiftItem:
 	ld [wCurItem], a
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	jr nc, .no_room
 	xor a
@@ -201,7 +200,6 @@ CheckCoinsAndCoinCase:
 	jr z, .no_coins
 	ld a, COIN_CASE
 	ld [wCurItem], a
-	ld hl, wNumItems
 	call CheckItem
 	jr nc, .no_coin_case
 	and a

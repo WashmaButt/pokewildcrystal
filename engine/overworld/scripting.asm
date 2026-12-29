@@ -502,7 +502,6 @@ Script_verbosegiveitemvar:
 	call GetVarAction
 	ld a, [de]
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	ld a, TRUE
 	jr c, .ok2
@@ -546,23 +545,8 @@ Script_specialsound:
 	ret
 
 GetPocketName:
-	farcall CheckItemPocket
-	ld a, [wItemAttributeValue]
-	dec a
-	ld hl, ItemPocketNames
-	maskbits NUM_POCKETS
-	add a
-	ld e, a
-	ld d, 0
-	add hl, de
-	ld a, [hli]
-	ld d, [hl]
-	ld e, a
-	ld hl, wStringBuffer3
-	call CopyName2
+	farcall BagGetItemPocketName
 	ret
-
-INCLUDE "data/items/pocket_names.asm"
 
 CurItemName:
 	ld a, [wCurItem]
@@ -1732,7 +1716,6 @@ Script_giveitem:
 	ld [wCurItem], a
 	call GetScriptByte
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	jr nc, .full
 	ld a, TRUE
@@ -1752,7 +1735,6 @@ Script_takeitem:
 	ld [wItemQuantityChange], a
 	ld a, -1
 	ld [wCurItemQuantity], a
-	ld hl, wNumItems
 	call TossItem
 	ret nc
 	ld a, TRUE
@@ -1764,7 +1746,6 @@ Script_checkitem:
 	ld [wScriptVar], a
 	call GetScriptByte
 	ld [wCurItem], a
-	ld hl, wNumItems
 	call CheckItem
 	ret nc
 	ld a, TRUE

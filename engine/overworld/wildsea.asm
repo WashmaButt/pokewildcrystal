@@ -364,8 +364,11 @@ WildRockAboveScript:
 WildDiveFromMenuScript:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	writetext WildDiveText
 	waitbutton
+.Fast:
 	closetext
 	sjump WildDiveScript
 
@@ -440,6 +443,8 @@ WildCheckSurface:
 	ret
 
 .Script:
+	callasm WildCheckFastMoves
+	iftrue WildSurfaceScript
 	opentext
 	writetext WildAskSurfaceText
 	yesorno
@@ -484,6 +489,8 @@ WildTryDiveOW::
 	ret
 
 .Script:
+	callasm WildCheckFastMoves
+	iftrue WildDiveScript
 	opentext
 	writetext WildAskDiveText
 	yesorno

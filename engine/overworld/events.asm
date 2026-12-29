@@ -211,6 +211,8 @@ HandleMapBackground:
 	pop af
 	ldh [hOAMUpdate], a
 	farcall ScrollScreen
+	farcall WildUpdatePopUp
+	ret c
 	farcall PlaceMapNameSign
 	ret
 
@@ -289,6 +291,7 @@ PlayerEvents:
 
 	xor a
 	ld [wLandmarkSignTimer], a
+	farcall WildHidePopUp
 
 ; Anything that happens while running stops the player.
 	ld a, [wPlayerState]

@@ -93,6 +93,10 @@ DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and
 </tr>
 </table>
 
+The bag has room for every item, up to 255 of each. It sorts them by itself into medicine, balls, berries, materials, other items and key items.
+
+To play faster, set FIELD MOVES to FAST in the options. Your Pokémon then use their moves right away, without questions or text, and what you get is shown for a moment at the top right while you keep walking.
+
 Your Pokémon help you get around, whatever moves they know: depending on their species and type, they can let you ride, fly, surf or dive, light up the night, or keep wild Pokémon away.
 
 ## Legendary Pokémon

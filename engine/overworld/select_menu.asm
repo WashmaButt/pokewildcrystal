@@ -205,15 +205,10 @@ ReadyGiveMap::
 ; get it too, with a shortcut.
 	ld a, TOWN_MAP
 	ld [wCurItem], a
-	ld hl, wNumItems
-	call CheckItem
-	ret c
-	ld hl, wNumPCItems
 	call CheckItem
 	ret c
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	ret nc
 	assert READY_UP == 0
@@ -275,7 +270,6 @@ ReadyRemoveLostItems:
 	ld a, [hld]
 	ld [wCurItem], a
 	push hl
-	ld hl, wNumItems
 	call CheckItem
 	pop hl
 	jr c, .next
@@ -1051,27 +1045,34 @@ ReadyListItemsAndMons:
 	jr .mon_loop
 
 .items
-	ld de, wKeyItems
+	ld de, wBagQuantities
+	ld c, 1 ; item
 .item_loop
 	ld a, [de]
 	inc de
-	cp -1
-	jr z, .nothing
+	and a
+	jr z, .next_item
+	ld a, c
 	ld [wCurItem], a
 	push hl
 	push de
+	push bc
 	farcall CheckSelectableItem
-	ld a, [wItemAttributeValue]
-	and a
+	pop bc
 	pop de
 	pop hl
-	jr nz, .item_loop
-	ld a, [wCurItem]
+	ld a, [wItemAttributeValue]
+	and a
+	jr nz, .next_item
+	ld a, c
 	ld b, READY_LIST_ITEM
 	call .Add
-	jr .item_loop
+.next_item
+	inc c
+	ld a, c
+	cp NUM_ITEMS + 1
+	jr nz, .item_loop
 
-.nothing
 	push hl
 	ld a, [wReadySlot]
 	call ReadyGetSlot
