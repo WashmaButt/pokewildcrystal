@@ -128,6 +128,8 @@ INCLUDE "data/wild/sky_pavilion.asm"
 SECTION "Tileset Data 11", ROMX
 
 ; the underground, made from the tiles of the other wilds tilesets
+; Trees and other props are from Polished Coral, https://github.com/pkmncoraldev/polishedcoral, and
+; from Black and White 3: Genesis, https://github.com/AzureKeys/PolishedBW3G
 
 TilesetWildsUgRockGFX::
 INCBIN "gfx/tilesets/wilds_ug_rock.2bpp.lz"
