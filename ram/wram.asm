@@ -351,6 +351,13 @@ wSurroundingTiles:: ds SURROUNDING_WIDTH * SURROUNDING_HEIGHT
 
 SECTION UNION "Miscellaneous", WRAM0
 
+; SELECT menu (see engine/overworld/select_menu.asm)
+wReadyBubble:: ds 4 * 3 tiles
+wReadyIcon:: ds 4 tiles
+
+
+SECTION UNION "Miscellaneous", WRAM0
+
 ; one tile for VRAM DMA (see engine/tilesets/wilds_tiles.asm)
 	align 4, 8
 	ds 8
@@ -2191,7 +2198,6 @@ SECTION UNION "Miscellaneous WRAM 1", WRAMX
 ; SELECT menu
 wReadyMode:: db ; READY_MODE_*
 wReadySlot:: db ; READY_*
-wReadyDrawnSlot:: db
 wReadyIconSpecies:: db
 wReadyListCount:: db
 ; an item or a Pokemon and its READY_LIST_*, or only a field move

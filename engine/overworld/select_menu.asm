@@ -7,10 +7,14 @@
 ; - a field move: MONMENUITEM_*, species
 ; - nothing: 0, 0
 
-; The icons take the place of characters that the font doesn't have.
-DEF READY_ICON_TILES_1 EQU $c6 ; two icons
-DEF READY_ICON_TILES_2 EQU $d7 ; likewise
-DEF READY_ICON_SIZE    EQU 4 ; tiles
+; The shortcuts are shown as bubbles around the player, with the small sprite of the Pokemon and a
+; symbol for its field move. They take the place of the small letters in the font, so there can only
+; be capital letters at the same time.
+
+DEF READY_BUBBLE_TILES  EQU $a0
+DEF READY_BUBBLE_WIDTH  EQU 4 ; tiles
+DEF READY_BUBBLE_HEIGHT EQU 3
+DEF READY_BUBBLE_SIZE   EQU READY_BUBBLE_WIDTH * READY_BUBBLE_HEIGHT
 
 ; tiles of the START menu in gfx/font/font_extra.png, for the left halves of icons
 DEF READY_MAP_ICON_TILE  EQU $6b
@@ -21,20 +25,13 @@ SelectMenu::
 	ld de, SFX_MENU
 	call PlaySFX
 	farcall ReanchorBGMap_NoOAMUpdate
-	call LoadStandardMenuHeader
-	call ReadyRemoveLostItems
-; Only show empty boxes until the letters and icons are there.
-	ld a, READY_MODE_OPENING
-	ld [wReadyMode], a
-	call ReadyDrawMenu
-	call SafeUpdateSprites
 	call HDMATransferTilemapAndAttrmap_Menu
 	farcall LoadFonts_NoOAMUpdate
+	call LoadStandardMenuHeader
+	call ReadyRemoveLostItems
 	xor a ; READY_MODE_USE
 	ld [wReadyMode], a
-	call ReadyDrawMenu
-	call ReadyLoadIcons
-	call HDMATransferTilemapAndAttrmap_Menu
+	call ReadyShowMenu
 	call UpdateTimePals
 
 .loop
@@ -56,10 +53,7 @@ SelectMenu::
 	xor a
 .set_mode
 	ld [wReadyMode], a
-	call ReadyDrawMenu
-	call SafeUpdateSprites
-	call ReadyLoadIcons
-	call HDMATransferTilemapAndAttrmap_Menu
+	call ReadyShowMenuAgain
 	jr .loop
 
 .switch_mode
@@ -175,9 +169,12 @@ ReadyRegisterItem::
 	ld a, READY_MODE_REGISTER
 	ld [wReadyMode], a
 	call ReadyRemoveLostItems
-	call ReadyDrawMenu
-	call ReadyLoadIcons
+; Hide the bag, because its small letters are about to change.
+	xor a
+	ldh [hBGMapMode], a
+	call ReadyDrawPage
 	call HDMATransferTilemapAndAttrmap_Menu
+	call ReadyShowMenu
 .loop
 	call ReadyGetInput
 	jr c, .done
@@ -190,10 +187,18 @@ ReadyRegisterItem::
 	and a
 .done
 	push af
+	call ReadyDrawPage
+	call HDMATransferTilemapAndAttrmap_Menu
+	call LoadStandardFont
 	call ExitMenu
 	call HDMATransferTilemapAndAttrmap_Menu
 	pop af
 	ret
+
+ReadyDrawPage:
+	hlcoord 0, 0
+	lb bc, SCREEN_HEIGHT - 2, SCREEN_WIDTH - 2
+	jp Textbox
 
 ReadyGiveMap::
 ; The map used to be in the START menu. Now it's an item that the player always has. Older saves
@@ -324,264 +329,296 @@ ReadyGetInput:
 	scf
 	ret
 
-ReadyDrawMenu:
+ReadyShowMenuAgain:
+; Remove the old menu first.
 	xor a
 	ldh [hBGMapMode], a
-.slot_loop
+	call ExitMenu
+	call LoadStandardMenuHeader
+	; fallthrough
+
+ReadyShowMenu:
+	xor a
+	ldh [hBGMapMode], a
+	call ReadyLoadBubbles
+	call ReadyDrawBubbles
+	ld a, [wReadyMode]
+	and a
+	jr z, .no_hint
+	dec a
 	push af
-	call ReadyDrawSlot
-	pop af
-	inc a
-	cp NUM_READY_SLOTS
-	jr nz, .slot_loop
 	hlcoord 0, 15
 	lb bc, 1, SCREEN_WIDTH - 2
 	call Textbox
-	ld a, [wReadyMode]
-	cp READY_MODE_OPENING
-	ret z
+	pop af
 	ld hl, .Hints
 	call GetNthString
 	ld d, h
 	ld e, l
 	hlcoord 1, 16
-	jp PlaceString
+	call PlaceString
+.no_hint
+	call SafeUpdateSprites
+	jp HDMATransferTilemapAndAttrmap_Menu
 
 .Hints:
-; entries correspond to READY_MODE_* constants
-	db " SELECT: CHANGE@"
+; entries correspond to READY_MODE_* constants, without READY_MODE_USE; no small letters
 	db " CHANGE WHICH ONE?@"
 	db " PUT IT WHERE?@"
 
-ReadyDrawSlot:
-	ld [wReadyDrawnSlot], a
-	ld c, a
-	ld b, 0
-	ld hl, .Coords
-	add hl, bc
-	add hl, bc
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	push hl
-	lb bc, 3, 8
-	call Textbox
-	pop hl
-	ld a, [wReadyMode]
-	cp READY_MODE_OPENING
-	ret z
-
-; an arrow
-	ld bc, SCREEN_WIDTH + 1
-	add hl, bc
-	push hl
-	ld a, [wReadyDrawnSlot]
-	ld c, a
-	ld b, 0
-	ld hl, .Arrows
-	add hl, bc
-	add hl, bc
-	ld a, [hli]
-	ld b, a
-	ld c, [hl]
-	pop hl
-	ld [hl], b
-	push hl
-	ld de, wAttrmap - wTilemap
-	add hl, de
-	ld [hl], c
-	pop hl
-
-	push hl
-	ld a, [wReadyDrawnSlot]
-	call ReadyGetSlot
-	ld a, [hli]
-	ld b, a
-	ld c, [hl]
-	pop hl
-	ld a, b
-	and a
-	ld de, .EmptyString
-	jr z, .print
-	push hl
-	push bc
-	call .PlaceIcon
-	pop bc
-	call ReadyGetName
-	pop hl
-
-.print
-; Center it.
-	ld bc, 2 * SCREEN_WIDTH
-	add hl, bc
-	push hl
-	ld h, d
-	ld l, e
-	ld c, 8 + 1
-.length_loop
-	dec c
-	jr z, .cut
-	ld a, [hli]
-	cp '@'
-	jr nz, .length_loop
-	inc c
-	srl c
-	jr .got_column
-.cut
-	ld c, 0
-.got_column
-	pop hl
-	ld b, 0
-	add hl, bc
-	ld c, 8
-.print_loop
+ReadyDrawBubbles:
+	ld de, .Coords
+	ld a, READY_BUBBLE_TILES
+.bubble_loop
+	push af
 	ld a, [de]
 	inc de
-	cp '@'
-	ret z
-	ld [hli], a
-	dec c
-	jr nz, .print_loop
-	ret
-
-.PlaceIcon:
-; Items have symmetric icons.
-	ld de, 3
-	add hl, de
-	ld a, b
-	push af
-	ld a, [wReadyDrawnSlot]
-	call ReadyGetIconTile
+	ld l, a
+	ld a, [de]
+	inc de
+	ld h, a
 	pop af
-	ld b, c
-	cp READY_ITEM
-	jr z, .item_icon
-	ld a, b
-	ld [hli], a
-	inc a
+	ld b, READY_BUBBLE_HEIGHT
+.row_loop
+	ld c, READY_BUBBLE_WIDTH
+.tile_loop
 	ld [hl], a
-	inc a
-	ld bc, SCREEN_WIDTH - 1
+	push hl
+	push bc
+	ld bc, wAttrmap - wTilemap
 	add hl, bc
-	ld [hli], a
+	ld [hl], PAL_BG_TEXT
+	pop bc
+	pop hl
+	inc hl
 	inc a
-	ld [hl], a
-	ret
-
-.item_icon
-	ld a, b
-	ld [hli], a
-	ld [hl], a
-	inc a
-	ld bc, SCREEN_WIDTH
+	dec c
+	jr nz, .tile_loop
+	push bc
+	ld bc, SCREEN_WIDTH - READY_BUBBLE_WIDTH
 	add hl, bc
-	ld [hld], a
-	ld [hl], a
-	ld bc, wAttrmap - wTilemap + 1
-	add hl, bc
-	ld a, PAL_BG_TEXT | BG_XFLIP
-	ld [hl], a
-	ld bc, -SCREEN_WIDTH
-	add hl, bc
-	ld [hl], a
+	pop bc
+	dec b
+	jr nz, .row_loop
+	cp READY_BUBBLE_TILES + NUM_READY_SLOTS * READY_BUBBLE_SIZE
+	jr nz, .bubble_loop
 	ret
 
 .Coords:
 ; entries correspond to READY_* constants
 	table_width 2
-	dwcoord  5,  0
-	dwcoord  0,  5
-	dwcoord 10,  5
-	dwcoord  5, 10
+	dwcoord  7,  3
+	dwcoord  3,  7
+	dwcoord 11,  7
+	dwcoord  7, 11
 	assert_table_length NUM_READY_SLOTS
 
-.Arrows:
-; entries correspond to READY_* constants
-	table_width 2
-	db '▼', PAL_BG_TEXT | BG_YFLIP
-	db '▶', PAL_BG_TEXT | BG_XFLIP
-	db '▶', PAL_BG_TEXT
-	db '▼', PAL_BG_TEXT
-	assert_table_length NUM_READY_SLOTS
-
-.EmptyString:
-	db "----@"
-
-ReadyGetIconTile:
-; Return the first tile of the icon of shortcut a in c. Preserves the others.
-	push hl
-	ld c, a
-	ld b, 0
-	ld hl, .Tiles
-	add hl, bc
-	ld c, [hl]
-	pop hl
-	ret
-
-.Tiles:
-	db READY_ICON_TILES_1, READY_ICON_TILES_1 + READY_ICON_SIZE
-	db READY_ICON_TILES_2, READY_ICON_TILES_2 + READY_ICON_SIZE
-
-ReadyLoadIcons:
+ReadyLoadBubbles:
 	xor a
+	ld hl, vTiles1 tile (READY_BUBBLE_TILES - $80)
 .loop
 	push af
-	call .Load
+	push hl
+	call ReadyMakeBubble
+	pop hl
+	push hl
+	ld de, wReadyBubble
+	lb bc, BANK(@), READY_BUBBLE_SIZE ; any bank
+	call Get2bppViaHDMA
+	pop hl
+	ld bc, READY_BUBBLE_SIZE tiles
+	add hl, bc
 	pop af
 	inc a
 	cp NUM_READY_SLOTS
 	jr nz, .loop
 	ret
 
-.Load:
-	call ReadyGetIconTile
+ReadyMakeBubble:
+; Draw the bubble of shortcut a in wReadyBubble.
 	call ReadyGetSlot
-; VRAM address of the tile
-	push hl
-	ld l, c
-	ld h, 0
-rept 4
-	add hl, hl
-endr
-	ld bc, vTiles1 - $80 tiles
-	add hl, bc
-	ld d, h
-	ld e, l
-	pop hl
-
 	ld a, [hli]
+	ld c, [hl]
+	ld b, a
+	and a
+	ld hl, ReadyBubbleGFX.Empty
+	jr z, .copy
+	ld hl, ReadyBubbleGFX
+.copy
+	push bc
+	ld de, wReadyBubble
+	ld bc, READY_BUBBLE_SIZE tiles
+	call CopyBytes
+	pop bc
+	ld a, b
 	and a
 	ret z
-	ld c, [hl]
-	push de
 	cp READY_ITEM
 	jr z, .item
+
+	push bc
 	ld a, c
 	ld [wReadyIconSpecies], a
 	farcall GetReadyMonIcon
-	pop hl
-	ld c, READY_ICON_SIZE
-	jp Get2bppViaHDMA
+	ld h, d
+	ld l, e
+	ld a, b
+	ld de, wReadyIcon
+	ld bc, 4 tiles
+	call FarCopyBytes
+	call .PlaceIcon
+	pop bc
+
+; the symbol, on the right
+	ld hl, .Symbols - 1
+	ld c, b
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	ld hl, ReadySymbolsGFX
+	ld c, a
+rept TILE_1BPP_SIZE
+	add hl, bc
+endr
+	ld de, wReadyBubble tile (READY_BUBBLE_WIDTH * 2 - 1)
+	ld b, TILE_1BPP_SIZE
+.symbol_loop
+	ld a, [hli]
+	ld c, a
+rept 2
+	ld a, [de]
+	or c
+	ld [de], a
+	inc de
+endr
+	dec b
+	jr nz, .symbol_loop
+	ret
 
 .item
+; There's only the left half of the icon.
 	ld a, c
 	cp TOWN_MAP
-	ld de, FontExtra + (READY_MAP_ICON_TILE - $60) tiles
-	jr z, .got_item_icon
-	ld de, FontExtra + (READY_PACK_ICON_TILE - $60) tiles
-.got_item_icon
-	pop hl
-	lb bc, BANK(FontExtra), 2
-	jp Get2bppViaHDMA
-
-ReadyGetName:
-; Return the name of shortcut b, c in de.
-	ld a, b
-	cp READY_ITEM
-	ld a, c
-	jp z, ReadyGetItemName
-	ld a, b
+	ld hl, FontExtra tile (READY_MAP_ICON_TILE - $60)
+	jr z, .got_icon
+	ld hl, FontExtra tile (READY_PACK_ICON_TILE - $60)
+.got_icon
+	ld de, wReadyIcon
+	call .CopyHalf
+	ld de, wReadyIcon tile 2
+	call .CopyHalf
 	; fallthrough
+
+.PlaceIcon:
+; Put wReadyIcon in the middle, half a tile lower than the bubble's tiles.
+	ld hl, wReadyIcon
+	ld de, wReadyBubble tile 1 + TILE_SIZE / 2
+	call .PlaceColumn
+	ld hl, wReadyIcon tile 1
+	ld de, wReadyBubble tile 2 + TILE_SIZE / 2
+.PlaceColumn:
+	ld c, 0
+.row_loop
+rept 2
+	ld a, [de]
+	or [hl]
+	ld [de], a
+	inc hl
+	inc de
+endr
+	inc c
+	ld a, c
+	and %111
+	cp 4
+	jr nz, .same_bubble_tile
+	ld a, e
+	add LOW((READY_BUBBLE_WIDTH - 1) tiles)
+	ld e, a
+	adc d
+	sub e
+	ld d, a
+.same_bubble_tile
+	ld a, c
+	cp 8
+	jr nz, .same_icon_tile
+	push bc
+	ld bc, 1 tiles
+	add hl, bc
+	pop bc
+.same_icon_tile
+	cp 16
+	jr nz, .row_loop
+	ret
+
+.CopyHalf:
+; Copy a tile from hl in the font to de, and its mirror image after it.
+	push de
+	ld bc, 1 tiles
+	ld a, BANK(FontExtra)
+	call FarCopyBytes
+	pop de
+	push hl
+	ld hl, 1 tiles
+	add hl, de
+	ld c, TILE_SIZE
+.mirror_loop
+	push bc
+	ld a, [de]
+	inc de
+	ld c, a
+	ld b, 8
+.bit_loop
+	rr c
+	rla
+	dec b
+	jr nz, .bit_loop
+	ld [hli], a
+	pop bc
+	dec c
+	jr nz, .mirror_loop
+	pop hl
+	ret
+
+.Symbols:
+; entries correspond to MONMENUITEM_* constants; tiles of gfx/overworld/select_symbols.png
+	table_width 1
+	db 10 ; CUT
+	db 0  ; FLY
+	db 9  ; SURF
+	db 12 ; STRENGTH
+	db 9  ; WATERFALL
+	db 7  ; FLASH
+	db 9  ; WHIRLPOOL
+	db 11 ; DIG
+	db 13 ; TELEPORT
+	db 13 ; SOFTBOILED
+	db 8  ; HEADBUTT
+	db 12 ; ROCKSMASH
+	db 13 ; MILKDRINK
+	db 13 ; SWEETSCENT
+	db 13 ; STATS
+	db 13 ; SWITCH
+	db 13 ; ITEM
+	db 13 ; CANCEL
+	db 13 ; MOVE
+	db 13 ; MAIL
+	db 13 ; ERROR
+	db 1  ; RIDE
+	db 0  ; WILD_FLY
+	db 6  ; REPEL
+	db 2  ; DIVE
+	db 3  ; CAMPFIRE
+	db 4  ; FOLLOW
+	db 5  ; CHARM
+	assert_table_length NUM_MONMENUITEMS
+
+ReadyBubbleGFX:
+INCBIN "gfx/overworld/select_bubbles.2bpp", 0, READY_BUBBLE_SIZE tiles
+.Empty:
+INCBIN "gfx/overworld/select_bubbles.2bpp", READY_BUBBLE_SIZE tiles
+
+ReadySymbolsGFX:
+INCBIN "gfx/overworld/select_symbols.1bpp"
 
 ReadyGetFieldMoveName:
 ; Return the name of MONMENUITEM_* a in de.
@@ -593,7 +630,7 @@ ReadyGetFieldMoveName:
 	ret
 
 .Names:
-; entries correspond to MONMENUITEM_* constants; no more than 8 characters
+; entries correspond to MONMENUITEM_* constants
 	list_start 8
 	li "CUT"
 	li "FLY"
@@ -831,7 +868,15 @@ ReadyCheckIfUsable:
 ReadyChooseShortcut:
 ; Let the player choose something for shortcut [wReadySlot]: an item, or a Pokemon and then one of
 ; its field moves.
+; Remove the bubbles, and get the small letters back before there's any text.
+	xor a
+	ldh [hBGMapMode], a
+	call ExitMenu
 	call LoadStandardMenuHeader
+	call .DrawBoxes
+	call SafeUpdateSprites
+	call HDMATransferTilemapAndAttrmap_Menu
+	call LoadStandardFont
 .items_and_mons
 	call ReadyListItemsAndMons
 	ld de, .WhatText
@@ -881,7 +926,20 @@ ReadyChooseShortcut:
 	ld [hli], a
 	ld [hl], a
 .done
-	jp ExitMenu
+; The menu is shown again after this. Remove the text first.
+	xor a
+	ldh [hBGMapMode], a
+	call ExitMenu
+	call LoadStandardMenuHeader
+	jp HDMATransferTilemapAndAttrmap_Menu
+
+.DrawBoxes:
+	hlcoord 0, 0
+	lb bc, 11, SCREEN_WIDTH - 2
+	call Textbox
+	hlcoord 0, 13
+	lb bc, 3, SCREEN_WIDTH - 2
+	jp Textbox
 
 .Menu:
 ; Show the menu at hl, and text de below it. Return carry if canceled.
@@ -889,16 +947,10 @@ ReadyChooseShortcut:
 	call CopyMenuHeader
 	xor a
 	ldh [hBGMapMode], a
-	hlcoord 0, 0
-	lb bc, 11, SCREEN_WIDTH - 2
-	call Textbox
-	hlcoord 0, 13
-	lb bc, 3, SCREEN_WIDTH - 2
-	call Textbox
+	call .DrawBoxes
 	pop de
 	hlcoord 1, 15
 	call PlaceString
-	call SafeUpdateSprites
 	ld a, 1
 	ld [wMenuCursorPosition], a
 	xor a

@@ -541,7 +541,6 @@ DEF READY_ITEM EQU $ff ; instead of a MONMENUITEM_*
 	const READY_MODE_USE      ; 0
 	const READY_MODE_CHANGE   ; 1
 	const READY_MODE_REGISTER ; 2: from the bag
-	const READY_MODE_OPENING  ; 3: the letters aren't loaded yet
 ; wReadyList
 	const_def
 	const READY_LIST_NOTHING ; 0

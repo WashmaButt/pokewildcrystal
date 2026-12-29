@@ -110,9 +110,9 @@ The menus are pages of a notebook, like in PokéWilds: the Pokédex tells where 
 
 ![The START menu, the Pokédex, the page of a species, the party, the stats of a Pokémon and crafting](docs/readme/menus.png)
 
-SELECT has four shortcuts, one for each direction of the D-pad, like the registered items of Omega Ruby and Alpha Sapphire. Each one uses an item, such as the map, or an ability of a Pokémon in your party, such as FLY or RIDE.
+SELECT has four shortcuts, one for each direction of the D-pad, like the registered items of Omega Ruby and Alpha Sapphire. Each one uses an item, such as the map, or an ability of a Pokémon in your party, such as FLY or RIDE. They are small bubbles around your character: the Pokémon, with a symbol for its ability.
 
-<img src="docs/readme/select.png" width="320" alt="The SELECT menu, with the map, RIDE, FLY and CAMPFIRE around the D-pad">
+<img src="docs/readme/select.png" width="320" alt="The SELECT menu, with the map, RIDE, FLY and CAMPFIRE in small bubbles around the player">
 
 ## Controls
 
