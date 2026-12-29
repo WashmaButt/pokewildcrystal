@@ -78,9 +78,9 @@ WildAuraFunction::
 	ld a, c
 	cp WILD_USING_CHARM
 	jr nz, .queue
-; Remember who it is, because its level matters. It's not needed for riding now.
+; Remember who it is, because its level matters.
 	ld a, [wCurPartySpecies]
-	ld [wWildMount], a
+	ld [wWildCharmer], a
 .queue
 	ld a, c
 	ld [wWildNextMount], a
@@ -192,12 +192,19 @@ WildIsCharmed::
 	ld a, [wWildRepel]
 	cp WILD_USING_CHARM
 	jr nz, .no
+	ld a, [wWildCharmer]
+	and a
+	jr nz, .got_charmer
+; It was in this variable in an older version.
+	ld a, [wWildMount]
+	ld [wWildCharmer], a
+.got_charmer
 	push de
 	ld a, [wPartyCount]
 	ld d, a
 	ld hl, wPartyMon1Species
 .loop
-	ld a, [wWildMount]
+	ld a, [wWildCharmer]
 	cp [hl]
 	jr nz, .next
 	push hl

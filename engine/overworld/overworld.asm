@@ -54,6 +54,7 @@ RefreshSprites::
 
 GetPlayerSprite:
 ; Get Chris or Kris's sprite.
+	farcall WildCheckSurfMount
 	ld hl, ChrisStateSprites
 	ld a, [wPlayerSpriteSetupFlags]
 	bit PLAYERSPRITESETUP_FEMALE_TO_MALE_F, a

@@ -408,7 +408,7 @@ WildLoadMonPals::
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
 	ld a, [wPlayerState]
-	cp PLAYER_RIDE
+	cp PLAYER_SURF
 	jr c, .got_mount
 	ld a, [wWildMount]
 	ld de, wOBPals1 palette PAL_OW_ROCK + COLOR_SIZE

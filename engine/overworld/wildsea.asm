@@ -421,6 +421,8 @@ WildSurfaceScript:
 	end
 
 .GoUp:
+	ld a, TRUE
+	ld [wWildSurfing], a ; on the same Pokemon
 	ld a, PLAYER_SURF
 	ld c, COLL_WATER
 	jr WildChangeDepth
@@ -464,19 +466,8 @@ WildTryDiveOW::
 	cp COLL_WATER
 	jr nz, .no
 
-; Find a Pokemon that can dive.
-	ld hl, wPartySpecies
-.party_loop
-	ld a, [hli]
-	cp -1
-	jr z, .no
-	ld [wWildNextMount], a
-	push hl
-	ld hl, WildDiveMons
-	ld de, 1
-	call IsInArray
-	pop hl
-	jr nc, .party_loop
+	farcall WildFindDivingMon
+	jr nc, .no
 
 	ld a, BANK(.Script)
 	ld hl, .Script

@@ -449,8 +449,13 @@ WildJumpDown::
 ; The other half. There's some dust when they land.
 	ld bc, wPlayerStruct
 	call WildSetEffectObject.got_object
-	ld a, 8
 	ld b, 16 + 1
+	push bc
+	ld a, [wPlayerState]
+	cp PLAYER_SURF
+	call z, WildShowSurfMount ; after flying
+	pop bc
+	ld a, 8
 	call WildJump
 	ld a, [wPlayerState]
 	cp PLAYER_FLY

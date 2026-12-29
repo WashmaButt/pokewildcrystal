@@ -373,10 +373,9 @@ UsedSurfScript:
 	closetext
 
 FastSurfScript:
-	callasm StubbedSurfFunction
-
 	readmem wSurfingPlayerState
 	writevar VAR_MOVEMENT
+	callasm WildSurfOnMon
 
 	special UpdatePlayerSprite
 	special PlayMapMusic
@@ -384,9 +383,6 @@ FastSurfScript:
 	special SurfStartStep
 	applymovement PLAYER, wMovementBuffer
 	end
-
-StubbedSurfFunction:
-	ret
 
 UsedSurfText:
 	text_far _UsedSurfText

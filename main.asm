@@ -585,6 +585,7 @@ INCLUDE "engine/overworld/wildscenes.asm"
 SECTION "Wild Effects", ROMX
 
 INCLUDE "engine/overworld/wildeffects.asm"
+INCLUDE "engine/overworld/wildsurf.asm"
 
 
 SECTION "Select Menu", ROMX

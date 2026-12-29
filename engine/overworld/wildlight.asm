@@ -239,18 +239,16 @@ WildGetLightObject:
 	jr z, .campfire
 	cp NUM_WILD_MONS
 	jr nz, .mon
-; The one the player rides may glow.
-	ld a, [wPlayerState]
-	cp PLAYER_RIDE
-	jr nc, .mounted
 ; Someone in the party may be using FLASH.
 	ld a, [wWildRepel]
 	cp WILD_USING_FLASH
-	ld a, 0
-	jr nz, .got_mount
 	ld a, PIKACHU ; anyone who glows
-	jr .got_mount
-.mounted
+	jr z, .got_mount
+; The one the player rides may glow.
+	ld a, [wPlayerState]
+	cp PLAYER_SURF
+	ld a, 0
+	jr c, .got_mount
 	ld a, [wWildMount]
 .got_mount
 	push af
@@ -1666,7 +1664,7 @@ WildDarkenObjects:
 	jr nz, .player_done
 	call .Darken
 	ld a, [wPlayerState]
-	cp PLAYER_RIDE
+	cp PLAYER_SURF
 	ld a, PAL_OW_ROCK * 8
 	call nc, .Darken
 .player_done

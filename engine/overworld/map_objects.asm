@@ -3045,9 +3045,9 @@ InitSprites:
 	ld a, c
 	cp LOW(wPlayerStruct)
 	jr nz, .not_riding
-	ld a, [wPlayerState]
-	cp PLAYER_RIDE
-	jr nc, .InitRidingPlayer
+	ld a, [wPlayerSprite]
+	cp SPRITE_MOUNT
+	jr z, .InitRidingPlayer
 .not_riding
 	ld a, e
 .DrawFacing:
@@ -3117,6 +3117,7 @@ InitSprites:
 .InitRidingPlayer:
 ; The player object has the Pokemon's sprite. Draw the player on top of it.
 ; e = facing, d = attributes
+	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr nz, .got_height
 	ldh a, [hVBlankCounter]
@@ -3137,9 +3138,8 @@ InitSprites:
 	sub l
 	ldh [hCurSpriteYPixel], a
 .got_height
-	ld a, e
-	cp FACING_STEP_UP_0
-	jr nc, .rider_first
+	call .GetDirection
+	jr nz, .rider_first ; not down
 	call .DrawMount
 	call .DrawRider
 	jr .draw_shadow
@@ -3174,10 +3174,21 @@ InitSprites:
 	pop de
 	ret
 
+.GetDirection:
+; Return the facing for standing in the direction of facing e in a.
+	ld a, e
+	cp FACING_FISH_DOWN
+	jr c, .got_direction
+	assert FACING_FISH_DOWN & %11 == 0
+	add a
+	add a
+.got_direction
+	and %1100
+	ret
+
 .DrawRider:
 	push de
-	ld a, e
-	and %1100
+	call .GetDirection
 	rrca
 	ld c, a
 	ld b, 0
@@ -3200,8 +3211,7 @@ InitSprites:
 	push af
 	xor a
 	ldh [hCurSpriteOAMFlags], a
-	ld a, e
-	and %1100 ; standing
+	call .GetDirection
 	call .DrawFacing
 	pop af
 	ldh [hCurSpriteOAMFlags], a

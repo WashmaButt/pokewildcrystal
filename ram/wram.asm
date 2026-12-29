@@ -3544,7 +3544,7 @@ wWildMonMovements:: ds NUM_WILD_MONS
 wWildMonFriendly:: db ; bit set if it wants to join the player; upper bits: WILD_BATTLE_*
 
 ; field moves (see engine/overworld/wildfieldmoves.asm)
-wWildMount:: db ; species the player rides or flies on
+wWildMount:: db ; species the player rides, flies, surfs or dives on
 wWildFlyHeight:: db ; in pixels
 wWildRepel:: db ; WILD_USING_* while a Pokemon uses REPEL or another field move like that
 
@@ -3598,7 +3598,8 @@ ENDU
 
 wCurBox:: db
 
-	ds 2
+wWildSurfing:: db ; TRUE if wWildMount is the one that the player surfs on
+wWildCharmer:: db ; species that uses CHARM
 
 wBoxNames:: ds BOX_NAME_LENGTH * NUM_BOXES
 
