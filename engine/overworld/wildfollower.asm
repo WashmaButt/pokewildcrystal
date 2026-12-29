@@ -365,7 +365,7 @@ WildFindFollower:
 WildCheckCanDrop:
 	call WildGetChosenStruct
 	push hl
-	call WildCheckOutdoors
+	call WildCheckHomeLayer
 	pop hl
 	ld a, 2
 	jp nc, .done
@@ -459,8 +459,42 @@ WildCheckCanDrop:
 	ld [wScriptVar], a
 	ret
 
+WildCheckHomeLayer:
+; Return carry if Pokemon can live here, and set wWildHomeFirst to the first home of this part of
+; the world. They can't in caves, whose floors are places of their own, or on the sea floor.
+; Preserves bc, de and hl.
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	jr z, .no
+	call CheckWilds
+	ret nc
+	ld a, [wWildDungeonFloor]
+	and a
+	jr nz, .below
+	ld a, [wWildSky]
+	and a
+	ld a, WILD_HOMES_SURFACE * NUM_WILD_HOMES
+	jr z, .got_first
+	ld a, WILD_HOMES_SKY * NUM_WILD_HOMES
+.got_first
+	ld [wWildHomeFirst], a
+	scf
+	ret
+
+.below
+; like WildIsUnderground, but not for the lairs
+	cp UNDERGROUND_FLOOR
+	jr nz, .no
+	ld a, [wWildDungeonType]
+	cp DUNGEON_RUINS
+	ld a, WILD_HOMES_UNDERGROUND * NUM_WILD_HOMES
+	jr c, .got_first
+.no
+	and a
+	ret
+
 WildCheckOutdoors:
-; Return carry if Pokemon can live here: outdoors, but not on the sea floor or in a dungeon.
+; Return carry if the player is outdoors, and not on the sea floor or in a dungeon.
 	ld a, [wWildDungeonFloor]
 	and a
 	ret nz
@@ -501,6 +535,7 @@ WildDropMon:
 	ld [hli], a
 	ld a, [wCurDay]
 	ld [hl], a
+	call WildCheckHomeLayer
 	ld hl, wBreedMon1Nickname
 	jp WildAddHome
 
@@ -522,9 +557,7 @@ WildDropMon:
 WildGetHomeCoord:
 ; Return the map coordinates of home wWildHomeX in d, e, and carry if it's in the current area or
 ; close to it. Preserves c.
-	push bc
-	call WildCheckOutdoors
-	pop bc
+	call WildCheckHomeLayer
 	ret nc
 	ld hl, wWildHomeX
 	ld a, [wWildOriginX]

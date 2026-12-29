@@ -55,13 +55,6 @@ sLuckyNumberDay:: db
 sLuckyIDNumber::  dw
 
 
-SECTION "SRAM Wild Homes", SRAM
-
-; the player's Pokemon in the world (see engine/overworld/wildhomes.asm)
-sWildHomes:: ds NUM_WILD_HOMES * WILD_HOME_LENGTH
-sWildHomesEnd::
-
-
 SECTION "Backup Save", SRAM
 
 sBackupOptions:: ds wOptionsEnd - wOptions
@@ -135,7 +128,8 @@ sLinkBattleStatsEnd::
 SECTION "SRAM Hall of Fame", SRAM
 
 UNION
-; There's no Hall of Fame in the generated world, so this is where sWildHomes is saved.
+; There's no Hall of Fame in the generated world, so this is where the surface's part of
+; sWildHomes is saved. Older versions of this game only had that one, in the same place.
 sSavedWildHomes:: ds NUM_WILD_HOMES * WILD_HOME_LENGTH
 sSavedWildHomesCheck:: dw
 NEXTU
@@ -395,23 +389,17 @@ s5_be46:: db
 s5_bfff:: db
 
 
-SECTION "SRAM Mobile 3", SRAM
+; The banks from here on had data for the Mobile Adapter GB in the Japanese version. Only that one had
+; more than 4 banks, and nothing uses that data in this game.
 
-s6_a000:: db
-	db
-s6_a002:: db
-s6_a003:: db
-s6_a004:: db
-s6_a005:: db
-s6_a006:: ds $1000
+SECTION "SRAM Wild Homes", SRAM
 
-SECTION "SRAM Mobile 4", SRAM
+; the player's Pokemon in the world (see engine/overworld/wildhomes.asm)
+sWildHomes:: ds NUM_ALL_WILD_HOMES * WILD_HOME_LENGTH
 
-sMobileStadiumFlag:: db
-s7_a001:: db
-
-	ds $7fe
-
-sMobileAdapterStatus2:: db
+; those that aren't on the surface, which are in sSavedWildHomes
+sSavedOtherWildHomes:: ds (NUM_WILD_HOME_LAYERS - 1) * NUM_WILD_HOMES * WILD_HOME_LENGTH
+sSavedOtherWildHomesCheck:: dw ; WILD_HOMES_CHECK_VALUE xor the player's ID
+	assert @ <= SRAM_CHECK_ADDRESS
 
 ENDSECTION

@@ -522,6 +522,11 @@ SECTION "Wild Harvest", ROMX
 INCLUDE "engine/overworld/wildharvest.asm"
 
 
+SECTION "Check SRAM Size", ROMX
+
+INCLUDE "engine/menus/check_sram.asm"
+
+
 SECTION "Wild Followers", ROMX
 
 INCLUDE "engine/overworld/wildfollower.asm"

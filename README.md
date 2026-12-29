@@ -131,10 +131,11 @@ cd pokewildcrystal
 make
 ```
 
-This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy Color. `make compare` is of no use here, since the game no longer matches the original.
+This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy Color and MBC30 (see below). `make compare` is of no use here, since the game no longer matches the original.
 
 ## Good to know
 
+- **Save files:** they have 64 KB, twice as much as in the original game, so the emulator or cartridge has to support MBC30, like the Japanese version of Crystal. Saving and loading was tested with Gambatte, mGBA and SameBoy. The game says so and stops if there's only room for 32 KB. Save files of older versions still work.
 - **Compatibility:** the data of Pokémon is stored as in the original game. An early version traded with an unmodified Crystal in an emulator; this hasn't been tested again with the current one.
 - **Not tested:** real hardware, and the Time Capsule with the first generation.
 - **Removed:** the maps, story and trainers of Johto and Kanto can't be played anymore.
