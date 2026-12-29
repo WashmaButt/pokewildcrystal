@@ -110,7 +110,7 @@ WildBiomeScatter:
 ; Corners with vegetation from the fourth value up have tall grass.
 	table_width 4
 	db  10,  26, 214,  78 ; BIOME_GRASSLAND
-	db  95, 150, 236,  74 ; BIOME_FOREST
+	db  72, 127, 236,  74 ; BIOME_FOREST (with many more, parts of it would be closed off)
 	db   0,  22, 226,  90 ; BIOME_DESERT
 	db  30,  62, 246,  80 ; BIOME_SNOWFIELD
 	db   0,  34, 214,  84 ; BIOME_HIGHLANDS
