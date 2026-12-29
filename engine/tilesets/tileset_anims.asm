@@ -54,6 +54,17 @@ StandingTileFrame8:
 	ld [wTileAnimationTimer], a
 	ret
 
+StandingTileFrameUndergroundWater:
+; Tick the wTileAnimationTimer, wrapping from the last frame of the underground's water to 0.
+	ld a, [wTileAnimationTimer]
+	inc a
+	cp NUM_UNDERGROUND_WATER_FRAMES
+	jr c, .got_timer
+	xor a
+.got_timer
+	ld [wTileAnimationTimer], a
+	ret
+
 ScrollTileRightLeft:
 ; Scroll right for 4 ticks, then left for 4 ticks.
 	ld a, [wTileAnimationTimer]
@@ -521,21 +532,34 @@ WildsGrottoTiles:
 ; from Pokemon Orange, https://github.com/PiaCarrot/pokeorange
 	INCBIN "gfx/tilesets/wilds/grotto_anims.2bpp"
 
-; the pools of the underground, four tiles each
-WildsUndergroundWaterFrames1: dw vTiles2 tile $00, WildsUndergroundWaterTiles + 0 * 8 tiles
-WildsUndergroundWaterFrames2: dw vTiles2 tile $01, WildsUndergroundWaterTiles + 1 * 8 tiles
-WildsUndergroundWaterFrames3: dw vTiles2 tile $02, WildsUndergroundWaterTiles + 2 * 8 tiles
-WildsUndergroundWaterFrames4: dw vTiles2 tile $03, WildsUndergroundWaterTiles + 3 * 8 tiles
+; the lava of the underground, four tiles
 WildsUndergroundLavaFrames1: dw vTiles2 tile $00, WildsUndergroundLavaTiles + 0 * 8 tiles
 WildsUndergroundLavaFrames2: dw vTiles2 tile $01, WildsUndergroundLavaTiles + 1 * 8 tiles
 WildsUndergroundLavaFrames3: dw vTiles2 tile $02, WildsUndergroundLavaTiles + 2 * 8 tiles
 WildsUndergroundLavaFrames4: dw vTiles2 tile $03, WildsUndergroundLavaTiles + 3 * 8 tiles
 
-WildsUndergroundWaterTiles:
-	INCBIN "gfx/tilesets/wilds/underground_water.2bpp"
-
 WildsUndergroundLavaTiles:
 	INCBIN "gfx/tilesets/wilds/underground_lava.2bpp"
+
+MACRO write_four_tiles
+; Copy four tiles from hl to de, then restore the stack pointer from bc and VRAM bank 0, and return.
+	ld sp, hl
+	ld h, d
+	ld l, e
+rept 4 * TILE_SIZE / 2
+	pop de
+	ld a, e
+	ld [hli], a
+	ld a, d
+	ld [hli], a
+endr
+	ld h, b
+	ld l, c
+	ld sp, hl
+	xor a
+	ldh [rVBK], a
+	ret
+ENDM
 
 AnimateUndergroundShoreTiles:
 ; Input de points to the bank and the address in VRAM, then the source of four tiles for each value
@@ -573,13 +597,8 @@ MACRO shore_tiles
 	endr
 ENDM
 
-; The foam at the shores of the underground's pools. The tiles that move are the first ones after
-; those of the rock. They are the same for every tileset with water.
-UndergroundWaterShores:
-for SHORE_TILE, 0, NUM_UNDERGROUND_WATER_SHORE_TILES, 4
-	shore_tiles UndergroundWaterShoreTiles, vTiles2, UNDERGROUND_SHORE_TILE + SHORE_TILE, NUM_UNDERGROUND_WATER_SHORE_TILES, 0, 0, 1, 1, 2, 2, 1, 1
-endr
-
+; The foam at the shores of the underground's lava. The tiles that move are the first ones after
+; those of the rock.
 UndergroundLavaShores:
 for SHORE_TILE, 0, NUM_UNDERGROUND_LAVA_SHORE_TILES, 4
 if SHORE_TILE < NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES
@@ -588,9 +607,6 @@ else
 	shore_tiles UndergroundLavaShoreTiles, vTiles5, UNDERGROUND_SHORE_BANK_1_TILE + SHORE_TILE - NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES, NUM_UNDERGROUND_LAVA_SHORE_TILES, 0, 0, 1, 1, 3, 2, 5, 4
 endc
 endr
-
-UndergroundWaterShoreTiles:
-	INCBIN "gfx/tilesets/wilds/underground_water_shore.2bpp"
 
 UndergroundLavaShoreTiles:
 	INCBIN "gfx/tilesets/wilds/underground_lava_shore.2bpp"
@@ -630,23 +646,7 @@ AnimateWildsShoreTiles:
 	ld a, BANK(vTiles5)
 	ldh [rVBK], a
 .WriteFourTiles:
-; Copy four tiles from hl to de, then restore the stack pointer from bc and VRAM bank 0.
-	ld sp, hl
-	ld h, d
-	ld l, e
-rept 4 * TILE_SIZE / 2
-	pop de
-	ld a, e
-	ld [hli], a
-	ld a, d
-	ld [hli], a
-endr
-	ld h, b
-	ld l, c
-	ld sp, hl
-	xor a
-	ldh [rVBK], a
-	ret
+	write_four_tiles
 
 .Frames:
 	INCBIN "gfx/tilesets/wilds/shore.2bpp"
