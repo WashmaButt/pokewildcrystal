@@ -2889,15 +2889,6 @@ wTreeMonCoordScore:: db
 wTreeMonOTIDScore::  db
 
 NEXTU
-; restart clock
-wRestartClockCurDivision::   db
-wRestartClockPrevDivision::  db
-wRestartClockUpArrowYCoord:: db
-wRestartClockDay::  db
-wRestartClockHour:: db
-wRestartClockMin::  db
-
-NEXTU
 ; link
 	ds 9
 wLinkBattleRNPreamble:: ds SERIAL_RN_PREAMBLE_LENGTH
@@ -3232,13 +3223,14 @@ wGreensName:: ds NAME_LENGTH
 wSavedAtLeastOnce:: db
 wSpawnAfterChampion:: db
 
-; init time set at newgame
-wStartDay::    db
-wStartHour::   db
-wStartMinute:: db
-wStartSecond:: db
+	ds 4 ; older versions had a real clock, and this was the time when it started
 
-wRTC:: ds 4
+; the time of the game (see home/time.asm). In saves from older versions, it's when the game was saved.
+wClock::
+wClockDay::     db ; less than CLOCK_DAY_CYCLE
+wClockHours::   db
+wClockMinutes:: db
+wClockSeconds:: db
 
 	ds 4
 

@@ -1080,7 +1080,7 @@ BattleTowerAction_17:
 
 .asm_170849
 	ld hl, wCurDay
-	ld a, RTC_DAY_CYCLE
+	ld a, CLOCK_DAY_CYCLE
 	sub c
 	add [hl]
 	cp 11
@@ -1340,7 +1340,7 @@ BattleTowerAction_10:
 .Action5:
 	ld a, 0 ; ???
 	call OpenSRAM
-	ld hl, wRTC
+	ld hl, wClock
 	ld de, wc608
 	ld bc, 4
 	call CopyBytes

@@ -25,14 +25,13 @@ SaveMenu:
 
 SaveAfterLinkTrade:
 	call PauseGameLogic
-	farcall StageRTCTimeForSave
+	call UpdateTime
 	farcall BackupMysteryGift
 	call SavePokemonData
 	call SaveChecksum
 	call SaveBackupPokemonData
 	call SaveBackupChecksum
 	farcall BackupPartyMonMail
-	farcall SaveRTC
 	call ResumeGameLogic
 	ret
 
@@ -171,7 +170,7 @@ SavedTheGame:
 SaveGameData:
 	ld a, TRUE
 	ld [wSaveFileExists], a
-	farcall StageRTCTimeForSave
+	call UpdateTime
 	farcall BackupMysteryGift
 	call ValidateSave
 	call SaveOptions
@@ -188,7 +187,6 @@ SaveGameData:
 	call UpdateStackTop
 	farcall BackupPartyMonMail
 	farcall BackupGSBallFlag
-	farcall SaveRTC
 	ld a, BANK(sBattleTowerChallengeState)
 	call OpenSRAM
 	ld a, [sBattleTowerChallengeState]
@@ -525,9 +523,9 @@ TryLoadSaveData:
 
 	ld a, BANK(sPlayerData)
 	call OpenSRAM
-	ld hl, sPlayerData + wStartDay - wPlayerData
-	ld de, wStartDay
-	ld bc, 8
+	ld hl, sPlayerData + wClock - wPlayerData
+	ld de, wClock
+	ld bc, 4
 	call CopyBytes
 	ld hl, sPlayerData + wStatusFlags - wPlayerData
 	ld de, wStatusFlags
@@ -544,9 +542,9 @@ TryLoadSaveData:
 
 	ld a, BANK(sBackupPlayerData)
 	call OpenSRAM
-	ld hl, sBackupPlayerData + wStartDay - wPlayerData
-	ld de, wStartDay
-	ld bc, 8
+	ld hl, sBackupPlayerData + wClock - wPlayerData
+	ld de, wClock
+	ld bc, 4
 	call CopyBytes
 	ld hl, sBackupPlayerData + wStatusFlags - wPlayerData
 	ld de, wStatusFlags

@@ -23,10 +23,7 @@ endc
 .valid:
 ; switch to sram bank a
 	push af
-; latch clock data
-	ld a, 1
-	ld [rRTCLATCH], a
-; enable sram/clock write
+; enable sram
 	ld a, RAMG_SRAM_ENABLE
 	ld [rRAMG], a
 ; select sram bank
@@ -37,9 +34,7 @@ endc
 CloseSRAM::
 	push af
 	ld a, RAMG_SRAM_DISABLE
-; reset clock latch for next time
-	ld [rRTCLATCH], a
-; disable sram/clock write
+; disable sram
 	ld [rRAMG], a
 	pop af
 	ret

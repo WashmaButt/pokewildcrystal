@@ -1,5 +1,5 @@
 CheckSRAMSize::
-; The save file has NUM_SRAM_BANKS banks. With only 4 of them, writes to the others may end up in the
+; The save file has NUM_SRAM_BANKS banks. With fewer of them, writes to the others may end up in the
 ; first ones and destroy what's there. If this is the case, say so and don't go on.
 	ld c, NUM_SRAM_BANKS
 .write_loop
@@ -41,9 +41,9 @@ CheckSRAMSize::
 	line "cartridge can't"
 	cont "save this game."
 
-	para "It needs MBC30"
-	line "support, for 64 KB"
-	cont "of save data."
+	para "It needs MBC5"
+	line "support, for 128"
+	cont "KB of save data."
 
 	para "Your save file"
 	line "wasn't changed."

@@ -369,12 +369,7 @@ DebugRoomMenu_PokedexClr:
 DebugRoomMenu_TimerReset:
 	call YesNoBox
 	ret c
-	ld a, BANK(sRTCStatusFlags)
-	call OpenSRAM
-	ld hl, sRTCStatusFlags
-	set RTC_RESET_F, [hl]
-	call CloseSRAM
-	ret
+	jp ClearClock
 
 DebugRoomMenu_BattleSkip:
 	ld a, BANK(sSkipBattle)
@@ -1419,54 +1414,40 @@ DebugRoom_DayHTimeString:
 	db "DAY     H<LF>TIME@"
 
 DebugRoom_GetClock:
-	ld a, RAMG_SRAM_ENABLE
-	ld [rRAMG], a
-	xor a
-	ld [rRTCLATCH], a
-	inc a
-	ld [rRTCLATCH], a
-	ld b, RAMB_RTC_DH - RAMB_RTC_S + 1
-	ld c, RAMB_RTC_S
+; Copy the seconds, minutes, hours and day to hl.
+	ld de, wClockSeconds
+	ld c, 4
 .loop
-	ld a, c
-	ld [rRAMB], a
-	ld a, [rRTCREG]
+	ld a, [de]
+	dec de
 	ld [hli], a
-	inc c
-	dec b
+	dec c
 	jr nz, .loop
-	call CloseSRAM
+	ld [hl], 0
 	ret
 
 DebugRoom_SetClock:
-	ld a, RAMG_SRAM_ENABLE
-	ld [rRAMG], a
-	ld b, RAMB_RTC_DH - RAMB_RTC_S + 1
-	ld c, RAMB_RTC_S
+	ld de, wClockSeconds
+	ld c, 4
 .loop
-	ld a, c
-	ld [rRAMB], a
 	ld a, [hli]
-	ld [rRTCREG], a
-	inc c
-	dec b
+	ld [de], a
+	dec de
+	dec c
 	jr nz, .loop
-	call CloseSRAM
 	ret
 
 DebugRoomMenu_RTCEdit_Page1Values:
-	db 5
+	db 4
 	paged_value wDebugRoomRTCSec,   0,   60 - 1, 0, .SecondString, NULL, FALSE
 	paged_value wDebugRoomRTCMin,   0,   60 - 1, 0, .MinuteString, NULL, FALSE
 	paged_value wDebugRoomRTCHour,  0,   24 - 1, 0, .HourString,   NULL, FALSE
-	paged_value wDebugRoomRTCDay+0, $00, $ff,    0, .DayLString,   NULL, TRUE
-	paged_value wDebugRoomRTCDay+1, $00, $ff,    0, .DayHString,   NULL, TRUE
+	paged_value wDebugRoomRTCDay+0, 0, CLOCK_DAY_CYCLE - 1, 0, .DayString, NULL, FALSE
 
 .SecondString: db "SECOND@"
 .MinuteString: db "MINUTE@"
 .HourString:   db "HOUR@"
-.DayLString:   db "DAY L@"
-.DayHString:   db "DAY H<LF> BIT0:DAY MSB<LF> BIT6:HALT<LF> BIT7:DAY CARRY@"
+.DayString:    db "DAY@"
 
 DebugRoomMenu_HaltChkClr:
 	call YesNoBox

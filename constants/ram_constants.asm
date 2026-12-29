@@ -367,12 +367,6 @@ DEF DAYCARELADY_ACTIVE_F         EQU 7
 	const UNLOCKED_UNOWNS_X_TO_Z_F
 DEF NUM_UNLOCKED_UNOWN_SETS EQU const_value
 
-; sRTCStatusFlags::
-	const_def 5
-	shift_const RTC_DAYS_EXCEED_139 ; 5
-	shift_const RTC_DAYS_EXCEED_255 ; 6
-	shift_const RTC_RESET           ; 7
-
 ; hVBlank::
 ; VBlankHandlers indexes (see home/vblank.asm)
 	const_def
@@ -387,9 +381,8 @@ DEF NUM_UNLOCKED_UNOWN_SETS EQU const_value
 DEF NUM_VBLANK_HANDLERS EQU const_value
 
 ; rRAMB::
-; The save file has 64 KB, so this needs an MBC30, like the Japanese version (see
-; engine/menus/check_sram.asm).
-DEF NUM_SRAM_BANKS EQU 8
+; The save file has 128 KB, so this needs an MBC5 (see engine/menus/check_sram.asm).
+DEF NUM_SRAM_BANKS EQU 16
 DEF SRAM_CHECK_ADDRESS EQU $bff0 ; unused in every bank
 
 ; rLCDC::

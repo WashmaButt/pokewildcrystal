@@ -140,10 +140,7 @@ Init::
 	xor a ; LOW(vTilemap1)
 	ldh [hBGMapAddress], a
 
-	farcall StartClock
-
 	xor a ; RAMG_SRAM_DISABLE
-	ld [rRTCLATCH], a
 	ld [rRAMG], a
 
 	ldh a, [hCGB]

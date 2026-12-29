@@ -407,7 +407,7 @@ _CalcDaysSince:
 	ld c, a
 	sbc [hl]
 	jr nc, .skip
-	add 20 * 7
+	add CLOCK_DAY_CYCLE
 .skip
 	ld [hl], c ; current days
 	ld [wDaysSince], a ; days since
