@@ -59,5 +59,6 @@ _AnimateUndergroundWaterTiles::
 
 UndergroundWaterTiles:
 ; for each frame, the four tiles of the pools, then the shores
+; the pattern is from Black and White 3: Genesis, https://github.com/AzureKeys/PolishedBW3G
 	INCBIN "gfx/tilesets/wilds/underground_water.2bpp"
 	assert @ - UndergroundWaterTiles == NUM_UNDERGROUND_WATER_FRAMES * NUM_UNDERGROUND_WATER_TILES * TILE_SIZE
