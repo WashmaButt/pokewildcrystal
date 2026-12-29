@@ -963,6 +963,7 @@ StartTitleScreen:
 	ld b, SCGB_DIPLOMA
 	call GetSGBLayout
 	call UpdateTimePals
+	farcall CheckSRAMSize
 	ld a, [wTitleScreenSelectedOption]
 	cp NUM_TITLESCREENOPTIONS
 	jr c, .ok

@@ -915,6 +915,7 @@ SECTION "Wild Homes", WRAM0
 wWildHomeSlots:: ds NUM_WILD_MONS - 1 ; their places in sWildHomes, if they're on the map
 wWildHomeIndex:: db ; the one that's being worked with
 wWildHomeCount:: db
+wWildHomeFirst:: db ; the first one of the part of the world that's being worked with
 ; copied from sWildHomes
 wWildHomeX:: db
 wWildHomeY:: db

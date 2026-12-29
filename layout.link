@@ -290,7 +290,6 @@ SRAM $00
 	"Scratch"
 	org $a600
 	"SRAM Bank 0"
-	"SRAM Wild Homes"
 	org $b200
 	"Backup Save"
 SRAM $01
@@ -309,9 +308,7 @@ SRAM $04
 SRAM $05
 	"SRAM Mobile 2"
 SRAM $06
-	"SRAM Mobile 3"
-SRAM $07
-	"SRAM Mobile 4"
+	"SRAM Wild Homes"
 HRAM
 	"OAM DMA"
 	"HRAM"

@@ -387,7 +387,10 @@ DEF NUM_UNLOCKED_UNOWN_SETS EQU const_value
 DEF NUM_VBLANK_HANDLERS EQU const_value
 
 ; rRAMB::
-DEF NUM_SRAM_BANKS EQU 4
+; The save file has 64 KB, so this needs an MBC30, like the Japanese version (see
+; engine/menus/check_sram.asm).
+DEF NUM_SRAM_BANKS EQU 8
+DEF SRAM_CHECK_ADDRESS EQU $bff0 ; unused in every bank
 
 ; rLCDC::
 DEF LCDC_DEFAULT EQU LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_BLOCK21 | LCDC_BG_9800 | LCDC_OBJ_8 | LCDC_OBJ_ON | LCDC_PRIO_ON

@@ -227,7 +227,13 @@ DEF WILD_STARTER_RIGHT_DISTANCE EQU 6
 	const_skip 2                ; for the other slots
 	const WILD_FOLLOWER_SHOWN_F ; 4
 ; where they live, in sWildHomes (see engine/overworld/wildhomes.asm)
-DEF NUM_WILD_HOMES EQU 20
+DEF NUM_WILD_HOMES EQU 20 ; in each part of the world:
+	const_def
+	const WILD_HOMES_SURFACE     ; 0
+	const WILD_HOMES_SKY         ; 1
+	const WILD_HOMES_UNDERGROUND ; 2
+DEF NUM_WILD_HOME_LAYERS EQU const_value
+DEF NUM_ALL_WILD_HOMES   EQU NUM_WILD_HOME_LAYERS * NUM_WILD_HOMES
 rsreset
 DEF WILD_HOME_NICKNAME rb MON_NAME_LENGTH
 DEF WILD_HOME_OT       rb NAME_LENGTH
