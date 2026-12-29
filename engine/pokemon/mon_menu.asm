@@ -109,6 +109,9 @@ PokemonActionSubmenu:
 	lb bc, 2, 17
 	call ClearBox
 	farcall MonSubmenu
+	; fallthrough
+
+DoPokemonAction:
 	call GetCurNickname
 	ld a, [wMenuSelection]
 	ld hl, .Actions
@@ -154,6 +157,16 @@ PokemonActionSubmenu:
 	dbw MONMENUITEM_CAMPFIRE,   MonMenu_Campfire
 	dbw MONMENUITEM_FOLLOW,     MonMenu_Follow
 	dbw MONMENUITEM_CHARM,      MonMenu_Charm
+
+DoFieldMoveFromSelectMenu::
+; Use field move [wMenuSelection] of the current party Pokemon. Return carry if there's a script
+; to run.
+	call DoPokemonAction
+	cp 2
+	scf
+	ret z
+	and a
+	ret
 
 SwitchPartyMons:
 ; Don't try if there's nothing to switch!

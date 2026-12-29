@@ -387,6 +387,7 @@ ConfirmContinue:
 	ret
 
 FinishContinueFunction:
+	farcall ReadyGiveMap
 .loop
 	xor a
 	ld [wDontPlayMapMusicOnReload], a

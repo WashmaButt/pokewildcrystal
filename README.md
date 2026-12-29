@@ -44,7 +44,7 @@ It has eleven biomes and the sea, each with its own trees, Pokémon and material
 
 ### Above the clouds
 
-Fly over the shadow of a cloud and press SELECT to go up. The sky has floating islands with lagoons, grottoes and waterfalls, and somewhere among them, a pavilion hidden in thick clouds where Mew lives.
+Fly over the shadow of a cloud and press A to go up. The sky has floating islands with lagoons, grottoes and waterfalls, and somewhere among them, a pavilion hidden in thick clouds where Mew lives.
 
 <table>
 <tr>
@@ -110,6 +110,10 @@ The menus are pages of a notebook, like in PokéWilds: the Pokédex tells where 
 
 ![The START menu, the Pokédex, the page of a species, the party, the stats of a Pokémon and crafting](docs/readme/menus.png)
 
+SELECT has four shortcuts, one for each direction of the D-pad, like the registered items of Omega Ruby and Alpha Sapphire. Each one uses an item, such as the map, or an ability of a Pokémon in your party, such as FLY or RIDE. They are small bubbles around your character: the Pokémon, with a symbol for its ability.
+
+<img src="docs/readme/select.png" width="320" alt="The SELECT menu, with the map, RIDE, FLY and CAMPFIRE in small bubbles around the player">
+
 ## Controls
 
 | Button | What it does |
@@ -117,8 +121,10 @@ The menus are pages of a notebook, like in PokéWilds: the Pokédex tells where 
 | Hold B | Run |
 | A | Talk, harvest, surf, dive, pick berries, sleep at a campfire |
 | A or B while flying | Land, or go back down from the sky |
-| SELECT while flying over the shadow of a cloud | Go up to the sky |
-| START | Pokédex, party, pack, crafting, map and saving |
+| A while flying over the shadow of a cloud | Go up to the sky (B still lands) |
+| SELECT, then a direction | Use a shortcut, or choose one if it's empty |
+| SELECT twice, then a direction | Change a shortcut |
+| START | Pokédex, party, pack, crafting and saving |
 | A Pokémon in the party menu | FLY, RIDE, CAMPFIRE, FOLLOW and its other abilities |
 
 ## Building the ROM

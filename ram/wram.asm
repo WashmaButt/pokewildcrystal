@@ -351,6 +351,13 @@ wSurroundingTiles:: ds SURROUNDING_WIDTH * SURROUNDING_HEIGHT
 
 SECTION UNION "Miscellaneous", WRAM0
 
+; SELECT menu (see engine/overworld/select_menu.asm)
+wReadyBubble:: ds 4 * 3 tiles
+wReadyIcon:: ds 4 tiles
+
+
+SECTION UNION "Miscellaneous", WRAM0
+
 ; one tile for VRAM DMA (see engine/tilesets/wilds_tiles.asm)
 	align 4, 8
 	ds 8
@@ -2188,6 +2195,17 @@ wWildCraftOldItemsEnd::
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
 
+; SELECT menu
+wReadyMode:: db ; READY_MODE_*
+wReadySlot:: db ; READY_*
+wReadyIconSpecies:: db
+wReadyListCount:: db
+; an item or a Pokemon and its READY_LIST_*, or only a field move
+wReadyList:: ds (PARTY_LENGTH + MAX_KEY_ITEMS + 1) * 2 + 1
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
 ; town map data
 wTownMapPlayerIconLandmark:: db
 UNION
@@ -3352,8 +3370,7 @@ wPokegearFlags::
 wRadioTuningKnob:: db
 wLastDexMode:: db
 	ds 1
-wWhichRegisteredItem:: db
-wRegisteredItem:: db
+	ds 2
 
 wPlayerState:: db
 
@@ -3365,7 +3382,8 @@ wMooMooBerries:: db
 wUndergroundSwitchPositions:: db
 wFarfetchdPosition:: db
 
-	ds 13
+wReadySlots:: ds NUM_READY_SLOTS * 2 ; see engine/overworld/select_menu.asm
+	ds 5
 
 ; map scene ids
 wPokecenter2FSceneID::                            db
