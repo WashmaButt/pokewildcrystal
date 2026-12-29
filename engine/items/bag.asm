@@ -225,10 +225,8 @@ DEF OLD_BAG_OFFSET += 1 + OLD_MAX_BALLS * 2 + 1
 	ld h, a
 	ld a, [hl]
 	add c
-	jr c, .max
-	cp MAX_ITEM_STACK + 1
-	jr c, .got_quantity
-.max
+	assert MAX_ITEM_STACK == $ff
+	jr nc, .got_quantity
 	ld a, MAX_ITEM_STACK
 .got_quantity
 	ld [hl], a

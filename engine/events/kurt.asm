@@ -163,12 +163,12 @@ Kurt_SelectQuantity:
 
 PlaceApricornQuantity:
 	call MenuBoxCoord2Tile
-	ld de, 2 * SCREEN_WIDTH + 10
+	ld de, 2 * SCREEN_WIDTH + 9
 	add hl, de
 	ld [hl], '×'
 	inc hl
 	ld de, wItemQuantityChange
-	lb bc, PRINTNUM_LEADINGZEROS | 1, 2
+	lb bc, PRINTNUM_LEADINGZEROS | 1, 3
 	jp PrintNum
 
 Kurt_GetQuantityOfApricorn:

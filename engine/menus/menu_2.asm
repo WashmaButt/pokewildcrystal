@@ -18,10 +18,17 @@ PlaceMenuItemQuantity:
 	jr nz, .done
 	ld de, SCREEN_WIDTH + 1
 	add hl, de
+	ld c, 2 ; digits
+	ld a, [wMenuSelectionQuantity]
+	cp 100
+	jr c, .got_digits
+	inc c
+	dec hl
+.got_digits
 	ld [hl], '×'
 	inc hl
 	ld de, wMenuSelectionQuantity
-	lb bc, 1, 2
+	ld b, 1
 	call PrintNum
 
 .done

@@ -183,7 +183,7 @@ WildPrintCraftable:
 	ld bc, 6
 	add hl, bc
 	ld de, wWildCraftNumber
-	lb bc, 1, 2
+	lb bc, PRINTNUM_LEFTALIGN | 1, 3
 	jp PrintNum
 
 .MakeString:
@@ -267,19 +267,12 @@ WildPrintMaterials:
 	push hl
 	call PlaceString
 	pop hl
-	ld bc, 13
+	ld bc, 11
 	add hl, bc
 	pop bc
-	push bc
 	ld a, b
 	call WildCountMaterial
 	ld [wWildCraftNumber], a
-	ld de, wWildCraftNumber
-	lb bc, 1, 2
-	call PrintNum
-	ld a, '/'
-	ld [hli], a
-	pop bc
 	ld a, [wItemQuantityChange]
 	ld b, a
 	xor a
@@ -287,9 +280,34 @@ WildPrintMaterials:
 	add c
 	dec b
 	jr nz, .multiply
-	ld [wWildCraftNumber], a
 	ld de, wWildCraftNumber
-	lb bc, 1, 2
+	cp 100
+	push af ; how many it takes
+	ld c, 2 ; digits
+	jr nc, .three_digits
+	inc hl
+	jr .print_owned
+.three_digits
+	inc c
+; When the name reaches the number, only print how many it takes.
+	ld a, [hl]
+	cp ' '
+	jr z, .print_owned
+	inc hl
+	inc hl
+	inc hl
+	jr .slash
+.print_owned
+	push bc
+	lb bc, 1, 3
+	call PrintNum
+	pop bc
+.slash
+	ld a, '/'
+	ld [hli], a
+	pop af
+	ld [wWildCraftNumber], a
+	ld b, 1
 	jp PrintNum
 
 .AnyApricornString:
@@ -322,9 +340,9 @@ WildCraftItem:
 	call WildCountItem
 	pop bc
 	add b
-	cp MAX_ITEM_STACK + 1
+	assert MAX_ITEM_STACK == $ff
 	ld hl, WildNoRoomForCraftText
-	jr nc, .print
+	jr c, .print
 	call WildUseMaterials
 	ld a, [wWildCraftedItem]
 	ld [wCurItem], a
@@ -353,7 +371,7 @@ WildCraftItem:
 	call GetItemName
 	ld hl, wStringBuffer3
 	ld de, wWildCraftNumber
-	lb bc, PRINTNUM_LEFTALIGN | 1, 2
+	lb bc, PRINTNUM_LEFTALIGN | 1, 3
 	call PrintNum
 	ld [hl], '@'
 	call WaitSFX
@@ -373,7 +391,7 @@ WildCraftItem:
 
 .QuantityMenuHeader:
 	db MENU_BACKUP_TILES ; flags
-	menu_coords 15, 9, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	menu_coords 14, 9, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
 	dw WildUpdateCraftQuantity
 	db 0 ; default option
 
@@ -402,8 +420,7 @@ WildGetRecipe:
 	jr .loop
 
 WildGetCraftable:
-; Return in b how many of item a the player has the materials for. A number of materials always
-; has two digits.
+; Return in b how many of item a the player has the materials for.
 	push af
 	call WildGetRecipe
 	pop af
@@ -477,8 +494,8 @@ WildCountMaterial:
 	call WildCountItem
 	add d
 	ld d, a
-	cp MAX_ITEM_STACK
-	jr c, .any_loop
+	assert MAX_ITEM_STACK == $ff
+	jr nc, .any_loop
 	ld d, MAX_ITEM_STACK
 .done
 	ld a, d
@@ -592,7 +609,7 @@ WildNotEnoughMaterialsText:
 
 WildNoRoomForCraftText:
 	text "You can't carry"
-	line "more than 99."
+	line "more than 255."
 	done
 
 WildMadeItemText:

@@ -1023,10 +1023,10 @@ DebugRoom_SaveItem:
 	add hl, bc
 	ld a, [wDebugRoomItemQuantity]
 	add [hl]
-	cp MAX_ITEM_STACK + 1
-	jr c, .max
+	assert MAX_ITEM_STACK == $ff
+	jr nc, .got_quantity
 	ld a, MAX_ITEM_STACK
-.max
+.got_quantity
 	ld [hl], a
 	ld hl, .ItemNumberAddedText
 .done

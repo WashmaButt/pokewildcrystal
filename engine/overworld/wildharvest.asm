@@ -1154,7 +1154,7 @@ WildDugUpFossilText:
 
 WildHarvestPackIsFullText:
 	text "You can't carry"
-	line "more than 99."
+	line "more than 255."
 	done
 
 WildPickedApricornText:

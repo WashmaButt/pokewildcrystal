@@ -15,11 +15,11 @@ _ReceiveItem::
 .not_key_item
 	ld a, [wItemQuantityChange]
 	add [hl]
+	assert MAX_ITEM_STACK == $ff
 	jr c, .full
-	cp MAX_ITEM_STACK + 1
-	ret nc
 	ld [hl], a
-	ret ; carry
+	scf
+	ret
 .full
 	and a
 	ret
