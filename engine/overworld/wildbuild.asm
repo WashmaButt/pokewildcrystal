@@ -480,15 +480,6 @@ WildTryBuild::
 	cp FIRST_BUILD_REMOVAL
 	ld hl, .NoRoomScript
 	jr nc, .got_script
-	call WildIsHouseSelected
-	jr nc, .piece
-	call WildCheckBuildMaterials
-	ld hl, WildNoBuildMaterialsScript
-	jr nc, .got_script
-	ld hl, WildPlaceHouseScript
-	jr .got_script
-
-.piece
 	call WildCheckBuildSpot
 	ld hl, .NoRoomScript
 	jr nc, .got_script
@@ -514,13 +505,6 @@ WildTryBuild::
 .NoRoomScript:
 	playsound SFX_WRONG
 	end
-
-WildIsHouseSelected:
-; Return carry if wWildBuildPiece is a whole house.
-	ld a, [wWildBuildPiece]
-	sub FIRST_BUILD_HOUSE
-	cp NUM_HOUSE_SIZES
-	ret
 
 WildBuildOccupiedScript:
 	playsound SFX_WRONG
@@ -984,17 +968,14 @@ WildBuildMenu:
 .HasStyle:
 ; Return carry if the current entry comes in several styles.
 	ld a, [wMenuSelection]
-	sub FIRST_BUILD_HOUSE
-	cp BUILD_DOOR + 1 - FIRST_BUILD_HOUSE
+	sub FIRST_BUILD_PART
+	cp NUM_HOUSE_PARTS
 	ret
 
 .Outside:
 	db .OutsideEnd - @ - 1
 	db BUILD_REMOVE
 	db BUILD_REMOVE_HOUSE
-	db BUILD_SMALL_HOUSE
-	db BUILD_MEDIUM_HOUSE
-	db BUILD_LARGE_HOUSE
 	db BUILD_ROOF
 	db BUILD_WALL
 	db BUILD_WINDOW
@@ -1140,10 +1121,9 @@ WildBuildNames:
 	li "DIRT PATH"
 	li "PAVING"
 	li "WOOD FLOOR"
-	li "SMALL HOUSE"
-	li "MEDIUM HOUSE"
-	li "LARGE HOUSE"
+rept FIRST_BUILD_PART - NUM_BUILDS - 1
 	li "" ; unused
+endr
 	li "ROOF"
 	li "WALL"
 	li "WINDOW"
@@ -1171,10 +1151,7 @@ WildBuildCosts:
 	db  0,  0 ; BUILD_DIRT_PATH
 	db  0,  1 ; BUILD_STONE_PATH
 	db  1,  0 ; BUILD_WOOD_FLOOR
-	db 18, 10 ; BUILD_SMALL_HOUSE: as much as its parts
-	db 24, 14 ; BUILD_MEDIUM_HOUSE
-	db 35, 28 ; BUILD_LARGE_HOUSE
-	db  0,  0 ; unused
+	ds (FIRST_BUILD_PART - NUM_BUILDS - 1) * 2, 0 ; unused
 	db  2,  1 ; BUILD_ROOF
 	db  1,  2 ; BUILD_WALL
 	db  2,  2 ; BUILD_WINDOW
@@ -1214,8 +1191,6 @@ WildDrawBuildCursor::
 	jr nc, .one_cell
 	cp FIRST_BUILD_FURNITURE
 	jr nc, .furniture
-	call WildIsHouseSelected
-	jr c, .house
 .one_cell
 	call GetFacingTileCoord
 	ld hl, wWildHouseLeft
@@ -1228,10 +1203,6 @@ WildDrawBuildCursor::
 	ld [hli], a
 	ld [hl], a
 	assert wWildHouseHeight == wWildHouseLeft + 3
-	jr .got_place
-
-.house
-	call WildChooseHouseSpot
 	jr .got_place
 
 .furniture

@@ -352,14 +352,8 @@ DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
 	const BUILD_WOOD_FLOOR   ; 6
 DEF NUM_BUILDS EQU const_value - 1 ; those that sWildBuilds can have
 	assert NUM_BUILDS < 1 << 6
-; Whole houses, which are only stamps: they put parts of houses there. In the first version, sWildBuilds
-; could have 7 to 10, which were furniture (see WildReturnOldBuilds).
-DEF FIRST_BUILD_HOUSE EQU const_value
-	const BUILD_SMALL_HOUSE  ; 7
-	const BUILD_MEDIUM_HOUSE ; 8
-	const BUILD_LARGE_HOUSE  ; 9
-DEF NUM_HOUSE_SIZES EQU const_value - FIRST_BUILD_HOUSE
-	const_skip ; 10
+; In the first version, sWildBuilds could have 7 to 10, which were furniture (see WildReturnOldBuilds).
+	const_skip 4
 ; Parts of houses (see engine/overworld/wildhouse.asm). In sWildBuilds, there are these four for each
 ; HOUSE_* style; elsewhere, the first four stand for all styles.
 DEF FIRST_BUILD_PART EQU const_value
@@ -428,6 +422,7 @@ DEF WILD_HOUSES_SIZE EQU NUM_WILD_FURNITURE * WILD_FURNITURE_LENGTH + 2 * 2 + WI
 DEF WILD_HOUSES_CHECK_VALUE EQU $4854
 ; In the first version with houses, there was a list of them instead, with the furniture in fixed rooms.
 DEF OLD_WILD_HOUSES_CHECK_VALUE EQU $4853
+DEF NUM_OLD_HOUSE_SIZES   EQU 3
 DEF NUM_OLD_WILD_HOUSES   EQU 16
 DEF OLD_HOUSE_ROOM_SIZE   EQU 12 * 8
 DEF OLD_WILD_HOUSE_LENGTH EQU 4 + OLD_HOUSE_ROOM_SIZE

@@ -1,7 +1,7 @@
 ; Houses that the player can build on the surface, and enter.
 ;
 ; They consist of parts in sWildBuilds, like fences: roof, wall, window and door, in one of the styles
-; HOUSE_*. A whole house only puts several of these there.
+; HOUSE_*.
 ;
 ; A part is inside of the building if it's a roof, or if there are only parts above it until a roof.
 ; A door that isn't is only an opening in a wall. All parts inside that touch each other are one
@@ -188,7 +188,7 @@ WildIsInHouse:
 	ret
 
 WildGetHouseSize:
-; Set wWildHouseWidth, wWildHouseHeight and wWildHousePart for size a (from 1 up). Return the column of
+; Set wWildHouseWidth, wWildHouseHeight and wWildHousePart for an older version's house of size a (from 1 up). Return the column of
 ; the door in a. Preserves bc and de.
 	push bc
 	ld hl, .Sizes - 5
@@ -217,9 +217,9 @@ WildGetHouseSize:
 	db 5, 4
 	dw .Large
 	db 2
-	assert_table_length NUM_HOUSE_SIZES
+	assert_table_length NUM_OLD_HOUSE_SIZES
 
-.Small: ; costs: see WildBuildCosts
+.Small:
 	db BUILD_ROOF,   BUILD_ROOF,   BUILD_ROOF
 	db BUILD_ROOF,   BUILD_ROOF,   BUILD_ROOF
 	db BUILD_WALL,   BUILD_DOOR,   BUILD_WALL
@@ -327,38 +327,6 @@ WildAddBuild:
 	and a
 	ret
 
-WildUnstampHouse:
-; Remove all pieces from the place of the house in the variables.
-	call WildOpenBuilds
-	ld a, [wWildHouseTop]
-	ld e, a
-	ld a, [wWildHouseHeight]
-	ld b, a
-.row
-	push bc
-	ld a, [wWildHouseLeft]
-	ld d, a
-	ld a, [wWildHouseWidth]
-	ld b, a
-.column
-	push bc
-	push de
-	call WildGetCell
-	call WildFindBuild
-	jr nc, .next
-	ld [hl], 0
-.next
-	pop de
-	pop bc
-	inc d
-	dec b
-	jr nz, .column
-	pop bc
-	inc e
-	dec b
-	jr nz, .row
-	jp CloseSRAM
-
 WildGetBiomeStyle:
 ; Return the style of houses in biome a in a. Preserves the other registers.
 	push hl
@@ -463,213 +431,6 @@ WildGetBuildStyle:
 	srl a
 	srl a
 	scf
-	ret
-
-WildChooseHouseSpot:
-; Set the variables for house BUILD_* wWildBuildPiece in front of the player.
-	ld a, [wWildBuildPiece]
-	sub FIRST_BUILD_HOUSE - 1
-	call WildGetHouseSize
-	push af
-	call GetFacingTileCoord
-	ld a, [wPlayerDirection]
-	and %1100
-	assert DOWN == 0
-	jr z, .down
-	cp LEFT << 2
-	jr z, .left
-	cp RIGHT << 2
-	jr z, .right
-; up: the player is in front of the door
-	jr .got_door
-
-.down
-	ld a, [wWildHouseHeight]
-	dec a
-	add e
-	ld e, a
-	jr .got_door
-
-.left
-	ld a, [wWildHouseWidth]
-	ld b, a
-	pop af
-	push af
-	add d
-	inc a
-	sub b
-	ld d, a
-	jr .got_door
-
-.right
-	pop af
-	push af
-	add d
-	ld d, a
-.got_door
-	pop af
-	jp WildSetHouseCorner
-
-WildPlaceHouseScript:
-	callasm WildPlaceHouse
-	iffalse .Failed
-	ifequal 2, .NoRoom
-	ifequal 4, .InTheWay
-	end
-
-.Failed:
-	sjump WildBuildFailedScript
-
-.NoRoom:
-	playsound SFX_WRONG
-	opentext
-	writetext .NoRoomText
-	waitbutton
-	closetext
-	callasm WildLoadBuildCursor
-	end
-
-.InTheWay:
-	playsound SFX_WRONG
-	opentext
-	writetext .InTheWayText
-	waitbutton
-	closetext
-	callasm WildLoadBuildCursor
-	end
-
-.NoRoomText:
-	text "There isn't enough"
-	line "open ground."
-	done
-
-.InTheWayText:
-	text "Someone's standing"
-	line "in the way."
-	done
-
-WildPlaceHouse:
-; Set wScriptVar to 1 if it worked, 0 if there are too many pieces or tiles, 2 if there's no open ground,
-; and 4 if a Pokemon is there.
-	call WildChooseHouseSpot
-	ld a, 2
-	ld [wScriptVar], a
-	call .CheckSpot
-	ret nc
-	ld a, [wWildHouseDoorX]
-	ld d, a
-	ld a, [wWildHouseDoorY]
-	ld e, a
-	call WildGetBuildStyle
-	call WildStampHouse
-	jr nc, .failed
-	farcall WildGenerateMap
-	ld a, [wWildBuildFlags]
-	bit WILD_BUILD_FAILED_F, a
-	jr nz, .failed
-	call WildPayForBuild
-	ld de, SFX_PLACE_PUZZLE_PIECE_DOWN
-	call PlaySFX
-	call WildRedrawBuilds
-	ld a, 1
-	jr .done
-
-.failed
-	call WildUnstampHouse
-	farcall WildGenerateMap
-	call WildRedrawBuilds
-	xor a
-.done
-	ld [wScriptVar], a
-	ret
-
-.CheckSpot:
-; Return carry if the ground is free, and also in front of the door.
-	ld a, [wWildHouseDoorX]
-	ld d, a
-	ld a, [wWildHouseDoorY]
-	ld e, a
-	inc e
-	call GetCoordTileCollision_PreserveDE
-	call WildIsOpenGround
-	ret nc
-	ld a, [wWildHouseTop]
-	ld e, a
-	ld a, [wWildHouseHeight]
-	ld b, a
-.row
-	ld a, [wWildHouseLeft]
-	ld d, a
-	ld a, [wWildHouseWidth]
-	ld c, a
-.column
-	push bc
-	push de
-	call WildIsSpotFree
-	pop de
-	pop bc
-	ret nc
-	inc d
-	dec c
-	jr nz, .column
-	inc e
-	dec b
-	jr nz, .row
-	scf
-	ret
-
-GetCoordTileCollision_PreserveDE:
-	push de
-	call GetCoordTileCollision
-	pop de
-	ret
-
-WildIsOpenGround:
-; Return carry if something can be on a tile with collision a.
-	and a
-	assert COLL_FLOOR == 0
-	jr z, .yes
-	cp COLL_TALL_GRASS
-	jr z, .yes
-	and a
-	ret
-.yes
-	scf
-	ret
-
-WildIsSpotFree:
-; Return carry if nothing is in cell d, e. Set wScriptVar to 4 if someone is.
-	call GetCoordTileCollision_PreserveDE
-	call WildIsOpenGround
-	ret nc
-	push de
-	xor a
-	ldh [hMapObjectIndex], a
-	farcall IsNPCAtCoord
-	pop de
-	jr nc, .nobody
-	ld a, 4 ; for WildPlaceHouse
-	ld [wScriptVar], a
-	and a
-	ret
-
-.nobody
-	push de
-	farcall WildIsCampfireAt
-	pop de
-	jr c, .no
-; paths, and doors
-	push de
-	call WildGetCell
-	call WildOpenBuilds
-	call WildFindBuild
-	call CloseSRAM ; preserves f
-	pop de
-	ccf
-	ret
-
-.no
-	and a
 	ret
 
 WildRemoveHouseScript:
