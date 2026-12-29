@@ -125,6 +125,18 @@ UpdateBGMap::
 	and a ; 0
 	ret z
 
+; This may interrupt something that uses VRAM bank 1.
+	ldh a, [rVBK]
+	push af
+	xor a
+	ldh [rVBK], a
+	call .Update
+	pop af
+	ldh [rVBK], a
+	ret
+
+.Update:
+	ldh a, [hBGMapMode]
 ; BG Map 0
 	dec a ; 1
 	jr z, .Tiles

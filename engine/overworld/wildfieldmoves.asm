@@ -37,9 +37,10 @@ WildGetFieldMoves::
 	ld [wCurSpecies], a
 	call GetBaseData
 	pop de
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
-	jr nz, .no_campfire
+	push de
+	farcall WildGetCampfireLayer
+	pop de
+	jr nc, .no_campfire
 	ld a, [wBaseType1]
 	cp FIRE
 	jr z, .campfire

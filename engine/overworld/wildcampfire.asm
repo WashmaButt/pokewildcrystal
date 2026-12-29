@@ -2,10 +2,11 @@
 ; there until the player puts it out or lights another. It gives light at night (see
 ; wildlight.asm), and the player can sleep next to it: until the morning if it's night, or
 ; until the night if it's not.
+; It can also be in the underground, in caves and above the clouds. There's only one in all of
+; these places.
 
 WildCampfireFunction::
 ; Called from the party menu.
-	ld hl, .NotHereText
 	call WildCheckCampfireSpot
 	jr nc, .failed
 	ld hl, .Script
@@ -16,6 +17,8 @@ WildCampfireFunction::
 	ret
 
 .failed
+; checking the spot changes hl
+	ld hl, .NotHereText
 	call MenuTextboxBackup
 	xor a
 	ld [wFieldMoveSucceeded], a
@@ -46,7 +49,7 @@ WildCampfireFunction::
 
 WildCheckCampfireSpot:
 ; Return carry if there can be a campfire in front of the player.
-	call WildCheckAboveGround
+	call WildGetCampfireLayer
 	ret nc
 	ld a, [wPlayerState]
 	and a
@@ -73,28 +76,64 @@ WildCheckCampfireSpot:
 	and a
 	ret
 
-WildCheckAboveGround:
-; Return carry if the player is in the generated world, but not below its surface.
+WildGetCampfireLayer::
+; Return which part of the world the player is in, as bits of wWildCampfireFlags, in a. Return
+; carry if there can be a campfire there. Preserves bc and de.
 	call CheckWilds
 	ret nc
 	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	jr nc, .underground
 	cp TILESET_WILDS
-	jr nz, .no
+	jr z, .surface
+	cp TILESET_WILDS_SKY
+	jr z, .sky
+	cp TILESET_WILDS_PAVILION
+	jr z, .sky
+; Everything else but caves is under water, or can only be reached from there.
+	assert TILESET_WILDS_CAVE < TILESET_WILDS_ICE_CAVE && TILESET_WILDS_ICE_CAVE < TILESET_WILDS_LAVA_CAVE
+	assert TILESET_WILDS_LAVA_CAVE + 1 == TILESET_WILDS_RUINS
+	cp TILESET_WILDS_RUINS
+	ret nc
+	cp TILESET_WILDS_CAVE
+	ccf
+	ret nc
+; each floor
+	ld a, [wWildDungeonFloor]
+	and %11
+	swap a
+	or WILD_CAMPFIRE_CAVE
 	scf
 	ret
 
-.no
-	and a
+.surface
+	ld a, WILD_CAMPFIRE_SURFACE
+	scf
+	ret
+
+.underground
+	ld a, WILD_CAMPFIRE_UNDERGROUND
+	scf
+	ret
+
+.sky
+	ld a, WILD_CAMPFIRE_SKY
+	scf
 	ret
 
 WildLightCampfire:
 ; Put the campfire in front of the player.
+	farcall WildGetHarvestOrigin
+	push bc
 	call GetFacingTileCoord
-	ld a, [wWildOriginX]
+	pop bc
+	push bc
+	ld a, b
 	ld b, d
 	call .GetBlock
 	ld [wWildCampfireX], a
-	ld a, [wWildOriginY]
+	pop bc
+	ld a, c
 	ld b, e
 	call .GetBlock
 	ld [wWildCampfireY], a
@@ -107,6 +146,9 @@ WildLightCampfire:
 	add a
 	or b
 	set WILD_CAMPFIRE_LIT_F, a
+	ld b, a
+	call WildGetCampfireLayer
+	or b
 	ld [wWildCampfireFlags], a
 	ret
 
@@ -124,23 +166,42 @@ WildPutOutCampfire:
 	ld [wWildCampfireFlags], a
 	ret
 
+WildIsCampfireInLayer::
+; Return carry if the campfire is lit, and in this part of the world. Preserves bc and de.
+	ld hl, wWildCampfireFlags
+	bit WILD_CAMPFIRE_LIT_F, [hl]
+	jr z, .no
+	call WildGetCampfireLayer
+	ret nc
+	xor [hl]
+	and WILD_CAMPFIRE_LAYER_MASK
+	jr nz, .no
+	scf
+	ret
+
+.no
+	and a
+	ret
+
 WildGetCampfire:
 ; Return the map coordinates of the campfire in d, e, and carry if it's lit and in the current
 ; area or close to it. Preserves bc.
-	ld a, [wWildCampfireFlags]
-	bit WILD_CAMPFIRE_LIT_F, a
-	jr z, .no
-	call WildCheckAboveGround
+	call WildIsCampfireInLayer
 	ret nc
+	push bc
+	farcall WildGetHarvestOrigin
+	call .GetCoords
+	pop bc
+	ret
+
+.GetCoords:
 	ld a, [wWildCampfireX]
-	ld hl, wWildOriginX
-	sub [hl]
+	sub b
 	call .GetCoord
 	ret nc
 	ld d, a
 	ld a, [wWildCampfireY]
-	ld hl, wWildOriginY
-	sub [hl]
+	sub c
 	call .GetCoord
 	ret nc
 	ld e, a
@@ -164,10 +225,6 @@ WildGetCampfire:
 	add a
 	add 4 - 2 * MAP_CONNECTION_PADDING_WIDTH
 	scf
-	ret
-
-.no
-	and a
 	ret
 
 WildIsCampfireAt::
@@ -309,7 +366,7 @@ WildDrawSprites:
 	ld c, a
 	push de
 	push hl
-	call .IsVisible
+	call WildIsSpriteVisible
 	pop hl
 	jr nc, .hidden
 	ldh a, [hUsedSpriteIndex]
@@ -371,7 +428,7 @@ WildDrawSprites:
 	add d
 	ld c, a
 	push de
-	call .IsVisible
+	call WildIsSpriteVisible
 	pop de
 	ret nc
 	ldh a, [hUsedSpriteIndex]
@@ -389,50 +446,6 @@ WildDrawSprites:
 	ld [hli], a
 	ld a, l
 	ldh [hUsedSpriteIndex], a
-	ret
-
-.IsVisible:
-; Return carry if the sprite at OAM coordinates b (y), c (x) is on the screen, and not on a menu
-; or a text box.
-	ld a, c
-	dec a
-	cp SCREEN_WIDTH_PX + OAM_X_OFS - 1
-	ret nc
-	ld a, b
-	sub OAM_Y_OFS - TILE_HEIGHT + 1
-	cp SCREEN_HEIGHT_PX + TILE_HEIGHT - 1
-	ret nc
-	ld a, [wStateFlags]
-	bit TEXT_STATE_F, a
-	scf
-	ret z
-; The screen doesn't scroll now. Menus and text use the tiles from FIRST_REGULAR_TEXT_CHAR up.
-	ld a, c
-	sub OAM_X_OFS
-	jr c, .yes
-	srl a
-	srl a
-	srl a
-	ld e, a
-	ld d, 0
-	ld a, b
-	sub OAM_Y_OFS
-	jr c, .yes
-	srl a
-	srl a
-	srl a
-	push bc
-	ld bc, SCREEN_WIDTH
-	hlcoord 0, 0
-	add hl, de
-	call AddNTimes
-	pop bc
-	ld a, [hl]
-	cp FIRST_REGULAR_TEXT_CHAR
-	ret
-
-.yes
-	scf
 	ret
 
 DEF CAMPFIRE_STONES EQU PAL_OW_EMOTE
@@ -464,6 +477,77 @@ DEF CAMPFIRE_FLAMES EQU PAL_OW_TREE
 	db  8, 0, WILD_CAMPFIRE_TILE + 5, CAMPFIRE_FLAMES | OAM_XFLIP
 	db  8, 8, WILD_CAMPFIRE_TILE + 4, CAMPFIRE_FLAMES | OAM_XFLIP
 	db $80
+
+WildIsSpriteVisible::
+; Return carry if the sprite at OAM coordinates b (y), c (x) is on the screen, and not on a menu
+; or a text box. Preserves bc.
+	ld a, c
+	dec a
+	cp SCREEN_WIDTH_PX + OAM_X_OFS - 1
+	ret nc
+	ld a, b
+	sub OAM_Y_OFS - TILE_HEIGHT + 1
+	cp SCREEN_HEIGHT_PX + TILE_HEIGHT - 1
+	ret nc
+	ld a, [wStateFlags]
+	bit TEXT_STATE_F, a
+	scf
+	ret z
+; The screen doesn't scroll now. Check opposite corners.
+	push bc
+	call .CheckCorner
+	jr nc, .got_corners
+	ld a, TILE_WIDTH - 1
+	add b
+	ld b, a
+	ld a, TILE_WIDTH - 1
+	add c
+	ld c, a
+	call .CheckCorner
+.got_corners
+	pop bc
+	ret
+
+.CheckCorner:
+; Return no carry if pixel b, c (in OAM coordinates) is on a menu or a text box. These use tiles
+; from FIRST_REGULAR_TEXT_CHAR up, like parts of the map, but with their own palette.
+	ld a, c
+	sub OAM_X_OFS
+	jr c, .yes
+	cp SCREEN_WIDTH_PX
+	jr nc, .yes
+	srl a
+	srl a
+	srl a
+	ld e, a
+	ld d, 0
+	ld a, b
+	sub OAM_Y_OFS
+	jr c, .yes
+	cp SCREEN_HEIGHT_PX
+	jr nc, .yes
+	srl a
+	srl a
+	srl a
+	push bc
+	ld bc, SCREEN_WIDTH
+	hlcoord 0, 0
+	add hl, de
+	call AddNTimes
+	ld a, [hl]
+	ld bc, wAttrmap - wTilemap
+	add hl, bc
+	pop bc
+	cp FIRST_REGULAR_TEXT_CHAR
+	ret c
+	ld a, [hl]
+	and BG_PALETTE
+	cp PAL_BG_TEXT
+	ret
+
+.yes
+	scf
+	ret
 
 ; Clouds with an opening above cast a shadow on the ground. There's one in each area, at a place
 ; that depends on the seed. It can't be seen from other areas.

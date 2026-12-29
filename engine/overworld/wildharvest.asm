@@ -601,7 +601,7 @@ WildRememberHarvest:
 	ld [hl], e
 	ret
 
-WildGetHarvestOrigin:
+WildGetHarvestOrigin::
 ; Return in b, c what makes the blocks of a dungeon's floor different from those of others: they
 ; count from the entrance's place in the world.
 	ld a, [wWildDungeonFloor]
@@ -666,18 +666,17 @@ WildRemoveHarvested::
 	jr nz, .loop
 
 ; Nothing grows over the campfire.
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
-	ret nz
-	ld a, [wWildCampfireFlags]
-	bit WILD_CAMPFIRE_LIT_F, a
-	ret z
+	farcall WildIsCampfireInLayer
+	ret nc
 	ld a, [wWildCampfireX]
 	ld d, a
 	ld a, [wWildCampfireY]
 	ld e, a
 	call WildGetHarvestBlock
 	ret nc
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .got_block
 	ld e, [hl]
 	ld d, 0
 	push hl

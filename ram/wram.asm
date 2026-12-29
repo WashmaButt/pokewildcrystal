@@ -3568,7 +3568,7 @@ wWildDungeonY:: db
 ; campfire (see engine/overworld/wildcampfire.asm)
 wWildCampfireX:: db ; block coordinates in the world
 wWildCampfireY:: db
-wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WILD_CAMPFIRE_LIT_F
+wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WILD_CAMPFIRE_*
 
 wWildHarvestIndex:: db ; next entry of wWildHarvests
 

@@ -340,6 +340,12 @@ WildDrawBerry::
 	cp SCREEN_WIDTH_PX + OAM_X_OFS
 	ret nc
 	ld d, a
+	push de
+	ld b, e
+	ld c, d
+	farcall WildIsSpriteVisible
+	pop de
+	ret nc
 	lb bc, WILD_BERRY_OUTLINE_TILE, PAL_OW_EMOTE
 	call WildAddSprite
 	lb bc, WILD_BERRY_TILE, PAL_OW_TREE
