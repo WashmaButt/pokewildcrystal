@@ -1815,6 +1815,50 @@ WildIsBuiltUp::
 	and a
 	ret
 
+WildGetFenceGroundColor::
+; Write the color of the ground a (WILD_FENCE_* << WILD_FENCE_GROUND_F) in the palettes at hl to de. In
+; grassland and forest, that's between the two that the ground is made of.
+	ld bc, (PAL_BG_GREEN palettes) + 0 colors
+	cp WILD_FENCE_GRASSLAND << WILD_FENCE_GROUND_F
+	jr z, .mix
+	ld bc, (PAL_BG_ROOF palettes) + 0 colors
+	cp WILD_FENCE_FOREST << WILD_FENCE_GROUND_F
+	jr z, .mix
+	ld bc, (PAL_BG_ROOF palettes) + 1 colors
+	add hl, bc
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+	ret
+
+.mix
+	add hl, bc
+	call .GetHalf
+	push bc
+	call .GetHalf
+	pop hl
+	add hl, bc
+	ld a, l
+	ld [de], a
+	inc de
+	ld a, h
+	ld [de], a
+	ret
+
+.GetHalf:
+; Return half of the color at hl in bc, and point hl to the next one.
+	ld a, [hli]
+	and %11011110
+	ld c, a
+	ld a, [hli]
+	and %01111011
+	ld b, a
+	srl b
+	rr c
+	ret
+
 GetBlockLocation::
 	ld a, [wMapWidth]
 	add 6

@@ -599,6 +599,11 @@ INCLUDE "engine/overworld/wildbuild.asm"
 INCLUDE "engine/overworld/wildhouse.asm"
 
 
+SECTION "Wild Light Palettes", ROMX
+
+INCLUDE "engine/overworld/wildlightpals.asm"
+
+
 SECTION "Wild Craft", ROMX
 
 INCLUDE "engine/overworld/wildcraft.asm"

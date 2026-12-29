@@ -4246,6 +4246,7 @@ NEXTU
 ; what the player has built, while an area is being loaded (see engine/overworld/wildbuild.asm)
 wWildBuildGrid:: ds WILD_BUILD_GRID_SIZE ; a BUILD_* for each cell
 wWildBuildSkins:: ds 1 + NUM_BUILD_SKINS ; whether a piece is in the area, and then the index of its skin
+wWildFenceGrounds:: ds NUM_WILD_FENCE_GROUNDS ; how many fences there are on each WILD_FENCE_*
 wWildBuildCopies:: ds NUM_WILDS_LOADED_SKINS * 6
 
 NEXTU

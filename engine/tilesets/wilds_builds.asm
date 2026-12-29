@@ -23,6 +23,7 @@ WildUseBuildSkins:
 	ld a, [wWildBuildFlags]
 	bit WILD_BUILD_SHOWN_F, a
 	ret z ; carry isn't set
+	call WildSetFenceGround
 	ld c, NUM_BUILD_SKINS
 .loop
 	ld a, BANK(wWildBuildSkins)
@@ -63,6 +64,86 @@ WildUseBuildSkins:
 	ldh [rWBK], a
 	scf
 	ret
+
+WildSetFenceGround:
+; Orange fences have PAL_BG_RED, as no palette with a ground of green has their colors. Its lightest color
+; becomes the ground that most of the fences in the area are on.
+	ld a, BANK(wWildFenceGrounds)
+	ldh [rWBK], a
+	ld hl, wWildFenceGrounds + 1
+	ld b, 0 ; most so far
+	lb de, WILD_FENCE_OTHER, WILD_FENCE_OTHER + 1 ; d = where
+.loop
+	ld a, [hli]
+	cp b
+	jr c, .next
+	jr z, .next
+	ld b, a
+	ld d, e
+.next
+	inc e
+	ld a, e
+	cp NUM_WILD_FENCE_GROUNDS
+	jr nz, .loop
+	ld hl, wWildVolcanoColors
+	ld a, [hl]
+	and WILD_VOLCANO_MASK
+	assert WILD_FENCE_GROUND_F == 2
+	sla d
+	sla d
+	or d
+	ld [hl], a
+	ret
+
+WildGetFenceGround::
+; For a fence on block e, return its FENCE_ART_* in d and WILD_FENCE_* in e. Preserves bc.
+	ld a, e
+	ld hl, .Grounds
+	sub WILDS_BIOME_BLOCKS
+	jr c, .other
+	cp WILDS_CLIFF_BLOCKS - WILDS_BIOME_BLOCKS
+	jr c, .biome_block
+	sub WILDS_GRASS_BLOCKS - WILDS_BIOME_BLOCKS
+	jr c, .other
+	cp WILDS_LARGE_TREE_BLOCKS - WILDS_GRASS_BLOCKS
+	jr nc, .other
+.grass_loop
+	sub NUM_WILDS_GRASS_BLOCKS
+	jr c, .got_biome
+	inc hl
+	inc hl
+	jr .grass_loop
+
+.biome_block
+	assert NUM_WILDS_BIOME_BLOCKS == 4
+	and ~%11
+	srl a
+	ld e, a
+	ld d, 0
+	add hl, de
+.got_biome
+	ld a, [hli]
+	ld e, [hl]
+	ld d, a
+	ret
+
+.other
+	lb de, FENCE_ART_GROUND_0, WILD_FENCE_OTHER
+	ret
+
+.Grounds:
+	table_width 2
+	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND   ; BIOME_GRASSLAND
+	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST      ; BIOME_FOREST
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_DESERT
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_SNOWFIELD
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_HIGHLANDS
+	db FENCE_ART_GROUND_1, WILD_FENCE_OTHER       ; BIOME_SAVANNA
+	db FENCE_ART_GROUND_0, WILD_FENCE_DEEP_FOREST ; BIOME_DEEP_FOREST
+	db FENCE_ART_GROUND_1, WILD_FENCE_OTHER       ; BIOME_SWAMP
+	db FENCE_ART_GROUND_2, WILD_FENCE_OTHER       ; BIOME_GRAVEYARD
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_VOLCANO
+	assert_table_length NUM_BLOCK_BIOMES
 
 WildShowBuilds:
 ; Make the skins for the blocks with pieces. The other skins and all tiles have been loaded.
@@ -119,6 +200,16 @@ WildShowBuilds:
 .Block:
 ; Choose a skin for the block whose skin is at de, and whose first cell in the grid is hl.
 	push de
+	push hl
+	ld hl, wOverworldMapBlocks - wWildBlockSkins
+	add hl, de
+	push de
+	ld e, [hl]
+	call WildGetFenceGround
+	ld a, d
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH], a ; for .GetLook
+	pop de
+	pop hl
 	ld a, [de]
 	ld de, wWildTileBuffer
 	ld [de], a
@@ -155,7 +246,10 @@ WildShowBuilds:
 	jr z, .gate
 	cp BUILD_FENCE
 	jr nz, .got_look
-	ld b, BUILD_LOOK_FENCE
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
+	swap a
+	add BUILD_LOOK_FENCE
+	ld b, a
 	push hl
 	dec l
 	call .IsFence
@@ -193,7 +287,10 @@ WildShowBuilds:
 .gate:
 ; It belongs to a fence that goes up and down if there's one above or below, but none on the sides.
 	push hl
-	ld b, BUILD_GATE
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
+	add a
+	add BUILD_LOOK_GATE
+	ld b, a
 	dec l
 	call .IsFence
 	jr z, .got_gate
@@ -212,7 +309,7 @@ WildShowBuilds:
 	call .IsFence
 	jr nz, .got_side
 .side_gate
-	ld b, BUILD_LOOK_SIDE_GATE
+	inc b
 .got_side
 	pop de
 .got_gate
@@ -485,32 +582,50 @@ WildAddBuildCopy:
 	jp nc, .HouseLook
 	push de
 	ld d, a
-	cp BUILD_LOOK_SIDE_GATE
-	ld a, BUILD_GATE
-	jr z, .got_kind
-	ld a, d
-	and BUILD_LOOK_FENCE
-	ld a, d
-	jr z, .got_kind
-	ld a, BUILD_FENCE
-.got_kind
 	ld e, a
+	cp BUILD_LOOK_FENCE
+	jr c, .got_kind
+; e = BUILD_FENCE or BUILD_GATE, a = FENCE_ART_*
+	cp BUILD_LOOK_GATE
+	jr nc, .gate_look
+	ld e, BUILD_FENCE
+	sub BUILD_LOOK_FENCE
+	swap a
+	and $f
+	jr .got_art
+.gate_look
+	ld e, BUILD_GATE
+	sub BUILD_LOOK_GATE
+	srl a
+.got_art
+	and a
+	jr z, .got_kind
+	dec a
+	add a
+	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS
+	add e
+	ld e, a
+	jr .solid
+.got_kind
 	push de
 	ld d, 0
 	ld hl, WildBuildIsSolid - 1
 	add hl, de
 	ld a, [hl]
+	pop de
 	and a
-	jr z, .not_solid
+	jr z, .got_look
+.solid
+	push de
 	ld a, c
 	add 4
 	ld e, a
+	ld d, 0
 	ld hl, WildBuildCellBits - 4
 	add hl, de
 	ld a, [hl]
 	or b
 	ld b, a
-.not_solid
 	pop de
 .got_look
 ; d = look, e = its place in wWildBuildSkins
@@ -688,11 +803,14 @@ WildGetPieceTile:
 .not_house
 	bit 6, d
 	assert BUILD_LOOK_FENCE == 1 << 6
-	jr nz, .four_of_each
-	ld a, d
-	cp BUILD_LOOK_SIDE_GATE
 	ld a, c
-	ret nz
+	ret z
+	ld a, d
+	cp BUILD_LOOK_GATE
+	jr c, .four_of_each
+	rra ; the other half of the skin if it goes up and down
+	ld a, c
+	ret nc
 	add 4
 	ret
 
@@ -728,11 +846,11 @@ WildIsGateLook:
 ; Return z if only the player can go through a piece with look d, as for WildGetPieceTile. Preserves the
 ; other registers.
 	ld a, d
-	cp BUILD_GATE
-	ret z
-	cp BUILD_LOOK_SIDE_GATE
-	ret z
 	cp BUILD_LOOK_HOUSE + HOUSE_LOOK_DOOR
+	ret z
+	and ~%111
+	assert NUM_FENCE_ARTS * 2 <= %111 + 1 && BUILD_LOOK_GATE & %111 == 0
+	cp BUILD_LOOK_GATE
 	ret
 
 WildGetLoadedSkin:
@@ -768,7 +886,7 @@ WildBuildIsSolid:
 	assert_table_length NUM_BUILDS
 
 WildBuildPalettes:
-; what PAL_BG_RED of a piece turns into on each palette
+; what PAL_BG_RED of a fence turns into on each palette
 	db PAL_BG_GRAY, PAL_BG_RED,   PAL_BG_RED,   PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_RED,   PAL_BG_BROWN
 ; near lava, which needs that one
-	db PAL_BG_GRAY, PAL_BG_BROWN, PAL_BG_BROWN, PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_BROWN, PAL_BG_BROWN
+	db PAL_BG_GRAY, PAL_BG_BROWN, PAL_BG_GREEN, PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_ROOF,  PAL_BG_BROWN

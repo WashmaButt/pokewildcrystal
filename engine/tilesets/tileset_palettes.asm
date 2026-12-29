@@ -257,10 +257,23 @@ WildLoadVolcanoColors::
 	ld a, BANK(wBGPals1)
 	ldh [rWBK], a
 	bit WILD_VOLCANO_LAVA_F, b
-	call nz, .Load
+	jr nz, .lava
+	ld a, b
+	and WILD_FENCE_GROUND_MASK
+	call nz, .LoadFenceGround
+	jr .done
+.lava
+	call .Load
+.done
 	pop af
 	ldh [rWBK], a
 	ret
+
+.LoadFenceGround:
+; Fences are red, with the ground of grassland or forest behind them.
+	ld hl, wBGPals1
+	ld de, wBGPals1 palette PAL_BG_RED color 0
+	jp WildGetFenceGroundColor
 
 .Load:
 	ld a, c

@@ -232,6 +232,18 @@ WildPrepareBuilds::
 	add b
 	ld c, a
 .got_skin
+	pop hl
+	ld d, [hl]
+	inc hl
+	ld e, [hl]
+	push bc
+	push de
+	farcall WildClearHarvestBlock
+	pop de
+	pop bc
+	ld a, c
+	cp BUILD_GATE + 1
+	call c, .AddFence
 	ld a, BANK(wWildBuildSkins)
 	ldh [rWBK], a
 	ld b, 0
@@ -243,11 +255,6 @@ WildPrepareBuilds::
 	ld hl, wWildBuildFlags
 	set WILD_BUILD_SHOWN_F, [hl]
 	pop hl
-	ld d, [hl]
-	inc hl
-	ld e, [hl]
-	farcall WildClearHarvestBlock
-	pop hl
 	pop bc
 	ret
 
@@ -255,6 +262,36 @@ WildPrepareBuilds::
 	pop hl
 	pop hl
 	pop bc
+	ret
+
+.AddFence:
+; Return in c the skin for fence or gate c in block d, e of the world, and count what's below it.
+	push bc
+	farcall WildGetHarvestBlock
+	pop bc
+	ret nc
+	ld e, [hl]
+	farcall WildGetFenceGround
+	ld a, d
+	and a
+	jr z, .got_art
+	dec a
+	add a
+	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS
+	add c
+	ld c, a
+.got_art
+	ld d, 0
+	ld hl, wWildFenceGrounds
+	add hl, de
+	ld a, BANK(wWildFenceGrounds)
+	ldh [rWBK], a
+	inc [hl]
+	jr nz, .counted
+	dec [hl]
+.counted
+	ld a, 1
+	ldh [rWBK], a
 	ret
 
 .AddDoor:
@@ -702,6 +739,7 @@ WildRemovePiece:
 
 WildRedrawBuilds:
 	farcall WildRedrawMap
+	farcall WildReloadPals
 	; fallthrough
 
 WildLoadBuildCursor:

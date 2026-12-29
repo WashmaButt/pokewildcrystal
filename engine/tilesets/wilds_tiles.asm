@@ -676,7 +676,7 @@ WildChooseSkins:
 .flowers
 ; There are none near volcanoes, which need their palette.
 	ld a, [wWildVolcanoColors]
-	and a
+	and WILD_VOLCANO_MASK
 	jr z, .got_look
 	assert WILDS_DETAIL == WILDS_GROUND + 1
 	dec e

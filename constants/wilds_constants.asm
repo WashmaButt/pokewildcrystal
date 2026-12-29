@@ -112,6 +112,15 @@ DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
 	const_def
 	const WILD_VOLCANO_LAVA_F   ; 0: PAL_BG_RED
 	const WILD_VOLCANO_GROUND_F ; 1: PAL_BG_GRAY
+DEF WILD_VOLCANO_MASK EQU (1 << WILD_VOLCANO_LAVA_F) | (1 << WILD_VOLCANO_GROUND_F)
+	const WILD_FENCE_GROUND_F   ; 2 and 3: WILD_FENCE_*, the ground that PAL_BG_RED has as its lightest color
+DEF WILD_FENCE_GROUND_MASK EQU %11 << WILD_FENCE_GROUND_F
+	const_def
+	const WILD_FENCE_OTHER       ; 0: fences have the palette of the ground
+	const WILD_FENCE_GRASSLAND   ; 1
+	const WILD_FENCE_FOREST      ; 2
+	const WILD_FENCE_DEEP_FOREST ; 3
+DEF NUM_WILD_FENCE_GROUNDS EQU const_value
 ; where they are in VRAM
 DEF WILDS_SHORE_TILE          EQU $13 ; in vTiles5
 DEF NUM_WILDS_SHORE_TILES     EQU 16
@@ -429,10 +438,17 @@ DEF OLD_HOUSE_ROOM_SIZE   EQU 12 * 8
 DEF OLD_WILD_HOUSE_LENGTH EQU 4 + OLD_HOUSE_ROOM_SIZE
 DEF OLD_WILD_HOUSES_SIZE  EQU NUM_OLD_WILD_HOUSES * OLD_WILD_HOUSE_LENGTH + 3
 
+; Fences and gates have the palette of the ground, except for PAL_BG_ROOF and PAL_BG_GREEN (see
+; WildSetFenceGround). They're drawn for each color that is the ground's background.
+	const_def
+	const FENCE_ART_GROUND_0 ; 0
+	const FENCE_ART_GROUND_1 ; 1
+	const FENCE_ART_GROUND_2 ; 2
+DEF NUM_FENCE_ARTS EQU const_value
 DEF HOUSE_STYLE_SKINS EQU 3 ; roof, wall, and one for window and door
 ; looks of cells in the keys of WildFindBuildCopy, other than BUILD_*
-DEF BUILD_LOOK_SIDE_GATE EQU NUM_BUILDS + 1 ; the gate of a fence that goes up and down
-DEF BUILD_LOOK_FENCE EQU $40 ; + mask of the neighbors
+DEF BUILD_LOOK_FENCE EQU $40 ; + FENCE_ART_* << 4 + mask of the neighbors
+DEF BUILD_LOOK_GATE  EQU BUILD_LOOK_FENCE + NUM_FENCE_ARTS << 4 ; + FENCE_ART_* << 1, + 1 if the fence goes up and down
 DEF BUILD_LOOK_HOUSE EQU $80 ; + style * NUM_HOUSE_LOOKS + one of these:
 DEF HOUSE_LOOK_ROOF   EQU 0  ; + mask
 DEF HOUSE_LOOK_WALL   EQU 16 ; + mask
@@ -473,7 +489,7 @@ DEF NUM_ROOM_CELLS EQU const_value - 1
 	const_def
 	shift_const FURNITURE_AT_WALL
 
-DEF NUM_BUILD_SKINS EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS
+DEF NUM_BUILD_SKINS EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 2 ; more fences and gates
 ; pieces of the area in wWildBuildGrid: a byte for each cell, 64 per row
 DEF WILD_BUILD_GRID_WIDTH EQU 64
 DEF WILD_BUILD_GRID_HEIGHT EQU (WILDS_BUFFER_SIZE + 2) * 2 - 1 ; there's no room for the last row, which nothing needs
