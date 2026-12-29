@@ -114,6 +114,9 @@ WildAuraScript:
 	refreshmap
 	special UpdateTimePals
 	callasm .Switch
+	callasm WildCheckFastMoves
+	iftrue .Fast
+	readmem wWildRepel
 	iffalse .Stopped
 	writetext WildUsingText
 	playsound SFX_SQUEAK
@@ -123,6 +126,15 @@ WildAuraScript:
 .Done:
 	waitbutton
 	closetext
+	end
+
+.Fast:
+	closetext
+	readmem wWildRepel
+	iffalse .FastStopped
+	playsound SFX_SQUEAK
+.FastStopped:
+	callasm WildPopUpAura
 	end
 
 .Switch:
@@ -292,16 +304,22 @@ WildHeadbuttFromMenu::
 WildHeadbuttScript:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Shake
 	callasm .GetNickname
 	writetext .UsedText
+.Shake:
 	closetext
 	playsound SFX_HEADBUTT
 	earthquake 16
 	waitsfx
 	callasm WildShakeTree
 	ifequal WILD_TREE_MON, .Pokemon
-	opentext
 	iffalse .Nothing
+	callasm WildCheckFastMoves
+	iftrue .FastItem
+	opentext
+	readmem wCurItem
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	writetext .ItemText
 	playsound SFX_ITEM
@@ -310,10 +328,21 @@ WildHeadbuttScript:
 	closetext
 	end
 
+.FastItem:
+	callasm WildPopUpItem
+	end
+
 .Nothing:
+	callasm WildCheckFastMoves
+	iftrue .FastNothing
+	opentext
 	writetext .NothingText
 	waitbutton
 	closetext
+	end
+
+.FastNothing:
+	callasm WildPopUpNothing
 	end
 
 .Pokemon:

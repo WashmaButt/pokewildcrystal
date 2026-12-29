@@ -5,8 +5,8 @@
 
 WildTryBerryTree::
 ; Called when the player presses A in front of a berry tree.
-	ld a, BANK(.Script)
-	ld hl, .Script
+	ld a, BANK(WildBerryTreeScript)
+	ld hl, WildBerryTreeScript
 	call CallScript
 	scf
 	ret

@@ -2102,7 +2102,8 @@ wGBPrinterBrightness::
 ;   darkest:  $7F
 	db
 wOptions2::
-; bit 1: menu account off/on
+; bit 0: menu account off/on
+; bit 1: fast field moves off/on
 	db
 	ds 2
 wOptionsEnd::
@@ -3053,6 +3054,15 @@ wMonTriedToEvolve:: db
 wTimeOfDay:: db
 
 	ds 1
+
+
+SECTION "Wild Popups", WRAMX
+
+wWildPopUpTimer:: db ; overworld updates left, 0 if there's none on the screen
+wWildPopUpX:: db ; for hWX
+wWildPopUpWidth:: db ; tiles
+wWildPopUpCount:: db ; with the one on the screen
+wWildPopUps:: ds NUM_WILD_POPUPS * 2 ; item, quantity
 
 
 SECTION "Enemy Party", WRAMX

@@ -68,6 +68,9 @@ InitMapNameSign::
 .dont_do_map_sign
 	ld a, [wCurLandmark]
 	ld [wPrevLandmark], a
+	ld a, [wWildPopUpTimer]
+	and a
+	ret nz ; it's in the window too
 	ld a, $90
 	ldh [rWY], a
 	ldh [hWY], a

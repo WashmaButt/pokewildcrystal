@@ -364,6 +364,8 @@ PackNotebookGFX:
 INCBIN "gfx/notebook/bag.2bpp"
 .End
 
+INCLUDE "engine/overworld/wildpopup.asm" ; uses the icons
+
 
 ; Item icons from Polished Crystal (https://github.com/Rangi42/polishedcrystal)
 

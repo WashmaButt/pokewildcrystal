@@ -546,3 +546,8 @@ DEF READY_ITEM EQU $ff ; instead of a MONMENUITEM_*
 	const READY_LIST_NOTHING ; 0
 	const READY_LIST_ITEM    ; 1
 	const READY_LIST_MON     ; 2
+
+; popups for fast field moves (see engine/overworld/wildpopup.asm)
+DEF NUM_WILD_POPUPS  EQU 3 ; in the list
+DEF WILD_POPUP_LINES EQU 28 ; height in pixels
+DEF LCD_HIDE_POPUP   EQU 1 ; for hLCDCPointer, instead of a register

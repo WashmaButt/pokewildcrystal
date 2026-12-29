@@ -1280,6 +1280,7 @@ LoadMapPals:
 	jr nc, .got_ob_pals
 	farcall WildLoadMonPals
 	farcall WildLoadLightPals
+	farcall WildKeepPopUpPalette
 	ret ; its tileset has no roofs
 .got_ob_pals
 
