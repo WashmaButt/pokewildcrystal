@@ -708,7 +708,6 @@ PokeBallEffect:
 	call ClearTilemap
 
 .toss
-	ld hl, wNumItems
 	inc a
 	ld [wItemQuantityChange], a
 	jp TossItem
@@ -2571,7 +2570,6 @@ UseItemText:
 	call Play_SFX_FULL_HEAL
 	call WaitPressAorB_BlinkCursor
 UseDisposableItem:
-	ld hl, wNumItems
 	ld a, 1
 	ld [wItemQuantityChange], a
 	jp TossItem

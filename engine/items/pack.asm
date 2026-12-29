@@ -3,17 +3,11 @@ DEF PACK_LIST_RIGHT EQU 17
 
 ; Pack.Jumptable and BattlePack.Jumptable indexes
 	const_def
-	const PACKSTATE_INITGFX            ;  0
-	const PACKSTATE_INITITEMSPOCKET    ;  1
-	const PACKSTATE_ITEMSPOCKETMENU    ;  2
-	const PACKSTATE_INITBALLSPOCKET    ;  3
-	const PACKSTATE_BALLSPOCKETMENU    ;  4
-	const PACKSTATE_INITKEYITEMSPOCKET ;  5
-	const PACKSTATE_KEYITEMSPOCKETMENU ;  6
-	const PACKSTATE_INITTMHMPOCKET     ;  7
-	const PACKSTATE_TMHMPOCKETMENU     ;  8
-	const PACKSTATE_QUITNOSCRIPT       ;  9
-	const PACKSTATE_QUITRUNSCRIPT      ; 10
+	const PACKSTATE_INITGFX       ; 0
+	const PACKSTATE_INITPOCKET    ; 1
+	const PACKSTATE_POCKETMENU    ; 2
+	const PACKSTATE_QUITNOSCRIPT  ; 3
+	const PACKSTATE_QUITRUNSCRIPT ; 4
 
 Pack:
 	ld hl, wOptions
@@ -36,213 +30,29 @@ Pack:
 	ret
 
 .RunJumptable:
-	ld a, [wJumptableIndex]
 	ld hl, .Jumptable
 	call Pack_GetJumptablePointer
 	jp hl
 
 .Jumptable:
 ; entries correspond to PACKSTATE_* constants
-	dw .InitGFX            ;  0
-	dw .InitItemsPocket    ;  1
-	dw .ItemsPocketMenu    ;  2
-	dw .InitBallsPocket    ;  3
-	dw .BallsPocketMenu    ;  4
-	dw .InitKeyItemsPocket ;  5
-	dw .KeyItemsPocketMenu ;  6
-	dw .InitTMHMPocket     ;  7
-	dw .TMHMPocketMenu     ;  8
-	dw Pack_QuitNoScript   ;  9
-	dw Pack_QuitRunScript  ; 10
+	dw Pack_InitScreen    ; 0
+	dw Pack_InitPocket    ; 1
+	dw .PocketMenu        ; 2
+	dw Pack_QuitNoScript  ; 3
+	dw Pack_QuitRunScript ; 4
 
-.InitGFX:
-	xor a
-	ldh [hBGMapMode], a
-	call Pack_InitGFX
-	ld a, [wPackJumptableIndex]
-	ld [wJumptableIndex], a
-	call Pack_InitColors
-	ret
-
-.InitItemsPocket:
-	xor a ; ITEM_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	call WaitBGMap
-	call Pack_JumptableNext
-	ret
-
-.ItemsPocketMenu:
-	ld hl, ItemsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wItemsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wItemsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wItemsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wItemsPocketCursor], a
-	ld b, PACKSTATE_INITTMHMPOCKET ; left
-	ld c, PACKSTATE_INITBALLSPOCKET ; right
+.PocketMenu:
+	ld hl, PocketMenuHeader
+	call Pack_ScrollPocket
 	call Pack_InterpretJoypad
 	ret c
-	call .ItemBallsKey_LoadSubmenu
-	ret
+	; fallthrough
 
-.InitKeyItemsPocket:
-	ld a, KEY_ITEM_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	call WaitBGMap
-	call Pack_JumptableNext
-	ret
-
-.KeyItemsPocketMenu:
-	ld hl, KeyItemsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wKeyItemsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wKeyItemsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wKeyItemsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wKeyItemsPocketCursor], a
-	ld b, PACKSTATE_INITBALLSPOCKET ; left
-	ld c, PACKSTATE_INITTMHMPOCKET ; right
-	call Pack_InterpretJoypad
-	ret c
-	call .ItemBallsKey_LoadSubmenu
-	ret
-
-.InitTMHMPocket:
-	ld a, TM_HM_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	xor a
-	ldh [hBGMapMode], a
-	call WaitBGMap
-	call Pack_JumptableNext
-	ret
-
-.TMHMPocketMenu:
-	farcall TMHMPocket
-	ld b, PACKSTATE_INITKEYITEMSPOCKET ; left
-	ld c, PACKSTATE_INITITEMSPOCKET ; right
-	call Pack_InterpretJoypad
-	ret c
-	farcall _CheckTossableItem
-	ld a, [wItemAttributeValue]
-	and a
-	jr nz, .use_quit
-	ld hl, .MenuHeader2
-	ld de, .Jumptable2
-	jr .load_jump
-
-.use_quit
-	ld hl, .MenuHeader1
-	ld de, .Jumptable1
-.load_jump
-	push de
-	call LoadMenuHeader
-	call VerticalMenu
-	call ExitMenu
-	pop hl
-	ret c
-	ld a, [wMenuCursorY]
-	dec a
-	call Pack_GetJumptablePointer
-	jp hl
-
-.MenuHeader1:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 13, 7, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
-	dw .MenuData_1
-	db 1 ; default option
-
-.MenuData_1:
-	db STATICMENU_CURSOR | STATICMENU_NO_TOP_SPACING ; flags
-	db 2 ; items
-	db "USE@"
-	db "QUIT@"
-
-.Jumptable1:
-	dw .UseItem
-	dw QuitItemSubmenu
-
-.MenuHeader2:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 13, 5, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
-	dw .MenuData_2
-	db 1 ; default option
-
-.MenuData_2:
-	db STATICMENU_CURSOR | STATICMENU_NO_TOP_SPACING ; flags
-	db 3 ; items
-	db "USE@"
-	db "GIVE@"
-	db "QUIT@"
-
-.Jumptable2:
-	dw .UseItem
-	dw GiveItem
-	dw QuitItemSubmenu
-
-.UseItem:
-	farcall AskTeachTMHM
-	ret c
-	farcall ChooseMonToLearnTMHM
-	jr c, .declined
-	ld hl, wOptions
-	ld a, [hl]
-	push af
-	res NO_TEXT_SCROLL, [hl]
-	farcall TeachTMHM
-	pop af
-	ld [wOptions], a
-.declined
-	xor a
-	ldh [hBGMapMode], a
-	call Pack_InitGFX
-	call WaitBGMap
-	call Pack_InitColors
-	ret
-
-.InitBallsPocket:
-	ld a, BALL_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	call WaitBGMap
-	call Pack_JumptableNext
-	ret
-
-.BallsPocketMenu:
-	ld hl, BallsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wBallsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wBallsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wBallsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wBallsPocketCursor], a
-	ld b, PACKSTATE_INITITEMSPOCKET ; left
-	ld c, PACKSTATE_INITKEYITEMSPOCKET ; right
-	call Pack_InterpretJoypad
-	ret c
-	call .ItemBallsKey_LoadSubmenu
-	ret
-
-.ItemBallsKey_LoadSubmenu:
+.LoadSubmenu:
+	ld a, [wCurItem]
+	cp TM01
+	jp nc, .TMHM
 	farcall _CheckTossableItem
 	ld a, [wItemAttributeValue]
 	and a
@@ -308,8 +118,86 @@ Pack:
 	ret c
 	ld a, [wMenuCursorY]
 	dec a
-	call Pack_GetJumptablePointer
+	call Pack_GetPointer
 	jp hl
+
+.TMHM:
+	farcall _CheckTossableItem
+	ld a, [wItemAttributeValue]
+	and a
+	jr nz, .use_quit
+	ld hl, .MenuHeader2
+	ld de, .Jumptable2
+	jr .load_jump
+
+.use_quit
+	ld hl, .MenuHeader1
+	ld de, .Jumptable1
+.load_jump
+	push de
+	call LoadMenuHeader
+	call VerticalMenu
+	call ExitMenu
+	pop hl
+	ret c
+	ld a, [wMenuCursorY]
+	dec a
+	call Pack_GetPointer
+	jp hl
+
+.MenuHeader1:
+	db MENU_BACKUP_TILES ; flags
+	menu_coords 13, 7, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	dw .MenuData_1
+	db 1 ; default option
+
+.MenuData_1:
+	db STATICMENU_CURSOR | STATICMENU_NO_TOP_SPACING ; flags
+	db 2 ; items
+	db "USE@"
+	db "QUIT@"
+
+.Jumptable1:
+	dw .UseItem
+	dw QuitItemSubmenu
+
+.MenuHeader2:
+	db MENU_BACKUP_TILES ; flags
+	menu_coords 13, 5, SCREEN_WIDTH - 1, TEXTBOX_Y - 1
+	dw .MenuData_2
+	db 1 ; default option
+
+.MenuData_2:
+	db STATICMENU_CURSOR | STATICMENU_NO_TOP_SPACING ; flags
+	db 3 ; items
+	db "USE@"
+	db "GIVE@"
+	db "QUIT@"
+
+.Jumptable2:
+	dw .UseItem
+	dw GiveItem
+	dw QuitItemSubmenu
+
+.UseItem:
+	farcall AskTeachTMHM
+	ret c
+	farcall ChooseMonToLearnTMHM
+	jr c, .declined
+	ld hl, wOptions
+	ld a, [hl]
+	push af
+	res NO_TEXT_SCROLL, [hl]
+	farcall TeachTMHM
+	pop af
+	ld [wOptions], a
+.declined
+	xor a
+	ldh [hBGMapMode], a
+	call Pack_InitGFX
+	call WaitBGMap
+	call Pack_InitColors
+	ret
 
 MenuHeader_UsableKeyItem:
 	db MENU_BACKUP_TILES ; flags
@@ -493,44 +381,12 @@ TossMenu:
 	call ExitMenu
 	pop af
 	jr c, .finish
-	ld hl, wNumItems
 	ld a, [wCurItemQuantity]
 	call TossItem
 	call Pack_GetItemName
 	ld hl, ThrewAwayText
 	call Pack_PrintTextNoScroll
 .finish
-	ret
-
-ResetPocketCursorPositions: ; unreferenced
-	ld a, [wCurPocket]
-	assert ITEM_POCKET == 0
-	and a
-	jr z, .items
-	assert BALL_POCKET == 1
-	dec a
-	jr z, .balls
-	assert KEY_ITEM_POCKET == 2
-	dec a
-	jr z, .key
-	ret
-
-.balls
-	xor a
-	ld [wBallsPocketCursor], a
-	ld [wBallsPocketScrollPosition], a
-	ret
-
-.items
-	xor a
-	ld [wItemsPocketCursor], a
-	ld [wItemsPocketScrollPosition], a
-	ret
-
-.key
-	xor a
-	ld [wKeyItemsPocketCursor], a
-	ld [wKeyItemsPocketScrollPosition], a
 	ret
 
 RegisterItem:
@@ -584,16 +440,12 @@ GiveItem:
 .give
 	ld a, [wJumptableIndex]
 	push af
-	ld a, [wPackJumptableIndex]
-	push af
 	call GetCurNickname
 	ld hl, wStringBuffer1
 	ld de, wMonOrItemNameBuffer
 	ld bc, MON_NAME_LENGTH
 	call CopyBytes
 	call TryGiveItemToPartymon
-	pop af
-	ld [wPackJumptableIndex], a
 	pop af
 	ld [wJumptableIndex], a
 .finish
@@ -625,12 +477,12 @@ BattlePack:
 	call JoyTextDelay
 	ld a, [wJumptableIndex]
 	bit JUMPTABLE_EXIT_F, a
-	jr nz, .end
+	jr nz, .done
 	call .RunJumptable
 	call DelayFrame
 	jr .loop
 
-.end
+.done
 	ld a, [wCurPocket]
 	ld [wLastPocket], a
 	ld hl, wOptions
@@ -638,145 +490,28 @@ BattlePack:
 	ret
 
 .RunJumptable:
-	ld a, [wJumptableIndex]
 	ld hl, .Jumptable
 	call Pack_GetJumptablePointer
 	jp hl
 
 .Jumptable:
 ; entries correspond to PACKSTATE_* constants
-	dw .InitGFX            ;  0
-	dw .InitItemsPocket    ;  1
-	dw .ItemsPocketMenu    ;  2
-	dw .InitBallsPocket    ;  3
-	dw .BallsPocketMenu    ;  4
-	dw .InitKeyItemsPocket ;  5
-	dw .KeyItemsPocketMenu ;  6
-	dw .InitTMHMPocket     ;  7
-	dw .TMHMPocketMenu     ;  8
-	dw Pack_QuitNoScript   ;  9
-	dw Pack_QuitRunScript  ; 10
+	dw Pack_InitScreen    ; 0
+	dw Pack_InitPocket    ; 1
+	dw .PocketMenu        ; 2
+	dw Pack_QuitNoScript  ; 3
+	dw Pack_QuitRunScript ; 4
 
-.InitGFX:
-	xor a
-	ldh [hBGMapMode], a
-	call Pack_InitGFX
-	ld a, [wPackJumptableIndex]
-	ld [wJumptableIndex], a
-	call Pack_InitColors
-	ret
-
-.InitItemsPocket:
-	xor a ; ITEM_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	call WaitBGMap
-	call Pack_JumptableNext
-	ret
-
-.ItemsPocketMenu:
-	ld hl, ItemsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wItemsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wItemsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wItemsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wItemsPocketCursor], a
-	ld b, PACKSTATE_INITTMHMPOCKET ; left
-	ld c, PACKSTATE_INITBALLSPOCKET ; right
+.PocketMenu:
+	ld hl, PocketMenuHeader
+	call Pack_ScrollPocket
 	call Pack_InterpretJoypad
 	ret c
-	call ItemSubmenu
-	ret
-
-.InitKeyItemsPocket:
-	ld a, KEY_ITEM_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	call WaitBGMap
-	call Pack_JumptableNext
-	ret
-
-.KeyItemsPocketMenu:
-	ld hl, KeyItemsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wKeyItemsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wKeyItemsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wKeyItemsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wKeyItemsPocketCursor], a
-	ld b, PACKSTATE_INITBALLSPOCKET ; left
-	ld c, PACKSTATE_INITTMHMPOCKET ; right
-	call Pack_InterpretJoypad
-	ret c
-	call ItemSubmenu
-	ret
-
-.InitTMHMPocket:
-	ld a, TM_HM_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	xor a
-	ldh [hBGMapMode], a
-	call WaitBGMap
-	ld hl, PackEmptyText
-	call Pack_PrintTextNoScroll
-	call Pack_JumptableNext
-	ret
-
-.TMHMPocketMenu:
-	farcall TMHMPocket
-	ld b, PACKSTATE_INITKEYITEMSPOCKET ; left
-	ld c, PACKSTATE_INITITEMSPOCKET ; right
-	call Pack_InterpretJoypad
-	ret c
-	xor a
-	call TMHMSubmenu
-	ret
-
-.InitBallsPocket:
-	ld a, BALL_POCKET
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	call WaitBGMap
-	call Pack_JumptableNext
-	ret
-
-.BallsPocketMenu:
-	ld hl, BallsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wBallsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wBallsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wBallsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wBallsPocketCursor], a
-	ld b, PACKSTATE_INITITEMSPOCKET ; left
-	ld c, PACKSTATE_INITKEYITEMSPOCKET ; right
-	call Pack_InterpretJoypad
-	ret c
-	call ItemSubmenu
-	ret
+	; fallthrough
 
 ItemSubmenu:
 	farcall CheckItemContext
 	ld a, [wItemAttributeValue]
-TMHMSubmenu:
 	and a
 	jr z, .NoUse
 	ld hl, .UsableMenuHeader
@@ -795,7 +530,7 @@ TMHMSubmenu:
 	ret c
 	ld a, [wMenuCursorY]
 	dec a
-	call Pack_GetJumptablePointer
+	call Pack_GetPointer
 	jp hl
 
 .UsableMenuHeader:
@@ -893,281 +628,133 @@ TMHMSubmenu:
 	ret
 
 InitPackBuffers:
-	xor a
+	xor a ; PACKSTATE_INITGFX
 	ld [wJumptableIndex], a
-	; pocket id -> jumptable index
-	ld a, [wLastPocket]
-	maskbits NUM_POCKETS
-	ld [wCurPocket], a
-	inc a
-	add a
-	dec a
-	ld [wPackJumptableIndex], a
-	xor a ; FALSE
-	ld [wPackUsedItem], a
-	xor a
+	ld [wPackUsedItem], a ; FALSE
 	ld [wSwitchItem], a
+	ld a, [wLastPocket]
+	cp NUM_POCKETS
+	jr c, .got_pocket
+	xor a
+.got_pocket
+	ld [wCurPocket], a
 	ret
 
 DepositSellInitPackBuffers:
 	xor a
 	ldh [hBGMapMode], a
-	ld [wJumptableIndex], a ; PACKSTATE_INITGFX
-	ld [wPackJumptableIndex], a ; PACKSTATE_INITGFX
-	ld [wCurPocket], a ; ITEM_POCKET
+	ld [wCurPocket], a
 	ld [wPackUsedItem], a
 	ld [wSwitchItem], a
 	call Pack_InitGFX
-	call Pack_InitColors
-	ret
+	jp Pack_InitColors
 
 DepositSellPack:
+; Let the player choose an item to sell or give. Return TRUE in [wPackUsedItem] if they did.
 .loop
-	call .RunJumptable
-	call DepositSellTutorial_InterpretJoypad
-	jr c, .loop
-	ret
-
-.RunJumptable:
-	ld a, [wJumptableIndex]
-	ld hl, .Jumptable
-	call Pack_GetJumptablePointer
-	jp hl
-
-.Jumptable:
-; entries correspond to *_POCKET constants
-	dw .ItemsPocket
-	dw .BallsPocket
-	dw .KeyItemsPocket
-	dw .TMHMPocket
-
-.ItemsPocket:
-	xor a ; ITEM_POCKET
 	call InitPocket
-	ld hl, PC_Mart_ItemsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wItemsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wItemsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wItemsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wItemsPocketCursor], a
-	ret
-
-.KeyItemsPocket:
-	ld a, KEY_ITEM_POCKET
-	call InitPocket
-	ld hl, PC_Mart_KeyItemsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wKeyItemsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wKeyItemsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wKeyItemsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wKeyItemsPocketCursor], a
-	ret
-
-.TMHMPocket:
-	ld a, TM_HM_POCKET
-	call InitPocket
-	call WaitBGMap
-	farcall TMHMPocket
-	ld a, [wCurItem]
-	ld [wCurItem], a
-	ret
-
-.BallsPocket:
-	ld a, BALL_POCKET
-	call InitPocket
-	ld hl, PC_Mart_BallsPocketMenuHeader
-	call CopyMenuHeader
-	ld a, [wBallsPocketCursor]
-	ld [wMenuCursorPosition], a
-	ld a, [wBallsPocketScrollPosition]
-	ld [wMenuScrollPosition], a
-	call ScrollingMenu
-	ld a, [wMenuScrollPosition]
-	ld [wBallsPocketScrollPosition], a
-	ld a, [wMenuCursorY]
-	ld [wBallsPocketCursor], a
-	ret
-
-InitPocket:
-	ld [wCurPocket], a
-	call ClearPocketList
-	call DrawPocketName
-	call WaitBGMap
-	ret
-
-DepositSellTutorial_InterpretJoypad:
-	ld hl, wMenuJoypad
-	ld a, [hl]
-	and PAD_A
-	jr nz, .a_button
-	ld a, [hl]
-	and PAD_B
-	jr nz, .b_button
-	ld a, [hl]
-	and PAD_LEFT
-	jr nz, .d_left
-	ld a, [hl]
-	and PAD_RIGHT
-	jr nz, .d_right
-	scf
-	ret
-
-.a_button
-	ld a, TRUE
+	ld hl, PocketMenuHeader
+	call Pack_ScrollPocket
+	ld a, [wMenuJoypad]
+	ld b, TRUE
+	bit B_PAD_A, a
+	jr nz, .done
+	ld b, FALSE
+	bit B_PAD_B, a
+	jr nz, .done
+	call Pack_ChangePocket
+	jr .loop
+.done
+	ld a, b
 	ld [wPackUsedItem], a
-	and a
 	ret
 
-.b_button
-	xor a ; FALSE
-	ld [wPackUsedItem], a
-	and a
-	ret
-
-.d_left
-	ld a, [wJumptableIndex]
-	dec a
-	maskbits NUM_POCKETS
+Pack_InitScreen:
+	xor a
+	ldh [hBGMapMode], a
+	call Pack_InitGFX
+	ld a, PACKSTATE_INITPOCKET
 	ld [wJumptableIndex], a
-	push de
-	ld de, SFX_SWITCH_POCKETS
-	call PlaySFX
-	pop de
-	scf
-	ret
+	jp Pack_InitColors
 
-.d_right
-	ld a, [wJumptableIndex]
-	inc a
-	maskbits NUM_POCKETS
-	ld [wJumptableIndex], a
-	push de
-	ld de, SFX_SWITCH_POCKETS
-	call PlaySFX
-	pop de
-	scf
-	ret
-
-TutorialPack:
-	call DepositSellInitPackBuffers
-	ld a, [wInputType]
-	or a
-	jr z, .loop
-	farcall _DudeAutoInput_RightA
-.loop
-	call .RunJumptable
-	call DepositSellTutorial_InterpretJoypad
-	jr c, .loop
-	xor a ; FALSE
-	ld [wPackUsedItem], a
-	ret
-
-.RunJumptable:
-	ld a, [wJumptableIndex]
-	ld hl, .dw
-	call Pack_GetJumptablePointer
-	jp hl
-
-.dw
-; entries correspond to *_POCKET constants
-	dw .Items
-	dw .Balls
-	dw .KeyItems
-	dw .TMHM
-
-.Items:
-	xor a ; ITEM_POCKET
-	ld hl, .ItemsMenuHeader
-	jr .DisplayPocket
-
-.ItemsMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .ItemsMenuData
-	db 1 ; default option
-
-.ItemsMenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP | STATICMENU_CURSOR ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_QUANTITY ; item format
-	dbw 0, wDudeNumItems
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-.KeyItems:
-	ld a, KEY_ITEM_POCKET
-	ld hl, .KeyItemsMenuHeader
-	jr .DisplayPocket
-
-.KeyItemsMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .KeyItemsMenuData
-	db 1 ; default option
-
-.KeyItemsMenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP | STATICMENU_CURSOR ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_NORMAL ; item format
-	dbw 0, wDudeNumKeyItems
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-.TMHM:
-	ld a, TM_HM_POCKET
-	call InitPocket
-	call WaitBGMap
-	farcall TMHMPocket
-	ld a, [wCurItem]
-	ld [wCurItem], a
-	ret
-
-.Balls:
-	ld a, BALL_POCKET
-	ld hl, .BallsMenuHeader
-	jr .DisplayPocket
-
-.BallsMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .BallsMenuData
-	db 1 ; default option
-
-.BallsMenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP | STATICMENU_CURSOR ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_QUANTITY ; item format
-	dbw 0, wDudeNumBalls
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-.DisplayPocket:
-	push hl
-	call InitPocket
-	pop hl
-	call CopyMenuHeader
-	call ScrollingMenu
-	ret
-
-Pack_JumptableNext:
+Pack_InitPocket:
 	ld hl, wJumptableIndex
 	inc [hl]
+	; fallthrough
+
+InitPocket:
+	call ClearPocketList
+	call DrawPocketName
+	jp WaitBGMap
+
+Pack_ScrollPocket:
+; Let the player choose an item from the current pocket with the menu at hl.
+	push hl
+	farcall BagLoadList
+	pop hl
+	call CopyMenuHeader
+	call .GetPosition
+	ld a, [hl]
+	ld [wMenuCursorPosition], a
+	add hl, de
+	ld a, [hl]
+	ld [wMenuScrollPosition], a
+	call ScrollingMenu
+	call .GetPosition
+	ld a, [wMenuCursorY]
+	ld [hl], a
+	add hl, de
+	ld a, [wMenuScrollPosition]
+	ld [hl], a
+	farcall GetBagQuantity ; to wItemQuantity
+	ret
+
+.GetPosition:
+; Point hl to the pocket's cursor, and hl + de to its scroll position.
+	ld a, [wCurPocket]
+	ld e, a
+	ld d, 0
+	ld hl, wPocketCursors
+	add hl, de
+	assert wPocketScrollPositions == wPocketCursors + NUM_POCKETS
+	ld e, NUM_POCKETS
+	ret
+
+Pack_ChangePocket:
+; Go to the pocket on the left or right if the player pressed that way in a. Return carry if so.
+	ld hl, wCurPocket
+	and a ; nc
+	bit B_PAD_LEFT, a
+	jr nz, .left
+	bit B_PAD_RIGHT, a
+	ret z
+	ld a, [hl]
+	inc a
+	cp NUM_POCKETS
+	jr nz, .got_pocket
+	xor a
+	jr .got_pocket
+.left
+	ld a, [hl]
+	and a
+	jr nz, .not_first
+	ld a, NUM_POCKETS
+.not_first
+	dec a
+.got_pocket
+	ld [hl], a
+	ld de, SFX_SWITCH_POCKETS
+	call PlaySFX
+	scf
 	ret
 
 Pack_GetJumptablePointer:
+; Return entry [wJumptableIndex] of the table at hl.
+	ld a, [wJumptableIndex]
+	; fallthrough
+
+Pack_GetPointer:
+; Return entry a of the table at hl.
 	ld e, a
 	ld d, 0
 	add hl, de
@@ -1202,86 +789,24 @@ Pack_PrintTextNoScroll:
 	ret
 
 Pack_InterpretJoypad:
-	ld hl, wMenuJoypad
-	ld a, [wSwitchItem]
-	and a
-	jr nz, .switching_item
-	ld a, [hl]
-	and PAD_A
-	jr nz, .a_button
-	ld a, [hl]
-	and PAD_B
+; Return nc if the player chose an item.
+	ld a, [wMenuJoypad]
+	and a ; nc
+	bit B_PAD_A, a
+	ret nz
+	bit B_PAD_B, a
 	jr nz, .b_button
-	ld a, [hl]
-	and PAD_LEFT
-	jr nz, .d_left
-	ld a, [hl]
-	and PAD_RIGHT
-	jr nz, .d_right
-	ld a, [hl]
-	and PAD_SELECT
-	jr nz, .select
+	call Pack_ChangePocket
+	ccf
+	ret c
+	ld a, PACKSTATE_INITPOCKET
+	ld [wJumptableIndex], a
 	scf
-	ret
-
-.a_button
-	and a
 	ret
 
 .b_button
 	ld a, PACKSTATE_QUITNOSCRIPT
 	ld [wJumptableIndex], a
-	scf
-	ret
-
-.d_left
-	ld a, b
-	ld [wJumptableIndex], a
-	ld [wPackJumptableIndex], a
-	push de
-	ld de, SFX_SWITCH_POCKETS
-	call PlaySFX
-	pop de
-	scf
-	ret
-
-.d_right
-	ld a, c
-	ld [wJumptableIndex], a
-	ld [wPackJumptableIndex], a
-	push de
-	ld de, SFX_SWITCH_POCKETS
-	call PlaySFX
-	pop de
-	scf
-	ret
-
-.select
-	farcall SwitchItemsInBag
-	ld hl, AskItemMoveText
-	call Pack_PrintTextNoScroll
-	scf
-	ret
-
-.switching_item
-	ld a, [hl]
-	and PAD_A | PAD_SELECT
-	jr nz, .place_insert
-	ld a, [hl]
-	and PAD_B
-	jr nz, .end_switch
-	scf
-	ret
-
-.place_insert
-	farcall SwitchItemsInBag
-	ld de, SFX_SWITCH_POKEMON
-	call WaitPlaySFX
-	ld de, SFX_SWITCH_POKEMON
-	call WaitPlaySFX
-.end_switch
-	xor a
-	ld [wSwitchItem], a
 	scf
 	ret
 
@@ -1330,94 +855,19 @@ Pack_InitColors:
 	call DelayFrame
 	ret
 
-ItemsPocketMenuHeader:
+PocketMenuHeader:
 	db MENU_BACKUP_TILES ; flags
 	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
 	dw .MenuData
 	db 1 ; default option
 
 .MenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP | STATICMENU_CURSOR ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_QUANTITY ; item format
-	dbw 0, wNumItems
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-PC_Mart_ItemsPocketMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .MenuData
-	db 1 ; default option
-
-.MenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_QUANTITY ; item format
-	dbw 0, wNumItems
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-KeyItemsPocketMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .MenuData
-	db 1 ; default option
-
-.MenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP | STATICMENU_CURSOR ; flags
+	db SCROLLINGMENU_ENABLE_RIGHT | SCROLLINGMENU_ENABLE_LEFT | SCROLLINGMENU_ENABLE_FUNCTION3 ; flags
 	db 5, 8 ; rows, columns
 	db SCROLLINGMENU_ITEMS_NORMAL ; item format
-	dbw 0, wNumKeyItems
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-PC_Mart_KeyItemsPocketMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .MenuData
-	db 1 ; default option
-
-.MenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_NORMAL ; item format
-	dbw 0, wNumKeyItems
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-BallsPocketMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .MenuData
-	db 1 ; default option
-
-.MenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP | STATICMENU_CURSOR ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_QUANTITY ; item format
-	dbw 0, wNumBalls
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
-	dba PackNotebook_UpdateItem
-
-PC_Mart_BallsPocketMenuHeader:
-	db MENU_BACKUP_TILES ; flags
-	menu_coords 5, 1, PACK_LIST_RIGHT, TEXTBOX_Y - 1
-	dw .MenuData
-	db 1 ; default option
-
-.MenuData:
-	db STATICMENU_ENABLE_SELECT | STATICMENU_ENABLE_LEFT_RIGHT | STATICMENU_ENABLE_START | STATICMENU_WRAP ; flags
-	db 5, 8 ; rows, columns
-	db SCROLLINGMENU_ITEMS_QUANTITY ; item format
-	dbw 0, wNumBalls
-	dba PlaceMenuItemName
-	dba PlaceMenuItemQuantity
+	dbw 0, wBagListCount
+	dba BagPlaceItemName
+	dba BagPlaceItemQuantity
 	dba PackNotebook_UpdateItem
 
 PackNoItemText: ; unreferenced
@@ -1450,10 +900,6 @@ RegisteredItemText:
 
 CantRegisterText:
 	text_far _CantRegisterText
-	text_end
-
-AskItemMoveText:
-	text_far _AskItemMoveText
 	text_end
 
 PackEmptyText:

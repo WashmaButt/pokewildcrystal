@@ -1855,7 +1855,7 @@ wUnusedPokegearByte:: db
 
 NEXTU
 ; pack
-wPackJumptableIndex:: db
+	ds 1
 wCurPocket:: db
 wPackUsedItem:: db
 
@@ -2194,9 +2194,6 @@ wWildCraftCursor:: db
 wWildCraftScroll:: db
 wWildCraftedItem:: db
 wWildCraftNumber:: db
-; a copy of wNumItems and wItems
-wWildCraftOldItems:: ds 1 + MAX_ITEMS * 2 + 1
-wWildCraftOldItemsEnd::
 
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
@@ -2207,7 +2204,14 @@ wReadySlot:: db ; READY_*
 wReadyIconSpecies:: db
 wReadyListCount:: db
 ; an item or a Pokemon and its READY_LIST_*, or only a field move
-wReadyList:: ds (PARTY_LENGTH + MAX_KEY_ITEMS + 1) * 2 + 1
+wReadyList:: ds (PARTY_LENGTH + NUM_SELECTABLE_ITEMS + 1) * 2 + 1
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
+; the items in the current pocket of the bag (see engine/items/bag.asm)
+wBagListCount:: db
+wBagList:: ds MAX_POCKET_ITEMS + 1
 
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
@@ -2574,8 +2578,6 @@ wStringBuffer5:: ds STRING_BUFFER_LENGTH
 
 wBattleMenuCursorPosition:: db
 
-	ds 1
-
 wCurBattleMon::
 ; index of the player's mon currently in battle (0-5)
 	db
@@ -2584,19 +2586,9 @@ wCurMoveNum:: db
 
 wLastPocket:: db
 
-wPCItemsCursor::        db
-wPartyMenuCursor::      db
-wItemsPocketCursor::    db
-wKeyItemsPocketCursor:: db
-wBallsPocketCursor::    db
-wTMHMPocketCursor::     db
-
-wPCItemsScrollPosition::        db
-	ds 1
-wItemsPocketScrollPosition::    db
-wKeyItemsPocketScrollPosition:: db
-wBallsPocketScrollPosition::    db
-wTMHMPocketScrollPosition::     db
+wPartyMenuCursor:: db
+wPocketCursors:: ds NUM_POCKETS
+wPocketScrollPositions:: ds NUM_POCKETS
 
 wSwitchMon::
 wSwitchItem::
@@ -3129,16 +3121,6 @@ wOTPartyMon{d:n}Nickname:: ds MON_NAME_LENGTH
 endr
 wOTPartyDataEnd::
 
-NEXTU
-; catch tutorial dude pack
-wDudeNumItems:: db
-wDudeItems:: ds 2 * 4 + 1
-
-wDudeNumKeyItems:: db
-wDudeKeyItems:: ds 18 + 1
-
-wDudeNumBalls:: db
-wDudeBalls:: ds 2 * 4 + 1
 ENDU
 
 ENDU
@@ -3352,19 +3334,11 @@ wBadges::
 wJohtoBadges:: flag_array NUM_JOHTO_BADGES
 wKantoBadges:: flag_array NUM_KANTO_BADGES
 
+; the bag (see engine/items/items.asm)
+wBagQuantities:: ds NUM_ITEMS ; of every item, from item 1
 wTMsHMs:: ds NUM_TMS + NUM_HMS
-
-wNumItems:: db
-wItems:: ds MAX_ITEMS * 2 + 1
-
-wNumKeyItems:: db
-wKeyItems:: ds MAX_KEY_ITEMS + 1
-
-wNumBalls:: db
-wBalls:: ds MAX_BALLS * 2 + 1
-
-wNumPCItems:: db
-wPCItems:: ds MAX_PC_ITEMS * 2 + 1
+	ds OLD_BAG_LENGTH - (NUM_ITEMS + NUM_TMS + NUM_HMS)
+	assert @ - wBagQuantities == OLD_BAG_LENGTH
 
 wPokegearFlags::
 ; bit 0: map
@@ -3375,7 +3349,7 @@ wPokegearFlags::
 	db
 wRadioTuningKnob:: db
 wLastDexMode:: db
-	ds 1
+wBagVersion:: db ; BAG_VERSION, or 0 in older saves
 	ds 2
 
 wPlayerState:: db

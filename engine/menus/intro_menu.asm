@@ -118,17 +118,8 @@ _ResetWRAM:
 
 	farcall WildClearHomes
 
-	ld hl, wNumItems
-	call .InitList
-
-	ld hl, wNumKeyItems
-	call .InitList
-
-	ld hl, wNumBalls
-	call .InitList
-
-	ld hl, wNumPCItems
-	call .InitList
+	ld a, BAG_VERSION
+	ld [wBagVersion], a ; the bag is already empty
 
 	xor a
 	ld [wRoamMon1Species], a
@@ -334,7 +325,6 @@ Continue:
 	call DelayFrames
 	farcall JumpRoamMons
 	farcall CopyMysteryGiftReceivedDecorationsToPC
-	farcall RemoveMoveItems
 	ld a, [wSpawnAfterChampion]
 	cp SPAWN_LANCE
 	jr z, .SpawnAfterE4

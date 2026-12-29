@@ -469,6 +469,7 @@ TryLoadSaveFile:
 	call VerifyChecksum
 	jr nz, .backup
 	call LoadPlayerData
+	farcall BagUpdateOldSave
 	call LoadPokemonData
 	call LoadBox
 	farcall WildLoadHomes
@@ -487,6 +488,7 @@ TryLoadSaveFile:
 	call VerifyBackupChecksum
 	jr nz, .corrupt
 	call LoadBackupPlayerData
+	farcall BagUpdateOldSave
 	call LoadBackupPokemonData
 	call LoadBox
 	farcall WildLoadHomes

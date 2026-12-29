@@ -1,458 +1,93 @@
+; The bag has room for every item: wBagQuantities has how many of each the player has. TMs and HMs
+; follow in wTMsHMs. engine/items/bag.asm lists the items of a pocket.
+
 _ReceiveItem::
-	call DoesHLEqualNumItems
-	jp nz, PutItemInPocket
-	push hl
+; Add [wItemQuantityChange] of item [wCurItem] to the bag. Return carry if there was room.
+	call GetBagItem
+	ret nc
 	call CheckItemPocket
-	pop de
 	ld a, [wItemAttributeValue]
-	dec a
-	ld hl, .Pockets
-	rst JumpTable
+	cp KEY_ITEM
+	jr nz, .not_key_item
+	ld [hl], 1
+	scf
 	ret
-
-.Pockets:
-; entries correspond to item types
-	dw .Item
-	dw .KeyItem
-	dw .Ball
-	dw .TMHM
-
-.Item:
-	ld h, d
-	ld l, e
-	jp PutItemInPocket
-
-.KeyItem:
-	ld h, d
-	ld l, e
-	jp ReceiveKeyItem
-
-.Ball:
-	ld hl, wNumBalls
-	jp PutItemInPocket
-
-.TMHM:
-	ld h, d
-	ld l, e
-	ld a, [wCurItem]
-	ld c, a
-	call GetTMHMNumber
-	jp ReceiveTMHM
+.not_key_item
+	ld a, [wItemQuantityChange]
+	add [hl]
+	jr c, .full
+	cp MAX_ITEM_STACK + 1
+	ret nc
+	ld [hl], a
+	ret ; carry
+.full
+	and a
+	ret
 
 _TossItem::
-	call DoesHLEqualNumItems
-	jr nz, .remove
-	push hl
+; Remove [wItemQuantityChange] of item [wCurItem] from the bag, and return how many are left in
+; [wItemQuantity]. Return carry if there were enough.
+	call GetBagItem
+	ret nc
 	call CheckItemPocket
-	pop de
 	ld a, [wItemAttributeValue]
-	dec a
-	ld hl, .Pockets
-	rst JumpTable
+	cp KEY_ITEM
+	ld b, 1
+	jr z, .got_quantity
+	ld a, [wItemQuantityChange]
+	ld b, a
+.got_quantity
+	ld a, [hl]
+	sub b
+	jr c, .not_enough
+	ld [hl], a
+	ld [wItemQuantity], a
+	scf
 	ret
-
-.Pockets:
-; entries correspond to item types
-	dw .Item
-	dw .KeyItem
-	dw .Ball
-	dw .TMHM
-
-.Ball:
-	ld hl, wNumBalls
-	jp RemoveItemFromPocket
-
-.TMHM:
-	ld h, d
-	ld l, e
-	ld a, [wCurItem]
-	ld c, a
-	call GetTMHMNumber
-	jp TossTMHM
-
-.KeyItem:
-	ld h, d
-	ld l, e
-	jp TossKeyItem
-
-.Item:
-	ld h, d
-	ld l, e
-
-.remove
-	jp RemoveItemFromPocket
+.not_enough
+	and a
+	ret
 
 _CheckItem::
-	call DoesHLEqualNumItems
-	jr nz, .nope
-	push hl
-	call CheckItemPocket
-	pop de
-	ld a, [wItemAttributeValue]
-	dec a
-	ld hl, .Pockets
-	rst JumpTable
+; Return carry if item [wCurItem] is in the bag.
+	call GetBagQuantity
+	and a
+	ret z
+	scf
 	ret
 
-.Pockets:
-; entries correspond to item types
-	dw .Item
-	dw .KeyItem
-	dw .Ball
-	dw .TMHM
+GetBagQuantity:
+; Return in a, b and [wItemQuantity] how many of item [wCurItem] are in the bag. Preserves de.
+	call GetBagItem
+	ld a, 0
+	jr nc, .got_quantity
+	ld a, [hl]
+.got_quantity
+	ld b, a
+	ld [wItemQuantity], a
+	ret
 
-.Ball:
-	ld hl, wNumBalls
-	jp CheckTheItem
-
-.TMHM:
-	ld h, d
-	ld l, e
+GetBagItem:
+; Point hl to the quantity of item [wCurItem]. Return carry if there is such an item.
+; Preserves de.
 	ld a, [wCurItem]
+	and a
+	ret z
+	cp TM01
+	jr c, .got_number
 	ld c, a
 	call GetTMHMNumber
-	jp CheckTMHM
-
-.KeyItem:
-	ld h, d
-	ld l, e
-	jp CheckKeyItems
-
-.Item:
-	ld h, d
-	ld l, e
-
-.nope
-	jp CheckTheItem
-
-DoesHLEqualNumItems:
-	ld a, l
-	cp LOW(wNumItems)
-	ret nz
-	ld a, h
-	cp HIGH(wNumItems)
-	ret
-
-GetPocketCapacity:
-	ld c, MAX_ITEMS
-	ld a, e
-	cp LOW(wNumItems)
-	jr nz, .not_bag
-	ld a, d
-	cp HIGH(wNumItems)
-	ret z
-
-.not_bag
-	ld c, MAX_PC_ITEMS
-	ld a, e
-	cp LOW(wNumPCItems)
-	jr nz, .not_pc
-	ld a, d
-	cp HIGH(wNumPCItems)
-	ret z
-
-.not_pc
-	ld c, MAX_BALLS
-	ret
-
-PutItemInPocket:
-	ld d, h
-	ld e, l
-	inc hl
-	ld a, [wCurItem]
-	ld c, a
-	ld b, 0
-.loop
-	ld a, [hli]
-	cp -1
-	jr z, .terminator
-	cp c
-	jr nz, .next
-	ld a, MAX_ITEM_STACK
-	sub [hl]
-	add b
-	ld b, a
-	ld a, [wItemQuantityChange]
-	cp b
-	jr z, .ok
-	jr c, .ok
-
-.next
-	inc hl
-	jr .loop
-
-.terminator
-	call GetPocketCapacity
-	ld a, [de]
-	cp c
-	jr c, .ok
-	and a
-	ret
-
-.ok
-	ld h, d
-	ld l, e
-	ld a, [wCurItem]
-	ld c, a
-	ld a, [wItemQuantityChange]
-	ld [wItemQuantity], a
-.loop2
-	inc hl
-	ld a, [hli]
-	cp -1
-	jr z, .terminator2
-	cp c
-	jr nz, .loop2
-	ld a, [wItemQuantity]
-	add [hl]
-	cp MAX_ITEM_STACK + 1
-	jr nc, .newstack
-	ld [hl], a
-	jr .done
-
-.newstack
-	ld [hl], MAX_ITEM_STACK
-	sub MAX_ITEM_STACK
-	ld [wItemQuantity], a
-	jr .loop2
-
-.terminator2
-	dec hl
-	ld a, [wCurItem]
-	ld [hli], a
-	ld a, [wItemQuantity]
-	ld [hli], a
-	ld [hl], -1
-	ld h, d
-	ld l, e
-	inc [hl]
-
-.done
-	scf
-	ret
-
-RemoveItemFromPocket:
-	ld d, h
-	ld e, l
-	ld a, [hli]
-	ld c, a
-	ld a, [wCurItemQuantity]
-	cp c
-	jr nc, .ok ; memory
-	ld c, a
-	ld b, 0
-	add hl, bc
-	add hl, bc
-	ld a, [wCurItem]
-	cp [hl]
-	inc hl
-	jr z, .skip
-	ld h, d
-	ld l, e
-	inc hl
-
-.ok
-	ld a, [wCurItem]
-	ld b, a
-.loop
-	ld a, [hli]
-	cp b
-	jr z, .skip
-	cp -1
-	jr z, .nope
-	inc hl
-	jr .loop
-
-.skip
-	ld a, [wItemQuantityChange]
-	ld b, a
-	ld a, [hl]
-	sub b
-	jr c, .nope
-	ld [hl], a
-	ld [wItemQuantity], a
-	and a
-	jr nz, .yup
-	dec hl
-	ld b, h
-	ld c, l
-	inc hl
-	inc hl
-.loop2
-	ld a, [hli]
-	ld [bc], a
-	inc bc
-	cp -1
-	jr nz, .loop2
-	ld h, d
-	ld l, e
-	dec [hl]
-
-.yup
-	scf
-	ret
-
-.nope
-	and a
-	ret
-
-CheckTheItem:
-	ld a, [wCurItem]
-	ld c, a
-.loop
-	inc hl
-	ld a, [hli]
-	cp -1
-	jr z, .done
-	cp c
-	jr nz, .loop
-	scf
-	ret
-
-.done
-	and a
-	ret
-
-ReceiveKeyItem:
-	ld hl, wNumKeyItems
-	ld a, [hli]
-	cp MAX_KEY_ITEMS
-	jr nc, .nope
-	ld c, a
-	ld b, 0
-	add hl, bc
-	ld a, [wCurItem]
-	ld [hli], a
-	ld [hl], -1
-	ld hl, wNumKeyItems
-	inc [hl]
-	scf
-	ret
-
-.nope
-	and a
-	ret
-
-TossKeyItem:
-	ld a, [wCurItemQuantity]
-	ld e, a
-	ld d, 0
-	ld hl, wNumKeyItems
-	ld a, [hl]
-	cp e
-	jr nc, .ok
-	call .Toss
+	ld a, c
+	cp NUM_TMS + NUM_HMS + 1
 	ret nc
-	jr .ok2
-
-.ok
-	dec [hl]
-	inc hl
-	add hl, de
-
-.ok2
-	ld d, h
-	ld e, l
-	inc hl
-.loop
-	ld a, [hli]
-	ld [de], a
-	inc de
-	cp -1
-	jr nz, .loop
-	scf
-	ret
-
-.Toss:
-	ld hl, wNumKeyItems
-	ld a, [wCurItem]
-	ld c, a
-.loop3
-	inc hl
-	ld a, [hl]
-	cp c
-	jr z, .ok3
-	cp -1
-	jr nz, .loop3
-	xor a
-	ret
-
-.ok3
-	ld a, [wNumKeyItems]
+	assert wTMsHMs == wBagQuantities + NUM_ITEMS
+	add NUM_ITEMS
+.got_number
 	dec a
-	ld [wNumKeyItems], a
-	scf
-	ret
-
-CheckKeyItems:
-	ld a, [wCurItem]
 	ld c, a
-	ld hl, wKeyItems
-.loop
-	ld a, [hli]
-	cp c
-	jr z, .done
-	cp -1
-	jr nz, .loop
-	and a
-	ret
-
-.done
-	scf
-	ret
-
-ReceiveTMHM:
-	dec c
 	ld b, 0
-	ld hl, wTMsHMs
+	ld hl, wBagQuantities
 	add hl, bc
-	ld a, [wItemQuantityChange]
-	add [hl]
-	cp MAX_ITEM_STACK + 1
-	jr nc, .toomany
-	ld [hl], a
-	scf
-	ret
-
-.toomany
-	and a
-	ret
-
-TossTMHM:
-	dec c
-	ld b, 0
-	ld hl, wTMsHMs
-	add hl, bc
-	ld a, [wItemQuantityChange]
-	ld b, a
-	ld a, [hl]
-	sub b
-	jr c, .nope
-	ld [hl], a
-	ld [wItemQuantity], a
-	jr nz, .yup
-	ld a, [wTMHMPocketScrollPosition]
-	and a
-	jr z, .yup
-	dec a
-	ld [wTMHMPocketScrollPosition], a
-
-.yup
-	scf
-	ret
-
-.nope
-	and a
-	ret
-
-CheckTMHM:
-	dec c
-	ld b, $0
-	ld hl, wTMsHMs
-	add hl, bc
-	ld a, [hl]
-	and a
-	ret z
 	scf
 	ret
 
@@ -470,24 +105,6 @@ GetTMHMNumber::
 .done
 	sub TM01
 	inc a
-	ld c, a
-	ret
-
-GetNumberedTMHM:
-; Return the item id of a TM/HM by number c.
-	ld a, c
-; Skip any gaps.
-	cp ITEM_C3 - (TM01 - 1)
-	jr c, .done
-	cp ITEM_DC - (TM01 - 1) - 1
-	jr c, .skip_one
-; skip two
-	inc a
-.skip_one
-	inc a
-.done
-	add TM01
-	dec a
 	ld c, a
 	ret
 

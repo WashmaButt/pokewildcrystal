@@ -497,7 +497,6 @@ WildTakeLoot:
 	ld [wItemQuantityChange], a
 	ld a, b
 	ld [wCurItem], a
-	ld hl, wNumItems
 	jp ReceiveItem
 
 WildGetHarvestNames:
@@ -1154,7 +1153,8 @@ WildDugUpFossilText:
 	done
 
 WildHarvestPackIsFullText:
-	text "The PACK is full…"
+	text "You can't carry"
+	line "more than 99."
 	done
 
 WildPickedApricornText:

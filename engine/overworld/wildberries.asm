@@ -423,7 +423,6 @@ WildPickBerries:
 	add '0'
 	ld [hli], a
 	ld [hl], '@'
-	ld hl, wNumItems
 	call ReceiveItem
 	ld a, TRUE
 	jr c, .done

@@ -880,24 +880,11 @@ BattleTower_GiveReward:
 	ld a, [sBattleTowerReward]
 	call CloseSRAM
 	ld [wScriptVar], a
-	ld hl, wNumItems
-	ld a, [hli]
-	cp MAX_ITEMS
-	ret c
-	ld b, MAX_ITEMS
-	ld a, [wScriptVar]
-	ld c, a
-.loop
-	ld a, [hli]
-	cp c
-	jr nz, .next
-	ld a, [hl]
+	ld [wCurItem], a
+	farcall GetBagQuantity
+	ld a, b
 	cp MAX_ITEM_STACK - BATTLETOWER_REWARD_QUANTITY + 1
 	ret c
-.next
-	inc hl
-	dec b
-	jr nz, .loop
 	ld a, POTION
 	ld [wScriptVar], a
 	ret
@@ -1216,7 +1203,6 @@ BattleTowerAction_EggTicket:
 	ld [wScriptVar], a
 	ld a, EGG_TICKET
 	ld [wCurItem], a
-	ld hl, wNumItems
 	call CheckItem
 	ret nc
 	ld a, [wPartyCount]
@@ -1263,7 +1249,6 @@ endr
 	ld [wItemQuantityChange], a
 	ld a, -1
 	ld [wCurItemQuantity], a
-	ld hl, wNumItems
 	call TossItem
 	ld a, TRUE
 	ld [wScriptVar], a

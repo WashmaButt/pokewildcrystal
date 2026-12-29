@@ -376,7 +376,6 @@ WildShakeTree:
 	ld [wCurItem], a
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	ret nc
 	ld a, [wCurItem]

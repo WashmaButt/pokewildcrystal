@@ -224,10 +224,8 @@ _PutItemInPocketText::
 	prompt
 
 _PocketIsFullText::
-	text "The @"
-	text_ram wStringBuffer3
-	text_start
-	line "is full…"
+	text "You can't carry"
+	line "more of that…"
 	prompt
 
 _SeerSeeAllText::

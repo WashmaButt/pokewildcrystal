@@ -1,87 +1,3 @@
-HasNoItems:
-	ld a, [wNumItems]
-	and a
-	ret nz
-	ld a, [wNumKeyItems]
-	and a
-	ret nz
-	ld a, [wNumBalls]
-	and a
-	ret nz
-	ld hl, wTMsHMs
-	ld b, NUM_TMS + NUM_HMS
-.loop
-	ld a, [hli]
-	and a
-	jr nz, .done
-	dec b
-	jr nz, .loop
-	scf
-	ret
-.done
-	and a
-	ret
-
-TossItemFromPC:
-	push de
-	call PartyMonItemName
-	farcall _CheckTossableItem
-	ld a, [wItemAttributeValue]
-	and a
-	jr nz, .key_item
-	ld hl, .ItemsTossOutHowManyText
-	call MenuTextbox
-	farcall SelectQuantityToToss
-	push af
-	call CloseWindow
-	call ExitMenu
-	pop af
-	jr c, .quit
-	ld hl, .ItemsThrowAwayText
-	call MenuTextbox
-	call YesNoBox
-	push af
-	call ExitMenu
-	pop af
-	jr c, .quit
-	pop hl
-	ld a, [wCurItemQuantity]
-	call TossItem
-	call PartyMonItemName
-	ld hl, .ItemsDiscardedText
-	call MenuTextbox
-	call ExitMenu
-	and a
-	ret
-
-.key_item
-	call .CantToss
-.quit
-	pop hl
-	scf
-	ret
-
-.ItemsTossOutHowManyText:
-	text_far _ItemsTossOutHowManyText
-	text_end
-
-.ItemsThrowAwayText:
-	text_far _ItemsThrowAwayText
-	text_end
-
-.ItemsDiscardedText:
-	text_far _ItemsDiscardedText
-	text_end
-
-.CantToss:
-	ld hl, .ItemsTooImportantText
-	call MenuTextboxBackup
-	ret
-
-.ItemsTooImportantText:
-	text_far _ItemsTooImportantText
-	text_end
-
 CantUseItem:
 	ld hl, ItemsOakWarningText
 	call MenuTextboxWaitButton
@@ -268,10 +184,6 @@ GiveTakePartyMonItem:
 	and a
 	jr z, .quit
 
-	ld a, [wCurPocket]
-	cp KEY_ITEM_POCKET
-	jr z, .next
-
 	call CheckTossableItem
 	ld a, [wItemAttributeValue]
 	and a
@@ -454,13 +366,11 @@ GetPartyItemLocation:
 ReceiveItemFromPokemon:
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	jp ReceiveItem
 
 GiveItemToPokemon:
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	jp TossItem
 
 StartMenuYesNo:

@@ -322,7 +322,6 @@ WildCanMakeGSBall::
 WildHasGSBall:
 	ld a, GS_BALL
 	ld [wCurItem], a
-	ld hl, wNumItems
 	jp CheckItem
 
 WildShrineScript:

@@ -38,18 +38,27 @@ DEF NO_LIMITS EQU 0
 
 ; pack pockets
 	const_def
-	const ITEM_POCKET     ; 0
-	const BALL_POCKET     ; 1
-	const KEY_ITEM_POCKET ; 2
-	const TM_HM_POCKET    ; 3
+	const MEDICINE_POCKET  ; 0
+	const BALL_POCKET      ; 1
+	const BERRY_POCKET     ; 2
+	const MATERIAL_POCKET  ; 3
+	const OTHER_POCKET     ; 4
+	const KEY_ITEM_POCKET  ; 5
 DEF NUM_POCKETS EQU const_value
 
-DEF MAX_ITEMS     EQU 20
-DEF MAX_BALLS     EQU 12
-DEF MAX_KEY_ITEMS EQU 25
-DEF MAX_PC_ITEMS  EQU 50
+DEF MAX_POCKET_ITEMS EQU 80 ; in the list of a pocket; there are fewer kinds, except for TMs
+
+; the bag of saves from before it had room for every item
+DEF BAG_VERSION       EQU 1
+DEF OLD_MAX_ITEMS     EQU 20
+DEF OLD_MAX_BALLS     EQU 12
+DEF OLD_MAX_KEY_ITEMS EQU 25
+DEF OLD_MAX_PC_ITEMS  EQU 50
+DEF OLD_BAG_LENGTH    EQU NUM_TMS + NUM_HMS + (2 + OLD_MAX_ITEMS * 2) + (2 + OLD_MAX_KEY_ITEMS) + (2 + OLD_MAX_BALLS * 2) + (2 + OLD_MAX_PC_ITEMS * 2)
 
 DEF MAX_ITEM_STACK EQU 99
+
+DEF NUM_SELECTABLE_ITEMS EQU 25 ; at most, for the SELECT menu
 
 ; mail
 DEF MAIL_LINE_LENGTH      EQU $10

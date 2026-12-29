@@ -55,7 +55,6 @@ FindAnotherRepel:
 
 .Check:
 	ld [wCurItem], a
-	ld hl, wNumItems
 	jp CheckItem
 
 UseAnotherRepel:

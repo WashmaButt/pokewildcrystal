@@ -93,6 +93,8 @@ DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and
 </tr>
 </table>
 
+The bag has room for every item, up to 99 of each. It sorts them by itself into medicine, balls, berries, materials, other items and key items.
+
 Your Pokémon help you get around, whatever moves they know: depending on their species and type, they can let you ride, fly, surf or dive, light up the night, or keep wild Pokémon away.
 
 ## Legendary Pokémon

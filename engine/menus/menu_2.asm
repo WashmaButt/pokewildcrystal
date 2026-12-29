@@ -221,7 +221,6 @@ FindApricornsInBag:
 	jr z, .done
 	push hl
 	ld [wCurItem], a
-	ld hl, wNumItems
 	call CheckItem
 	pop hl
 	jr nc, .nope
