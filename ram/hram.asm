@@ -5,13 +5,7 @@ hFarByte::
 hTempBank:: db
 hSRAMBank:: db
 
-hRTCDayHi::   db
-hRTCDayLo::   db
-hRTCHours::   db
-hRTCMinutes:: db
-hRTCSeconds:: db
-
-	ds 2
+	ds 7
 
 hHours:: db
 	ds 1
@@ -173,7 +167,7 @@ hSystemBooted:: db
 if DEF(_DEBUG)
 hDebugRoomMenuPage::
 endc
-hClockResetTrigger:: db
+	ds 1
 
 	ds 19
 

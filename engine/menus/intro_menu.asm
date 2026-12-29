@@ -12,33 +12,6 @@ Intro_MainMenu:
 IntroMenu_DummyFunction: ; unreferenced
 	ret
 
-PrintDayOfWeek:
-	push de
-	ld hl, .Days
-	ld a, b
-	call GetNthString
-	ld d, h
-	ld e, l
-	pop hl
-	call PlaceString
-	ld h, b
-	ld l, c
-	ld de, .Day
-	call PlaceString
-	ret
-
-.Days:
-	db "SUN@"
-	db "MON@"
-	db "TUES@"
-	db "WEDNES@"
-	db "THURS@"
-	db "FRI@"
-	db "SATUR@"
-
-.Day:
-	db "DAY@"
-
 NewGame_ClearTilemapEtc:
 	xor a
 	ldh [hMapAnims], a
@@ -348,12 +321,6 @@ Continue:
 	jr .FailToLoad
 
 .Check1Pass:
-	call Continue_CheckRTC_RestartClock
-	jr nc, .Check2Pass
-	call CloseWindow
-	jr .FailToLoad
-
-.Check2Pass:
 	ld a, $8
 	ld [wMusicFade], a
 	ld a, LOW(MUSIC_NONE)
@@ -367,7 +334,6 @@ Continue:
 	call DelayFrames
 	farcall JumpRoamMons
 	farcall CopyMysteryGiftReceivedDecorationsToPC
-	farcall ClockContinue
 	farcall RemoveMoveItems
 	ld a, [wSpawnAfterChampion]
 	cp SPAWN_LANCE
@@ -420,21 +386,6 @@ ConfirmContinue:
 .PressA:
 	ret
 
-Continue_CheckRTC_RestartClock:
-	call CheckRTCStatus
-	and RTC_RESET
-	jr z, .pass
-	farcall RestartClock
-	ld a, c
-	and a
-	jr z, .pass
-	scf
-	ret
-
-.pass
-	xor a
-	ret
-
 FinishContinueFunction:
 .loop
 	xor a
@@ -456,17 +407,8 @@ FinishContinueFunction:
 	jr .loop
 
 DisplaySaveInfoOnContinue:
-	call CheckRTCStatus
-	and RTC_RESET
-	jr z, .clock_ok
 	lb de, 4, 8
-	call DisplayContinueDataWithRTCError
-	ret
-
-.clock_ok
-	lb de, 4, 8
-	call DisplayNormalContinueData
-	ret
+	jr DisplayNormalContinueData
 
 DisplaySaveInfoOnSave:
 	lb de, 4, 0
@@ -476,14 +418,6 @@ DisplayNormalContinueData:
 	call Continue_LoadMenuHeader
 	call Continue_DisplayDexPlayerName
 	call Continue_PrintGameTime
-	call LoadFontsExtra
-	call UpdateSprites
-	ret
-
-DisplayContinueDataWithRTCError:
-	call Continue_LoadMenuHeader
-	call Continue_DisplayDexPlayerName
-	call Continue_UnknownGameTime
 	call LoadFontsExtra
 	call UpdateSprites
 	ret
@@ -552,16 +486,6 @@ Continue_PrintGameTime:
 	add hl, de
 	call Continue_DisplayGameTime
 	ret
-
-Continue_UnknownGameTime:
-	decoord 9, 6, 0
-	add hl, de
-	ld de, .three_question_marks
-	call PlaceString
-	ret
-
-.three_question_marks
-	db " ???@"
 
 Continue_DisplayPokedexNumCaught:
 	ld a, [wStatusFlags]
@@ -920,7 +844,6 @@ Intro_PlacePlayerSprite:
 	const TITLESCREENOPTION_DELETE_SAVE_DATA
 	const TITLESCREENOPTION_RESTART
 	const TITLESCREENOPTION_UNUSED
-	const TITLESCREENOPTION_RESET_CLOCK
 DEF NUM_TITLESCREENOPTIONS EQU const_value
 
 IntroSequence:
@@ -984,7 +907,6 @@ StartTitleScreen:
 	dw DeleteSaveData
 	dw IntroSequence
 	dw IntroSequence
-	dw ResetClock
 
 .TitleScreen:
 	farcall _TitleScreen
@@ -1121,38 +1043,7 @@ TitleScreenMain:
 	cp  PAD_UP + PAD_B + PAD_SELECT
 	jr z, .delete_save_data
 
-; To bring up the clock reset dialog:
-
-; Hold Down + B + Select to initiate the sequence.
-	ldh a, [hClockResetTrigger]
-	cp $34
-	jr z, .check_clock_reset
-
-	ld a, [hl]
-	and PAD_DOWN + PAD_B + PAD_SELECT
-	cp  PAD_DOWN + PAD_B + PAD_SELECT
-	jr nz, .check_start
-
-	ld a, $34
-	ldh [hClockResetTrigger], a
-	jr .check_start
-
-; Keep Select pressed, and hold Left + Up.
-; Then let go of Select.
-.check_clock_reset
-	bit B_PAD_SELECT, [hl]
-	jr nz, .check_start
-
-	xor a
-	ldh [hClockResetTrigger], a
-
-	ld a, [hl]
-	and PAD_LEFT + PAD_UP
-	cp  PAD_LEFT + PAD_UP
-	jr z, .reset_clock
-
 ; Press Start or A to start the game.
-.check_start
 	ld a, [hl]
 	and PAD_START | PAD_A
 	jr nz, .incave
@@ -1189,15 +1080,6 @@ TitleScreenMain:
 	inc [hl]
 	ret
 
-.reset_clock
-	ld a, TITLESCREENOPTION_RESET_CLOCK
-	ld [wTitleScreenSelectedOption], a
-
-; Return to the intro sequence.
-	ld hl, wJumptableIndex
-	set JUMPTABLE_EXIT_F, [hl]
-	ret
-
 TitleScreenEnd:
 ; Wait until the music is done fading.
 
@@ -1218,10 +1100,6 @@ TitleScreenEnd:
 
 DeleteSaveData:
 	farcall _DeleteSaveData
-	jp Init
-
-ResetClock:
-	farcall _ResetClock
 	jp Init
 
 UpdateTitleTrailSprite: ; unreferenced

@@ -69,7 +69,7 @@ WildIsLegendBack:
 	add 2
 	sub b
 	jr nc, .got_days
-	add 20 * 7 ; wCurDay is never more than that
+	add CLOCK_DAY_CYCLE ; wCurDay is never more than that
 .got_days
 	pop bc
 	cp WILD_LEGEND_DAYS

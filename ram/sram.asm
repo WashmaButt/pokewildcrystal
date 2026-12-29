@@ -49,8 +49,7 @@ sBackupMysteryGiftItemEnd::
 
 	ds $30
 
-sRTCStatusFlags:: db
-	ds 7
+	ds 8
 sLuckyNumberDay:: db
 sLuckyIDNumber::  dw
 

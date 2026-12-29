@@ -25,31 +25,6 @@ _OakText7::
 	line "later!"
 	done
 
-_ClockTimeMayBeWrongText::
-	text "The clock's time"
-	line "may be wrong."
-
-	para "Please reset the"
-	line "time."
-	prompt
-
-_ClockSetWithControlPadText::
-	text "Set with the"
-	line "Control Pad."
-
-	para "Confirm: A Button"
-	line "Cancel:  B Button"
-	done
-
-_ClockIsThisOKText::
-	text "Is this OK?"
-	done
-
-_ClockHasResetText::
-	text "The clock has been"
-	line "reset."
-	done
-
 _LinkTimeoutText::
 	text "Too much time has"
 	line "elapsed. Please"
@@ -884,25 +859,6 @@ _PhoneThankYouText::
 
 _SpaceSpaceColonText:: ; unreferenced
 	text "  :"
-	done
-
-_PasswordAskResetText::
-	text "Password OK."
-	line "Select CONTINUE &"
-	cont "reset settings."
-	prompt
-
-_PasswordWrongText::
-	text "Wrong password!"
-	prompt
-
-_PasswordAskResetClockText::
-	text "Reset the clock?"
-	done
-
-_PasswordAskEnterText::
-	text "Please enter the"
-	line "password."
 	done
 
 _ClearAllSaveDataText::

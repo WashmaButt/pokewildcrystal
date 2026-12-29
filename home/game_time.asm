@@ -36,6 +36,8 @@ GameTimer::
 	bit GAME_TIMER_COUNTING_F, [hl]
 	ret z
 
+	call TickClock
+
 ; Is the timer already capped?
 	ld hl, wGameTimeCap
 	bit GAME_TIME_CAPPED, [hl]

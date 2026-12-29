@@ -793,12 +793,9 @@ WildTryCampfire::
 	done
 
 WildSleep:
-; Set the time to the next morning or night, and load the palettes for it. The clock itself
-; keeps going, like when the player sets the time.
+; Set the time to the next morning or night, and load the palettes for it.
 	call UpdateTime
 	ld a, [wCurDay]
-	ld c, 7
-	call SimpleDivide
 	ld c, a
 	ldh a, [hHours]
 	ld b, WILD_WAKE_UP_HOUR
@@ -809,6 +806,10 @@ WildSleep:
 	jr c, .got_hour
 	ld b, WILD_WAKE_UP_HOUR
 	inc c ; the next day
+	ld a, c
+	cp CLOCK_DAY_CYCLE
+	jr c, .got_hour
+	ld c, 0
 .got_hour
 	ld hl, wStringBuffer2
 	ld a, c
