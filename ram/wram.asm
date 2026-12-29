@@ -2060,7 +2060,7 @@ wOBP1:: db
 
 wBattleAfterAnim:: db
 
-wWildVolcanoColors:: db ; WILD_VOLCANO_*_F
+wWildColors:: db ; WILD_VOLCANO_*_F and what follows
 
 wOptions::
 ; bit 0-2: number of frames to delay when printing text
@@ -3888,6 +3888,14 @@ NEXTU
 	ds $80 * (WILDS_BUFFER_SIZE + 1) ; the surface needs fewer
 wWildNextHashes:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; for wWildNextBlocks
 NEXTU
+; the mixed blocks at the borders of biomes (see engine/overworld/wildborders.asm), once the rows aren't needed
+	ds 2 * 12 tiles ; wWildMonGFX
+wWildMixSkins:: ds NUM_WILDS_MIXES ; the place of each kind of mixed block among the loaded skins
+	ds $80 - NUM_WILDS_MIXES
+wWildMixCodeTiles:: ds $100 ; tile IDs for each WILD_MIX_CODE, or nonzero if it's needed
+wWildMixCodeAttributes:: ds $100
+wWildMixCodes:: ds NUM_WILDS_MIXES * METATILE_WIDTH * METATILE_WIDTH ; the tiles of the mixed blocks
+NEXTU
 ; the world map (see engine/overworld/wildmap.asm); all in one page
 wWildMapElevation:: ds 3 * 3 * 2 ; at each corner of the 8x8-block quarters of an area
 wWildMapRivers:: ds 3 * 3 * 2 ; likewise, the river field plus a quarter of the elevation
@@ -3916,7 +3924,14 @@ ENDU
 ; - address in WildDrawNoiseRow that draws it
 ; - value at the left edge, its change per row
 ; - change per block, its change per row
+UNION
 wWildGenCellState:: ds WILDS_CELL_STATE_SIZE * 7 + 2
+NEXTU
+wWildMixLowerHalves:: ds NUM_WILDS_MIXES ; the grounds of the lower corners of mixed blocks
+ENDU
+wWildNumMixes:: db
+wWildMixColors:: db ; WILD_COLORS_*_F of their grounds
+wWildOldColors:: db ; wWildColors of the last area
 wWildGenStatePointer:: db
 wWildGenLastColumn:: db
 wWildGenSize:: db ; corners in a row or column

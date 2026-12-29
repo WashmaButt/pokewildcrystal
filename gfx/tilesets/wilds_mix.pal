@@ -1,0 +1,5 @@
+; the grounds of the grassland, both forests, the dry biomes and the swamp
+	RGB 22,30,08, 12,20,05, 27,22,09, 22,16,07 ; morn
+	RGB 22,31,10, 12,21,06, 27,23,11, 22,17,08 ; day
+	RGB 09,13,11, 04,09,09, 11,10,11, 09,07,10 ; nite
+	RGB 01,01,00, 00,00,00, 01,01,00, 01,00,00 ; dark

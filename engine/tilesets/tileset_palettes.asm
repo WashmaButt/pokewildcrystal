@@ -73,7 +73,7 @@ LoadSpecialMapPalette:
 .wilds
 	ld hl, WildsPalette
 	call LoadWildsPalette
-	call WildLoadVolcanoColors
+	call WildLoadAreaColors
 	scf
 	ret
 
@@ -243,13 +243,13 @@ NavelRockPalette:
 INCLUDE "gfx/tilesets/navel_rock.pal"
 	assert_table_length NUM_DAYTIMES
 
-WildLoadVolcanoColors::
-; Replace the palettes in wBGPals1 that volcanoes use.
+WildLoadAreaColors::
+; Replace the palettes in wBGPals1 that volcanoes and gradients use.
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wTimeOfDayPal)
 	ldh [rWBK], a
-	ld a, [wWildVolcanoColors]
+	ld a, [wWildColors]
 	ld b, a
 	ld a, [wTimeOfDayPal]
 	maskbits NUM_DAYTIMES
@@ -257,7 +257,31 @@ WildLoadVolcanoColors::
 	ld a, BANK(wBGPals1)
 	ldh [rWBK], a
 	bit WILD_VOLCANO_LAVA_F, b
+	push bc
 	call nz, .Load
+	pop bc
+	ld a, b
+	and WILD_MIX_PALETTE
+	cp PAL_BG_TEXT << 4
+	jr z, .done ; there is none
+	rrca
+	assert 1 palettes == 1 << 3
+	add LOW(wBGPals1)
+	ld e, a
+	adc HIGH(wBGPals1)
+	sub e
+	ld d, a
+	ld a, c
+	add a
+	add a
+	add a
+	ld c, a
+	ld b, 0
+	ld hl, WildsMixPalettes
+	add hl, bc
+	ld c, 1 palettes
+	call CopyBytes
+.done
 	pop af
 	ldh [rWBK], a
 	ret
@@ -293,6 +317,11 @@ WildLoadVolcanoColors::
 WildsVolcanoPalettes:
 	table_width 2 palettes
 INCLUDE "gfx/tilesets/wilds_volcano.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsMixPalettes:
+	table_width 1 palettes
+INCLUDE "gfx/tilesets/wilds_mix.pal"
 	assert_table_length NUM_DAYTIMES
 
 WildsPalette:

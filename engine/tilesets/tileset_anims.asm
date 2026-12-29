@@ -354,8 +354,8 @@ AnimateWildsShallowsTile:
 
 AnimateWildsStart:
 ; Near a volcano, use the rest of TilesetWildsAnim, which has lava, too.
-	ld a, [wWildVolcanoColors]
-	and a
+	ld a, [wWildColors]
+	and WILD_VOLCANO_COLORS
 	ret z
 	ld a, NUM_WILDS_ANIM_FRAMES
 	ldh [hTileAnimFrame], a

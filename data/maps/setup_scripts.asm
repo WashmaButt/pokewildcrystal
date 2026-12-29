@@ -91,6 +91,7 @@ MapSetupScript_Connection:
 	mapsetup FadeToMapMusic
 	mapsetup LoadMapPalettes
 	mapsetup InitMapNameSign
+	mapsetup WildShowChanges
 	mapsetup ApplyMapPalettes
 	mapsetup LoadWildMonData
 	mapsetup UpdateRoamMons

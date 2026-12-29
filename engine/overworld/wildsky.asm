@@ -86,6 +86,7 @@ DEF SKY_GROTTO     rb SKY_ROW_SIZE
 DEF SKY_IS_GROTTO  rb 1 ; only in the first row: nonzero if the player dived
 DEF SKY_STRIDE EQU $80
 	assert _RS <= SKY_STRIDE
+	assert SKY_CORNERS == WILDS_SKY_LAND && SKY_LAKE_NOISE == WILDS_SKY_LAKES && SKY_THEME == WILDS_SKY_THEME
 
 	const_def
 	const SKY_LAND_F

@@ -10,7 +10,8 @@
 ;
 ; A block's look is its "skin": 16 tiles with an attribute each. Skins $00-$ff belong to the
 ; block with the same ID. Blocks can have more of them to choose from, by their position in
-; the world (see WildBlockVariants); the game treats them all the same.
+; the world (see WildBlockVariants); the game treats them all the same. Blocks at the border of two
+; biomes get skins that aren't in the ROM (see engine/tilesets/wilds_mixes.asm).
 ; wWildBlockSkins has an index into the loaded skins for every block of the area. They're
 ; in wWildSkinTiles and wWildSkinAttributes, with the tile IDs of their slots.
 
@@ -485,40 +486,6 @@ WildGetLavaCollision::
 	ld c, COLL_FLOOR
 	ret
 
-WildCheckVolcano:
-; Set wWildVolcanoColors. If there's a volcano, PAL_BG_RED has the colors of lava, and PAL_BG_GRAY has
-; those of its rock, unless something else in the area needs the usual ones.
-	ld hl, wOverworldMapBlocks
-	ld d, HIGH(WildBlockColors)
-	assert LOW(WildBlockColors) == 0
-	ld b, 0
-	ld c, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4
-	assert WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE % 4 == 0 && WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4 < $100
-.loop
-rept 4
-	ld e, [hl]
-	inc hl
-	ld a, [de]
-	or b
-	ld b, a
-endr
-	dec c
-	jr nz, .loop
-	ld a, b
-	ld b, 0
-	bit WILD_COLORS_VOLCANO_F, a
-	jr z, .done
-	bit WILD_COLORS_RED_F, a
-	jr nz, .done
-	set WILD_VOLCANO_LAVA_F, b
-	bit WILD_COLORS_GRAY_F, a
-	jr nz, .done
-	set WILD_VOLCANO_GROUND_F, b
-.done
-	ld a, b
-	ld [wWildVolcanoColors], a
-	ret
-
 WildLoadSkins::
 ; Choose a skin for every block in wOverworldMapBlocks, and get their tiles into VRAM.
 ; wWildBlockSkins has the hashes of the blocks.
@@ -527,23 +494,50 @@ WildLoadSkins::
 	xor a
 	ld [wWildPlainSkins], a
 	ld [wWildSlotQueueLength], a
-	call WildCheckVolcano
+	call WildChooseColors
 	call .Load
 	jr nc, .done
-; There are too many tiles. Start over without the variants.
+; There's too much. Start over without the variants.
+	call .Retry
+	jr nc, .done
+.fewer_mixes
+; There may be too many mixed blocks for that. The last ones just get the ground of their biome.
+	ld a, BANK(wWildNumMixes)
+	ldh [rWBK], a
+	ld hl, wWildNumMixes
+	ld a, [hl]
+	and a
+	jr z, .done
+	sub 16
+	jr nc, .got_number
+	xor a
+.got_number
+	ld [hl], a
+	call .Retry
+	jr c, .fewer_mixes
+.done
+	farcall WildCopyQueuedTiles
+	call WildRemoveOldSkins
+	call WildCheckColorsChanged
+	pop af
+	ldh [rWBK], a
+	ret
+
+.Retry:
 	farcall WildCopyQueuedTiles
 	call WildForgetSkins
 	xor a
 	ld [wWildSlotQueueLength], a
 	inc a
 	ld [wWildPlainSkins], a
-	call .Load
-.done
-	farcall WildCopyQueuedTiles
-	call WildRemoveOldSkins
-	pop af
+; Some of the hashes have been replaced by now.
+	ld a, BANK(wWildNextHashes)
 	ldh [rWBK], a
-	ret
+	ld hl, wWildNextHashes
+	ld de, wWildBlockSkins
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+	call CopyBytes
+	; fallthrough
 
 .Load:
 ; Return carry if something doesn't fit.
@@ -612,11 +606,17 @@ WildChooseSkins:
 	ld bc, NUM_WILDS_LOADED_SKINS
 	xor a
 	call ByteFill
+	call WildReserveMixes
+	ret c
 
 	ld hl, wOverworldMapBlocks
 	ld bc, wWildBlockSkins
 .loop
 	ld e, [hl]
+	ld a, [bc]
+	cp WILDS_FIRST_MIX
+	jr nc, .maybe_mixed
+.not_mixed
 	ld a, e
 	cp WILDS_BLOCK_LAVA_SHORE
 	jr z, .lava_shore
@@ -633,6 +633,7 @@ WildChooseSkins:
 .got_skin
 	call WildUseSkin
 	ret c
+.got_index
 	ld [bc], a
 	inc bc
 	inc hl
@@ -664,6 +665,43 @@ WildChooseSkins:
 	and a
 	ret
 
+.maybe_mixed
+; The generator has made it bare ground. Something else may have been put there since.
+	ld a, e
+	cp WILDS_BLOCK_BEACH
+	jr z, .mixed
+	sub WILDS_BIOME_BLOCKS
+	cp WILDS_CLIFF_BLOCKS - WILDS_BIOME_BLOCKS
+	jr nc, .not_mixed
+	assert WILDS_BIOME_BLOCKS % NUM_WILDS_BIOME_BLOCKS == 0 && WILDS_GROUND == 0
+	and NUM_WILDS_BIOME_BLOCKS - 1
+	jr nz, .not_mixed
+.mixed
+	ld a, BANK(wWildMixSkins)
+	ldh [rWBK], a
+	push hl
+	ld hl, wWildNumMixes
+	ld a, [bc]
+	sub WILDS_FIRST_MIX
+	cp [hl]
+	pop hl
+	jr nc, .left_out
+	add LOW(wWildMixSkins)
+	ld e, a
+	ld d, HIGH(wWildMixSkins)
+	assert HIGH(wWildMixSkins) == HIGH(wWildMixSkins + NUM_WILDS_MIXES - 1)
+	ld a, [de]
+	ld d, a
+	ld a, BANK(wWildSkinIndexes)
+	ldh [rWBK], a
+	ld a, d
+	jr .got_index
+
+.left_out
+	ld a, BANK(wWildSkinIndexes)
+	ldh [rWBK], a
+	jp .got_look
+
 .lava_shore
 ; The hash is the mask of its corners.
 	ld a, [bc]
@@ -674,9 +712,9 @@ WildChooseSkins:
 	jr .got_skin
 
 .flowers
-; There are none near volcanoes, which need their palette.
-	ld a, [wWildVolcanoColors]
-	and a
+; There are none near volcanoes, which need their palette, like some gradients.
+	ld a, [wWildColors]
+	and WILD_VOLCANO_COLORS | 1 << WILD_NO_FLOWERS_F
 	jr z, .got_look
 	assert WILDS_DETAIL == WILDS_GROUND + 1
 	dec e
@@ -706,10 +744,10 @@ WildChooseSkins:
 	ld a, [hl]
 	pop hl
 	and a
-	jr z, .plain
+	jp z, .plain
 	ld e, a
 	ld d, HIGH(wWildSkinIndexes + $100)
-	jr .got_skin
+	jp .got_skin
 
 WildUseSkin:
 ; Mark the skin whose entry in wWildSkinIndexes is de, and load it if it isn't.
@@ -727,35 +765,10 @@ WildUseSkin:
 .new
 	push hl
 	push bc
-	ld a, [wWildNextSkin]
-	ld c, a
-.find_loop
-	ld a, c
-	cp NUM_WILDS_LOADED_SKINS
-	jr nc, .full
-	call WildGetSkinIndex
-	jr nz, .found
-	inc c
-	jr .find_loop
-
-.full
-; There's no room next to the skins of the last area. Remove those that haven't been used
-; again so far; any that are still to come will be loaded again.
-	ld a, [wWildSkinsRemoved]
-	and a
-	jr nz, .none_left
-	inc a
-	ld [wWildSkinsRemoved], a
-	call WildRemoveOldSkins
-	ld a, BANK(wWildSkinIndexes)
-	ldh [rWBK], a
-	ld c, 1
-	jr .find_loop
-
-.none_left
+	call WildFindFreeSkin
+	jr nc, .found
 	pop bc
 	pop hl
-	scf
 	ret
 
 .found
@@ -775,12 +788,52 @@ WildUseSkin:
 	ld a, BANK(wWildSkinIndexes)
 	ldh [rWBK], a
 	ld a, c
-	inc a
-	ld [wWildNextSkin], a
-	dec a
 	pop bc
 	pop hl
 	and a
+	ret
+
+WildFindFreeSkin:
+; Return an index for a new skin in c, or carry if there's no room. Preserves de.
+	ld a, [wWildNextSkin]
+	ld c, a
+.find_loop
+	ld a, c
+	cp NUM_WILDS_LOADED_SKINS
+	jr nc, .full
+	call WildGetSkinIndex
+	jr z, .next
+; Mixed skins have no entry in wWildSkinIndexes.
+	ld b, HIGH(wWildSkinMarks)
+	ld a, [bc]
+	and a
+	jr z, .found
+.next
+	inc c
+	jr .find_loop
+.found
+	ld a, c
+	inc a
+	ld [wWildNextSkin], a
+	and a
+	ret
+
+.full
+; There's no room next to the skins of the last area. Remove those that haven't been used
+; again so far; any that are still to come will be loaded again.
+	ld a, [wWildSkinsRemoved]
+	and a
+	jr nz, .none_left
+	inc a
+	ld [wWildSkinsRemoved], a
+	call WildRemoveOldSkins
+	ld a, BANK(wWildSkinIndexes)
+	ldh [rWBK], a
+	ld c, 1
+	jr .find_loop
+
+.none_left
+	scf
 	ret
 
 WildGetSkinAddress:
@@ -819,6 +872,26 @@ MACRO wild_tile_slot
 	assert LOW(wWildTileSlots) == 0
 	ld d, a
 ENDM
+
+MACRO wild_slot_tile
+; Return the tile ID of slot a in e and its attributes in d. b = second byte of the tile
+	ld e, a
+	ld a, b
+	and ~(WILDS_TILE_HIGH_MASK)
+	ld d, a
+	ld a, e
+	cp WILDS_BANK_1_SLOTS
+	jr c, .got_tile\@
+	set B_BG_BANK1, d
+	sub WILDS_BANK_1_SLOTS
+	cp WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS
+	jr c, .got_tile\@
+	add WILDS_EXTRA_TILES - (WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS)
+.got_tile\@
+	ld e, a
+ENDM
+
+INCLUDE "engine/tilesets/wilds_mixes.asm"
 
 WildKeepSlots:
 ; Mark the slots whose tiles are still needed.
@@ -867,6 +940,8 @@ WildKeepSlots:
 	ld a, [bc]
 	and a
 	jr z, .next_skin
+	bit WILD_SKIN_MIXED_F, a
+	jr nz, .next_skin
 	push bc
 	call WildGetSkinAddress
 	ld c, WILDS_SKIN_SIZE / 2
@@ -886,7 +961,7 @@ WildKeepSlots:
 .next_skin
 	dec c
 	jr nz, .skin_loop
-	ret
+	jp WildKeepMixSlots
 
 WildAssignSlots:
 ; Find slots for the other tiles, and fill wWildSkinTiles and wWildSkinAttributes for the
@@ -926,21 +1001,7 @@ WildAssignSlots:
 	and a
 	call z, WildAssignSlot
 	jr c, .full
-	ld e, a
-; e = slot, b = second byte of the tile
-	ld a, b
-	and ~(WILDS_TILE_HIGH_MASK)
-	ld d, a
-	ld a, e
-	cp WILDS_BANK_1_SLOTS
-	jr c, .got_tile
-	set B_BG_BANK1, d
-	sub WILDS_BANK_1_SLOTS
-	cp WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS
-	jr c, .got_tile
-	add WILDS_EXTRA_TILES - (WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS)
-.got_tile
-	ld e, a
+	wild_slot_tile
 	pop bc
 	ld a, d
 	ld [bc], a
@@ -981,8 +1042,7 @@ WildAssignSlots:
 .next_skin
 	dec c
 	jp nz, .skin_loop
-	and a
-	ret
+	jp WildDrawMixes
 
 .full
 	pop bc

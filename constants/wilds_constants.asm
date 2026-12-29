@@ -4,6 +4,7 @@
 ; It is shown one 16x16-block area at a time; every area is the same map.
 DEF WILDS_AREA_SIZE   EQU 16 ; blocks
 DEF WILDS_BUFFER_SIZE EQU WILDS_AREA_SIZE + 2 * MAP_CONNECTION_PADDING_WIDTH ; blocks
+DEF WILDS_CORNERS     EQU WILDS_BUFFER_SIZE + 1 + 2 ; the generator needs one more on each side
 
 ; The underground works out one more row of blocks on each side of that, because pools depend on what's
 ; next to them (see engine/overworld/wildunderground.asm).
@@ -85,6 +86,15 @@ DEF WILDS_LARGE_TREE_BLOCKS   EQU WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WI
 DEF NUM_WILDS_LARGE_TREES     EQU 6
 	assert WILDS_LARGE_TREE_BLOCKS + NUM_WILDS_LARGE_TREES <= $100
 
+; Gradients between biomes (see engine/overworld/wildborders.asm). The kinds of ground are the BIOME_*
+; of NUM_BLOCK_BIOMES; beaches look like the desert.
+DEF NUM_WILDS_GROUNDS         EQU NUM_BLOCK_BIOMES
+DEF WILDS_GROUND_SAND         EQU BIOME_DESERT
+DEF NUM_WILDS_MIXES           EQU 110 ; in an area, at most
+DEF WILDS_FIRST_MIX           EQU $10 ; hashes from here up are for mixed blocks
+DEF NUM_WILDS_MIX_CODES       EQU 189 ; different tiles with their attributes
+DEF NUM_WILDS_MIX_LEVELS      EQU 6   ; from none of the other ground to a bit more than half
+
 ; tiles of the wilds (see engine/tilesets/wilds_tiles.asm)
 DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
 DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
@@ -96,6 +106,7 @@ DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 	const_def
 	const WILD_SKIN_USED_F ; 0
 	const WILD_SKIN_NEW_F  ; 1
+	const WILD_SKIN_MIXED_F ; 2: it's made for this area
 ; slots for tiles in VRAM: $00-$5f are the tiles with that ID in bank 0, then there are $00-$7f
 ; in bank 1, and some more after the walking sprites
 DEF WILDS_BANK_1_SLOTS        EQU $60
@@ -108,10 +119,27 @@ DEF WILDS_WATER_TILE          EQU $15
 DEF WILDS_SHORE_TILES         EQU $74
 DEF WILDS_LAVA_TILES          EQU 438 ; four of lava, then the shores
 DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
-; wWildVolcanoColors: the palettes that have other colors now
+; wWildColors: the palettes that have other colors now
 	const_def
 	const WILD_VOLCANO_LAVA_F   ; 0: PAL_BG_RED
 	const WILD_VOLCANO_GROUND_F ; 1: PAL_BG_GRAY
+	const WILD_NO_FLOWERS_F     ; 2: their palette is needed for something else
+	const WILD_PLAIN_SKINS_F    ; 3: there was no room for the variants of blocks
+	const_skip 3                ; 4-6: the palette for gradients, or PAL_BG_TEXT if none is free
+	const WILD_COLORS_CHANGED_F ; 7: any of that is different from the last area
+; what WildChooseColors has to know about the blocks and grounds of an area
+	const_def
+	const WILD_COLORS_VOLCANO_F ; 0
+	const WILD_COLORS_GRAY_F    ; 1: it needs the usual PAL_BG_GRAY
+	const WILD_COLORS_RED_F     ; 2: it needs the usual PAL_BG_RED; flowers don't count
+	const WILD_COLORS_FLOWERS_F ; 3
+	const WILD_COLORS_GREEN_F   ; 4: PAL_BG_GREEN, and so on
+	const WILD_COLORS_YELLOW_F  ; 5
+	const WILD_COLORS_BROWN_F   ; 6
+	const WILD_COLORS_ROOF_F    ; 7
+; wWildColors again
+DEF WILD_VOLCANO_COLORS EQU 1 << WILD_VOLCANO_LAVA_F | 1 << WILD_VOLCANO_GROUND_F
+DEF WILD_MIX_PALETTE    EQU %111 << 4
 ; where they are in VRAM
 DEF WILDS_SHORE_TILE          EQU $13 ; in vTiles5
 DEF NUM_WILDS_SHORE_TILES     EQU 16

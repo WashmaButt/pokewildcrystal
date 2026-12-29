@@ -14,15 +14,18 @@
 ; - Vegetation makes patches of tall grass, and bends the borders between biomes.
 ; - A hash of the block's coordinates scatters trees and details.
 
-; layout of a row in wWildGenRows; there is one row per line of block corners
+; - Where two biomes meet, engine/overworld/wildborders.asm makes a gradient.
+
+; layout of a row in wWildGenRows; there is one row per line of block corners, with one more on
+; each side to find out what's next to the outermost corners
 rsreset
-DEF WILDS_ELEVATION   rb WILDS_BUFFER_SIZE + 1
-DEF WILDS_VEGETATION  rb WILDS_BUFFER_SIZE + 1
-DEF WILDS_TEMPERATURE rb WILDS_BUFFER_SIZE + 1
-DEF WILDS_MOISTURE    rb WILDS_BUFFER_SIZE + 1
+DEF WILDS_ELEVATION   rb WILDS_CORNERS
+DEF WILDS_VEGETATION  rb WILDS_CORNERS
+DEF WILDS_TEMPERATURE rb WILDS_CORNERS
+DEF WILDS_MOISTURE    rb WILDS_CORNERS ; and then the biome and the ground
 ; the river field at first; then bit 0: water, bit 4: cliff; bits 2 and 6: the same for
 ; the corner below
-DEF WILDS_FEATURES    rb WILDS_BUFFER_SIZE + 1
+DEF WILDS_FEATURES    rb WILDS_CORNERS
 DEF WILDS_ROW_STRIDE EQU $80
 	assert _RS <= WILDS_ROW_STRIDE
 
@@ -85,13 +88,17 @@ WildNoiseLayers:
 .End
 DEF NUM_WILDS_LAYERS EQU (WildNoiseLayers.End - WildNoiseLayers) / 8
 
+DEF WILDS_SKY_LAND  EQU 0 ; SKY_CORNERS
+DEF WILDS_SKY_LAKES EQU WILDS_BUFFER_SIZE + 1 ; SKY_LAKE_NOISE
+DEF WILDS_SKY_THEME EQU (WILDS_BUFFER_SIZE + 1) * 2 ; SKY_THEME
+
 WildSkyNoiseLayers:
 ; the land, the lakes, and what grows there
-	noise_layer 4, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
-	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
-	noise_layer 4, 1, 2, $3c, 3, $00, FALSE, WILDS_VEGETATION
-	noise_layer 3, 2, 3, $a5, 0, $00, TRUE,  WILDS_VEGETATION
-	noise_layer 4, 1, 3, $69, 1, $96, FALSE, WILDS_TEMPERATURE
+	noise_layer 4, 1, 0, $00, 1, $00, FALSE, WILDS_SKY_LAND
+	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  WILDS_SKY_LAND
+	noise_layer 4, 1, 2, $3c, 3, $00, FALSE, WILDS_SKY_LAKES
+	noise_layer 3, 2, 3, $a5, 0, $00, TRUE,  WILDS_SKY_LAKES
+	noise_layer 4, 1, 3, $69, 1, $96, FALSE, WILDS_SKY_THEME
 .End
 DEF NUM_WILDS_SKY_LAYERS EQU (WildSkyNoiseLayers.End - WildSkyNoiseLayers) / 8
 
@@ -430,26 +437,36 @@ WildPrepareSurface::
 	ld [wWildGenY], a
 	farcall WildSkySeed
 
-	ld hl, WildNoiseLayers
-	ld b, NUM_WILDS_LAYERS
+	ld hl, WildSkyNoiseLayers
+	lb bc, NUM_WILDS_SKY_LAYERS, WILDS_BUFFER_SIZE + 1
 	ld a, [wWildSky]
 	and a
-	jr z, .got_layers
-	ld hl, WildSkyNoiseLayers
-	ld b, NUM_WILDS_SKY_LAYERS
+	jr nz, .got_layers
+	ld hl, wWildGenX
+	dec [hl]
+	ld hl, wWildGenY
+	dec [hl]
+	ld hl, WildNoiseLayers
+	lb bc, NUM_WILDS_LAYERS, WILDS_CORNERS
 .got_layers
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 
-	ld a, WILDS_BUFFER_SIZE + 1
+	ld a, c
 	ld [wWildGenSize], a
 	call WildAddNoiseLayers
 	farcall WildMakeSky
 	jr c, .done
 	call WildFindFeatures
+	farcall WildFindGrounds
+	ld hl, wWildGenX
+	inc [hl]
+	ld hl, wWildGenY
+	inc [hl]
 	call WildPlaceBlocks
+	farcall WildMixBorders
 .done
 	pop af
 	ldh [rWBK], a
@@ -658,6 +675,13 @@ WildFindSurfaceCaves::
 	pop bc
 	pop hl
 	push bc
+	push de
+	push hl
+	ld d, h
+	ld e, l
+	farcall WildFindCornerBiomeDE
+	pop hl
+	pop de
 	ld a, 1
 	call WildPlaceBlocks.place_rows
 	pop af
@@ -1116,7 +1140,7 @@ WildDrawNoiseRow:
 	pop hl
 	ret
 
-rept WILDS_BUFFER_SIZE + 1
+rept WILDS_CORNERS
 	ld a, h
 	ld [bc], a
 	inc c
@@ -1144,7 +1168,7 @@ WildFindFeatures:
 ; Finish WILDS_ELEVATION and fill in WILDS_FEATURES from it.
 	ld hl, wWildGenRows + WILDS_ELEVATION
 	ld de, wWildGenCellState ; there is no row above the first one; any free space will do
-	assert WILDS_BUFFER_SIZE + 1 <= WILDS_CELL_STATE_SIZE * 7
+	assert WILDS_CORNERS <= WILDS_CELL_STATE_SIZE * 7
 	ld a, [wWildGenSize]
 .row
 	push af
@@ -1257,10 +1281,12 @@ WildFindFeatures:
 	ret
 
 WildPlaceBlocks:
-	ld hl, wWildGenRows
+; This leaves their hashes in WILDS_ELEVATION, at the top left corner of each block.
+	ld hl, wWildGenRows + WILDS_ROW_STRIDE + 1
 	ld de, wWildNextBlocks
-	ld a, WILDS_BUFFER_SIZE
+	ld a, 1 + WILDS_BUFFER_SIZE
 	ld [wWildGenEndColumn], a
+	dec a
 .place_rows
 	ld [wWildGenRow], a
 .row
@@ -1292,12 +1318,8 @@ WildPlaceBlocks:
 .got_block
 	pop de
 	ld [de], a
-	push hl
-	ld hl, wWildNextHashes - wWildNextBlocks
-	add hl, de
 	ld a, [wWildGenHash]
 	ld [hl], a
-	pop hl
 	inc de
 	inc l
 	ld a, l
@@ -1362,79 +1384,16 @@ WildPlaceBlocks:
 	ld a, [de]
 	ld [wWildGenHash], a
 
-; Choose the biome: d = BIOME_*.
-; The vegetation moves the borders around by up to BORDER, so they aren't too smooth.
-	push hl
+; d = BIOME_*
 	ld a, l
-	add WILDS_VEGETATION
-	ld l, a
-	ld a, [hl] ; 4-131
-	swap a
-	srl a
-	and %111
-	ld c, a
-	ld a, l
-	sub WILDS_VEGETATION
-	ld l, a
-	ld e, [hl] ; WILDS_ELEVATION
-	ld a, l
-	add WILDS_TEMPERATURE
+	add WILDS_MOISTURE
 	ld l, a
 	ld a, [hl]
-	add c
-	ld d, BIOME_SNOWFIELD
-	cp WILDS_COLD + BORDER
-	jr c, .got_biome
-	cp WILDS_HOT + BORDER
-	jr c, .not_hot
-	ld d, BIOME_DESERT
-	ld a, e
-	cp WILDS_VOLCANO_LEVEL
-	jr c, .got_biome
-	ld d, BIOME_VOLCANO
-	jr .got_biome
-
-.not_hot
-	ld [wWildGenBlockBiome], a ; the temperature, for now
+	and %1111
+	ld d, a
 	ld a, l
-	add WILDS_MOISTURE - WILDS_TEMPERATURE
+	sub WILDS_MOISTURE
 	ld l, a
-	ld a, [hl]
-	add c
-	ld c, a
-	ld d, BIOME_HIGHLANDS
-	ld a, e
-	cp WILDS_HIGHLAND_LEVEL
-	jr c, .not_highlands
-	cp WILDS_PLATEAU_LEVEL
-	jr c, .got_biome
-.not_highlands
-	ld a, c
-	cp WILDS_MOIST + BORDER
-	jr c, .no_graveyard
-	ld a, [wWildGenBlockBiome]
-	cp WILDS_COOL + BORDER
-	ld d, BIOME_GRAVEYARD
-	jr c, .got_biome
-.no_graveyard
-	ld a, c
-	ld d, BIOME_SAVANNA
-	cp WILDS_DRY + BORDER
-	jr c, .got_biome
-	ld d, BIOME_GRASSLAND
-	cp WILDS_WET + BORDER
-	jr c, .got_biome
-	ld d, BIOME_SWAMP
-	ld a, e
-	cp WILDS_SWAMP_LEVEL
-	jr c, .got_biome
-	ld d, BIOME_FOREST
-	ld a, c
-	cp WILDS_VERY_WET + BORDER
-	jr c, .got_biome
-	ld d, BIOME_DEEP_FOREST
-.got_biome
-	pop hl
 
 	ld a, b
 	swap a
