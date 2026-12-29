@@ -9,7 +9,7 @@
 ; to them, they count as free when the next area is loaded. The upper bits of wWildSkinMarks tell
 ; which of the block's cells are solid (see GetCoordTileCollision).
 
-DEF BUILD_LOOK_FENCE EQU $40 ; + mask of the neighbors
+; bits of BUILD_LOOK_FENCE
 	const_def
 	const FENCE_LEFT_F  ; 0
 	const FENCE_RIGHT_F ; 1
@@ -23,7 +23,7 @@ WildUseBuildSkins:
 	ld a, [wWildBuildFlags]
 	bit WILD_BUILD_SHOWN_F, a
 	ret z ; carry isn't set
-	ld c, NUM_BUILDS
+	ld c, NUM_BUILD_SKINS
 .loop
 	ld a, BANK(wWildBuildSkins)
 	ldh [rWBK], a
@@ -42,7 +42,7 @@ WildUseBuildSkins:
 	add LOW(WILDS_BUILD_SKINS - 1)
 	ld e, a
 	ld d, HIGH(wWildSkinIndexes + $100)
-	assert HIGH(WILDS_BUILD_SKINS) == 1 && HIGH(WILDS_BUILD_SKINS + NUM_BUILDS - 1) == 1
+	assert HIGH(WILDS_BUILD_SKINS) == 1 && HIGH(WILDS_BUILD_SKINS + NUM_BUILD_SKINS - 1) == 1
 	call WildUseSkin
 	pop hl
 	jr c, .full
@@ -339,6 +339,8 @@ WildAddBuildCopy:
 
 .Piece:
 ; Put the piece with look a in cell c. If it's solid, set the bit in b.
+	cp BUILD_LOOK_HOUSE
+	jp nc, .HousePart
 	push de
 	ld d, a
 	and BUILD_LOOK_FENCE
@@ -364,6 +366,8 @@ WildAddBuildCopy:
 	ld b, a
 .not_solid
 	pop de
+.got_look
+; d = look, e = its place in wWildBuildSkins
 	push bc
 
 ; hl = the skin with its tiles
@@ -416,6 +420,9 @@ WildAddBuildCopy:
 	and BG_PALETTE
 	cp PAL_BG_RED
 	jr nz, .got_attribute
+	bit 7, d
+	assert BUILD_LOOK_HOUSE == 1 << 7
+	jr nz, .red_house
 ; It has the palette of the ground, so that they have the same background.
 	ld a, [bc]
 	and BG_PALETTE
@@ -436,6 +443,17 @@ WildAddBuildCopy:
 	or [hl]
 	ld h, a
 	pop bc
+	jr .got_attribute
+
+.red_house
+; It stays red, but not near lava.
+	ld a, [wWildVolcanoColors]
+	bit WILD_VOLCANO_LAVA_F, a
+	jr z, .got_attribute
+	ld a, h
+	and ~BG_PALETTE
+	or PAL_BG_BROWN
+	ld h, a
 .got_attribute
 	ld a, h
 	ld [bc], a
@@ -449,8 +467,59 @@ WildAddBuildCopy:
 	pop de
 	ret
 
+.HousePart:
+; Likewise for the part of a house with look a. Only its door isn't solid.
+	push de
+	sub BUILD_LOOK_HOUSE
+	ld e, 1 + NUM_BUILDS
+.style_loop
+	cp NUM_HOUSE_PARTS
+	jr c, .got_style
+	sub NUM_HOUSE_PARTS
+	inc e
+	inc e
+	inc e
+	assert HOUSE_STYLE_SKINS == 3
+	jr .style_loop
+
+.got_style
+	ld d, a
+	cp HOUSE_DOOR
+	jr z, .door
+	push de
+	ld a, c
+	add 4
+	ld e, a
+	ld d, 0
+	ld hl, WildBuildCellBits - 4
+	add hl, de
+	pop de
+	ld a, [hl]
+	or b
+	ld b, a
+.door
+; four parts per skin
+	ld a, d
+	srl a
+	srl a
+	add e
+	ld e, a
+	set 7, d
+	jp .got_look
+
 WildGetPieceTile:
-; Return the place of tile c (0 to 3) of look d in its skin in a. Preserves bc, de and hl.
+; Return the place of tile c (0 to 3) of look d in its skin in a. Preserves bc, de and hl. For a house, d
+; is BUILD_LOOK_HOUSE + HOUSE_*.
+	bit 7, d
+	jr z, .not_house
+	ld a, d
+	and 3
+	add a
+	add a
+	or c
+	ret
+
+.not_house
 	bit 6, d
 	assert BUILD_LOOK_FENCE == 1 << 6
 	ld a, c
@@ -512,10 +581,6 @@ WildBuildIsSolid:
 	db FALSE ; BUILD_DIRT_PATH
 	db FALSE ; BUILD_STONE_PATH
 	db FALSE ; BUILD_WOOD_FLOOR
-	db TRUE  ; BUILD_TABLE
-	db FALSE ; BUILD_BED
-	db TRUE  ; BUILD_PC
-	db TRUE  ; BUILD_LINK_MACHINE
 	assert_table_length NUM_BUILDS
 
 WildBuildPalettes:

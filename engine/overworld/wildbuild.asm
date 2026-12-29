@@ -57,8 +57,59 @@ WildLoadBuilds::
 	ld de, sWildBuilds
 	ld bc, sWildBuildsEnd - sWildBuilds
 	call CopyBytes
+	call WildReturnOldBuilds
 .done
 	jp CloseSRAM
+
+WildReturnOldBuilds:
+; In a previous version, there was furniture outside, and walls. Take those back.
+	ld hl, sWildBuilds
+	ld bc, NUM_WILD_BUILDS
+.loop
+	ld a, [hl]
+	srl a
+	srl a
+	cp BUILD_STONE_WALL
+	jr z, .return
+	cp NUM_BUILDS + 1
+	jr c, .next
+.return
+	ld [hl], 0
+	push hl
+	push bc
+	ld hl, .Costs
+	sub BUILD_STONE_WALL
+	jr z, .got_cost
+	sub NUM_BUILDS - BUILD_STONE_WALL
+	add a
+	ld c, a
+	ld b, 0
+	add hl, bc
+.got_cost
+	ld a, [hli]
+	ld b, a
+	ld c, [hl]
+	call WildAddMaterials
+	call WildOpenBuilds
+	pop bc
+	pop hl
+.next
+	inc hl
+	inc hl
+	inc hl
+	assert WILD_BUILD_LENGTH == 3
+	dec bc
+	ld a, b
+	or c
+	jr nz, .loop
+	ret
+
+.Costs: ; wood, stone
+	db 0, 1 ; stone wall
+	db 3, 0 ; table
+	db 6, 0 ; bed
+	db 3, 6 ; PC
+	db 3, 9 ; link machine
 
 WildGetBuildsCheck:
 ; Return in bc what should be in sSavedWildBuildsCheck. An older version may have started another
@@ -123,7 +174,7 @@ WildPrepareBuilds::
 	ld a, b
 	or c
 	jr nz, .loop
-	call CloseSRAM
+	call WildAddHouses
 	pop af
 	ldh [rWBK], a
 	ret
@@ -149,25 +200,14 @@ WildPrepareBuilds::
 	or e
 	cp WILD_BUILD_GRID_HEIGHT
 	jr nc, .skip
-; a * WILD_BUILD_GRID_WIDTH + d
-	rrca
-	rrca
 	ld e, a
-	and %00111111
-	add HIGH(wWildBuildGrid)
-	ld h, a
-	ld a, e
-	and %11000000
-	or d
-	ld l, a
-	assert LOW(wWildBuildGrid) == 0 && WILD_BUILD_GRID_WIDTH == 1 << 6
 	ld a, b
 	srl a
 	srl a
 	ld c, a ; BUILD_*
-	ld a, BANK(wWildBuildGrid)
+	call WildSetGridCell
+	ld a, BANK(wWildBuildSkins)
 	ldh [rWBK], a
-	ld [hl], c
 	ld b, 0
 	ld hl, wWildBuildSkins
 	add hl, bc
@@ -191,8 +231,32 @@ WildPrepareBuilds::
 	pop bc
 	ret
 
+WildSetGridCell:
+; Put c in cell d, e of wWildBuildGrid. Preserves bc.
+; e * WILD_BUILD_GRID_WIDTH + d
+	ld a, e
+	rrca
+	rrca
+	ld e, a
+	and %00111111
+	add HIGH(wWildBuildGrid)
+	ld h, a
+	ld a, e
+	and %11000000
+	or d
+	ld l, a
+	assert LOW(wWildBuildGrid) == 0 && WILD_BUILD_GRID_WIDTH == 1 << 6
+	ld a, BANK(wWildBuildGrid)
+	ldh [rWBK], a
+	ld [hl], c
+	ld a, 1
+	ldh [rWBK], a
+	ret
+
 WildCanBuildHere:
-; Return carry if the player is on the surface.
+; Return carry if the player is on the surface, or inside of a house.
+	call WildIsInHouse
+	ret c
 	call CheckWilds
 	ret nc
 	ld a, [wMapTileset]
@@ -326,15 +390,35 @@ WildTryBuild::
 	ret nc
 	ld hl, wWildBuildFlags
 	set WILD_BUILD_BUSY_F, [hl]
-	call WildGetFacingBuild
+	call WildIsInHouse
+	jr nc, .outside
+	call WildTryFurniture
+	jr .got_script
+
+.outside
+	call WildFindFacingHouse
 	call CloseSRAM ; preserves f
+	ld hl, WildRemoveHouseScript
+	jr c, .got_script
+	call WildGetFacingBuild
+	call CloseSRAM
 	ld hl, .RemoveScript
 	jr c, .got_script
+	ld a, [wWildBuildPiece]
+	cp FIRST_BUILD_HOUSE
+	jr c, .piece
+	call WildCheckBuildMaterials
+	ld hl, WildNoBuildMaterialsScript
+	jr nc, .got_script
+	ld hl, WildPlaceHouseScript
+	jr .got_script
+
+.piece
 	call WildCheckBuildSpot
 	ld hl, .NoRoomScript
 	jr nc, .got_script
 	call WildCheckBuildMaterials
-	ld hl, .NoMaterialsScript
+	ld hl, WildNoBuildMaterialsScript
 	jr nc, .got_script
 	ld hl, .PlaceScript
 .got_script
@@ -345,7 +429,7 @@ WildTryBuild::
 
 .PlaceScript:
 	callasm WildPlacePiece
-	iffalse .Failed
+	iffalse WildBuildFailedScript
 	end
 
 .RemoveScript:
@@ -356,19 +440,10 @@ WildTryBuild::
 	playsound SFX_WRONG
 	end
 
-.NoMaterialsScript:
+WildNoBuildMaterialsScript:
 	playsound SFX_WRONG
 	opentext
 	writetext .NoMaterialsText
-	waitbutton
-	closetext
-	callasm WildLoadBuildCursor
-	end
-
-.Failed:
-	playsound SFX_WRONG
-	opentext
-	writetext .FailedText
 	waitbutton
 	closetext
 	callasm WildLoadBuildCursor
@@ -378,6 +453,15 @@ WildTryBuild::
 	text "You need more"
 	line "WOOD or STONE."
 	done
+
+WildBuildFailedScript:
+	playsound SFX_WRONG
+	opentext
+	writetext .FailedText
+	waitbutton
+	closetext
+	callasm WildLoadBuildCursor
+	end
 
 .FailedText:
 	text "There's no room"
@@ -455,18 +539,7 @@ WildPlacePiece:
 	ld a, [wWildBuildFlags]
 	bit WILD_BUILD_FAILED_F, a
 	jr nz, .too_many
-	ld a, [wWildBuildPiece]
-	call WildGetBuildCost
-	call WildOpenBuilds
-	ld hl, sWildWood
-	ld a, [hl]
-	sub b
-	ld [hli], a
-	assert sWildWood + 1 == sWildStone
-	ld a, [hl]
-	sub c
-	ld [hl], a
-	call CloseSRAM
+	call WildPayForBuild
 	ld de, SFX_PLACE_PUZZLE_PIECE_DOWN
 	call PlaySFX
 	call WildRedrawBuilds
@@ -486,13 +559,27 @@ WildPlacePiece:
 	ld [wScriptVar], a
 	ret
 
+WildPayForBuild:
+; Take the materials for wWildBuildPiece.
+	ld a, [wWildBuildPiece]
+	call WildGetBuildCost
+	call WildOpenBuilds
+	ld hl, sWildWood
+	ld a, [hl]
+	sub b
+	ld [hli], a
+	assert sWildWood + 1 == sWildStone
+	ld a, [hl]
+	sub c
+	ld [hl], a
+	jp CloseSRAM
+
 WildRemovePiece:
 ; Take back the piece in front of the player, and what it's made of.
 	call WildGetFacingBuild
 	ret nc
 	ld [hl], 0
-	call WildGetBuildCost
-	call WildAddMaterials
+	call WildReturnMaterials
 	farcall WildGenerateMap
 	ld de, SFX_STRENGTH
 	call PlaySFX
@@ -514,6 +601,11 @@ WildLoadBuildCursor:
 	pop af
 	ldh [rVBK], a
 	ret
+
+WildReturnMaterials:
+; Give the player what BUILD_* a costs.
+	call WildGetBuildCost
+	; fallthrough
 
 WildAddMaterials:
 ; Give the player b wood and c stone.
@@ -632,21 +724,44 @@ WildBuildMenuScript:
 
 .NotHereText:
 	text "You can only build"
-	line "on the surface."
+	line "on the surface and"
+	cont "in your houses."
 	done
 
 WildBuildMenu:
 ; Choose wWildBuildPiece from the list.
+	call WildIsInHouse
+	ld de, .Outside
+	jr nc, .got_list
+	ld de, .Inside
+.got_list
 	ld hl, wCurMartCount
-	ld a, NUM_BUILDS
+	ld c, 0 ; place of the current one in the list
+	ld a, [de]
+	inc de
 	ld [hli], a
-	ld a, 1
+	ld b, a
+	push bc
 .list_loop
+	ld a, [de]
+	inc de
 	ld [hli], a
-	inc a
-	cp NUM_BUILDS + 1
+	push hl
+	ld hl, wWildBuildPiece
+	cp [hl]
+	pop hl
+	jr nz, .next
+	pop af
+	push af
+	sub b
+	ld c, a
+.next
+	dec b
 	jr nz, .list_loop
 	ld [hl], -1
+	pop af
+	ld b, a ; length
+	push bc
 
 	hlcoord 0, 0
 	lb bc, 10, 18
@@ -654,23 +769,22 @@ WildBuildMenu:
 	call SpeechTextbox
 	ld hl, .MenuHeader
 	call CopyMenuHeader
-	ld a, [wWildBuildPiece]
-	and a
-	jr z, .first
-	dec a
-.first
-	ld b, a ; how far down the list it is
-	sub NUM_BUILDS - 4
+	pop bc
+	ld a, b
+	sub 4
+	ld b, a
+	ld a, c
+	sub b
 	jr c, .cursor_at_top
 ; the last ones are never at the top
 	inc a
 	ld [wMenuCursorPosition], a
-	ld a, NUM_BUILDS - 4
+	ld a, b
 	jr .got_scroll
 .cursor_at_top
 	ld a, 1
 	ld [wMenuCursorPosition], a
-	ld a, b
+	ld a, c
 .got_scroll
 	ld [wMenuScrollPosition], a
 	call UpdateSprites ; hides them behind the text
@@ -683,6 +797,24 @@ WildBuildMenu:
 .chosen
 	ld [wWildBuildPiece], a
 	ret
+
+.Outside:
+	db .OutsideEnd - @ - 1
+	db BUILD_SMALL_HOUSE
+	db BUILD_MEDIUM_HOUSE
+	db BUILD_LARGE_HOUSE
+	db BUILD_FENCE
+	db BUILD_HEDGE
+	db BUILD_DIRT_PATH
+	db BUILD_STONE_PATH
+	db BUILD_WOOD_FLOOR
+.OutsideEnd
+
+.Inside:
+	db NUM_FURNITURE
+for n, NUM_FURNITURE
+	db FIRST_BUILD_FURNITURE + n
+endr
 
 .MenuHeader:
 	db MENU_BACKUP_TILES ; flags
@@ -763,11 +895,17 @@ WildBuildNames:
 	li "DIRT PATH"
 	li "PAVING"
 	li "WOOD FLOOR"
+	li "SMALL HOUSE"
+	li "MEDIUM HOUSE"
+	li "LARGE HOUSE"
 	li "TABLE"
+	li "STOOL"
 	li "BED"
 	li "PC"
 	li "LINK MACHINE"
-	assert_list_length NUM_BUILDS
+	li "BOOKSHELF"
+	li "TV"
+	assert_list_length NUM_BUILD_ITEMS
 
 WildBuildCosts:
 ; wood, stone
@@ -778,218 +916,24 @@ WildBuildCosts:
 	db  0,  0 ; BUILD_DIRT_PATH
 	db  0,  1 ; BUILD_STONE_PATH
 	db  1,  0 ; BUILD_WOOD_FLOOR
+	db 20, 10 ; BUILD_SMALL_HOUSE
+	db 35, 20 ; BUILD_MEDIUM_HOUSE
+	db 60, 35 ; BUILD_LARGE_HOUSE
 	db  3,  0 ; BUILD_TABLE
+	db  1,  0 ; BUILD_STOOL
 	db  6,  0 ; BUILD_BED
 	db  3,  6 ; BUILD_PC
 	db  3,  9 ; BUILD_LINK_MACHINE
-	assert_table_length NUM_BUILDS
+	db  8,  0 ; BUILD_BOOKSHELF
+	db  3,  5 ; BUILD_TV
+	assert_table_length NUM_BUILD_ITEMS
 
 WildUseBuild::
 ; Called when the player presses A. Return carry if there's something they have built that does
-; something. A bed also works while they stand on it.
-	call WildCanBuildHere
+; something.
+	call WildIsInHouse
 	ret nc
-	call WildGetFacingBuild
-	jr nc, .under_player
-	cp BUILD_BED
-	assert BUILD_BED + 1 == BUILD_PC && BUILD_PC + 1 == BUILD_LINK_MACHINE
-	jr nc, .got_build
-.under_player
-	ld a, [wPlayerMapX]
-	ld d, a
-	ld a, [wPlayerMapY]
-	ld e, a
-	call WildGetCell
-	call WildFindBuild
-	jr nc, .none
-	cp BUILD_BED
-	jr nz, .none
-.got_build
-	cp BUILD_BED
-	jr z, .bed
-	call CloseSRAM
-	ld hl, .PCScript
-	cp BUILD_PC
-	jr z, .script
-	ld hl, .LinkScript
-	cp BUILD_LINK_MACHINE
-	jr z, .script
-	and a
-	ret
-
-.none
-	call CloseSRAM
-	and a
-	ret
-
-.bed
-; The player will wake up in it after losing a battle.
-	ld de, sWildBed
-	ld bc, WILD_BUILD_LENGTH
-	call CopyBytes
-	call CloseSRAM
-	ld a, BANK(WildBedScript)
-	ld hl, WildBedScript
-	jr .got_script
-.script
-	ld a, BANK(.PCScript)
-.got_script
-	call CallScript
-	scf
-	ret
-
-.PCScript:
-	jumpstd PCScript
-
-.LinkScript:
-	opentext
-	writetext .LinkText
-	yesorno
-	closetext
-	iffalse .End
-	callasm .EnterCableClub
-	playsound SFX_WARP_TO
-	warpfacing UP, POKECENTER_2F, 1, 6
-.End:
-	end
-
-.EnterCableClub:
-; The way out leads back here (see WildLeaveCableClub).
-	ld a, [wXCoord]
-	ld [wWildDungeonX], a
-	ld a, [wYCoord]
-	ld [wWildDungeonY], a
-	ld a, WILD_IN_CABLE_CLUB
-	ld [wWildDungeonType], a
-	ld a, 1
-	ld [wBackupWarpNumber], a
-	ld a, GROUP_WILDS
-	ld [wBackupMapGroup], a
-	ld a, MAP_WILDS
-	ld [wBackupMapNumber], a
-	ret
-
-.LinkText:
-	text "It's linked to the"
-	line "CABLE CLUB."
-
-	para "Go there to trade"
-	line "or battle?"
-	done
-
-WildLeaveCableClub::
-; Called when the player takes a warp. If that's the one out of the Cable Club, put them back in front
-; of the machine.
-	ld a, [wMapGroup]
-	cp GROUP_WILDS
-	ret nz
-	ld a, [wMapNumber]
-	cp MAP_WILDS
-	ret nz
-	ld hl, wWildDungeonType
-	ld a, [hl]
-	cp WILD_IN_CABLE_CLUB
-	ret nz
-	ld [hl], WILD_LEFT_CABLE_CLUB
-	ld a, [wWildDungeonX]
-	ld [wXCoord], a
-	ld a, [wWildDungeonY]
-	ld [wYCoord], a
-	; fallthrough
-
-WildSetAreaMap:
-; Set wMapNumber for the area at wWildOriginX, wWildOriginY.
-	ld a, [wWildOriginX]
-	ld hl, wWildOriginY
-	or [hl]
-	ld a, MAP_WILDS
-	jr nz, .got_map
-	ld a, MAP_WILDS_CAMP
-.got_map
-	ld [wMapNumber], a
-	ret
-
-WildHasWarpCoords::
-; Return carry if the player's coordinates have been set already, and there's no warp to get them from.
-	ld a, [wMapGroup]
-	cp GROUP_WILDS
-	jr nz, .no
-	ld a, [wMapNumber]
-	cp MAP_WILDS_POKECENTER_1F
-	jr z, .no
-	ld hl, wWildDungeonType
-	ld b, [hl]
-	cp MAP_WILDS_CAMP
-	jr nz, .yes
-	ld a, b
-	cp WILD_LEFT_CABLE_CLUB
-	jr nz, .no
-.yes
-	ld a, b
-	cp WILD_LEFT_CABLE_CLUB
-	jr nz, .done
-	ld [hl], 0
-.done
-	scf
-	ret
-.no
-	and a
-	ret
-
-WildUseBedSpawn::
-; Called when the player is sent back to the camp. If they have slept in a bed that's still there, go
-; there instead.
-	ld a, [wMapGroup]
-	cp GROUP_WILDS_CAMP
-	ret nz
-	ld a, [wMapNumber]
-	cp MAP_WILDS_CAMP
-	ret nz
-	call WildOpenBuilds
-	ld hl, sWildBed
-	ld a, [hli]
-	ld b, a
-	ld d, [hl]
-	inc hl
-	ld e, [hl]
-	and a
-	jr z, .none
-	push bc
-	and %11
-	ld c, a
-	call WildFindBuild
-	pop bc
-	jr nc, .none
-	cp BUILD_BED
-	jr nz, .none
-	call CloseSRAM
-	ld a, d
-	and -WILDS_AREA_SIZE
-	ld [wWildOriginX], a
-	ld a, b
-	and 1
-	ld c, a
-	ld a, d
-	and WILDS_AREA_SIZE - 1
-	add a
-	or c
-	ld [wXCoord], a
-	ld a, e
-	and -WILDS_AREA_SIZE
-	ld [wWildOriginY], a
-	ld a, b
-	and %10
-	rrca
-	ld c, a
-	ld a, e
-	and WILDS_AREA_SIZE - 1
-	add a
-	or c
-	ld [wYCoord], a
-	jp WildSetAreaMap
-
-.none
-	jp CloseSRAM
+	jp WildUseFurniture
 
 WildDrawBuildCursor::
 ; Draw a frame around the place in front of the player.
@@ -1002,64 +946,98 @@ WildDrawBuildCursor::
 	ld a, [wStateFlags]
 	bit TEXT_STATE_F, a
 	ret nz
-	ld a, [wPlayerDirection]
-	and %1100
-	rrca
-	rrca
-	ld e, a
-	ld d, 0
-	ld hl, .Places
-	add hl, de
-	add hl, de
-	ld a, [hli]
-	ld e, [hl]
+	ld a, [wWildBuildPiece]
+	cp FIRST_BUILD_FURNITURE
+	jr nc, .furniture
+	cp FIRST_BUILD_HOUSE
+	jr nc, .house
+	call GetFacingTileCoord
+	ld hl, wWildHouseLeft
+	ld a, d
+	ld [hli], a
+	ld a, e
+	ld [hli], a
+	assert wWildHouseTop == wWildHouseLeft + 1 && wWildHouseWidth == wWildHouseLeft + 2
+	ld a, 1
+	ld [hli], a
+	ld [hl], a
+	assert wWildHouseHeight == wWildHouseLeft + 3
+	jr .got_place
+
+.house
+	call WildChooseHouseSpot
+	jr .got_place
+
+.furniture
+	call WildChooseFurnitureSpot
+	ld hl, wWildHouseLeft
+	ld a, [hl]
+	add 4
+	ld [hli], a
+	ld a, [hl]
+	add 4
+	ld [hl], a
+
+.got_place
+; The player is in column and row 4 of the screen.
+	ld a, [wXCoord]
+	ld b, a
+	ld a, [wWildHouseLeft]
+	sub b
 	ld d, a
+	ld a, [wYCoord]
+	ld b, a
+	ld a, [wWildHouseTop]
+	sub b
+	ld e, a
 	farcall WildGetSpritePlace
-	ld hl, .Sprites
-	ld a, 4
-.loop
-	push af
+	ld c, OAM_BANK1 | PAL_OW_RED
+	call .Corner
+	ld a, [wWildHouseWidth]
+	call .GetOffset
+	add d
+	ld d, a
+	ld c, OAM_BANK1 | PAL_OW_RED | OAM_XFLIP
+	call .Corner
+	ld a, [wWildHouseHeight]
+	call .GetOffset
+	add e
+	ld e, a
+	ld c, OAM_BANK1 | PAL_OW_RED | OAM_XFLIP | OAM_YFLIP
+	call .Corner
+	ld a, [wWildHouseWidth]
+	call .GetOffset
+	ld b, a
+	ld a, d
+	sub b
+	ld d, a
+	ld c, OAM_BANK1 | PAL_OW_RED | OAM_YFLIP
+	jr .Corner
+
+.GetOffset:
+; Return the distance between the corners of a cells in a.
+	swap a
+	sub 8
+	ret
+
+.Corner:
+; Add the sprite at d, e with attributes c.
 	ldh a, [hUsedSpriteIndex]
 	cp OAM_SIZE
-	jr nc, .full
-	ld c, a
-	ld b, HIGH(wShadowOAM)
-	ld a, [hli]
-	add e
-	ld [bc], a
-	inc c
-	ld a, [hli]
-	add d
-	ld [bc], a
-	inc c
+	ret nc
+	ld l, a
+	ld h, HIGH(wShadowOAM)
+	ld a, e
+	ld [hli], a
+	ld a, d
+	ld [hli], a
 	ld a, BUILD_CURSOR_TILE
-	ld [bc], a
-	inc c
-	ld a, [hli]
-	ld [bc], a
-	inc c
+	ld [hli], a
 	ld a, c
+	ld [hli], a
+	ld a, l
 	ldh [hUsedSpriteIndex], a
-	pop af
-	dec a
-	jr nz, .loop
 	ret
-
-.full
-	pop af
-	ret
-
-.Places: ; the player is in column and row 4
-	db 4, 5 ; down
-	db 4, 3 ; up
-	db 3, 4 ; left
-	db 5, 4 ; right
-
-.Sprites: ; y, x, attributes
-	db 0, 0, OAM_BANK1 | PAL_OW_RED
-	db 0, 8, OAM_BANK1 | PAL_OW_RED | OAM_XFLIP
-	db 8, 0, OAM_BANK1 | PAL_OW_RED | OAM_YFLIP
-	db 8, 8, OAM_BANK1 | PAL_OW_RED | OAM_XFLIP | OAM_YFLIP
 
 WildBuildCursorGFX:
 	dw `33333000

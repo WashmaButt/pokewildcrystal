@@ -408,12 +408,28 @@ SECTION "SRAM Wild Builds", SRAM
 sWildBuilds:: ds NUM_WILD_BUILDS * WILD_BUILD_LENGTH
 sWildWood:: db
 sWildStone:: db
-sWildBed:: ds WILD_BUILD_LENGTH ; copy of the entry of the bed the player slept in last, or 0
+	ds WILD_BUILD_LENGTH ; unused
 sWildBuildsEnd::
 
 ; the same, as it was saved
 sSavedWildBuilds:: ds sWildBuildsEnd - sWildBuilds
 sSavedWildBuildsCheck:: dw ; WILD_BUILDS_CHECK_VALUE xor the player's ID
+	assert @ <= SRAM_CHECK_ADDRESS
+
+
+SECTION "SRAM Wild Houses", SRAM
+
+; the player's houses (see engine/overworld/wildhouse.asm)
+sWildHouses:: ds NUM_WILD_HOUSES * WILD_HOUSE_LENGTH
+; where the player slept last: 1 to NUM_WILD_HOUSES, or 0, and their coordinates in there
+sWildBedHouse:: db
+sWildBedX:: db
+sWildBedY:: db
+sWildHousesEnd::
+
+; the same, as it was saved
+sSavedWildHouses:: ds sWildHousesEnd - sWildHouses
+sSavedWildHousesCheck:: dw ; WILD_HOUSES_CHECK_VALUE xor the player's ID
 	assert @ <= SRAM_CHECK_ADDRESS
 
 ENDSECTION

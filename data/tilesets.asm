@@ -19,7 +19,11 @@ Tilesets::
 	tileset TilesetPokecenter ; removed: Kanto
 	tileset TilesetPokecenter ; removed: BattleTowerOutside
 	tileset TilesetPokecenter ; removed: House
-	tileset TilesetPokecenter ; removed: PlayersHouse
+; its blocks are in WRAM (see engine/overworld/wildhouse.asm)
+	dba TilesetPlayersHouseGFX, wHouseMetatiles, wHouseCollision
+	dw TilesetPokecenterAnim
+	dw NULL
+	dw TilesetPlayersHousePalMap
 	tileset TilesetPokecenter
 	tileset TilesetGate
 	tileset TilesetPokecenter ; removed: Port

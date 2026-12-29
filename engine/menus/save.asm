@@ -179,6 +179,7 @@ SaveGameData:
 	call SaveBox
 	farcall WildSaveHomes
 	farcall WildSaveBuilds
+	farcall WildSaveHouses
 	call SaveChecksum
 	call ValidateBackupSave
 	call SaveBackupOptions
@@ -475,6 +476,7 @@ TryLoadSaveFile:
 	call LoadBox
 	farcall WildLoadHomes
 	farcall WildLoadBuilds
+	farcall WildLoadHouses
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift
@@ -495,6 +497,7 @@ TryLoadSaveFile:
 	call LoadBox
 	farcall WildLoadHomes
 	farcall WildLoadBuilds
+	farcall WildLoadHouses
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift

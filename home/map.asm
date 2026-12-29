@@ -715,6 +715,7 @@ LoadBlockData::
 	call ByteFill
 	call ChangeMap
 	call FillMapConnections
+	farcall WildMakeRoom
 .done
 	ld a, MAPCALLBACK_TILES
 	call RunMapCallback

@@ -6,6 +6,9 @@ Pokecenter2F_Blocks:
 WildsPokecenter1F_Blocks:
 	INCBIN "maps/Pokecenter1F.blk"
 
+WildsHouse_Blocks:
+	ds WILDS_HOUSE_WIDTH * WILDS_HOUSE_HEIGHT, 0 ; see WildMakeRoom
+
 Colosseum_Blocks:
 	INCBIN "maps/Colosseum.blk"
 

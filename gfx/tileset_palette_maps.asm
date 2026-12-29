@@ -17,6 +17,9 @@ ENDM
 TilesetPokecenterPalMap:
 INCLUDE "gfx/tilesets/pokecenter_palette_map.asm"
 
+TilesetPlayersHousePalMap: ; inside of the player's houses (see engine/overworld/wildhouse.asm)
+INCLUDE "gfx/tilesets/players_house_palette_map.asm"
+
 TilesetGatePalMap:
 INCLUDE "gfx/tilesets/gate_palette_map.asm"
 

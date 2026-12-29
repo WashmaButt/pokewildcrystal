@@ -1036,6 +1036,11 @@ SECTION UNION "Overworld Map", WRAM0
 UNION
 wWildBlockSkins:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 NEXTU
+; inside of a house (see engine/overworld/wildhouse.asm)
+wHouseMetatiles:: ds (1 + WILDS_HOUSE_WIDTH * WILDS_HOUSE_HEIGHT) * METATILE_WIDTH * METATILE_WIDTH
+wHouseCollision:: ds (1 + WILDS_HOUSE_WIDTH * WILDS_HOUSE_HEIGHT) * 4
+
+NEXTU
 ; the underground, which has no skins (see engine/overworld/wildunderground.asm)
 wUndergroundVariables::
 wUndergroundNumEntrances:: db
@@ -3061,7 +3066,7 @@ wTimeOfDay:: db
 	ds 1
 
 
-SECTION "Wild Popups", WRAMX
+SECTION "Wild Popups", WRAMX, BANK[1]
 
 wWildPopUpTimer:: db ; overworld updates left, 0 if there's none on the screen
 wWildPopUpX:: db ; for hWX
@@ -3287,7 +3292,17 @@ endr
 
 wCmdQueue:: ds CMDQUEUE_CAPACITY * CMDQUEUE_ENTRY_SIZE
 
-	ds 40
+; houses that the player has built (see engine/overworld/wildhouse.asm)
+wWildHouseLeft:: db ; first cell of a house or piece of furniture
+wWildHouseTop:: db
+wWildHouseWidth:: db
+wWildHouseHeight:: db
+wWildHouseDoorX:: db
+wWildHouseDoorY:: db
+wWildHousePart:: dw
+wWildHouse:: dw ; address of the one the player is in
+
+	ds 30
 
 wMapObjects::
 wPlayerObject:: map_object wPlayer ; player is map object 0
@@ -4215,7 +4230,7 @@ wDecompressEnemyFrontpic:: ds $80 tiles
 NEXTU
 ; what the player has built, while an area is being loaded (see engine/overworld/wildbuild.asm)
 wWildBuildGrid:: ds WILD_BUILD_GRID_SIZE ; a BUILD_* for each cell
-wWildBuildSkins:: ds 1 + NUM_BUILDS ; whether a piece is in the area, and then the index of its skin
+wWildBuildSkins:: ds 1 + NUM_BUILD_SKINS ; whether a piece is in the area, and then the index of its skin
 wWildBuildCopies:: ds NUM_WILDS_LOADED_SKINS * 6
 
 NEXTU
