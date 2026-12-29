@@ -9,8 +9,7 @@ WildsHouse_MapEvents:
 	db 0, 0 ; filler
 
 	def_warp_events
-	warp_event  5,  7, WILDS, 1 ; WildLeaveHouse sets the coordinates
-	warp_event  6,  7, WILDS, 1
+	warp_event  0,  0, WILDS, 1 ; WildMakeRoom replaces this
 
 	def_coord_events
 

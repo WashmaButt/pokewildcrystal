@@ -2722,7 +2722,9 @@ WildIsUndergroundQuiet::
 
 WildCheckPlayerStuck::
 ; Return carry if the player is in the wilds, but where they can't be. This happens to
-; games saved before the generator changed.
+; games saved before the generator changed. The rooms of houses also have changed.
+	farcall WildIsRoomStuck
+	ret c
 	call CheckWilds
 	ret nc
 ; Dungeons had a second and a third floor before the underground, and its layout has changed.

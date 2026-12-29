@@ -352,22 +352,42 @@ DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
 	const BUILD_WOOD_FLOOR   ; 6
 DEF NUM_BUILDS EQU const_value - 1 ; those that sWildBuilds can have
 	assert NUM_BUILDS < 1 << 6
-; houses (see engine/overworld/wildhouse.asm)
+; Whole houses, which are only stamps: they put parts of houses there. In the first version, sWildBuilds
+; could have 7 to 10, which were furniture (see WildReturnOldBuilds).
 DEF FIRST_BUILD_HOUSE EQU const_value
 	const BUILD_SMALL_HOUSE  ; 7
 	const BUILD_MEDIUM_HOUSE ; 8
 	const BUILD_LARGE_HOUSE  ; 9
 DEF NUM_HOUSE_SIZES EQU const_value - FIRST_BUILD_HOUSE
+	const_skip ; 10
+; Parts of houses (see engine/overworld/wildhouse.asm). In sWildBuilds, there are these four for each
+; HOUSE_* style; elsewhere, the first four stand for all styles.
+DEF FIRST_BUILD_PART EQU const_value
+	const BUILD_ROOF         ; 11
+	const BUILD_WALL         ; 12
+	const BUILD_WINDOW       ; 13
+	const BUILD_DOOR         ; 14
+DEF NUM_HOUSE_PARTS EQU const_value - FIRST_BUILD_PART
+; how houses are built (see gfx/tilesets/wilds.png). Each biome has one of these.
+	const_def
+	const HOUSE_CLAY_TILES ; 0
+	const HOUSE_SANDSTONE  ; 1
+	const HOUSE_SNOWY_LOGS ; 2
+DEF NUM_HOUSE_STYLES EQU const_value
+DEF BUILD_PARTS_END EQU FIRST_BUILD_PART + NUM_HOUSE_STYLES * NUM_HOUSE_PARTS
+	assert BUILD_PARTS_END <= 1 << 6
 ; furniture, only for inside of houses
+	const_def BUILD_PARTS_END
 DEF FIRST_BUILD_FURNITURE EQU const_value
-	const BUILD_TABLE        ; 10
-	const BUILD_STOOL        ; 11
-	const BUILD_BED          ; 12
-	const BUILD_PC           ; 13
-	const BUILD_LINK_MACHINE ; 14
-	const BUILD_BOOKSHELF    ; 15
-	const BUILD_TV           ; 16
+	const BUILD_TABLE
+	const BUILD_STOOL
+	const BUILD_BED
+	const BUILD_PC
+	const BUILD_LINK_MACHINE
+	const BUILD_BOOKSHELF
+	const BUILD_TV
 DEF NUM_FURNITURE   EQU const_value - FIRST_BUILD_FURNITURE
+	assert NUM_FURNITURE < 1 << 4
 DEF NUM_BUILD_ITEMS EQU const_value - 1
 DEF NUM_WILD_BUILDS EQU 1000 ; pieces in the world
 rsreset
@@ -376,7 +396,7 @@ DEF WILD_BUILD_X    rb ; block coordinates in the world
 DEF WILD_BUILD_Y    rb
 DEF WILD_BUILD_LENGTH EQU _RS
 DEF WILD_BUILDS_CHECK_VALUE EQU $5742
-DEF MAX_BUILD_MATERIAL EQU 255
+DEF MAX_BUILD_MATERIAL EQU 999
 DEF WILD_WOOD_PER_TREE  EQU 3
 DEF WILD_STONE_PER_ROCK EQU 3
 ; wWildBuildFlags
@@ -388,42 +408,37 @@ DEF WILD_STONE_PER_ROCK EQU 3
 DEF WILD_IN_HOUSE   EQU $ff
 DEF WILD_LEFT_HOUSE EQU $fe
 
-; houses (see engine/overworld/wildhouse.asm)
-DEF NUM_WILD_HOUSES   EQU 16
-DEF HOUSE_ROOM_WIDTH  EQU 12 ; cells
-DEF HOUSE_ROOM_HEIGHT EQU 8
+; houses (see engine/overworld/wildhouse.asm). Inside, a part of the building is a block.
+DEF HOUSE_ROOM_WIDTH  EQU WILDS_HOUSE_WIDTH * 2 ; cells
+DEF HOUSE_ROOM_HEIGHT EQU WILDS_HOUSE_HEIGHT * 2
+DEF NUM_HOUSE_BLOCKS  EQU 41 ; different ones in a room, with the empty one
+DEF MAX_HOUSE_DOORS   EQU 8  ; in a room
+DEF MAX_WILD_DOORS    EQU 10 ; in wWildDoors
+DEF NUM_WILD_FURNITURE EQU 1000
 rsreset
-DEF WILD_HOUSE_KIND  rb ; 1 to NUM_HOUSE_SIZES << 2, with the cell of the door like WILD_BUILD_KIND; or 0
-DEF WILD_HOUSE_X     rb ; block coordinates of the door in the world
-DEF WILD_HOUSE_Y     rb
-DEF WILD_HOUSE_BIOME rb
-DEF WILD_HOUSE_ROOM  rb HOUSE_ROOM_WIDTH * HOUSE_ROOM_HEIGHT ; ROOM_* of the furniture, or 0
-DEF WILD_HOUSE_LENGTH EQU _RS
-DEF WILD_HOUSES_CHECK_VALUE EQU $4853
-; what a cell of a house looks like
-	const_def
-	const HOUSE_ROOF_TOP_LEFT     ; 0
-	const HOUSE_ROOF_TOP          ; 1
-	const HOUSE_ROOF_TOP_RIGHT    ; 2
-	const HOUSE_ROOF_BOTTOM_LEFT  ; 3
-	const HOUSE_ROOF_BOTTOM       ; 4
-	const HOUSE_ROOF_BOTTOM_RIGHT ; 5
-	const HOUSE_WALL_LEFT         ; 6
-	const HOUSE_WALL              ; 7
-	const HOUSE_WALL_RIGHT        ; 8
-	const HOUSE_DOOR              ; 9
-	const HOUSE_WINDOW            ; 10
-DEF NUM_HOUSE_PARTS EQU const_value
-DEF HOUSE_STYLE_SKINS EQU 3 ; four parts in each
-; and how it's built (see gfx/tilesets/wilds.png). Each biome has one of these.
-	const_def
-	const HOUSE_CLAY_TILES ; 0
-	const HOUSE_SANDSTONE  ; 1
-	const HOUSE_SNOWY_LOGS ; 2
-DEF NUM_HOUSE_STYLES EQU const_value
-; looks of cells in wWildBuildGrid and in the keys of WildFindBuildCopy, other than BUILD_*
-DEF BUILD_LOOK_FENCE EQU $40 ; + mask of the neighbors; only in keys
-DEF BUILD_LOOK_HOUSE EQU $80 ; + style * NUM_HOUSE_PARTS + HOUSE_*
+DEF WILD_FURNITURE_X    rb ; block coordinates in the world. Each cell of these is four cells in the room.
+DEF WILD_FURNITURE_Y    rb
+DEF WILD_FURNITURE_KIND rb ; bits 0-1: cell in this block from the left, 2-3: from above, 4-7: which one, from 1 up; or 0
+DEF WILD_FURNITURE_LENGTH EQU _RS
+DEF WILD_HOUSES_SIZE EQU NUM_WILD_FURNITURE * WILD_FURNITURE_LENGTH + 2 * 2 + WILD_BUILD_LENGTH + 2 * WILD_FURNITURE_LENGTH ; see sWildFurniture
+DEF WILD_HOUSES_CHECK_VALUE EQU $4854
+; In the first version with houses, there was a list of them instead, with the furniture in fixed rooms.
+DEF OLD_WILD_HOUSES_CHECK_VALUE EQU $4853
+DEF NUM_OLD_WILD_HOUSES   EQU 16
+DEF OLD_HOUSE_ROOM_SIZE   EQU 12 * 8
+DEF OLD_WILD_HOUSE_LENGTH EQU 4 + OLD_HOUSE_ROOM_SIZE
+DEF OLD_WILD_HOUSES_SIZE  EQU NUM_OLD_WILD_HOUSES * OLD_WILD_HOUSE_LENGTH + 3
+
+DEF HOUSE_STYLE_SKINS EQU 3 ; roof, wall, and one for window and door
+; looks of cells in the keys of WildFindBuildCopy, other than BUILD_*
+DEF BUILD_LOOK_FENCE EQU $40 ; + mask of the neighbors
+DEF BUILD_LOOK_HOUSE EQU $80 ; + style * NUM_HOUSE_LOOKS + one of these:
+DEF HOUSE_LOOK_ROOF   EQU 0  ; + mask
+DEF HOUSE_LOOK_WALL   EQU 16 ; + mask
+DEF HOUSE_LOOK_WINDOW EQU 32 ; + the upper two bits of the mask
+DEF HOUSE_LOOK_DOOR   EQU 36
+DEF NUM_HOUSE_LOOKS   EQU 37
+	assert BUILD_LOOK_HOUSE + NUM_HOUSE_STYLES * NUM_HOUSE_LOOKS <= $100
 
 ; inside: cells of the furniture, in the order of WildFurniture
 	const_def 1

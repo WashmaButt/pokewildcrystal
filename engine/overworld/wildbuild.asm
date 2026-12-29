@@ -57,12 +57,13 @@ WildLoadBuilds::
 	ld de, sWildBuilds
 	ld bc, sWildBuildsEnd - sWildBuilds
 	call CopyBytes
-	call WildReturnOldBuilds
 .done
 	jp CloseSRAM
 
 WildReturnOldBuilds:
-; In a previous version, there was furniture outside, and walls. Take those back.
+; Called after loading a save from an older version. There was furniture outside, and walls. Take those
+; back.
+	call WildOpenBuilds
 	ld hl, sWildBuilds
 	ld bc, NUM_WILD_BUILDS
 .loop
@@ -138,6 +139,8 @@ WildPrepareBuilds::
 	ld hl, wWildBuildFlags
 	res WILD_BUILD_SHOWN_F, [hl]
 	res WILD_BUILD_FAILED_F, [hl]
+	xor a
+	ld [wWildDoorCount], a
 	ld a, [wWildOriginX]
 	sub MAP_CONNECTION_PADDING_WIDTH + 1
 	ld [wWildGenX], a
@@ -174,7 +177,6 @@ WildPrepareBuilds::
 	ld a, b
 	or c
 	jr nz, .loop
-	call WildAddHouses
 	pop af
 	ldh [rWBK], a
 	ret
@@ -205,7 +207,31 @@ WildPrepareBuilds::
 	srl a
 	srl a
 	ld c, a ; BUILD_*
+	cp FIRST_BUILD_PART + BUILD_DOOR - BUILD_ROOF
+	call nc, .AddDoor
 	call WildSetGridCell
+	ld a, c
+	sub FIRST_BUILD_PART
+	jr c, .got_skin
+; The parts have three skins for each style.
+	ld b, NUM_BUILDS + 1
+.style_loop
+	cp NUM_HOUSE_PARTS
+	jr c, .got_style
+	sub NUM_HOUSE_PARTS
+	inc b
+	inc b
+	inc b
+	assert HOUSE_STYLE_SKINS == 3
+	jr .style_loop
+.got_style
+	cp BUILD_DOOR - FIRST_BUILD_PART
+	jr nz, .got_part
+	dec a ; the same as for windows
+.got_part
+	add b
+	ld c, a
+.got_skin
 	ld a, BANK(wWildBuildSkins)
 	ldh [rWBK], a
 	ld b, 0
@@ -229,6 +255,42 @@ WildPrepareBuilds::
 	pop hl
 	pop hl
 	pop bc
+	ret
+
+.AddDoor:
+; If the part c in cell d, e of the grid is a door in the area, add it to the list. Preserves bc and de.
+	sub FIRST_BUILD_PART
+	and NUM_HOUSE_PARTS - 1
+	cp BUILD_DOOR - FIRST_BUILD_PART
+	ret nz
+	ld a, d
+	sub (MAP_CONNECTION_PADDING_WIDTH + 1) * 2
+	cp WILDS_AREA_SIZE * 2
+	ret nc
+	ld a, e
+	sub (MAP_CONNECTION_PADDING_WIDTH + 1) * 2
+	cp WILDS_AREA_SIZE * 2
+	ret nc
+	ld hl, wWildDoorCount
+	ld a, [hl]
+	cp MAX_WILD_DOORS + 1
+	ret nc
+	inc [hl]
+	cp MAX_WILD_DOORS
+	ret z
+	push bc
+	add a
+	ld c, a
+	ld b, 0
+	ld hl, wWildDoors
+	add hl, bc
+	pop bc
+	ld a, d
+	sub (MAP_CONNECTION_PADDING_WIDTH + 1) * 2
+	ld [hli], a
+	ld a, e
+	sub (MAP_CONNECTION_PADDING_WIDTH + 1) * 2
+	ld [hl], a
 	ret
 
 WildSetGridCell:
@@ -340,11 +402,13 @@ WildFindBuild:
 	or c
 	jr nz, .loop
 	pop bc
+	ld c, b
 	and a
 	ret
 
 .found
 	pop bc
+	ld c, b
 	ld a, [hl]
 	srl a
 	srl a
@@ -396,17 +460,21 @@ WildTryBuild::
 	jr .got_script
 
 .outside
-	call WildFindFacingHouse
-	call CloseSRAM ; preserves f
-	ld hl, WildRemoveHouseScript
-	jr c, .got_script
 	call WildGetFacingBuild
 	call CloseSRAM
+	jr nc, .place
+	call WildIsHouseSelected
 	ld hl, .RemoveScript
-	jr c, .got_script
-	ld a, [wWildBuildPiece]
-	cp FIRST_BUILD_HOUSE
-	jr c, .piece
+	jr nc, .got_script
+	call WildIsFacingHouse
+	ld hl, .RemoveScript
+	jr nc, .got_script
+	ld hl, WildRemoveHouseScript
+	jr .got_script
+
+.place
+	call WildIsHouseSelected
+	jr nc, .piece
 	call WildCheckBuildMaterials
 	ld hl, WildNoBuildMaterialsScript
 	jr nc, .got_script
@@ -439,6 +507,13 @@ WildTryBuild::
 .NoRoomScript:
 	playsound SFX_WRONG
 	end
+
+WildIsHouseSelected:
+; Return carry if wWildBuildPiece is a whole house.
+	ld a, [wWildBuildPiece]
+	sub FIRST_BUILD_HOUSE
+	cp NUM_HOUSE_SIZES
+	ret
 
 WildNoBuildMaterialsScript:
 	playsound SFX_WRONG
@@ -489,6 +564,15 @@ WildCheckBuildSpot:
 
 WildGetBuildCost:
 ; Return what BUILD_* a costs in b (wood) and c (stone). Preserves de.
+	cp BUILD_PARTS_END
+	jr nc, .got_id
+	sub FIRST_BUILD_PART
+	jr c, .no_part
+; It doesn't depend on the style.
+	and NUM_HOUSE_PARTS - 1
+.no_part
+	add FIRST_BUILD_PART
+.got_id
 	ld c, a
 	ld b, 0
 	ld hl, WildBuildCosts - 2
@@ -503,12 +587,14 @@ WildCheckBuildMaterials:
 ; Return carry if the player has the materials for wWildBuildPiece.
 	ld a, [wWildBuildPiece]
 	call WildGetBuildCost
-	call WildOpenBuilds
-	ld a, [sWildWood]
-	cp b
+	call WildOpenHouses
+	ld hl, sWildWood
+	ld a, b
+	call .Check
 	jr c, .no
-	ld a, [sWildStone]
-	cp c
+	assert sWildStone == sWildWood + 2
+	ld a, c
+	call .Check
 	jr c, .no
 	call CloseSRAM
 	scf
@@ -518,23 +604,42 @@ WildCheckBuildMaterials:
 	and a
 	ret
 
+.Check:
+; Return carry if the number at hl is less than a.
+	push bc
+	ld b, a
+	ld a, [hli]
+	and a
+	ld a, [hli]
+	jr nz, .enough ; carry isn't set
+	cp b
+.enough
+	pop bc
+	ret
+
 WildPlacePiece:
 ; Put wWildBuildPiece in front of the player. Set wScriptVar if it worked.
-	call WildGetFacingCell
-	call WildOpenBuilds
-	push bc
-	call WildFindFreeBuild
-	pop bc
-	jr nc, .failed
+	call GetFacingTileCoord
 	ld a, [wWildBuildPiece]
+	cp FIRST_BUILD_PART
+	jr c, .got_piece
+	call WildGetBuildStyle
 	add a
 	add a
+	assert NUM_HOUSE_PARTS == 1 << 2
+	ld hl, wWildBuildPiece
+	add [hl]
+.got_piece
+	add a
+	add a
+	ld b, a
+	call WildGetCell ; preserves b
+	ld a, b
 	or c
-	ld [hli], a
-	ld a, d
-	ld [hli], a
-	ld [hl], e
-	call CloseSRAM
+	call WildOpenBuilds
+	call WildAddBuild
+	call CloseSRAM ; preserves f
+	jr nc, .failed
 	farcall WildGenerateMap
 	ld a, [wWildBuildFlags]
 	bit WILD_BUILD_FAILED_F, a
@@ -554,7 +659,6 @@ WildPlacePiece:
 	farcall WildGenerateMap
 	call WildRedrawBuilds
 .failed
-	call CloseSRAM
 	xor a
 	ld [wScriptVar], a
 	ret
@@ -563,23 +667,29 @@ WildPayForBuild:
 ; Take the materials for wWildBuildPiece.
 	ld a, [wWildBuildPiece]
 	call WildGetBuildCost
-	call WildOpenBuilds
-	ld hl, sWildWood
+	call WildOpenHouses
+	ld hl, sWildWood + 1
 	ld a, [hl]
 	sub b
-	ld [hli], a
-	assert sWildWood + 1 == sWildStone
+	ld [hld], a
+	jr nc, .got_wood
+	dec [hl]
+.got_wood
+	ld hl, sWildStone + 1
 	ld a, [hl]
 	sub c
-	ld [hl], a
+	ld [hld], a
+	jr nc, .got_stone
+	dec [hl]
+.got_stone
 	jp CloseSRAM
 
 WildRemovePiece:
 ; Take back the piece in front of the player, and what it's made of.
 	call WildGetFacingBuild
+	call CloseSRAM ; preserves f
 	ret nc
-	ld [hl], 0
-	call WildReturnMaterials
+	call WildRemovePart
 	farcall WildGenerateMap
 	ld de, SFX_STRENGTH
 	call PlaySFX
@@ -609,20 +719,36 @@ WildReturnMaterials:
 
 WildAddMaterials:
 ; Give the player b wood and c stone.
-	call WildOpenBuilds
+	call WildOpenHouses
 	ld hl, sWildWood
 	ld a, b
 	call .Add
+	ld hl, sWildStone
 	ld a, c
 	call .Add
 	jp CloseSRAM
 
 .Add:
+; Add a to the number at hl. Preserves bc.
+	push bc
+	ld b, [hl]
+	inc hl
 	add [hl]
-	jr nc, .got_sum
-	ld a, MAX_BUILD_MATERIAL
+	ld c, a
+	jr nc, .no_carry
+	inc b
+.no_carry
+	ld a, c
+	sub LOW(MAX_BUILD_MATERIAL)
+	ld a, b
+	sbc HIGH(MAX_BUILD_MATERIAL)
+	jr c, .got_sum
+	ld bc, MAX_BUILD_MATERIAL
 .got_sum
-	ld [hli], a
+	ld a, c
+	ld [hld], a
+	ld [hl], b
+	pop bc
 	ret
 
 WildGiveMaterials::
@@ -788,8 +914,13 @@ WildBuildMenu:
 .got_scroll
 	ld [wMenuScrollPosition], a
 	call UpdateSprites ; hides them behind the text
+.menu_loop
 	call ScrollingMenu
 	ld a, [wMenuJoypad]
+	cp PAD_LEFT
+	jr z, .last_style
+	cp PAD_RIGHT
+	jr z, .next_style
 	cp PAD_A
 	ld a, [wMenuSelection]
 	jr z, .chosen
@@ -798,11 +929,48 @@ WildBuildMenu:
 	ld [wWildBuildPiece], a
 	ret
 
+.last_style
+	call .HasStyle
+	jr nc, .got_style
+	ld a, [wWildBuildStyle]
+	and a
+	jr nz, .not_first
+	ld a, NUM_HOUSE_STYLES + 1
+.not_first
+	dec a
+	jr .set_style
+
+.next_style
+	call .HasStyle
+	jr nc, .got_style
+	ld a, [wWildBuildStyle]
+	inc a
+	cp NUM_HOUSE_STYLES + 1
+	jr c, .set_style
+	xor a
+.set_style
+	ld [wWildBuildStyle], a
+.got_style
+	ld a, [wMenuCursorY]
+	ld [wMenuCursorPosition], a
+	jr .menu_loop
+
+.HasStyle:
+; Return carry if the current entry comes in several styles.
+	ld a, [wMenuSelection]
+	sub FIRST_BUILD_HOUSE
+	cp BUILD_DOOR + 1 - FIRST_BUILD_HOUSE
+	ret
+
 .Outside:
 	db .OutsideEnd - @ - 1
 	db BUILD_SMALL_HOUSE
 	db BUILD_MEDIUM_HOUSE
 	db BUILD_LARGE_HOUSE
+	db BUILD_ROOF
+	db BUILD_WALL
+	db BUILD_WINDOW
+	db BUILD_DOOR
 	db BUILD_FENCE
 	db BUILD_HEDGE
 	db BUILD_DIRT_PATH
@@ -823,7 +991,7 @@ endr
 	db 1 ; default option
 
 .MenuData:
-	db SCROLLINGMENU_DISPLAY_ARROWS | SCROLLINGMENU_ENABLE_FUNCTION3 ; flags
+	db SCROLLINGMENU_DISPLAY_ARROWS | SCROLLINGMENU_ENABLE_FUNCTION3 | SCROLLINGMENU_ENABLE_LEFT | SCROLLINGMENU_ENABLE_RIGHT ; flags
 	db 5, 0 ; rows, columns
 	db SCROLLINGMENU_ITEMS_NORMAL ; item format
 	dbw 0, wCurMartCount
@@ -846,34 +1014,50 @@ endr
 	ret
 
 .UpdateText:
-; Print what the piece costs, and what the player has.
+; Print what the piece costs, what the player has, and the style at the top.
 	call SpeechTextbox
 	hlcoord 1, 14
 	ld de, .TitleString
 	call PlaceString
-	ld a, [wMenuSelection]
-	lb bc, 0, 0
-	cp -1
-	call nz, WildGetBuildCost
-	call WildOpenBuilds
-	ld a, [sWildWood]
-	ld [wWildCraftPage], a
-	ld a, [sWildStone]
-	ld [wWildCraftCursor], a
+	hlcoord 1, 0
+	ld de, .NoStyleString
+	push hl
+	call PlaceString
+	pop hl
+	call .HasStyle
+	jr nc, .no_style
+	ld a, [wWildBuildStyle]
+	cp NUM_HOUSE_STYLES + 1
+	jr c, .valid_style
+	xor a
+	ld [wWildBuildStyle], a
+.valid_style
+	push hl
+	ld hl, .StyleStrings
+	call GetNthString
+	ld d, h
+	ld e, l
+	pop hl
+	call PlaceString
+.no_style
+	call WildOpenHouses
+	hlcoord 7, 14
+	ld de, sWildWood
+	lb bc, 2, 3
+	call PrintNum
+	hlcoord 7, 16
+	ld de, sWildStone
+	lb bc, 2, 3
+	call PrintNum
 	call CloseSRAM
+	ld a, [wMenuSelection]
+	cp -1
+	ret z
+	call WildGetBuildCost
 	ld a, b
 	ld [wWildCraftScroll], a
 	ld a, c
 	ld [wWildCraftNumber], a
-	hlcoord 7, 14
-	ld de, wWildCraftPage
-	call .PrintNumber
-	hlcoord 7, 16
-	ld de, wWildCraftCursor
-	call .PrintNumber
-	ld a, [wMenuSelection]
-	cp -1
-	ret z
 	hlcoord 15, 14
 	ld de, wWildCraftScroll
 	call .PrintNumber
@@ -882,6 +1066,15 @@ endr
 .PrintNumber:
 	lb bc, 1, 3
 	jp PrintNum
+
+.NoStyleString:
+	db "────────────────@"
+
+.StyleStrings:
+	db "BIOME STYLE ▶@"
+	db "CLAY TILES ▶@"
+	db "SANDSTONE ▶@"
+	db "SNOWY LOGS ▶@"
 
 .TitleString:
 	db   "WOOD      NEED"
@@ -898,6 +1091,14 @@ WildBuildNames:
 	li "SMALL HOUSE"
 	li "MEDIUM HOUSE"
 	li "LARGE HOUSE"
+	li "" ; unused
+	li "ROOF"
+	li "WALL"
+	li "WINDOW"
+	li "DOOR"
+rept BUILD_PARTS_END - BUILD_DOOR - 1
+	li "" ; in the other styles
+endr
 	li "TABLE"
 	li "STOOL"
 	li "BED"
@@ -916,9 +1117,15 @@ WildBuildCosts:
 	db  0,  0 ; BUILD_DIRT_PATH
 	db  0,  1 ; BUILD_STONE_PATH
 	db  1,  0 ; BUILD_WOOD_FLOOR
-	db 20, 10 ; BUILD_SMALL_HOUSE
-	db 35, 20 ; BUILD_MEDIUM_HOUSE
-	db 60, 35 ; BUILD_LARGE_HOUSE
+	db 18, 10 ; BUILD_SMALL_HOUSE: as much as its parts
+	db 24, 14 ; BUILD_MEDIUM_HOUSE
+	db 35, 28 ; BUILD_LARGE_HOUSE
+	db  0,  0 ; unused
+	db  2,  1 ; BUILD_ROOF
+	db  1,  2 ; BUILD_WALL
+	db  2,  2 ; BUILD_WINDOW
+	db  4,  0 ; BUILD_DOOR
+	ds (BUILD_PARTS_END - BUILD_DOOR - 1) * 2, 0 ; in the other styles
 	db  3,  0 ; BUILD_TABLE
 	db  1,  0 ; BUILD_STOOL
 	db  6,  0 ; BUILD_BED
@@ -949,8 +1156,8 @@ WildDrawBuildCursor::
 	ld a, [wWildBuildPiece]
 	cp FIRST_BUILD_FURNITURE
 	jr nc, .furniture
-	cp FIRST_BUILD_HOUSE
-	jr nc, .house
+	call WildIsHouseSelected
+	jr c, .house
 	call GetFacingTileCoord
 	ld hl, wWildHouseLeft
 	ld a, d

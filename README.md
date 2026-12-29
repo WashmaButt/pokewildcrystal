@@ -92,8 +92,8 @@ DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and
 <td valign="top"><b>See more in battle.</b> The move menu shows the category, type, effectiveness, power and accuracy of each move. Battles also start faster than in the original game.</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/readme/build.gif" width="320" alt="Building a house, furnishing it, and the houses of the desert and the snow"></td>
-<td valign="top"><b>Build a base.</b> Trees give wood and rocks give stone. Choose BUILD in the START menu to put a house in one of three sizes anywhere on the surface: its walls and roof depend on the biome. Walk in through the door and furnish it. A bed heals your party and is where you wake up after losing, a PC opens your boxes, and a link machine leads to the Cable Club. Fences, hedges and paths go around it. Taking something back returns what it cost.</td>
+<td align="center"><img src="docs/readme/build.gif" width="320" alt="Building an L-shaped house piece by piece, furnishing its L-shaped room, and houses in two other styles"></td>
+<td valign="top"><b>Build a base.</b> Trees give wood and rocks give stone. Choose BUILD in the START menu to put roofs, walls, windows and doors anywhere on the surface, one by one and in any shape, or a whole house at once. They look like the biome, or like the style you choose. Walk in through a door: the room has the shape of the building. Furnish it: a bed heals your party and is where you wake up after losing, a PC opens your boxes, and a link machine leads to the Cable Club. Fences, hedges and paths go around it. Taking something back returns what it cost.</td>
 </tr>
 </table>
 

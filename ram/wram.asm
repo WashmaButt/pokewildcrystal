@@ -1030,16 +1030,23 @@ wOverworldMapBlocksEnd::
 
 SECTION UNION "Overworld Map", WRAM0
 
+; inside of a house (see engine/overworld/wildhouse.asm)
+	ds (WILDS_HOUSE_WIDTH + 2 * MAP_CONNECTION_PADDING_WIDTH) * (WILDS_HOUSE_HEIGHT + 2 * MAP_CONNECTION_PADDING_WIDTH) ; wOverworldMapBlocks
+wHouseMetatiles:: ds NUM_HOUSE_BLOCKS * METATILE_WIDTH * METATILE_WIDTH
+wHouseCollision:: ds NUM_HOUSE_BLOCKS * 4
+wHouseCells:: ds NUM_HOUSE_BLOCKS * 4 ; ROOM_* of the blocks' cells
+wHouseWarps:: ds MAX_HOUSE_DOORS * 2 * WARP_EVENT_SIZE
+wHouseNumBlocks:: db
+	assert @ <= wOverworldMapBlocksEnd
+
+
+SECTION UNION "Overworld Map", WRAM0
+
 	ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; wOverworldMapBlocks in the wilds
 ; indexes into wWildSkinTiles and wWildSkinAttributes for the same blocks. At first, this has
 ; the blocks' hashes instead.
 UNION
 wWildBlockSkins:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
-NEXTU
-; inside of a house (see engine/overworld/wildhouse.asm)
-wHouseMetatiles:: ds (1 + WILDS_HOUSE_WIDTH * WILDS_HOUSE_HEIGHT) * METATILE_WIDTH * METATILE_WIDTH
-wHouseCollision:: ds (1 + WILDS_HOUSE_WIDTH * WILDS_HOUSE_HEIGHT) * 4
-
 NEXTU
 ; the underground, which has no skins (see engine/overworld/wildunderground.asm)
 wUndergroundVariables::
@@ -3292,7 +3299,7 @@ endr
 
 wCmdQueue:: ds CMDQUEUE_CAPACITY * CMDQUEUE_ENTRY_SIZE
 
-; houses that the player has built (see engine/overworld/wildhouse.asm)
+; what the player builds (see engine/overworld/wildbuild.asm and wildhouse.asm)
 wWildHouseLeft:: db ; first cell of a house or piece of furniture
 wWildHouseTop:: db
 wWildHouseWidth:: db
@@ -3300,9 +3307,17 @@ wWildHouseHeight:: db
 wWildHouseDoorX:: db
 wWildHouseDoorY:: db
 wWildHousePart:: dw
-wWildHouse:: dw ; address of the one the player is in
+wWildBuildStyle:: db ; HOUSE_* that the player has chosen, plus one, or 0 for that of the biome
+; the part of the world that the room shows, in blocks, and 1 if it starts at the block's second cell
+wWildRoomX:: db
+wWildRoomHalfX:: db
+wWildRoomY:: db
+wWildRoomHalfY:: db
+; doors in the current area: their number, or more than MAX_WILD_DOORS if there are others, and coordinates
+wWildDoorCount:: db
+wWildDoors:: ds MAX_WILD_DOORS * 2
 
-	ds 30
+	ds 6
 
 wMapObjects::
 wPlayerObject:: map_object wPlayer ; player is map object 0
@@ -4232,6 +4247,20 @@ NEXTU
 wWildBuildGrid:: ds WILD_BUILD_GRID_SIZE ; a BUILD_* for each cell
 wWildBuildSkins:: ds 1 + NUM_BUILD_SKINS ; whether a piece is in the area, and then the index of its skin
 wWildBuildCopies:: ds NUM_WILDS_LOADED_SKINS * 6
+
+NEXTU
+; the building that a room is made for (see engine/overworld/wildhouse.asm)
+	ds WILD_BUILD_GRID_SIZE ; wWildBuildGrid
+wWildBuildingLeft:: db ; in the grid
+wWildBuildingRight:: db
+wWildBuildingTop:: db
+wWildBuildingBottom:: db
+UNION
+wWildHouseStack:: ds $1000 - WILD_BUILD_GRID_SIZE - 4 ; cells whose neighbors haven't been looked at
+wWildHouseStackEnd::
+NEXTU
+wWildRoomCells:: ds HOUSE_ROOM_WIDTH * HOUSE_ROOM_HEIGHT ; ROOM_* of all
+ENDU
 
 NEXTU
 ; unidentified uses

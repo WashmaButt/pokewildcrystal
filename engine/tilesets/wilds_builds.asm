@@ -149,6 +149,8 @@ WildShowBuilds:
 .GetLook:
 ; Write the look of the cell at hl to de.
 	ld a, [hl]
+	cp FIRST_BUILD_PART
+	jr nc, .HousePart
 	cp BUILD_FENCE
 	jr nz, .got_look
 	ld b, BUILD_LOOK_FENCE
@@ -189,6 +191,112 @@ WildShowBuilds:
 .IsFence:
 	ld a, [hl]
 	cp BUILD_FENCE
+	ret
+
+.HousePart:
+; Write the look of the part of a house at hl. Its edges depend on what else is there in the same style:
+; roofs belong together, and so do walls, windows and doors.
+	push hl
+	push de
+	sub FIRST_BUILD_PART
+	ld b, BUILD_LOOK_HOUSE
+.style_loop
+	cp NUM_HOUSE_PARTS
+	jr c, .got_style
+	sub NUM_HOUSE_PARTS
+	ld c, a
+	ld a, b
+	add NUM_HOUSE_LOOKS
+	ld b, a
+	ld a, c
+	jr .style_loop
+
+.got_style
+	ld c, a ; BUILD_* - FIRST_BUILD_PART
+; d = first part that it's connected to, e = how many there are
+	ld a, [hl]
+	ld d, a
+	ld e, 1
+	ld a, c
+	and a
+	assert BUILD_ROOF == FIRST_BUILD_PART
+	jr z, .got_parts
+	ld a, d
+	sub c
+	inc a
+	ld d, a
+	ld e, NUM_HOUSE_PARTS - 1
+.got_parts
+	push bc
+	ld b, 0
+	dec l
+	call .IsConnected
+	jr nc, .no_left_part
+	set FENCE_LEFT_F, b
+.no_left_part
+	inc l
+	inc l
+	call .IsConnected
+	jr nc, .no_right_part
+	set FENCE_RIGHT_F, b
+.no_right_part
+	dec l
+	push hl
+	ld a, l
+	sub WILD_BUILD_GRID_WIDTH
+	ld l, a
+	jr nc, .no_carry_up
+	dec h
+.no_carry_up
+	call .IsConnected
+	jr nc, .no_part_above
+	set FENCE_UP_F, b
+.no_part_above
+	pop hl
+	ld a, l
+	add WILD_BUILD_GRID_WIDTH
+	ld l, a
+	jr nc, .no_carry_down
+	inc h
+.no_carry_down
+	call .IsConnected
+	jr nc, .no_part_below
+	set FENCE_DOWN_F, b
+.no_part_below
+	ld d, b ; mask
+	pop bc
+	ld a, c
+	and a
+	ld a, d
+	assert HOUSE_LOOK_ROOF == 0
+	jr z, .got_part_look
+	dec c
+	add HOUSE_LOOK_WALL
+	assert BUILD_WALL == BUILD_ROOF + 1
+	inc c
+	dec c
+	jr z, .got_part_look
+	dec c
+	ld a, HOUSE_LOOK_DOOR
+	assert BUILD_WINDOW == BUILD_WALL + 1 && BUILD_DOOR == BUILD_WINDOW + 1
+	jr nz, .got_part_look
+	ld a, d
+	srl a
+	srl a
+	assert FENCE_UP_F == 2 && FENCE_DOWN_F == 3
+	add HOUSE_LOOK_WINDOW
+.got_part_look
+	add b
+	pop de
+	pop hl
+	ld [de], a
+	inc e
+	ret
+
+.IsConnected:
+	ld a, [hl]
+	sub d
+	cp e
 	ret
 
 WildFindBuildCopy:
@@ -340,7 +448,7 @@ WildAddBuildCopy:
 .Piece:
 ; Put the piece with look a in cell c. If it's solid, set the bit in b.
 	cp BUILD_LOOK_HOUSE
-	jp nc, .HousePart
+	jp nc, .HouseLook
 	push de
 	ld d, a
 	and BUILD_LOOK_FENCE
@@ -467,15 +575,15 @@ WildAddBuildCopy:
 	pop de
 	ret
 
-.HousePart:
-; Likewise for the part of a house with look a. Only its door isn't solid.
+.HouseLook:
+; Likewise for the part of a house with look a. Only doors aren't solid.
 	push de
 	sub BUILD_LOOK_HOUSE
 	ld e, 1 + NUM_BUILDS
 .style_loop
-	cp NUM_HOUSE_PARTS
+	cp NUM_HOUSE_LOOKS
 	jr c, .got_style
-	sub NUM_HOUSE_PARTS
+	sub NUM_HOUSE_LOOKS
 	inc e
 	inc e
 	inc e
@@ -484,7 +592,7 @@ WildAddBuildCopy:
 
 .got_style
 	ld d, a
-	cp HOUSE_DOOR
+	cp HOUSE_LOOK_DOOR
 	jr z, .door
 	push de
 	ld a, c
@@ -497,26 +605,51 @@ WildAddBuildCopy:
 	ld a, [hl]
 	or b
 	ld b, a
-.door
-; four parts per skin
 	ld a, d
-	srl a
-	srl a
-	add e
-	ld e, a
+	cp HOUSE_LOOK_WALL
+	jr c, .got_skin
+	inc e
+	cp HOUSE_LOOK_WINDOW
+	jr c, .got_skin
+.door
+	ld a, d
+	assert HOUSE_LOOK_WALL < HOUSE_LOOK_WINDOW
+	cp HOUSE_LOOK_DOOR
+	jr nz, .last_skin
+	inc e
+.last_skin
+	inc e
+.got_skin
 	set 7, d
 	jp .got_look
 
 WildGetPieceTile:
 ; Return the place of tile c (0 to 3) of look d in its skin in a. Preserves bc, de and hl. For a house, d
-; is BUILD_LOOK_HOUSE + HOUSE_*.
+; is BUILD_LOOK_HOUSE + HOUSE_LOOK_*.
 	bit 7, d
 	jr z, .not_house
 	ld a, d
-	and 3
-	add a
-	add a
+	and ~BUILD_LOOK_HOUSE
+	cp HOUSE_LOOK_DOOR
+	jr z, .door
+	cp HOUSE_LOOK_WINDOW
+	jr c, .four_of_each
+; There are two of each: bit 0 is for the neighbor above or below.
+	push bc
+	sub HOUSE_LOOK_WINDOW
+	bit 1, c
+	jr z, .upper_half
+	srl a
+.upper_half
+	and 1
+	sla c
 	or c
+	pop bc
+	ret
+
+.door
+	ld a, c
+	add 8
 	ret
 
 .not_house
@@ -524,6 +657,7 @@ WildGetPieceTile:
 	assert BUILD_LOOK_FENCE == 1 << 6
 	ld a, c
 	ret z
+.four_of_each
 ; There are four of each: bit 0 is for the neighbor on that side, bit 1 for the one above or below.
 	push bc
 	ld a, d

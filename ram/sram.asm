@@ -406,8 +406,8 @@ SECTION "SRAM Wild Builds", SRAM
 
 ; what the player has built (see engine/overworld/wildbuild.asm)
 sWildBuilds:: ds NUM_WILD_BUILDS * WILD_BUILD_LENGTH
-sWildWood:: db
-sWildStone:: db
+sOldWildWood:: db ; only in older saves: see WildLoadHouses
+sOldWildStone:: db
 	ds WILD_BUILD_LENGTH ; unused
 sWildBuildsEnd::
 
@@ -419,17 +419,29 @@ sSavedWildBuildsCheck:: dw ; WILD_BUILDS_CHECK_VALUE xor the player's ID
 
 SECTION "SRAM Wild Houses", SRAM
 
-; the player's houses (see engine/overworld/wildhouse.asm)
-sWildHouses:: ds NUM_WILD_HOUSES * WILD_HOUSE_LENGTH
-; where the player slept last: 1 to NUM_WILD_HOUSES, or 0, and their coordinates in there
-sWildBedHouse:: db
-sWildBedX:: db
-sWildBedY:: db
-sWildHousesEnd::
-
-; the same, as it was saved
-sSavedWildHouses:: ds sWildHousesEnd - sWildHouses
+UNION
+; What's in the player's houses (see engine/overworld/wildhouse.asm), as it was saved: the same as below.
+sSavedWildFurniture:: ds WILD_HOUSES_SIZE
 sSavedWildHousesCheck:: dw ; WILD_HOUSES_CHECK_VALUE xor the player's ID
+NEXTU
+; An older version had saved its houses here. They have to stay until the player saves again.
+	ds OLD_WILD_HOUSES_SIZE
+sOldSavedWildHouses:: ds OLD_WILD_HOUSES_SIZE
+sOldSavedWildHousesCheck:: dw ; OLD_WILD_HOUSES_CHECK_VALUE xor the player's ID
+	assert sSavedWildHousesCheck + 2 <= sOldSavedWildHousesCheck
+ENDU
+
+sWildFurniture:: ds NUM_WILD_FURNITURE * WILD_FURNITURE_LENGTH
+; materials
+sWildWood:: dw ; big-endian
+sWildStone:: dw ; big-endian
+; Where the player slept last: the door of the building like an entry of sWildBuilds, or 0, and then the
+; player's place and the bed like entries of sWildFurniture.
+sWildBedDoor:: ds WILD_BUILD_LENGTH
+sWildBedPlayer:: ds WILD_FURNITURE_LENGTH
+sWildBed:: ds WILD_FURNITURE_LENGTH
+sWildHousesEnd::
+	assert sWildHousesEnd - sWildFurniture == WILD_HOUSES_SIZE
 	assert @ <= SRAM_CHECK_ADDRESS
 
 ENDSECTION
