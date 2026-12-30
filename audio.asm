@@ -99,6 +99,36 @@ INCLUDE "audio/music/suicunebattle.asm"
 INCLUDE "audio/music/battletowerlobby.asm"
 
 
+SECTION "Biome Songs 1", ROMX
+
+; those of data/wild/wild_music.asm that only the generated world plays
+INCLUDE "audio/music/newbarktown.asm"
+INCLUDE "audio/music/route36.asm"
+INCLUDE "audio/music/ecruteakcity.asm"
+INCLUDE "audio/music/route37.asm"
+INCLUDE "audio/music/dragonsden.asm"
+INCLUDE "audio/music/route3.asm"
+INCLUDE "audio/music/route12.asm"
+INCLUDE "audio/music/violetcity.asm"
+INCLUDE "audio/music/mtmoonsquare.asm"
+INCLUDE "audio/music/route26.asm"
+INCLUDE "audio/music/vermilioncity.asm"
+
+
+SECTION "Biome Songs 2", ROMX
+
+INCLUDE "audio/music/route1.asm"
+INCLUDE "audio/music/pallettown.asm"
+INCLUDE "audio/music/lakeofrage.asm"
+INCLUDE "audio/music/tintower.asm"
+INCLUDE "audio/music/lavendertown.asm"
+INCLUDE "audio/music/sprouttower.asm"
+INCLUDE "audio/music/victoryroad.asm"
+INCLUDE "audio/music/burnedtower.asm"
+INCLUDE "audio/music/ssaqua.asm"
+INCLUDE "audio/music/lighthouse.asm"
+
+
 SECTION "Extra Songs 1", ROMX
 
 INCLUDE "audio/music/credits.asm"

@@ -39,6 +39,7 @@ It has eleven biomes and the sea, each with its own trees, Pokémon and material
 - **The ground matters.** Swamps are flooded with shallow water, quicksand slows you down until only your head sticks out, and cliffs hide the entrances of caves. Shallow water can be crossed on foot.
 - **A day takes 24 minutes.** The colors change with the time, and so do the Pokémon you meet.
 - **Weather** comes and goes: rain, snow, sandstorms and strong sun.
+- **Each biome has its music,** and a calmer one for the night, all from the original game.
 - **Shiny Pokémon** already have their other colors in the world, before the battle.
 - **No two look quite the same.** The colors of each Pokémon vary a little with its stats, in battle, in your party and when it follows you.
 - **Repels** ask if you want to use another one when they wear off.
@@ -186,7 +187,7 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 
 | Files | Contents |
 |---|---|
-| [`engine/overworld/wild*.asm`](engine/overworld) | World generation, sky, underground, sea, weather, harvesting, crafting, followers, legendary Pokémon |
+| [`engine/overworld/wild*.asm`](engine/overworld) | World generation, sky, underground, sea, weather, music, harvesting, crafting, followers, legendary Pokémon |
 | [`wildbuild.asm`](engine/overworld/wildbuild.asm), [`wildhouse.asm`](engine/overworld/wildhouse.asm), [`wildgarden.asm`](engine/overworld/wildgarden.asm), [`wildpen.asm`](engine/overworld/wildpen.asm) | Building, houses, gardens and yards |
 | [`home/wild_page.asm`](home/wild_page.asm) | Coordinates in the 1024×1024 world |
 | [`engine/overworld/select_menu.asm`](engine/overworld/select_menu.asm) | The shortcuts of SELECT |
