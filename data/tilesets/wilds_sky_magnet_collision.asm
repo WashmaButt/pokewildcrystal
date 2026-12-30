@@ -172,3 +172,14 @@
 	tilecoll WALL, WALL, WALL, WALL ; ab
 	tilecoll WALL, WALL, WALL, WALL ; ac
 	tilecoll WALL, WALL, WALL, WALL ; ad
+	tilecoll WALL, WALL, FLOOR, WALL ; ae
+	tilecoll WALL, WALL, FLOOR, WALL ; af
+	tilecoll WALL, WALL, FLOOR, WALL ; b0
+	tilecoll WALL, WALL, WALL, FLOOR ; b1
+	tilecoll WALL, WALL, WALL, FLOOR ; b2
+	tilecoll WALL, WALL, WALL, FLOOR ; b3
+	tilecoll WALL, WALL, FLOOR, FLOOR ; b4
+	tilecoll WALL, WALL, FLOOR, FLOOR ; b5
+	tilecoll WALL, WALL, FLOOR, FLOOR ; b6
+	tilecoll FLOOR, WALL, FLOOR, WALL ; b7
+	tilecoll WALL, FLOOR, WALL, FLOOR ; b8

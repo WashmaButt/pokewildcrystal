@@ -48,16 +48,17 @@
 	const TILESET_WILDS_GROTTO         ; 2e
 	const TILESET_WILDS_SKY_JUNGLE     ; 2f
 	const TILESET_WILDS_SKY_MAGNET     ; 30
+	const TILESET_WILDS_SKY_FOG        ; 31
 ; one for each UNDERGROUND_* biome; these have to be the last ones
-	const TILESET_WILDS_UG_ROCK         ; 31
-	const TILESET_WILDS_UG_ICE          ; 32
-	const TILESET_WILDS_UG_LAVA         ; 33
-	const TILESET_WILDS_UG_JUNGLE       ; 34
-	const TILESET_WILDS_UG_SPRING       ; 35
-	const TILESET_WILDS_UG_DESERT       ; 36
-	const TILESET_WILDS_UG_CRYSTAL      ; 37
-	const TILESET_WILDS_UG_SWAMP        ; 38
-	const TILESET_WILDS_UG_PRIMAL       ; 39
+	const TILESET_WILDS_UG_ROCK         ; 32
+	const TILESET_WILDS_UG_ICE          ; 33
+	const TILESET_WILDS_UG_LAVA         ; 34
+	const TILESET_WILDS_UG_JUNGLE       ; 35
+	const TILESET_WILDS_UG_SPRING       ; 36
+	const TILESET_WILDS_UG_DESERT       ; 37
+	const TILESET_WILDS_UG_CRYSTAL      ; 38
+	const TILESET_WILDS_UG_SWAMP        ; 39
+	const TILESET_WILDS_UG_PRIMAL       ; 3a
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size

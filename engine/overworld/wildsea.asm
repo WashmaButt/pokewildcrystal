@@ -67,6 +67,9 @@ WildGetTileset:
 	farcall WildIsNearPavilion
 	ld a, TILESET_WILDS_PAVILION
 	ret c
+	farcall WildIsInPavilionAreas
+	ld a, TILESET_WILDS_SKY_FOG
+	ret c
 	farcall WildGetSkyKind
 	ld a, c
 	and a

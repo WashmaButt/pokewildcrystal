@@ -23,9 +23,11 @@ LoadSpecialMapPalette:
 	cp TILESET_WILDS_SKY
 	jr z, .wilds_sky
 	cp TILESET_WILDS_PAVILION
-	jr z, .wilds_pavilion
+	jp z, .wilds_pavilion
 	cp TILESET_WILDS_GROTTO
-	jr z, .wilds_grotto
+	jp z, .wilds_grotto
+	cp TILESET_WILDS_SKY_FOG
+	jp z, .wilds_sky
 	cp TILESET_WILDS_SKY_JUNGLE
 	jr z, .wilds_sky_jungle
 	cp TILESET_WILDS_SKY_MAGNET

@@ -114,6 +114,7 @@ endr
 	tileframe DoneTileAnimation
 
 TilesetWildsSkyAnim:
+TilesetWildsSkyFogAnim:
 ; the waterfall and the water, at the pace of Pokemon Orange, and the shores of the lagoons
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
 	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames1

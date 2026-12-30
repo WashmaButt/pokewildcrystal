@@ -84,7 +84,12 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const MAGNET_CRYSTAL_FIELD ; a7
 	const MAGNET_DRY_CRACKS  ; a8
 	const MAGNET_FLOATING_ROCK ; a9
-	const MAGNET_SPIKES      ; aa two kinds, then at the right end of a coast, and at the left end
+
+; for all kinds of islands: the rock below a coast, two kinds, then at the right and left ends
+DEF SKY_SPIKES EQU $aa
+; the coasts with masks 4, 8 and 12, below ones with masks 1 to 3
+DEF SKY_COAST_BELOW_COAST EQU $ae
+DEF SKY_SIDE_BELOW_COAST EQU $b7 ; masks 5 and 10
 
 ; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
 ; noise for the lakes is at least this.
@@ -911,7 +916,7 @@ endr
 	and a
 	jp z, .air
 	cp %1111
-	ret nz
+	jp nz, .coast
 	call .NextMask
 	and a
 	jr z, .dry
@@ -1091,9 +1096,7 @@ endr
 
 .air
 	call .GetPlace
-	ld a, [wWildGenRows + SKY_KIND]
-	cp SKY_KIND_MAGNET
-	jp z, .magnet_air
+	jp .below_coast
 .plain_air
 	ld a, d
 	ld de, .FewClouds
@@ -1193,7 +1196,61 @@ endr
 	ld a, SKY_GRASS + %0011
 	ret
 
-.magnet_air
+.coast
+; The block of a coast is its mask, unless there's another coast above its upper corners: then there's
+; rock below that.
+	ld e, a
+	call .GetPlace
+	ld a, c
+	and a
+	ld a, e
+	ret z
+	ld a, c
+	dec a
+	call .GetCorner
+	ld d, 0
+	bit SKY_LAND_F, [hl]
+	jr z, .not_upper_left
+	inc d
+.not_upper_left
+	inc hl
+	bit SKY_LAND_F, [hl]
+	jr z, .not_upper_right
+	inc d
+	inc d
+.not_upper_right
+	ld a, e
+	cp %0101
+	jr z, .left_side
+	cp %1010
+	jr z, .right_side
+	and %0011
+	ld a, e
+	ret nz
+	ld a, d
+	and a
+	ld a, e
+	ret z
+	srl e
+	srl e
+	ld a, e
+	add a
+	add e
+	add d
+	add SKY_COAST_BELOW_COAST - 3 - 1
+	ret
+.left_side
+	bit 1, d
+	ret z
+	ld a, SKY_SIDE_BELOW_COAST
+	ret
+.right_side
+	bit 0, d
+	ret z
+	ld a, SKY_SIDE_BELOW_COAST + 1
+	ret
+
+.below_coast
 ; Rock hangs from the coast above.
 	ld a, c
 	and a
@@ -1206,19 +1263,22 @@ endr
 	bit SKY_LAND_F, l
 	jr z, .no_left_coast
 	bit SKY_LAND_F, h
-	ld a, MAGNET_SPIKES + 2
+	ld a, SKY_SPIKES + 2
 	ret z
 	call .Hash
 	cp 90
-	ld a, MAGNET_SPIKES
+	ld a, SKY_SPIKES
 	ret nc
 	inc a
 	ret
 .no_left_coast
 	bit SKY_LAND_F, h
-	ld a, MAGNET_SPIKES + 3
+	ld a, SKY_SPIKES + 3
 	ret nz
-; Some small rocks float next to a coast.
+; Next to a coast of the magnetic islands, some small rocks float.
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
+	jr nz, .plain_air_kind
 	ld a, b
 	and a
 	jr z, .plain_air_kind
@@ -2172,6 +2232,10 @@ WildIsNearPavilion::
 	ld a, [wWildShrineFlags]
 	and 1 << WILD_SKY_OPEN_F
 	ret z
+	; fallthrough
+
+WildIsInPavilionAreas::
+; Likewise, if the player is known to be above the clouds, but it may be hidden.
 	call WildIsPavilionNear
 	jr z, .near
 	and a
@@ -2349,7 +2413,7 @@ WildSkyInput::
 
 .check_fog
 	ld a, [wMapTileset]
-	cp TILESET_WILDS_SKY
+	cp TILESET_WILDS_SKY_FOG
 	jp nz, .no
 	lb bc, 0, 0
 	call .IsFog

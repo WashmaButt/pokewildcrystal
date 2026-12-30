@@ -79,12 +79,6 @@ INCLUDE "data/tilesets/wilds_lava_cave_collision.asm"
 TilesetWildsSkyGFX::
 INCBIN "gfx/tilesets/wilds_sky.2bpp.lz"
 
-TilesetWildsSkyMeta::
-INCBIN "data/tilesets/wilds_sky_metatiles.bin"
-
-TilesetWildsSkyColl::
-INCLUDE "data/tilesets/wilds_sky_collision.asm"
-
 TilesetWildsPavilionColl::
 INCLUDE "data/tilesets/wilds_pavilion_collision.asm"
 
@@ -244,3 +238,21 @@ INCBIN "data/tilesets/wilds_sky_magnet_metatiles.bin"
 
 TilesetWildsSkyMagnetColl::
 INCLUDE "data/tilesets/wilds_sky_magnet_collision.asm"
+
+
+SECTION "Tileset Data Sky", ROMX
+; the thick clouds around the pavilion of Mew
+TilesetWildsSkyFogGFX::
+INCBIN "gfx/tilesets/wilds_sky_fog.2bpp.lz"
+
+TilesetWildsSkyFogMeta::
+INCBIN "data/tilesets/wilds_sky_fog_metatiles.bin"
+
+TilesetWildsSkyFogColl::
+INCLUDE "data/tilesets/wilds_sky_fog_collision.asm"
+
+TilesetWildsSkyMeta::
+INCBIN "data/tilesets/wilds_sky_metatiles.bin"
+
+TilesetWildsSkyColl::
+INCLUDE "data/tilesets/wilds_sky_collision.asm"
