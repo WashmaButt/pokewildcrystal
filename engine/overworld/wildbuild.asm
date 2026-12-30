@@ -356,6 +356,18 @@ WildPrepareBuilds::
 	ld a, d
 	and a
 	jr z, .got_art
+; Swamps have both grounds: water, and mud with that of the usual ones.
+	cp FENCE_ART_GROUND_1
+	jr nz, .no_swamp
+	ld a, BANK(wWildBuildSkins)
+	ldh [rWBK], a
+	ld b, 0
+	ld hl, wWildBuildSkins
+	add hl, bc
+	ld [hl], TRUE
+	ld a, 1
+	ldh [rWBK], a
+.no_swamp
 	ld a, c
 	cp BUILD_LAMP
 	ld a, d

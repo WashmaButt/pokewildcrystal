@@ -102,7 +102,7 @@ DEF WILDS_SWAMP_LARGE_TREE    EQU WILDS_LARGE_TREE_BLOCKS + 4
 DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
 DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
 DEF NUM_WILDS_SKINS           EQU $200 ; at most
-DEF NUM_WILDS_TILES           EQU $320 ; likewise, up to $400 (see wWildTileSlots)
+DEF NUM_WILDS_TILES           EQU $330 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSkinMarks
