@@ -69,6 +69,8 @@ WildAddRipeCrop:
 	jr .done
 
 .found
+	ld a, TRUE
+	ld [wWildTreeBerryChanged], a ; they can need the campfire's colors
 ; Put bits 0 and 1 of c in d, and the others in e.
 	ld a, c
 	rrca

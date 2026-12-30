@@ -10,6 +10,20 @@ DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
 DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
 DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
 
+; blocks of an area that can have a giant flower
+DEF SKY_FLOWER_START EQU 2 * MAP_CONNECTION_PADDING_WIDTH
+DEF SKY_FLOWER_SIZE  EQU WILDS_AREA_SIZE - 2 * MAP_CONNECTION_PADDING_WIDTH
+
+; themes of the jungle: below this, there are few trees; from here up, there are paths where the lower
+; four bits are below the other one
+DEF SKY_JUNGLE_FIELD EQU 32
+DEF SKY_JUNGLE_PATH  EQU 3
+; There are no trees in this row of an area and in the first one of the buffer, which is that of the area
+; above: it's visible, but trees there would depend on what's further up.
+DEF SKY_JUNGLE_THICKET EQU WILDS_AREA_SIZE
+
+DEF SKY_VILEPLUME_LEVEL EQU 45
+
 DEF SKY_SEED EQU $5b ; the seed of the sky is that of the surface xor this
 
 DEF SKY_FOREST EQU 76 ; from here up there are palm forests
@@ -45,6 +59,53 @@ DEF SKY_MOSSY_ROCK   EQU $77
 DEF SKY_BUSHES       EQU $78 ; two kinds
 DEF SKY_PINES        EQU $7a
 DEF SKY_PINK_BUSHES  EQU $7b
+
+; Some regions have other islands, with the tiles that PokeWilds has for them. Each has a tileset with
+; the same blocks for the coast, the water and the air as TILESET_WILDS_SKY, and its own ones for
+; what's on the land.
+	const_def
+	const SKY_KIND_NORMAL
+	const SKY_KIND_JUNGLE
+	const SKY_KIND_MAGNET
+
+	const_def $80
+	const JUNGLE_TREE        ; 80 two blocks: top, bottom
+	const_skip
+	const JUNGLE_PALM        ; 82 likewise
+	const_skip
+	const JUNGLE_BIG_BUSH    ; 84
+	const JUNGLE_TALL_GRASS  ; 85
+	const JUNGLE_GIANT_FLOWER ; 86 at the upper left; it's a VILEPLUME
+	const_skip
+	const JUNGLE_FLOWERS     ; 88 two kinds
+	const_skip
+	const JUNGLE_BOULDER     ; 8a on mud
+	const JUNGLE_SPROUTS     ; 8b
+	const JUNGLE_SMALL_PALM  ; 8c
+	const JUNGLE_MUD_BUSHES  ; 8d on mud
+	const JUNGLE_STONES      ; 8e on mud
+	const JUNGLE_BUSHES      ; 8f
+	const JUNGLE_GIANT_FERN  ; 90 2x2 blocks
+	const_skip 3
+	const JUNGLE_TREES       ; 94 the top of a tree in front of the bottom of another
+
+	const_def $a0
+	const MAGNET_CRYSTALS    ; a0
+	const MAGNET_FEW_CRYSTALS ; a1
+	const MAGNET_CRACKS      ; a2 with crystals
+	const MAGNET_BOULDER     ; a3
+	const MAGNET_PILLAR      ; a4
+	const MAGNET_BOULDER_AND_STUMP ; a5
+	const MAGNET_STAIRS      ; a6
+	const MAGNET_CRYSTAL_FIELD ; a7
+	const MAGNET_DRY_CRACKS  ; a8
+	const MAGNET_FLOATING_ROCK ; a9
+
+; for all kinds of islands: the rock below a coast, two kinds, then at the right and left ends
+DEF SKY_SPIKES EQU $aa
+; the coasts with masks 4, 8 and 12, below ones with masks 1 to 3
+DEF SKY_COAST_BELOW_COAST EQU $ae
+DEF SKY_SIDE_BELOW_COAST EQU $b7 ; masks 5 and 10
 
 ; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
 ; noise for the lakes is at least this.
@@ -84,6 +145,11 @@ DEF SKY_LAKE       rb SKY_ROW_SIZE
 DEF SKY_ERODED     rb SKY_ROW_SIZE
 DEF SKY_GROTTO     rb SKY_ROW_SIZE
 DEF SKY_IS_GROTTO  rb 1 ; only in the first row: nonzero if the player dived
+; likewise
+DEF SKY_KIND       rb 1 ; SKY_KIND_* of the area
+DEF SKY_KINDS      rb 4 ; of the regions around the point where they meet, if that's near
+DEF SKY_BORDER_X   rb 1 ; the corners between them, or -1
+DEF SKY_BORDER_Y   rb 1
 DEF SKY_STRIDE EQU $80
 	assert _RS <= SKY_STRIDE
 
@@ -159,6 +225,7 @@ WildMakeSky::
 	sbc a
 	ld [wWildGenRows + SKY_IS_GROTTO], a
 
+	call .SeparateKinds
 	call .MakeCoarse
 	call .ClearSky
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_GROTTO
@@ -169,6 +236,7 @@ WildMakeSky::
 	and a
 	call nz, .FindGrotto
 	call .PlaceFalls
+	call .RoundLakes
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld de, wWildNextBlocks
 	ld c, 0 ; row
@@ -205,9 +273,204 @@ WildMakeSky::
 	jr nz, .row
 	ld a, [wWildGenRows + SKY_IS_GROTTO]
 	and a
-	call z, .PlacePavilion
+	jr nz, .no_pavilion
+	call .PlacePavilion
+	call .PlaceFlower
+.no_pavilion
 	scf
 	ret
+
+.SeparateKinds:
+; There's only air where different kinds of islands meet, because the tiles change there while they
+; are on the screen. Regions are 4x4 areas.
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	call WildGetSkyRegion
+	call WildGetSkyRegionKind
+	ld hl, wWildGenRows + SKY_KIND
+	call .StoreKind
+	ld a, [wWildOriginX]
+	call .FindBorder
+	ld b, a
+	add d
+	ld d, a
+	ld a, [wWildOriginY]
+	push bc
+	call .FindBorder
+	ld b, a
+	add e
+	ld e, a
+	ld a, c
+	pop bc
+	ld b, a
+	call WildGetSkyRegionKind
+	call .StoreKind
+	inc d
+	call WildGetSkyRegionKind
+	call .StoreKind
+	dec d
+	inc e
+	call WildGetSkyRegionKind
+	call .StoreKind
+	inc d
+	call WildGetSkyRegionKind
+	call .StoreKind
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	assert SKY_BORDER_X == SKY_KINDS + 4 && SKY_BORDER_Y == SKY_BORDER_X + 1
+	ld a, c
+	ld [hli], a
+	ld [hl], b
+	ld hl, wWildGenRows + SKY_KINDS
+	ld a, [hli]
+	cp [hl]
+	jr nz, .different_kinds
+	inc hl
+	cp [hl]
+	jr nz, .different_kinds
+	inc hl
+	cp [hl]
+	ret z
+.different_kinds
+	ld hl, wWildGenRows
+	ld c, 0 ; row
+.separate_row
+	push hl
+	ld a, [wWildGenRows + SKY_BORDER_Y]
+	ld e, c
+	call .GetGap
+	ld b, 0 ; column
+.separate_column
+	push hl
+	push de
+	ld a, [wWildGenRows + SKY_BORDER_X]
+	ld e, b
+	call .GetGap
+	ld a, d
+	pop de
+	ld e, a
+; d, e = the gaps for the row and column; close to where the regions meet, there's the smaller one
+	cp d
+	jr c, .got_smaller
+	ld a, d
+.got_smaller
+	push af
+	ld a, [wWildGenRows + SKY_BORDER_Y]
+	cp c
+	ld hl, wWildGenRows + SKY_KINDS
+	jr z, .second_row
+	jr nc, .got_kinds_row
+.second_row
+	inc hl
+	inc hl
+.got_kinds_row
+	ld a, [hli]
+	cp [hl]
+	jr nz, .has_column_gap
+	ld e, 0
+.has_column_gap
+	ld a, [wWildGenRows + SKY_BORDER_X]
+	cp b
+	ld hl, wWildGenRows + SKY_KINDS
+	jr z, .second_column
+	jr nc, .got_kinds_column
+.second_column
+	inc hl
+.got_kinds_column
+	ld a, [hli]
+	inc hl
+	cp [hl]
+	ld a, d
+	jr nz, .has_row_gap
+	xor a
+.has_row_gap
+	cp e
+	jr nc, .got_larger
+	ld a, e
+.got_larger
+	ld e, a
+	pop af
+	cp e
+	jr nc, .got_gap
+	ld a, e
+.got_gap
+	ld e, a
+	pop hl
+	ld a, [hl]
+	sub e
+	jr nc, .got_elevation
+	xor a
+.got_elevation
+	ld [hli], a
+	inc hl
+	inc b
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr c, .separate_column
+	pop hl
+	inc h ; two rows
+	assert SKY_STRIDE == $80
+	inc c
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr c, .separate_row
+	ret
+
+.StoreKind:
+; Write a to the row, and go back to the WRAM bank of the seed.
+	push af
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	pop af
+	ld [hli], a
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	ret
+
+.FindBorder:
+; Return in c which corner of the buffer is at the border of the region if the area with coordinate a
+; is next to one, otherwise -1. Return -1 in a if the region is the second one there, otherwise 0.
+	and 3 * WILDS_AREA_SIZE
+	ld c, MAP_CONNECTION_PADDING_WIDTH
+	jr z, .second_region
+	cp 3 * WILDS_AREA_SIZE
+	ld c, MAP_CONNECTION_PADDING_WIDTH + WILDS_AREA_SIZE
+	jr z, .first_region
+	ld c, -1
+.first_region
+	xor a
+	ret
+.second_region
+	dec a
+	ret
+
+.GetGap:
+; Return in d by how much the elevation is less at corner e if the border is at corner a.
+	ld d, 0
+	cp -1
+	ret z
+	sub e
+	jr nc, .got_distance
+	cpl
+	inc a
+.got_distance
+	cp .GapsEnd - .Gaps
+	ret nc
+	push hl
+	add LOW(.Gaps)
+	ld l, a
+	adc HIGH(.Gaps)
+	sub l
+	ld h, a
+	ld d, [hl]
+	pop hl
+	ret
+
+.Gaps:
+	db 255, 255, 255, 255, 255, 255, 255, 50, 40, 30, 20, 10
+.GapsEnd:
 
 .MakeCoarse:
 ; Use the noise of one corner for 2x2 of them. Without this, most coasts would be stairs with small
@@ -257,6 +520,11 @@ WildMakeSky::
 	call .AddIslets
 	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_INNER
 	ld b, SKY_INNER_LEVEL
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_JUNGLE
+	jr nz, .got_inner_level
+	ld b, 0 ; up to the coasts
+.got_inner_level
 	call .Compare
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_LAKE
 	ld b, SKY_LAKE_LEVEL
@@ -572,6 +840,15 @@ endr
 	push hl
 	call .Hash2x2
 	pop hl
+	ld d, a
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
+	ld a, d
+	jr nz, .few_islets
+	sub 14 - 6
+	jr nc, .few_islets
+	xor a
+.few_islets
 	cp 6
 	jr nc, .no_islet
 	push hl
@@ -664,7 +941,7 @@ endr
 	and a
 	jp z, .air
 	cp %1111
-	ret nz
+	jp nz, .coast
 	call .NextMask
 	and a
 	jr z, .dry
@@ -692,10 +969,19 @@ endr
 	cp %1111
 	jp z, .grass
 	add SKY_GRASS
+	cp SKY_GRASS + %0011
+	ret nz
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
+	jp z, .magnet_cliff
+	ld a, SKY_GRASS + %0011
 	ret
 
 .beach
 	call .GetPlace
+	ld a, [wWildGenRows + SKY_KIND]
+	and a
+	jp nz, .other_beach
 	ld e, 40
 	ld a, d
 	cp SKY_FOREST
@@ -805,6 +1091,9 @@ endr
 
 .grass
 	call .GetPlace
+	ld a, [wWildGenRows + SKY_KIND]
+	and a
+	jp nz, .other_grass
 	ld a, d
 	ld de, .Forest
 	cp SKY_FOREST
@@ -832,6 +1121,8 @@ endr
 
 .air
 	call .GetPlace
+	jp .below_coast
+.plain_air
 	ld a, d
 	ld de, .FewClouds
 	cp SKY_CLOUDY
@@ -919,6 +1210,420 @@ endr
 	db 140, SKY_CLOUDS + 2
 	db 190, SKY_BIG
 	db 255, SKY_CLEAR
+
+.magnet_cliff
+; There are stairs in some places.
+	call .GetPlace
+	call .Hash
+	cp 100
+	ld a, MAGNET_STAIRS
+	ret c
+	ld a, SKY_GRASS + %0011
+	ret
+
+.coast
+; The block of a coast is its mask, unless there's another coast above its upper corners: then there's
+; rock below that.
+	ld e, a
+	call .GetPlace
+	ld a, c
+	and a
+	ld a, e
+	ret z
+	ld a, c
+	dec a
+	call .GetCorner
+	ld d, 0
+	bit SKY_LAND_F, [hl]
+	jr z, .not_upper_left
+	inc d
+.not_upper_left
+	inc hl
+	bit SKY_LAND_F, [hl]
+	jr z, .not_upper_right
+	inc d
+	inc d
+.not_upper_right
+	ld a, e
+	cp %0101
+	jr z, .left_side
+	cp %1010
+	jr z, .right_side
+	and %0011
+	ld a, e
+	ret nz
+	ld a, d
+	and a
+	ld a, e
+	ret z
+	srl e
+	srl e
+	ld a, e
+	add a
+	add e
+	add d
+	add SKY_COAST_BELOW_COAST - 3 - 1
+	ret
+.left_side
+	bit 1, d
+	ret z
+	ld a, SKY_SIDE_BELOW_COAST
+	ret
+.right_side
+	bit 0, d
+	ret z
+	ld a, SKY_SIDE_BELOW_COAST + 1
+	ret
+
+.below_coast
+; Rock hangs from the coast above.
+	ld a, c
+	and a
+	jr z, .plain_air_kind
+	dec a
+	call .GetCorner
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	bit SKY_LAND_F, l
+	jr z, .no_left_coast
+	bit SKY_LAND_F, h
+	ld a, SKY_SPIKES + 2
+	ret z
+	call .Hash
+	cp 90
+	ld a, SKY_SPIKES
+	ret nc
+	inc a
+	ret
+.no_left_coast
+	bit SKY_LAND_F, h
+	ld a, SKY_SPIKES + 3
+	ret nz
+; Next to a coast of the magnetic islands, some small rocks float.
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
+	jr nz, .plain_air_kind
+	ld a, b
+	and a
+	jr z, .plain_air_kind
+	dec b
+	ld a, c
+	call .GetCorner
+	inc b
+	ld e, [hl]
+	sky_next_row
+	ld a, [hl]
+	and e
+	bit SKY_LAND_F, a
+	jr z, .plain_air_kind
+	call .Hash
+	cp 60
+	ld a, MAGNET_FLOATING_ROCK
+	ret c
+.plain_air_kind
+	jp .plain_air
+
+.other_beach
+	call .Hash
+	cp SKY_FEATHER_HASH
+	jr c, .no_feather
+	cp SKY_ROCK_HASH
+	ld a, SKY_FEATHER
+	ret c
+	ld a, SKY_ROCK
+	ret
+.no_feather
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_JUNGLE
+	ld de, .JungleMud
+	jp z, .Find
+	ld de, .MagnetGround
+	jp .Find
+
+.other_grass
+	cp SKY_KIND_JUNGLE
+	jp z, .jungle_grass
+	ld de, .MagnetCrystals
+	call .Hash2x2
+	cp 50
+	jp c, .Find
+	ld de, .MagnetPlateau
+	jp .Find
+
+.jungle_grass
+; The largest plants have two rows of blocks, and always the same place compared to the areas.
+	push bc
+	call .IsFernPlace
+	jr nc, .no_giant_fern
+	res 0, b
+	res 0, c
+	ld e, 3
+	call .IsAllGrass
+	jr nz, .no_giant_fern
+	pop bc
+	ld a, c
+	and 1
+	add a
+	ld c, a
+	ld a, b
+	and 1
+	or c
+	add JUNGLE_GIANT_FERN
+	ret
+.no_giant_fern
+	pop bc
+; Trees have two rows as well, and can hide the lower half of those behind them. A tree without others
+; above and below can be a palm.
+	call .IsTree
+	jr c, .has_tree
+	dec c
+	call .IsTree
+	jr nc, .no_tree
+; the lower half
+	dec c
+	call .IsTree
+	inc c
+	jr c, .lower_half
+	call .IsPalm
+	ld a, JUNGLE_PALM + 1
+	ret c
+.lower_half
+	ld a, JUNGLE_TREE + 1
+	ret
+.has_tree
+	dec c
+	call .IsTree
+	inc c
+	ld a, JUNGLE_TREES
+	ret c
+	inc c
+	call .IsTree
+	dec c
+	jr c, .upper_half
+	call .IsPalm
+	ld a, JUNGLE_PALM
+	ret c
+.upper_half
+	ld a, JUNGLE_TREE
+	ret
+.no_tree
+	call .GetPlace
+	ld a, c
+	add 128 ; another hash than that for the trees
+	ld c, a
+	and WILDS_AREA_SIZE - 1
+	jr nz, .no_thicket
+	ld de, .JungleThicket
+	jp .Find
+.no_thicket
+	ld a, d
+	ld de, .JungleField
+	cp SKY_JUNGLE_FIELD
+	jp c, .Find
+	ld de, .JunglePath
+	call .IsPath
+	jp c, .Find
+	ld de, .JungleForest
+	jp .Find
+
+.IsPath:
+; Return carry if there's a path where the theme is a.
+	and %1111
+	cp SKY_JUNGLE_PATH
+	ret
+
+.IsUncertain:
+; Return z if the corners of block a can look different from the next area, because those at the edge of
+; the buffer don't know what's next to them. This is at the same places in all areas. Preserves all
+; other registers.
+	cp 8
+	jr z, .is_certain
+	cp 12
+	jr z, .is_certain
+	and %11
+	assert WILDS_AREA_SIZE == 16 && WILDS_BUFFER_SIZE - 2 == 20
+	ret
+.is_certain
+	and a
+	ret
+
+.IsFernPlace:
+; Return carry if a giant fern can be at column b, row c. Preserves bc.
+	push bc
+	res 0, b
+	res 0, c
+	ld a, b
+	call .IsUncertain
+	jr z, .no_fern_place
+	ld a, c
+	call .IsUncertain
+	jr z, .no_fern_place
+	call .Hash
+	pop bc
+	cp 30
+	ret
+.no_fern_place
+	pop bc
+	and a
+	ret
+
+.IsPalm:
+; Return carry if the tree with its upper half at column b, row c is a palm. Preserves bc.
+	push bc
+	ld a, c
+	add 64
+	ld c, a
+	call .Hash
+	pop bc
+	cp 150
+	ret
+
+.IsTree:
+; Return carry if there's a tree with its upper half at column b, row c. Preserves bc.
+	bit 7, c
+	jr nz, .is_no_tree
+	ld a, c
+	call .IsUncertain
+	jr z, .is_no_tree
+	ld a, c
+	cp SKY_JUNGLE_THICKET - 1
+	jr z, .is_no_tree
+	call .IsFernPlace
+	jr c, .is_no_tree
+	inc c
+	call .IsFernPlace
+	dec c
+	jr c, .is_no_tree
+	ld a, c
+	call .GetCorner
+	ld e, 1 << SKY_GRASS_F
+	call .and_corners
+	push hl
+	sky_next_row
+	call .and_corners
+; what's below the last row isn't known, and not visible
+	ld a, c
+	cp WILDS_BUFFER_SIZE - 1
+	jr z, .got_tree_corners
+	push hl
+	sky_next_row
+	call .and_corners
+	pop hl
+.got_tree_corners
+	pop hl
+	bit SKY_GRASS_F, e
+	jr z, .is_no_tree
+; not on a path
+	ld a, l
+	add SKY_THEME
+	ld l, a
+	ld a, [hl]
+	ld e, 165
+	cp SKY_JUNGLE_FIELD
+	jr c, .got_tree_chance
+	call .IsPath
+	jr c, .is_no_tree
+	ld e, 236
+.got_tree_chance
+	sky_next_row
+	ld a, [hl]
+	cp SKY_JUNGLE_FIELD
+	jr c, .not_on_path
+	call .IsPath
+	jr c, .is_no_tree
+.not_on_path
+	call .Hash
+	cp e
+	ret
+.is_no_tree
+	and a
+	ret
+
+.and_corners:
+; Preserves hl.
+	ld a, [hli]
+	and [hl]
+	dec hl
+	and e
+	ld e, a
+	ret
+
+.IsAllGrass:
+; Return z if there's grass at the corners from b, c on, for e columns and 3 rows. Preserves bc.
+	push bc
+	ld a, c
+	call .GetCorner
+	ld c, 3
+	ld a, 1 << SKY_GRASS_F
+.all_grass_row
+	push hl
+	ld b, e
+.all_grass_column
+	and [hl]
+	inc l
+	dec b
+	jr nz, .all_grass_column
+	pop hl
+	ld d, a
+	sky_next_row
+	ld a, d
+	dec c
+	jr nz, .all_grass_row
+	pop bc
+	xor 1 << SKY_GRASS_F
+	ret
+
+.JungleMud:
+	db 12, JUNGLE_BOULDER
+	db 100, JUNGLE_MUD_BUSHES
+	db 118, JUNGLE_STONES
+	db 255, SKY_SAND
+.JungleThicket:
+	db 110, JUNGLE_BIG_BUSH
+	db 165, JUNGLE_SMALL_PALM
+	db 205, JUNGLE_BUSHES
+	db 230, JUNGLE_TALL_GRASS
+	db 255, SKY_GROUND
+.JungleField:
+	db 160, JUNGLE_TALL_GRASS
+	db 175, JUNGLE_FLOWERS
+	db 190, JUNGLE_SPROUTS
+	db 255, SKY_GROUND
+.JunglePath:
+	db 14, JUNGLE_FLOWERS
+	db 28, JUNGLE_FLOWERS + 1
+	db 70, JUNGLE_TALL_GRASS
+	db 255, SKY_GROUND
+.JungleForest:
+	db 60, JUNGLE_BIG_BUSH
+	db 100, JUNGLE_BUSHES
+	db 135, JUNGLE_SMALL_PALM
+	db 165, JUNGLE_SPROUTS
+	db 225, JUNGLE_TALL_GRASS
+	db 255, SKY_GROUND
+.MagnetGround:
+	db 14, MAGNET_BOULDER
+	db 22, MAGNET_PILLAR
+	db 34, MAGNET_FEW_CRYSTALS
+	db 46, MAGNET_CRACKS
+	db 66, MAGNET_DRY_CRACKS
+	db 255, SKY_SAND
+.MagnetPlateau:
+	db 14, MAGNET_BOULDER
+	db 30, MAGNET_PILLAR
+	db 42, MAGNET_BOULDER_AND_STUMP
+	db 72, MAGNET_FEW_CRYSTALS
+	db 86, MAGNET_CRACKS
+	db 104, MAGNET_DRY_CRACKS
+	db 112, MAGNET_CRYSTAL_FIELD
+	db 255, SKY_GROUND
+.MagnetCrystals:
+	db 120, MAGNET_CRYSTALS
+	db 180, MAGNET_CRYSTAL_FIELD
+	db 215, MAGNET_FEW_CRYSTALS
+	db 255, SKY_GROUND
+
 
 .ClearSky:
 ; Remove the land around the pavilion.
@@ -1087,6 +1792,207 @@ endr
 	ld a, c
 	cp WILDS_BUFFER_SIZE
 	jr nz, .pavilion_row
+	ret
+
+.PlaceFlower:
+; Replace a block of plain ground or tall grass in the middle of the area, which is only visible from here.
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_JUNGLE
+	ret nz
+	ld a, BANK(wWildFlowers)
+	ldh [rWBK], a
+	call WildGetGiantFlower
+	ld c, a
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	ret nc
+	ld a, c ; start from a random place
+	ld b, SKY_GROUND
+	call .find_ground
+	jr z, .place_flower
+	ld b, JUNGLE_TALL_GRASS
+	ld a, c
+	call .find_ground
+	ret nz
+.place_flower
+	ld [hl], JUNGLE_GIANT_FLOWER
+	ret
+
+.find_ground
+; Point hl to a block b, from the one that a stands for on. Return z if there is one. Preserves bc.
+	push bc
+	and %1111111
+	ld d, a
+	ld e, SKY_FLOWER_SIZE * SKY_FLOWER_SIZE
+.next_place
+	inc d
+	ld a, d
+	cp SKY_FLOWER_SIZE * SKY_FLOWER_SIZE
+	jr c, .got_flower_place
+	ld d, 0
+	xor a
+.got_flower_place
+	ld hl, wWildNextBlocks + SKY_FLOWER_START * (WILDS_BUFFER_SIZE + 1)
+	ld bc, WILDS_BUFFER_SIZE
+.flower_row
+	sub SKY_FLOWER_SIZE
+	jr c, .got_flower_row
+	add hl, bc
+	jr .flower_row
+.got_flower_row
+	add SKY_FLOWER_SIZE
+	ld c, a
+	add hl, bc
+	pop bc
+	ld a, [hl]
+	cp b
+	ret z
+	push bc
+	dec e
+	jr nz, .next_place
+	pop bc
+	inc e ; nz
+	ret
+
+.RoundLakes:
+; The lakes of the jungle and magnetic islands are large, so cut their corners. This only looks at
+; the corners next to each one, so the areas around agree.
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+; First find all of them: put masks for the flags where the noise for the lakes was.
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld c, 0 ; row
+.find_corner_row
+	push hl
+	ld b, 0 ; column
+.find_corner
+	ld d, $ff
+	bit SKY_WATER_F, [hl]
+	jr z, .got_corner_mask
+	dec l ; not hld or hli, because l can be 0
+	ld a, [hl]
+	inc l
+	inc l
+	and [hl]
+	dec l
+	bit SKY_WATER_F, a
+	jr nz, .got_corner_mask
+	call .IsLakeCorner
+	ld d, $ff
+	jr nc, .got_corner_mask
+	ld d, ~(1 << SKY_WATER_F)
+.got_corner_mask
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld l, a
+	ld [hl], d
+	sub SKY_LAKE_NOISE - SKY_CORNERS - 1
+	ld l, a
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .find_corner
+	pop hl
+	sky_next_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .find_corner_row
+
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld c, WILDS_BUFFER_SIZE + 1
+.cut_corner_row
+	push hl
+	ld d, h
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld e, a
+	ld b, WILDS_BUFFER_SIZE + 1
+.cut_corner
+	ld a, [de]
+	inc e
+	and [hl]
+	ld [hli], a
+	dec b
+	jr nz, .cut_corner
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .cut_corner_row
+	ret
+
+.IsLakeCorner:
+; Return carry if the water at column b, row c, which hl points to, ends here both horizontally and
+; vertically, and goes on in the opposite directions. Not where it flows into a waterfall.
+	push hl
+	dec l
+	dec l
+	ld a, [hl]
+rept 3
+	inc l
+	or [hl]
+endr
+	pop hl
+	and $f0
+	ret nz
+	lb de, 1, 0
+	call .IsLakeEnd
+	jr c, .check_rows
+	lb de, -1, 0
+	call .IsLakeEnd
+	ret nc
+.check_rows
+	lb de, 0, 1
+	call .IsLakeEnd
+	ret c
+	lb de, 0, -1
+.IsLakeEnd:
+; Return carry if there's water in direction d, e, and none on the other side.
+	push bc
+	ld a, b
+	sub d
+	ld b, a
+	ld a, c
+	sub e
+	ld c, a
+	call .IsWater
+	pop bc
+	jr nz, .no_lake_end
+	push bc
+	ld a, b
+	add d
+	ld b, a
+	ld a, c
+	add e
+	ld c, a
+	call .IsWater
+	pop bc
+	jr z, .no_lake_end
+	scf
+	ret
+.no_lake_end
+	and a
+	ret
+
+.IsWater:
+; Return nz if there's water at column b, row c, or if that isn't known, at the edge.
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nc, .outside
+	ld a, c
+	dec a
+	cp WILDS_BUFFER_SIZE - 1
+	jr nc, .outside
+	inc a
+	push hl
+	call .GetCorner
+	bit SKY_WATER_F, [hl]
+	pop hl
+	ret
+.outside
+	or 1
 	ret
 
 .PlaceFalls:
@@ -1379,6 +2285,317 @@ endr
 	pop bc
 	ret
 
+WildGetSkyKind::
+; Return the SKY_KIND_* of the islands in the current area in c.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	call WildGetSkyRegion
+	call WildGetSkyRegionKind
+	ld c, a
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildGetGiantFlower:
+; One of each 2x2 areas can have a giant flower, if it's in a jungle. It's gone for the rest of the
+; week once the player has touched it. Return carry if there's one in the current area, and a hash of
+; it in a, and point hl to its byte of wWildFlowers, with its bit in b.
+	assert BANK(wWildFlowers) == BANK(wWildSeed) && BANK(wCurDay) == BANK(wWildSeed)
+; is this another week?
+	ld a, [wCurDay]
+	ld c, 0
+.week
+	inc c
+	sub 7
+	jr nc, .week
+	ld hl, wWildFlowerWeek
+	ld a, c
+	cp [hl]
+	jr z, .same_week
+	ld [hli], a
+	assert wWildFlowers == wWildFlowerWeek + 1
+	xor a
+	ld c, 32
+.clear
+	ld [hli], a
+	dec c
+	jr nz, .clear
+.same_week
+
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	ld a, [wWildPage]
+	ld b, a
+	ld a, [wWildOriginX]
+	rr b
+	rra
+	swap a
+	and $f
+	ld c, a
+	ld a, [wWildOriginY]
+	rr b
+	rra
+	and $f0
+	or c
+	ld c, a ; the 2x2 areas
+	ld h, HIGH(WildSkyPermutation)
+	ld a, [wWildSeed + 3]
+	xor c
+	ld l, a
+	ld a, [wWildSeed]
+	xor [hl]
+	ld l, a
+	ld e, [hl]
+; is it in this one?
+	ld a, [wWildOriginX]
+	swap a
+	and 1
+	ld d, a
+	ld a, [wWildOriginY]
+	swap a
+	and 1
+	add a
+	or d
+	xor e
+	and %11
+	ret nz ; no carry
+	ld a, c
+	and %111
+	ld b, 1
+	jr z, .got_bit
+.shift
+	sla b
+	dec a
+	jr nz, .shift
+.got_bit
+	ld a, c
+	rrca
+	rrca
+	rrca
+	and 32 - 1
+	add LOW(wWildFlowers)
+	ld l, a
+	adc HIGH(wWildFlowers)
+	sub l
+	ld h, a
+	ld a, [hl]
+	and b
+	ret nz
+	ld a, e
+	rrca
+	rrca
+	scf
+	ret
+
+WildTryGiantFlower::
+; Called when the player presses A. Return carry if there's a giant flower in front of them.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY_JUNGLE
+	jr nz, .no
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .no
+	call GetFacingTileCoord
+	cp COLL_WALL
+	jr nz, .no
+	call GetBlockLocation
+	ld a, [hl]
+	cp JUNGLE_GIANT_FLOWER
+	jr nz, .no
+	ld a, BANK(.Script)
+	ld hl, .Script
+	call CallScript
+	scf
+	ret
+.no
+	and a
+	ret
+
+.Script:
+	opentext
+	writetext .Text
+	yesorno
+	closetext
+	iffalse .End
+	callasm .Touch
+	playsound SFX_SWEET_SCENT
+	pause 30
+	cry VILEPLUME
+	showemote EMOTE_SHOCK, PLAYER, 20
+	loadwildmon VILEPLUME, SKY_VILEPLUME_LEVEL
+	startbattle
+	reloadmapafterbattle
+.End:
+	end
+
+.Touch:
+	call WildGetGiantFlower
+	ret nc
+	ld a, [hl]
+	or b
+	ld [hl], a
+	ret
+
+.Text:
+	text "It's a giant"
+	line "flower!"
+
+	para "It has a strange"
+	line "smell. Touch it?"
+	done
+
+WildGetSkyRegion:
+; Return the 64x64 blocks that the current area is in in d, e.
+	assert BANK(wWildPage) == BANK(wWildSeed) && BANK(wWildOriginX) == BANK(wWildSeed)
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	ld a, [wWildPage]
+	ld b, a
+	ld a, [wWildOriginX]
+	call .Get
+	ld d, a
+	ld a, [wWildOriginY]
+	call .Get
+	ld e, a
+	ret
+
+.Get:
+	rr b
+	rra
+	rlca
+	rlca
+	rlca
+	and %111
+	ret
+
+WildGetSkyMapKind::
+; For the map: return the SKY_KIND_* of region d, e in b. Return in c if there are other kinds in the
+; regions b columns or c rows away: bit 0 if so for the column, 1 for the row, 2 for any of them.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	push de
+	push bc
+	call WildGetSkyRegionKind
+	ld h, a
+	ld l, 0
+	ld a, d
+	add b
+	ld d, a
+	call WildGetSkyRegionKind
+	cp h
+	jr z, .same_column
+	set 0, l
+	set 2, l
+.same_column
+	ld a, e
+	add c
+	ld e, a
+	call WildGetSkyRegionKind
+	cp h
+	jr z, .same_corner
+	set 2, l
+.same_corner
+	ld a, d
+	sub b
+	ld d, a
+	call WildGetSkyRegionKind
+	cp h
+	jr z, .same_row
+	set 1, l
+	set 2, l
+.same_row
+	pop bc
+	pop de
+	ld b, h
+	ld c, l
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildGetSkyRegionKind:
+; Return the SKY_KIND_* of region d, e in a. Preserves all other registers.
+	push hl
+	push bc
+; The pavilion's tileset fits only the normal islands.
+	ld a, [wWildSeed + 1]
+	xor SKY_SEED
+	and $f0
+	add SKY_PAVILION_AREA_X
+	ld b, d
+	call .IsNextToPavilion
+	jr nz, .not_normal
+	ld a, [wWildSeed + 3]
+	xor SKY_SEED
+	and $f0
+	add SKY_PAVILION_AREA_Y
+	ld b, e
+	call .IsNextToPavilion
+	ld a, SKY_KIND_NORMAL
+	jr z, .done
+.not_normal
+	ld a, e
+	and %111
+	add a
+	add a
+	add a
+	ld b, a
+	ld a, d
+	and %111
+	or b
+	ld hl, wWildSeed
+	xor [hl]
+	ld b, a
+	ld a, [wWildSeed + 2]
+	ld c, a
+	ld h, HIGH(WildSkyPermutation)
+	ld l, b
+	ld a, [hl]
+	xor c
+	ld l, a
+	ld a, [wWildSeed + 1]
+	xor [hl]
+	ld l, a
+	ld a, [hl]
+	cp 76
+	ld b, SKY_KIND_JUNGLE
+	jr c, .got_kind
+	cp 76 * 2
+	ld b, SKY_KIND_MAGNET
+	jr c, .got_kind
+	ld b, SKY_KIND_NORMAL
+.got_kind
+	ld a, b
+.done
+	pop bc
+	pop hl
+	ret
+
+.IsNextToPavilion:
+; Return z if region b has one of the pavilion's areas, of which the first one is at a, or is next to one.
+	ld c, a
+	swap a
+	and $f
+	bit 7, c ; the page
+	jr z, .got_area
+	add 16
+.got_area
+	ld c, a
+	dec a
+	call .IsArea
+	ret z
+	ld a, c
+	add 2
+.IsArea:
+	and 32 - 1 ; areas in a row of the world
+	srl a
+	srl a
+	xor b
+	and %111
+	ret
+
+
 WildIsPavilionHere::
 ; Return z if the pavilion is less than 128 blocks away from block b, c on page e, and its offset in
 ; d, e. Otherwise, it only looks like that from the coordinates' lower bytes. This is called from any
@@ -1554,6 +2771,10 @@ WildIsNearPavilion::
 	ld a, [wWildShrineFlags]
 	and 1 << WILD_SKY_OPEN_F
 	ret z
+	; fallthrough
+
+WildIsInPavilionAreas::
+; Likewise, if the player is known to be above the clouds, but it may be hidden.
 	call WildIsPavilionNear
 	jr z, .near
 	and a
@@ -1731,7 +2952,7 @@ WildSkyInput::
 
 .check_fog
 	ld a, [wMapTileset]
-	cp TILESET_WILDS_SKY
+	cp TILESET_WILDS_SKY_FOG
 	jp nz, .no
 	lb bc, 0, 0
 	call .IsFog
@@ -1811,8 +3032,8 @@ WildSkyInput::
 	ld b, 0
 	add hl, bc
 	ld a, [wMapTileset]
-	cp TILESET_WILDS_SKY
-	jp nz, .no
+	cp TILESET_WILDS_PAVILION
+	jp z, .no
 	ld a, [hl]
 	sub SKY_FALLS + 4
 	cp 2
@@ -2267,6 +3488,13 @@ WildSkyChooseMon::
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
 	jr z, .got_mons
+	call WildGetSkyKind
+	ld a, c
+	ld hl, .JungleMons
+	cp SKY_KIND_JUNGLE
+	jr z, .got_mons
+	ld hl, .MagnetMons
+	jr nc, .got_mons
 	ld hl, .NightMons
 	ld a, [wTimeOfDay]
 	cp NITE_F
@@ -2321,6 +3549,34 @@ ENDM
 	sky_mon DRATINI,   20
 	sky_mon CLEFAIRY,  60
 	sky_mon DRAGONITE, 2
+	assert sky_mon_total == 256
+.JungleMons:
+	DEF sky_mon_total = 0
+	sky_mon AIPOM,     40
+	sky_mon EXEGGCUTE, 32
+	sky_mon TANGELA,   28
+	sky_mon YANMA,     30
+	sky_mon BELLSPROUT, 26
+	sky_mon PARAS,     18
+	sky_mon NATU,      24
+	sky_mon HERACROSS, 12
+	sky_mon PINSIR,    10
+	sky_mon SCYTHER,   10
+	sky_mon EXEGGUTOR, 10
+	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
+.MagnetMons:
+	DEF sky_mon_total = 0
+	sky_mon MAGNEMITE, 74
+	sky_mon MAGNETON,  24
+	sky_mon VOLTORB,   36
+	sky_mon ELECTRODE, 12
+	sky_mon GEODUDE,   30
+	sky_mon GRAVELER,  14
+	sky_mon CLEFAIRY,  30
+	sky_mon PORYGON,   6
+	sky_mon SKARMORY,  14
+	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
 .GrottoMons:
 	DEF sky_mon_total = 0

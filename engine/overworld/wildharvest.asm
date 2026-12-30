@@ -170,6 +170,7 @@ WildGetHarvestID:
 	jr z, .sky
 	cp TILESET_WILDS_GROTTO
 	jr z, .grotto
+	jr nc, .sky ; the other kinds of islands
 	sub TILESET_WILDS
 	jr z, .surface
 	ld e, [hl]
@@ -867,8 +868,47 @@ WildClearHarvestBlock::
 WildClearBlock:
 	call WildGetBareGround
 	ret z
+	ld d, a
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY_JUNGLE
+	ld a, d
+	jr z, .jungle
 	ld [hl], a
 	ret
+
+.jungle
+; The upper half of a tree is in the block above. There can be other trees in both blocks.
+	ld a, [hl]
+	cp JUNGLE_TREES
+	jr z, .trees
+	cp JUNGLE_TREE + 1
+	jr z, .tree
+	cp JUNGLE_PALM + 1
+	jr z, .tree
+	ld [hl], d
+	ret
+.trees
+	ld d, JUNGLE_TREE
+.tree
+	ld [hl], d
+	ld de, -WILDS_BUFFER_SIZE
+	add hl, de
+	ld a, h
+	cp HIGH(wOverworldMapBlocks)
+	ret c
+	ld d, SKY_GROUND
+	ld a, [hl]
+	cp JUNGLE_TREE
+	jr z, .got_upper_half
+	cp JUNGLE_PALM
+	jr z, .got_upper_half
+	cp JUNGLE_TREES
+	ret nz
+	ld d, JUNGLE_TREE + 1
+.got_upper_half
+	ld [hl], d
+	ret
+	assert LOW(wOverworldMapBlocks) == 0
 
 WildClearSwampPlants::
 ; Block d, e of the world has a piece. If it's the water of a swamp, clear what floats there.
@@ -922,7 +962,7 @@ WildGetBareGround:
 	jp z, .surface
 	assert TILESET_WILDS_SEA == TILESET_WILDS + 1
 	dec a
-	jr z, .sea
+	jp z, .sea
 	cp TILESET_WILDS_SKY - TILESET_WILDS_SEA
 	jr z, .sky
 	jr nc, .grotto
@@ -960,7 +1000,8 @@ WildGetBareGround:
 
 .grotto
 	cp TILESET_WILDS_GROTTO - TILESET_WILDS_SEA
-	jr nz, .no ; nothing grows on the pavilion
+	jp c, .no ; nothing grows on the pavilion
+	jr nz, .other_sky
 	ld a, b
 	ld b, GROTTO_LIGHT + %1111
 	cp GROTTO_LIT_CRYSTALS
@@ -973,7 +1014,27 @@ WildGetBareGround:
 	assert GROTTO_CRYSTALS == GROTTO_BOULDER + 1
 	cp 4
 	jr c, .sea_floor
-	jr .no
+	jp .no
+
+.other_sky
+; Everything that WildHarvests has can be harvested.
+	push hl
+	call WildGetHarvestID
+	call WildLookUpHarvest
+	pop hl
+	jr nc, .no
+	ld a, [hl]
+	ld b, SKY_SAND
+	cp SKY_ROCK
+	jr z, .got_sky_ground
+	cp SKY_FEATHER
+	jr z, .got_sky_ground
+	cp JUNGLE_BOULDER
+	jr z, .got_sky_ground
+	cp JUNGLE_MUD_BUSHES
+	jr z, .got_sky_ground
+	ld b, SKY_GROUND
+	jr .got_sky_ground
 
 .sky
 	ld a, b
@@ -1069,7 +1130,12 @@ WildTryFeather::
 	ret nz
 	ld a, [wMapTileset]
 	cp TILESET_WILDS_SKY
-	jr nz, .no
+	jr z, .in_sky
+	cp TILESET_WILDS_SKY_JUNGLE
+	jr c, .no
+	cp TILESET_WILDS_SKY_MAGNET + 1
+	jr nc, .no
+.in_sky
 ; It's in the upper left cell of the block.
 	ld a, [wXCoord]
 	rrca

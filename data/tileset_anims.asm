@@ -114,6 +114,7 @@ endr
 	tileframe DoneTileAnimation
 
 TilesetWildsSkyAnim:
+TilesetWildsSkyFogAnim:
 ; the waterfall and the water, at the pace of Pokemon Orange, and the shores of the lagoons
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
 	tileframe AnimateWildsSkyWaterTile, WildsSkyWaterFrames1
@@ -148,6 +149,48 @@ endr
 rept 5
 	tileframe WaitTileAnimation
 endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+TilesetWildsSkyJungleAnim:
+; likewise
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames1
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames2
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames3
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames4
+for n, 4
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+for n, 4, NUM_WILDS_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+	tileframe WaitTileAnimation
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+TilesetWildsSkyMagnetAnim:
+; likewise
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames1
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames2
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames3
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames4
+for n, 4
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+for n, 4, NUM_WILDS_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+	tileframe WaitTileAnimation
 	tileframe ScrollTileDown,          wTileAnimBuffer
 	tileframe WaitTileAnimation
 	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18

@@ -1579,12 +1579,12 @@ WildMapPals:
 WildSkyMapPals:
 ; Land: grass, sand, lake, sky
 	RGB 16,26,12, 30,27,17, 08,14,28, 20,27,31 ; plain
-	RGB 06,18,08, 30,27,17, 08,14,28, 20,27,31 ; palm forest
+	RGB 09,15,03, 15,08,03, 08,14,28, 20,27,31 ; jungle islands
 	RGB 31,28,16, 25,20,08, 09,15,29, 13,09,05 ; edge of the page
 	RGB 28,17,20, 30,27,17, 08,14,28, 20,27,31 ; flowers
 	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; spine
 	RGB 12,12,14, 16,16,18, 31,31,31, 20,27,31 ; fog, and tiles with only clouds
-	RGB 10,24,16, 30,27,17, 08,14,28, 20,27,31 ; tall grass
+	RGB 07,11,13, 10,15,18, 14,17,31, 20,27,31 ; magnetic islands
 	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page
 
 WildUndergroundMapPals:
