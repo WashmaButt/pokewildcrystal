@@ -153,6 +153,12 @@ WildLightCampfire:
 	call WildGetCampfireLayer
 	or b
 	ld [wWildCampfireFlags], a
+	ld a, [wWildCampfireX]
+	ld d, a
+	ld a, [wWildCampfireY]
+	ld e, a
+	call WildGetBlockPage
+	ld [wWildCampfirePage], a
 	ret
 
 .GetBlock:
@@ -191,10 +197,21 @@ WildGetCampfire:
 ; area or close to it. Preserves bc.
 	call WildIsCampfireInLayer
 	ret nc
+	ld a, [wWildCampfireX]
+	ld d, a
+	ld a, [wWildCampfireY]
+	ld e, a
+	ld a, [wWildCampfirePage]
+	call WildIsBlockNear
+	jr nz, .other_page
 	push bc
 	farcall WildGetHarvestOrigin
 	call .GetCoords
 	pop bc
+	ret
+
+.other_page
+	and a
 	ret
 
 .GetCoords:

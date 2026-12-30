@@ -1,6 +1,6 @@
 ; The generated world.
 ;
-; Apart from wWildExplored for the world map, nothing but wWildSeed is saved. Every area is built from the seed when the player
+; Apart from sWildExplored for the world map, nothing but wWildSeed is saved. Every area is built from the seed when the player
 ; enters it, and a block only depends on the seed and its own coordinates, so areas
 ; always line up and always come back the same.
 ;
@@ -61,9 +61,21 @@ WildPermutation:
 	db $fc, $b8, $ff, $72, $b2, $00, $c4, $fb, $9b, $6e, $63, $d5, $e4, $07, $7c, $18
 	db $35, $c9, $61, $a6, $78, $73, $c2, $7e, $1e, $41, $10, $c3, $cd, $d8, $91, $44
 
+; Biomes should be large, and seas and mountains as well, but with a detailed outline. So the noise that
+; they depend on has cells of 64 blocks, and then points are added between those, which are moved up or
+; down a bit from the average: up to 16 for the climate, or 19 for the elevation. That makes cells of
+; 32 blocks, which are the largest ones that the generator can draw.
+DEF NOISE_LARGE_F  EQU 7
+DEF NOISE_ROUGH_F  EQU 6 ; for the elevation
+DEF NOISE_RAISED_F EQU 4 ; plus 16
+DEF CLIMATE_NOISE   EQU 1 << NOISE_LARGE_F | 1
+DEF ELEVATION_NOISE EQU 1 << NOISE_LARGE_F | 1 << NOISE_ROUGH_F | 1
+DEF HILLS_NOISE     EQU 1 << NOISE_RAISED_F | 3 ; these are small, so there are few tiny ponds and peaks
+DEF RIVER_NOISE     EQU 1
+
 MACRO noise_layer
 ;\1: log2 of the cell size
-;\2: right shift of the noise value (0-255)
+;\2: right shift of the noise value (0-255), and NOISE_*_F
 ;\3, \4: salt 1: index into wWildSeed, value to xor
 ;\5, \6: salt 2: likewise
 ;\7: FALSE to replace the field, TRUE to add to it
@@ -72,16 +84,16 @@ MACRO noise_layer
 ENDM
 
 WildNoiseLayers:
-	noise_layer 5, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
-	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
+	noise_layer 5, ELEVATION_NOISE, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
+	noise_layer 3, HILLS_NOISE, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
 .Vegetation
 	noise_layer 2, 1, 2, $a5, 3, $00, FALSE, WILDS_VEGETATION
 .Temperature
-	noise_layer 5, 1, 3, $3c, 0, $c3, FALSE, WILDS_TEMPERATURE
+	noise_layer 5, CLIMATE_NOISE, 3, $3c, 0, $c3, FALSE, WILDS_TEMPERATURE
 .Moisture
-	noise_layer 5, 1, 0, $96, 3, $69, FALSE, WILDS_MOISTURE
+	noise_layer 5, CLIMATE_NOISE, 0, $96, 3, $69, FALSE, WILDS_MOISTURE
 .Rivers
-	noise_layer 5, 1, 2, $2d, 1, $d2, FALSE, WILDS_FEATURES
+	noise_layer 5, RIVER_NOISE, 2, $2d, 1, $d2, FALSE, WILDS_FEATURES
 .End
 DEF NUM_WILDS_LAYERS EQU (WildNoiseLayers.End - WildNoiseLayers) / 8
 
@@ -172,164 +184,6 @@ WildGrassMasks:
 ; which block of tall grass to use for each mask of corners
 	db -1, 0, 1, 2, 3, 4, 5, 5, 6, 8, 7, 8, 9, 10, 11, 12
 
-WildInitWorld::
-; Pick a seed for a new game. Try again if the camp turns out to be shut in, or if there's too
-; little to make balls from.
-	ld a, GROUP_WILDS_CAMP
-	ld [wMapGroup], a
-	ld a, MAP_WILDS_CAMP
-	ld [wMapNumber], a
-.try
-	ld hl, wWildSeed
-	ld b, 4
-.seed_loop
-	call Random
-	ld [hli], a
-	dec b
-	jr nz, .seed_loop
-	call WildGenerateMap
-	call WildCountOpenBlocks
-	cp WILDS_MIN_OPEN_BLOCKS
-	jr c, .try
-	farcall WildCheckCampHarvests
-	jr nc, .try
-	ret
-
-WildCountOpenBlocks:
-; Return in a how many blocks can be walked to from the camp, up to 255.
-; Blocks that are only partly open are ignored. Overwrites wOverworldMapBlocks.
-DEF OPEN_BLOCKS EQUS "(wOverworldMapBlocks + WILDS_BUFFER_SIZE + 1)"
-DEF INNER_SIZE EQU WILDS_BUFFER_SIZE - 2
-
-; Turn blocks into 0 (closed) or 1 (open).
-	ld hl, wOverworldMapBlocks
-	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
-.convert_loop
-	ld a, [hl]
-	call .IsOpen
-	ld [hli], a
-	dec bc
-	ld a, b
-	or c
-	jr nz, .convert_loop
-
-; Close the outermost blocks, so the search stays inside.
-	ld hl, wOverworldMapBlocks
-	ld de, WILDS_BUFFER_SIZE - 1
-	ld b, WILDS_BUFFER_SIZE
-	xor a
-.sides_loop
-	ld [hl], a
-	add hl, de
-	ld [hli], a
-	dec b
-	jr nz, .sides_loop
-	ld hl, wOverworldMapBlocks
-	call .CloseRow
-	ld hl, wOverworldMapBlocks + WILDS_BUFFER_SIZE * (WILDS_BUFFER_SIZE - 1)
-	call .CloseRow
-
-; Spread 2 (reached) from the camp until nothing changes.
-	ld a, 2
-	ld [wOverworldMapBlocks + WILDS_CENTER_BLOCK], a
-	ld e, 1 ; reached blocks
-.sweep
-	ld d, FALSE ; found any?
-	ld hl, OPEN_BLOCKS
-	ld b, INNER_SIZE
-.row
-	ld c, INNER_SIZE
-.column
-	ld a, [hl]
-	dec a
-	jr nz, .next
-	call .IsNextToReached
-	jr nz, .next
-	ld [hl], 2
-	ld d, TRUE
-	inc e
-	jr nz, .next
-	dec e ; stay at 255
-.next
-	inc hl
-	dec c
-	jr nz, .column
-	inc hl
-	inc hl
-	dec b
-	jr nz, .row
-	ld a, d
-	and a
-	jr nz, .sweep
-	ld a, e
-	ret
-
-.IsNextToReached:
-; Return z if a block beside hl was reached.
-	push hl
-	push bc
-	dec hl
-	ld a, [hli]
-	cp 2
-	jr z, .found
-	inc hl
-	ld a, [hld]
-	cp 2
-	jr z, .found
-	ld bc, WILDS_BUFFER_SIZE
-	add hl, bc
-	ld a, [hl]
-	cp 2
-	jr z, .found
-	ld bc, -2 * WILDS_BUFFER_SIZE
-	add hl, bc
-	ld a, [hl]
-	cp 2
-.found
-	pop bc
-	pop hl
-	ret
-
-.CloseRow:
-	ld b, WILDS_BUFFER_SIZE
-	xor a
-.close_loop
-	ld [hli], a
-	dec b
-	jr nz, .close_loop
-	ret
-
-.IsOpen:
-; Return whether most of block a can be walked on in a.
-	cp WILDS_LARGE_TREE_BLOCKS
-	jr nc, .closed
-	cp WILDS_GRASS_BLOCKS
-	jr nc, .open
-	cp WILDS_CLIFF_BLOCKS
-	jr nc, .closed
-	cp WILDS_BIOME_BLOCKS + BIOME_VOLCANO * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
-	jr z, .closed ; lava
-	cp WILDS_BLOCK_BEACH
-	jr c, .shore
-	cp WILDS_BIOME_BLOCKS
-	jr c, .open
-	assert WILDS_BIOME_BLOCKS % NUM_WILDS_BIOME_BLOCKS == 0
-	and NUM_WILDS_BIOME_BLOCKS - 1
-	cp WILDS_TREES
-	jr z, .closed
-.open
-	ld a, 1
-	ret
-
-.shore
-	cp WILDS_BLOCK_SHALLOWS + 1
-	jr nc, .closed
-	cp WILDS_BLOCK_SHORE + 1
-	jr nc, .open
-.closed
-	xor a
-	ret
-
 WildMoveToNextArea::
 ; Move the origin to the area the player is walking into, and make all connections
 ; lead to the right map: WILDS_CAMP for the area at 0, 0, or else WILDS.
@@ -351,10 +205,33 @@ WildMoveToNextArea::
 	ld a, [hl]
 	add b
 	ld [hl], a
+; Is that on another page of the world?
+	and a
+	jr z, .maybe_right
+	cp -WILDS_AREA_SIZE
+	jr nz, .same_page
+	bit 7, b ; to the left or up
+	jr z, .same_page
+	jr .other_page
+.maybe_right
+	bit 7, b
+	jr nz, .same_page
+.other_page
+	ld a, l
+	sub LOW(wWildOriginX)
+	inc a ; 1 for x, 2 for y
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1 && wWildOriginY == wWildOriginX + 1
+	ld hl, wWildPage
+	xor [hl]
+	ld [hl], a
+.same_page
 
 	ld a, [wWildOriginX]
 	ld b, a
 	ld a, [wWildOriginY]
+	or b
+	ld b, a
+	ld a, [wWildPage]
 	or b
 	ld a, MAP_WILDS
 	jr nz, .got_map
@@ -387,8 +264,9 @@ WildGenerateMap::
 	xor a
 	ld [wWildOriginX], a
 	ld [wWildOriginY], a
+	ld [wWildPage], a
 .got_origin
-	call WildMarkExplored
+	farcall WildMarkExplored
 	call WildSetWeatherFront
 	call WildGenerateSurface
 	ld a, [wWildSky]
@@ -447,6 +325,12 @@ WildPrepareSurface::
 	sub MAP_CONNECTION_PADDING_WIDTH
 	ld [wWildGenY], a
 	farcall WildSkySeed
+	ld a, [wWildGenX]
+	ld d, a
+	ld a, [wWildGenY]
+	ld e, a
+	call WildGetBlockPage
+	ld c, a
 
 	ld hl, WildNoiseLayers
 	ld b, NUM_WILDS_LAYERS
@@ -460,6 +344,8 @@ WildPrepareSurface::
 	push af
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
+	ld a, c
+	ld [wWildGenPage], a
 
 	ld a, WILDS_BUFFER_SIZE + 1
 	ld [wWildGenSize], a
@@ -500,11 +386,15 @@ WildFindSurfaceCaves::
 	ld [wWildGenX], a
 	ld a, [wWildOriginY]
 	ld [wWildGenY], a
+	ld a, [wWildPage]
+	ld c, a
 
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
+	ld a, c
+	ld [wWildGenPage], a
 	ld a, [wWildGenX]
 	ld [wWildGenAreaX], a
 	ld a, [wWildGenY]
@@ -542,20 +432,6 @@ WildFindSurfaceCaves::
 	ld d, 0
 .row
 	push hl
-	ld h, HIGH(WildPermutation)
-	ld a, [wWildGenAreaY]
-	add d
-	ld l, a
-	ld a, [wWildGenSeed + 1]
-	xor l
-	ld l, a
-	ld a, [wWildGenSeed + 2]
-	xor [hl]
-	ld l, a
-	ld a, [hl]
-	ld [wWildGenRowHash], a
-	pop hl
-	push hl
 	ld e, 0
 .column
 ; a = corners with water (bits 0-3) and cliffs (bits 4-7)
@@ -569,9 +445,6 @@ WildFindSurfaceCaves::
 	add a
 	or b
 	pop hl
-	jr z, .no_cliff
-	cp %1111 << 4 ; above them
-	jr z, .no_cliff
 	cp (WILDS_FRONT_CLIFF + 1) << 4
 	jr nz, .next
 	ld a, [wWildGenCaveColumns]
@@ -584,27 +457,6 @@ WildFindSurfaceCaves::
 	call .PlaceBlock
 	jr .next
 
-.no_cliff
-	push hl
-	ld a, l
-	add WILDS_TEMPERATURE
-	ld l, a
-	ld a, [hl]
-	cp WILDS_COLD + BORDER
-	jr nc, .not_snowy
-	ld a, [wWildGenX]
-	add e
-	ld l, a
-	ld a, [wWildGenRowHash]
-	xor l
-	ld l, a
-	ld h, HIGH(WildPermutation)
-	ld a, [hl]
-	cp -WILDS_SNOWY_CAVE_CHANCE
-	ccf
-.not_snowy
-	pop hl
-	call c, .PlaceBlock
 .next
 	inc l
 	inc e
@@ -802,14 +654,21 @@ WildAddNoiseLayer:
 	ld a, [wWildGenY]
 	and c
 	ld [wWildGenFractionY], a
+	ld a, [wWildGenPage]
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	rrca
 	ld a, [wWildGenX]
-	call .DivideByCellSize
+	call .DivideWithPage
 	ld [wWildGenCellX], a
+	ld a, [wWildGenPage]
+	rrca
+	rrca
 	ld a, [wWildGenY]
-	call .DivideByCellSize
+	call .DivideWithPage
 	ld [wWildGenCellY], a
 	ld a, $ff
-	call .DivideByCellSize
+	scf
+	call .DivideWithPage
 	ld [wWildGenCellMask], a
 
 	call WildSetDrawPointers
@@ -873,12 +732,16 @@ WildAddNoiseLayer:
 	ret
 
 .DivideByCellSize:
+	and a
+.DivideWithPage:
+; Carry is the ninth bit.
 	ld d, a
 	ld a, [wWildGenShift]
 	ld e, a
 	ld a, d
 .divide_loop
-	srl a
+	rra
+	and a
 	dec e
 	jr nz, .divide_loop
 	ret
@@ -1063,10 +926,31 @@ WildStartNoiseCells:
 	ret
 
 .GetNoise:
-; Return the noise at grid point d, e in a.
+; Return the noise at grid point d, e in a. Preserves all other registers.
+	ld a, [wWildGenAmplitude]
+	bit NOISE_LARGE_F, a
+	jr nz, .large
+.GetPoint:
 	push hl
-	ld h, HIGH(WildPermutation)
 	ld a, [wWildGenSalt1]
+	call .Hash
+	ld a, [wWildGenAmplitude]
+	and %111
+.amplitude_loop
+	srl l
+	dec a
+	jr nz, .amplitude_loop
+	ld a, [wWildGenAmplitude]
+	and 1 << NOISE_RAISED_F
+	assert 1 << NOISE_RAISED_F == 16
+	add l
+	add WILDS_NOISE_MARGIN
+	pop hl
+	ret
+
+.Hash:
+; Return a hash of point d, e in l, for salt a.
+	ld h, HIGH(WildPermutation)
 	xor d
 	ld l, a
 	ld a, [hl]
@@ -1076,14 +960,88 @@ WildStartNoiseCells:
 	xor [hl]
 	ld l, a
 	ld l, [hl]
-	ld a, [wWildGenAmplitude]
-.amplitude_loop
-	srl l
-	dec a
-	jr nz, .amplitude_loop
+	ret
+
+.large
+; Every other point of every other row is a real one.
+	push hl
+	push bc
+	push de
+	ld b, d
+	ld c, e
+	srl d
+	srl e
+	call .GetRow
+	bit 0, c
+	jr z, .got_average
+	ld l, a
+	inc e
+	res 3, e
+	call .GetRow
+	add l
+	rra
+.got_average
+	ld h, a
+	ld a, b
+	or c
+	rra
+	ld a, h
+	jr nc, .done
+	ld d, b
+	ld e, c
+	ld b, a
+	ld a, [wWildGenSalt1]
+	xor $55
+	call .Hash
+; 0 to 31, or up to 38
 	ld a, l
-	add WILDS_NOISE_MARGIN
+	rrca
+	rrca
+	rrca
+	and %11111
+	ld c, a
+	ld h, 16
+	ld a, [wWildGenAmplitude]
+	bit NOISE_ROUGH_F, a
+	jr z, .got_offset
+	ld a, c
+	srl a
+	srl a
+	add c
+	ld c, a
+	ld h, 19
+.got_offset
+	ld a, b
+	add c
+	sub h
+	jr c, .too_low
+	cp WILDS_NOISE_MARGIN
+	jr nc, .not_too_low
+.too_low
+	ld a, WILDS_NOISE_MARGIN
+.not_too_low
+	cp WILDS_NOISE_MARGIN + 128
+	jr c, .done
+	ld a, WILDS_NOISE_MARGIN + 127
+.done
+	pop de
+	pop bc
 	pop hl
+	ret
+
+.GetRow:
+; Return the average of the points that are the closest to column b in row e.
+	call .GetPoint
+	bit 0, b
+	ret z
+	push de
+	ld h, a
+	inc d
+	res 3, d ; there are eight
+	call .GetPoint
+	add h
+	rra
+	pop de
 	ret
 
 MACRO add_change
@@ -1250,8 +1208,19 @@ WildFindFeatures:
 	jr nc, .not_water
 	inc b
 .not_water
-	cp WILDS_CLIFF_LEVEL
+	cp WILDS_SNOW_CLIFF_LEVEL
 	jr c, .not_cliff
+	cp WILDS_CLIFF_LEVEL
+	jr nc, .cliff
+	push hl
+	ld a, l
+	sub WILDS_FEATURES - WILDS_TEMPERATURE
+	ld l, a
+	ld a, [hl]
+	pop hl
+	cp WILDS_SNOW_CLIFF_COLD
+	jr nc, .not_cliff
+.cliff
 	set 4, b
 .not_cliff
 	ld [hl], b
@@ -1431,10 +1400,7 @@ WildPlaceBlocks:
 	ld d, BIOME_HIGHLANDS
 	ld a, e
 	cp WILDS_HIGHLAND_LEVEL
-	jr c, .not_highlands
-	cp WILDS_PLATEAU_LEVEL
-	jr c, .got_biome
-.not_highlands
+	jr nc, .got_biome
 	ld a, c
 	cp WILDS_MOIST + BORDER
 	jr c, .no_graveyard
@@ -1450,10 +1416,13 @@ WildPlaceBlocks:
 	ld d, BIOME_GRASSLAND
 	cp WILDS_WET + BORDER
 	jr c, .got_biome
+	cp WILDS_SOAKED + BORDER
+	jr c, .no_swamp
+	ld a, [wWildGenBlockBiome]
+	cp WILDS_WARM + BORDER
 	ld d, BIOME_SWAMP
-	ld a, e
-	cp WILDS_SWAMP_LEVEL
-	jr c, .got_biome
+	jr nc, .got_biome
+.no_swamp
 	ld d, BIOME_FOREST
 	ld a, c
 	cp WILDS_VERY_WET + BORDER
@@ -1654,7 +1623,7 @@ WildPlaceBlocks:
 	ld d, e
 	ld a, c
 	and a
-	jr z, .no_grass
+	jr z, .got_scatter
 	ld hl, WildGrassMasks
 	ld b, 0
 	add hl, bc
@@ -1688,17 +1657,6 @@ WildPlaceBlocks:
 	assert NUM_WILDS_BIOME_BLOCKS == 4
 	add WILDS_BIOME_BLOCKS
 	add b
-	jp .got_block
-
-.no_grass
-	ld a, d
-	cp BIOME_SNOWFIELD
-	jr nz, .got_scatter
-	ld a, [wWildGenHash]
-	cp -WILDS_SNOWY_CAVE_CHANCE
-	jr c, .got_scatter
-	pop hl
-	ld a, WILDS_BLOCK_SNOWY_CAVE
 	jp .got_block
 
 .GetCornerMask:

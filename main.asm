@@ -513,6 +513,11 @@ INCLUDE "engine/overworld/wildweather.asm"
 INCLUDE "engine/overworld/wildlight.asm"
 
 
+SECTION "Wild World", ROMX
+
+INCLUDE "engine/overworld/wildworld.asm"
+
+
 SECTION "Wild Campfire", ROMX
 
 INCLUDE "engine/overworld/wildcampfire.asm"
@@ -669,3 +674,8 @@ INCLUDE "engine/items/pack_notebook.asm"
 SECTION "Battle UI", ROMX
 
 INCLUDE "engine/battle/battle_ui.asm"
+
+
+SECTION "Wild Swimmers", ROMX
+
+INCLUDE "engine/overworld/wildswim.asm"

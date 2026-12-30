@@ -52,9 +52,7 @@ WildGetCropsCheck:
 WildFindCrop:
 ; Return carry if something grows in cell c (bits 0 and 1) of block d, e, with its address in hl. SRAM
 ; has to be open. Preserves bc and de.
-	ld a, c
-	and %11
-	or 1 << 7
+	call WildGetCropCell
 	push bc
 	ld c, a
 	ld b, NUM_WILD_CROPS
@@ -91,6 +89,20 @@ WildFindCrop:
 	dec hl
 	pop bc
 	scf
+	ret
+
+WildGetCropCell:
+; Return WILD_CROP_CELL for cell c (bits 0 and 1) of block d, e in a. Preserves the other registers.
+	push bc
+	call WildGetBlockPage
+	add a
+	add a
+	ld b, a
+	ld a, c
+	and %11
+	or b
+	or 1 << 7
+	pop bc
 	ret
 
 WildIsCropRipe:
@@ -399,8 +411,7 @@ WildPlantCrop:
 	ret
 
 .found
-	ld a, c
-	or 1 << 7
+	call WildGetCropCell
 	ld [hli], a
 	ld a, d
 	ld [hli], a

@@ -1,8 +1,13 @@
 ; The generated world (see engine/overworld/wildgen.asm)
 
-; The world is 256x256 blocks and wraps around. Block coordinates are one byte each.
-; It is shown one 16x16-block area at a time; every area is the same map.
+; The world is shown one 16x16-block area at a time; every area is the same map.
 DEF WILDS_AREA_SIZE   EQU 16 ; blocks
+; The world is 512x512 blocks, and wraps around. Coordinates only have the lowest byte. In a second byte,
+; the page tells which quarter of the world that's in: bit 0 is the highest bit of x, and bit 1 that of y.
+DEF WILDS_WORLD_AREAS EQU 32 * 32
+DEF WILDS_PAGE_X_F    EQU 0
+DEF WILDS_PAGE_Y_F    EQU 1
+DEF WILDS_PAGE_MASK   EQU %11
 DEF WILDS_BUFFER_SIZE EQU WILDS_AREA_SIZE + 2 * MAP_CONNECTION_PADDING_WIDTH ; blocks
 
 ; The underground works out one more row of blocks on each side of that, because pools depend on what's
@@ -51,7 +56,7 @@ DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c
 DEF WILDS_BLOCK_LAVA_SHORE    EQU $0d ; its skin is one of 14, by the mask of the corners in lava
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
-DEF WILDS_BLOCK_SNOWY_CAVE    EQU $0f ; an entrance away from cliffs
+; $0f isn't used: it was the entrance of a cave away from cliffs
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
 DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
 DEF WILDS_BLOCK_BEACH         EQU $2d
@@ -97,7 +102,7 @@ DEF WILDS_SWAMP_LARGE_TREE    EQU WILDS_LARGE_TREE_BLOCKS + 4
 DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
 DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
 DEF NUM_WILDS_SKINS           EQU $200 ; at most
-DEF NUM_WILDS_TILES           EQU $320 ; likewise, up to $400 (see wWildTileSlots)
+DEF NUM_WILDS_TILES           EQU $330 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSkinMarks
@@ -146,11 +151,10 @@ DEF WILDS_LAVA_MAX_LEVEL  EQU 130 ; not from here up...
 DEF WILDS_LAVA_HIGH_LEVEL EQU 142 ; ...but from here up again, on top of cliffs
 DEF WILDS_LAVA_VEGETATION EQU 78  ; it takes the place of tall grass
 DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
-DEF WILDS_SWAMP_LEVEL    EQU 88  ; below this, forests are swamps
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
-DEF WILDS_HIGHLAND_LEVEL EQU 126 ; from here up is highlands, unless cold or hot
+DEF WILDS_HIGHLAND_LEVEL EQU 132 ; from here up is highlands, unless cold or hot
 DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
-DEF WILDS_PLATEAU_LEVEL  EQU 146 ; from here up, highlands give way to other biomes again
+DEF WILDS_SNOW_CLIFF_LEVEL EQU 110 ; the same for snowfields, which are rarely high: without this, there'd be few ice caves
 
 ; Rivers follow a line where the river field and a quarter of the elevation add up to this.
 DEF WILDS_RIVER_COURSE     EQU 92
@@ -167,6 +171,7 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
+DEF WILDS_SNOW_CLIFF_COLD EQU WILDS_COLD - 2 ; below this is always snowfield, whatever the vegetation
 DEF WILDS_HOT  EQU 94 ; from here up is desert
 DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
 DEF WILDS_MUD_VEGETATION EQU 44 ; in swamps, corners with less than this are mud...
@@ -178,7 +183,9 @@ DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this
 DEF WILDS_DRY  EQU 44 ; below this is savanna
 DEF WILDS_WET  EQU 69 ; from here up is forest
 DEF WILDS_MOIST EQU 74 ; from here up graveyards are possible
-DEF WILDS_VERY_WET EQU 82 ; from here up is deep forest
+DEF WILDS_SOAKED EQU 76 ; from here up is swamp instead...
+DEF WILDS_WARM EQU 64 ; ...if it's at least this warm
+DEF WILDS_VERY_WET EQU 82 ; from here up is deep forest, elsewhere
 
 ; a new world is rejected if fewer blocks than this can be walked to around the camp
 DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400
@@ -190,8 +197,8 @@ DEF NUM_CAMP_BIOMES       EQU BIOME_BEACH + 1
 DEF NUM_WILDS_SLOTS       EQU 7
 DEF NUM_WILDS_FRIENDLY_SLOTS EQU 3
 DEF NUM_WILDS_RINGS       EQU 3  ; near, mid, far
-DEF WILDS_MID_DISTANCE    EQU 24 ; blocks from the camp
-DEF WILDS_FAR_DISTANCE    EQU 72 ; blocks from the camp
+DEF WILDS_MID_DISTANCE    EQU 24 ; pairs of blocks from the camp
+DEF WILDS_FAR_DISTANCE    EQU 72 ; likewise
 DEF WILDS_CLOSER_CHANCE   EQU 33 percent ; to get a Pokemon of the next closer ring
 DEF WILDS_MIN_LEVEL       EQU 3
 DEF WILDS_ENCOUNTER_RATE  EQU 5 percent ; half as often as on most routes
@@ -277,6 +284,7 @@ DEF WILD_HOMES_CHECK_VALUE EQU $4657
 	const_def
 	const WILD_HOME_RIGHT_F ; 0: half of the block
 	const WILD_HOME_LOWER_F ; 1
+DEF WILD_HOME_PAGE_F EQU 2 ; to 3: of its coordinates
 	const_skip 4
 	const WILD_HOME_EGG_F   ; 6
 	const WILD_HOME_USED_F  ; 7
@@ -429,6 +437,8 @@ DEF FIRST_BUILD_REMOVAL EQU const_value
 	const BUILD_REMOVE_HOUSE
 DEF NUM_BUILD_ITEMS EQU const_value - 1
 DEF NUM_WILD_BUILDS EQU 1000 ; pieces in the world
+DEF WILD_PAGES_SIZE EQU NUM_WILD_BUILDS / 4 ; the pages of all their coordinates (see WildGetEntryPage)
+DEF WILD_WORLD_CHECK_VALUE EQU $5857
 rsreset
 DEF WILD_BUILD_KIND rb ; BUILD_* << 2, with bit 0: right half of the block, bit 1: lower half; or 0
 DEF WILD_BUILD_X    rb ; block coordinates in the world
@@ -438,7 +448,7 @@ DEF WILD_BUILDS_CHECK_VALUE EQU $5742
 ; berries in the player's gardens
 DEF NUM_WILD_CROPS EQU 64
 rsreset
-DEF WILD_CROP_CELL rb ; bits 0-1: like WILD_BUILD_KIND, 7: there's one here
+DEF WILD_CROP_CELL rb ; bits 0-1: like WILD_BUILD_KIND, 2-3: page, 7: there's one here
 DEF WILD_CROP_X    rb ; block coordinates in the world
 DEF WILD_CROP_Y    rb
 DEF WILD_CROP_ITEM rb
@@ -470,7 +480,7 @@ DEF HOUSE_ROOM_HEIGHT EQU WILDS_HOUSE_HEIGHT * 2
 DEF NUM_HOUSE_BLOCKS  EQU 41 ; different ones in a room, with the empty one
 DEF MAX_HOUSE_DOORS   EQU 8  ; in a room
 DEF MAX_WILD_DOORS    EQU 10 ; in wWildDoors
-DEF NUM_WILD_FURNITURE EQU 1000
+DEF NUM_WILD_FURNITURE EQU NUM_WILD_BUILDS ; the same, for WildGetEntryPage
 rsreset
 DEF WILD_FURNITURE_X    rb ; block coordinates in the world. Each cell of these is four cells in the room.
 DEF WILD_FURNITURE_Y    rb
@@ -629,8 +639,7 @@ DEF NUM_DUNGEON_TYPES EQU const_value
 DEF DUNGEON_MIN_FLOORS EQU 2 ; or one more
 DEF DUNGEON_FLOOR_LEVELS EQU 3 ; how much stronger the wild Pokemon get per floor
 
-; chances of an entrance, out of 256
-DEF WILDS_SNOWY_CAVE_CHANCE     EQU 1   ; for bare ground in snowfields
+; chance of an entrance, out of 256
 DEF WILDS_SEA_ENTRANCE_CHANCE   EQU 2   ; for the sea floor, without seaweed
 
 ; block IDs of all dungeon tilesets
@@ -706,8 +715,8 @@ DEF NUM_WILD_LEGENDS EQU const_value
 
 DEF WILD_LEGEND_CAUGHT EQU -1 ; in wWildLegends
 DEF WILD_LEGEND_DAYS   EQU 3
-DEF WILD_LAIR_DISTANCE     EQU 40 ; blocks from the camp
-DEF WILD_FAR_LAIR_DISTANCE EQU 72 ; for Mewtwo
+DEF WILD_LAIR_DISTANCE     EQU 80 ; blocks from the camp
+DEF WILD_FAR_LAIR_DISTANCE EQU 144 ; for Mewtwo
 DEF WILD_LAIR_TRIES        EQU 1  ; dungeons of a type in vain before one has a lair for sure
 DEF WILD_OTHER_LAIR_TRIES  EQU 4  ; caves before one has the lair of another type
 DEF WILD_LAIR_MON_X     EQU 16 ; map coordinates
@@ -731,7 +740,7 @@ DEF SKY_MEW_Y           EQU 14
 DEF SKY_FEATHER         EQU $62 ; block IDs in data/tilesets/wilds_sky_metatiles.bin
 
 DEF WILD_BEAST_CHANCE   EQU 1  ; out of 256 wild Pokemon, plus some that aren't around
-DEF WILD_BEAST_DISTANCE EQU 40 ; blocks from the camp
+DEF WILD_BEAST_DISTANCE EQU 80 ; blocks from the camp
 
 ; for a block hash, up to these
 DEF DUNGEON_BOULDER_HASH EQU 26
@@ -742,7 +751,7 @@ DEF DUNGEON_WEED_HASH    EQU 130 ; in the ruins
 ; Celebi's shrine (see engine/overworld/wildshrine.asm)
 DEF WILDS_SHRINE_TREES  EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 DEF WILDS_SHRINE_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
-DEF WILD_SHRINE_DISTANCE  EQU 3 * WILDS_AREA_SIZE ; from the camp's area
+DEF WILD_SHRINE_DISTANCE  EQU 6 * WILDS_AREA_SIZE ; from the camp's area
 DEF WILD_SHRINE_HASH_MASK EQU %11 ; one in four areas with room for it...
 DEF WILD_SHRINE_TRIES     EQU 4   ; ...or the one after this many
 ; wWildShrineFlags

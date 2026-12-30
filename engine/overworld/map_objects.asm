@@ -2896,10 +2896,14 @@ DEF PRIORITY_LOW  EQU $10
 DEF PRIORITY_NORM EQU $20
 DEF PRIORITY_HIGH EQU $30
 
-; in hCurSpriteOAMFlags, for quicksand
+; in hCurSpriteOAMFlags, for quicksand and water
 DEF SUNK_F        EQU 0 ; the lower tiles aren't drawn
-DEF SUNK_PLAYER_F EQU 3 ; only the top of the lower tiles is, for a face
-DEF SUNK_FACE_ROWS EQU 4
+DEF SUNK_SWIM_F   EQU 2 ; it's a Pokemon that swims, which has already been cut off
+DEF SUNK_PLAYER_F EQU 3 ; only the top rows of the lower tiles are, for the player's face or the Pokemon that carries them
+	assert SUNK_SWIM_F != RELATIVE_ATTRIBUTES_F
+DEF SUNK_SWIM_ROWS EQU 2
+DEF SUNK_FACE_ROWS EQU 4 ; also for Pokemon that wade
+DEF SUNK_EDGE      EQU %10110110 ; what is left of the next row, so the edge isn't straight
 DEF SUNK_DEPTH     EQU 3 ; pixels
 
 InitSprites:
@@ -3017,33 +3021,20 @@ InitSprites:
 	add hl, bc
 	ld a, [hl]
 	cp COLL_SHALLOW_WATER
-	jr z, .in_water
+	jr z, .sinks
+	cp COLL_WATER
+	jr z, .sinks
 	cp COLL_QUICKSAND
-	ld a, 0
-	jr nz, .not_in_quicksand
-	ld a, c
-	cp LOW(wPlayerStruct)
-	ld l, 1 << SUNK_F
-	jr nz, .got_sunk
-	ld a, [wPlayerState]
-	cp PLAYER_SURF ; those from here up have a Pokemon as the sprite
-	jr nc, .got_sunk
-	ld l, 1 << SUNK_PLAYER_F ; in front of the sand
-.got_sunk
-	ld a, l
-	jr .not_in_grass
-.in_water
-; The player wades. Pokemon are drawn as usual, as only the upper half of them would be left.
-	ld a, c
-	cp LOW(wPlayerStruct)
-	ld l, 0
-	jr nz, .got_sunk
-	ld a, [wPlayerState]
-	cp PLAYER_SURF
-	jr nc, .got_sunk
-	ld l, 1 << SUNK_PLAYER_F
-	jr .got_sunk
-.not_in_quicksand
+	jr z, .sinks
+	ld a, [wWildMonsCut]
+	and a
+	jr z, .not_sinking
+.sinks
+	farcall WildGetSunkFlags
+	ldh a, [hCurSpriteOAMFlags]
+	jr c, .not_in_grass
+.not_sinking
+	xor a
 	bit IN_GRASS_F, e
 	jr z, .not_in_grass
 	or OAM_PRIO
@@ -3071,9 +3062,12 @@ InitSprites:
 	ld hl, OBJECT_TILE_COLLISION
 	add hl, bc
 	ld a, [hl]
-	cp COLL_QUICKSAND
+	cp COLL_SHALLOW_WATER
 	ld a, 0
-	jr nz, .not_sunk
+	jr z, .not_sunk
+	ldh a, [hCurSpriteOAMFlags]
+	and 1 << SUNK_F | 1 << SUNK_SWIM_F | 1 << SUNK_PLAYER_F
+	jr z, .not_sunk
 	ld a, SUNK_DEPTH
 .not_sunk
 	add e
@@ -3114,7 +3108,7 @@ InitSprites:
 	ldh [hUsedSpriteTile], a
 	add c
 	cp LOW(wShadowOAMEnd)
-	jr nc, .full
+	jp nc, .full
 .addsprite
 	ldh a, [hCurSpriteYPixel]
 	add [hl]
@@ -3163,8 +3157,9 @@ InitSprites:
 	ret
 
 .HideBody:
-; Clear what's below the face in the tile that was just written to OAM. The sprite is loaded again when the
-; player leaves the quicksand or the water. bc = where the attributes go, d = attributes. Preserves everything.
+; Clear the lowest rows of the tile that was just written to OAM. The player's sprite is loaded again when the
+; player leaves the quicksand or the water; for Pokemon, see WildGetSunkFlags.
+; bc = where the attributes go, d = attributes. Preserves everything.
 	push af
 	push hl
 	push de
@@ -3182,12 +3177,13 @@ InitSprites:
 	ld l, a
 	ldh a, [rVBK]
 	push af
+	xor a
 	bit B_OAM_BANK1, d
-	ld a, 0
 	jr z, .got_bank
 	inc a
 .got_bank
 	ldh [rVBK], a
+	ld d, SUNK_EDGE
 	ld e, TILE_HEIGHT - SUNK_FACE_ROWS
 .row
 	di
@@ -3195,9 +3191,14 @@ InitSprites:
 	ldh a, [rSTAT]
 	and STAT_BUSY
 	jr nz, .wait
+	ld a, [hl]
+	and d
 	ld [hli], a
+	ld a, [hl]
+	and d
 	ld [hli], a
 	ei
+	ld d, 0
 	dec e
 	jr nz, .row
 	pop af

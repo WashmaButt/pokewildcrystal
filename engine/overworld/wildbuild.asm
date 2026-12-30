@@ -188,7 +188,7 @@ WildPrepareBuilds::
 	ld a, [hld]
 	sub e
 	cp WILDS_BUFFER_SIZE + 2
-	call c, .Add
+	call c, .CheckPage
 .next
 	inc hl
 	inc hl
@@ -199,6 +199,19 @@ WildPrepareBuilds::
 	pop af
 	ldh [rWBK], a
 	ret
+
+.CheckPage:
+; Add the piece at hl - 1, unless it's on another page.
+	push af
+	dec hl
+	call WildIsBuildEntryHere
+	inc hl
+	jr z, .is_here
+	pop af
+	ret
+.is_here
+	pop af
+	; fallthrough
 
 .Add:
 ; Add the piece at hl - 1. It's in block d, a of the grid. Preserves bc and hl.
@@ -343,6 +356,18 @@ WildPrepareBuilds::
 	ld a, d
 	and a
 	jr z, .got_art
+; Swamps have both grounds: water, and mud with that of the usual ones.
+	cp FENCE_ART_GROUND_1
+	jr nz, .no_swamp
+	ld a, BANK(wWildBuildSkins)
+	ldh [rWBK], a
+	ld b, 0
+	ld hl, wWildBuildSkins
+	add hl, bc
+	ld [hl], TRUE
+	ld a, 1
+	ldh [rWBK], a
+.no_swamp
 	ld a, c
 	cp BUILD_LAMP
 	ld a, d
@@ -506,6 +531,8 @@ WildFindBuild:
 	ld a, [hl]
 	cp e
 	jr nz, .next_y
+	call WildIsBuildHere
+	jr nz, .next_y
 	dec hl
 	dec hl
 	pop af ; cell
@@ -539,8 +566,8 @@ WildFindBuild:
 	ret
 
 WildFindFreeBuild:
-; Return carry and the address of a free entry in hl if there is one. SRAM has to be open.
-; Preserves de.
+; Return carry and the address of a free entry in hl if there is one, and how many entries are left in
+; bc. SRAM has to be open. Preserves de.
 	push de
 	ld hl, sWildBuilds
 	ld bc, NUM_WILD_BUILDS
@@ -850,6 +877,11 @@ WildLoadBuildCursor:
 	pop af
 	ldh [rVBK], a
 	ret
+
+WildReturnPiece::
+; Give the player what BUILD_* c costs.
+	ld a, c
+	; fallthrough
 
 WildReturnMaterials:
 ; Give the player what BUILD_* a costs.

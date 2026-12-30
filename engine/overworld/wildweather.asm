@@ -38,6 +38,10 @@ WildSetWeatherFront::
 	rrca
 	and %1100
 	or b
+	ld b, a
+	ld a, [wWildPage]
+	swap a
+	or b
 	xor [hl]
 	ld l, a
 	ld a, [wWildSeed + 2]

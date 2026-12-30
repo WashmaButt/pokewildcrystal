@@ -384,6 +384,8 @@ WildPickApricorn:
 	jr nz, .next
 	ld a, [hl]
 	cp e
+	jr nz, .next
+	call WildIsHarvestHere
 	jr z, .picked
 .next
 	inc hl
@@ -675,6 +677,23 @@ WildGetHarvestCoords:
 	ld e, a
 	ret
 
+WildIsHarvestHere::
+; Return z if block d, e is on the page of the entry of wWildHarvests where c are left, including
+; itself. Preserves all other registers.
+	push hl
+	push bc
+	ld a, NUM_WILD_HARVESTS
+	sub c
+	ld c, a
+	ld b, 0
+	ld hl, wWildHarvestPages
+	add hl, bc
+	ld a, [hl]
+	call WildIsBlockNear
+	pop bc
+	pop hl
+	ret
+
 WildRememberHarvest:
 ; Remember that block d, e of the current area or floor was harvested.
 	call WildGetHarvestCoords
@@ -691,6 +710,10 @@ WildRememberHarvest:
 	inc a
 	ld [wWildHarvestIndex], a
 	ld b, 0
+	ld hl, wWildHarvestPages
+	add hl, bc
+	call WildGetBlockPage
+	ld [hl], a
 	ld hl, wWildHarvests
 	add hl, bc
 	add hl, bc
@@ -761,12 +784,20 @@ WildRemoveHarvested::
 	ld e, [hl]
 	inc hl
 	push hl
-	call z, WildClearHarvestBlock
+	ld c, b
+	call z, .Check
 	pop hl
 	pop bc
 	dec b
 	jr nz, .loop
+	jr .Campfire
 
+.Check:
+	call WildIsHarvestHere
+	ret nz
+	jr WildClearHarvestBlock
+
+.Campfire:
 ; Nothing grows over the campfire.
 	farcall WildIsCampfireInLayer
 	ret nc
@@ -774,6 +805,9 @@ WildRemoveHarvested::
 	ld d, a
 	ld a, [wWildCampfireY]
 	ld e, a
+	ld a, [wWildCampfirePage]
+	call WildIsBlockNear
+	ret nz
 	call WildGetHarvestBlock
 	ret nc
 	ld a, [wMapTileset]

@@ -372,6 +372,20 @@ AnimateWildsStart:
 	ldh [hTileAnimFrame], a
 	ret
 
+AnimateTwoWildsSwampTiles:
+	push de
+	call AnimateWildsSwampTile
+	xor a
+	ldh [rVBK], a
+	inc a ; BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	pop de
+	ld hl, 4
+	add hl, de
+	ld d, h
+	ld e, l
+	; fallthrough
+
 AnimateWildsSwampTile:
 ; Likewise, for the water of swamps: de points to the tile and its first frame. There are eight.
 	ld hl, sp+0
@@ -553,15 +567,22 @@ WildsShallows:
 	assert @ - WildsShallows == NUM_WILDS_SHALLOWS_TILES * WILDS_SHALLOWS_LENGTH
 
 WildsSwampFrames:
-; tile of the wilds, first of its frames
+; tile of the wilds, first of its frames: one of the water, then one of the shores of mud
 	dw wWildTileSlots + $55, WildsSwampTiles + 0 * 8 tiles
+	dw wWildTileSlots + $2f7, WildsSwampShoreTiles + 0 * 8 tiles
 	dw wWildTileSlots + $57, WildsSwampTiles + 1 * 8 tiles
+	dw wWildTileSlots + $2f8, WildsSwampShoreTiles + 1 * 8 tiles
 	dw wWildTileSlots + $58, WildsSwampTiles + 2 * 8 tiles
+	dw wWildTileSlots + $2f9, WildsSwampShoreTiles + 2 * 8 tiles
 	dw wWildTileSlots + $59, WildsSwampTiles + 3 * 8 tiles
-	assert @ - WildsSwampFrames == NUM_WILDS_SWAMP_TILES * 4
+	dw wWildTileSlots + $2fa, WildsSwampShoreTiles + 3 * 8 tiles
+	assert @ - WildsSwampFrames == NUM_WILDS_SWAMP_TILES * 2 * 4
 
 WildsSwampTiles:
 	INCBIN "gfx/tilesets/wilds/swamp.2bpp"
+
+WildsSwampShoreTiles:
+	INCBIN "gfx/tilesets/wilds/swamp_shore.2bpp"
 
 WildsShallowsTiles:
 	INCBIN "gfx/tilesets/wilds/shallows.2bpp"

@@ -9,7 +9,7 @@ ENDM
 
 DEF NUM_WILDS_SHALLOWS_TILES EQU 11
 DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
-DEF NUM_WILDS_SWAMP_TILES EQU 4
+DEF NUM_WILDS_SWAMP_TILES EQU 4 ; and as many for the shores of its mud
 DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
 DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
 
@@ -27,7 +27,7 @@ for n, 0, NUM_WILDS_SHALLOWS_TILES - 1, 2
 endr
 	tileframe AnimateWildsShallowsTile, WildsShallows + (NUM_WILDS_SHALLOWS_TILES - 1) * WILDS_SHALLOWS_LENGTH
 for n, NUM_WILDS_SWAMP_TILES
-	tileframe AnimateWildsSwampTile, WildsSwampFrames + n * 4
+	tileframe AnimateTwoWildsSwampTiles, WildsSwampFrames + n * 8
 endr
 	tileframe WaitTileAnimation
 	tileframe StandingTileFrame8

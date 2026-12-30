@@ -660,7 +660,7 @@ WildChooseSkins:
 ; The hash has the mask of the corners with mud if its highest bit is set (see WildPlaceBlocks).
 	ld a, [bc]
 	bit 7, a
-	jr z, .got_look
+	jr z, .flowers
 	and %1111
 	jr z, .tree_part
 	add LOW(WILDS_MUD_SHORE_SKINS) - 1
@@ -693,7 +693,7 @@ WildChooseSkins:
 	ld a, [bc]
 	add a
 	ld e, WILDS_SWAMP_TREES
-	jp nc, .got_look
+	jr nc, .got_look
 	add a
 	ld e, WILDS_SWAMP_LARGE_TREE
 	ld d, HIGH(wWildSkinIndexes)
@@ -702,13 +702,13 @@ WildChooseSkins:
 	jr .got_tree
 
 .flowers
-; There are none near volcanoes, which need their palette.
+; There are none near volcanoes, which need their palette. Those of water lilies have it, too.
 	ld a, [wWildVolcanoColors]
 	and WILD_VOLCANO_MASK
 	jp z, .got_look
-	assert WILDS_DETAIL == WILDS_GROUND + 1
-	dec e
-	jp .got_look
+	res 0, e
+	assert WILDS_DETAIL == WILDS_GROUND + 1 && WILDS_BIOME_BLOCKS & 1 == 0 && WILDS_SWAMP_GROUND & 1 == 0
+	jp .plain
 
 .variants
 ; a = row of WildVariantSkins; the hash chooses the column
@@ -975,7 +975,7 @@ WildAssignSlots:
 	ld b, HIGH(wWildSkinMarks)
 	ld a, [bc]
 	bit WILD_SKIN_NEW_F, a
-	jp z, .next_skin
+	jr z, .next_skin
 	push bc
 	ld a, c
 	ld [wWildSkin], a
@@ -1052,7 +1052,7 @@ WildAssignSlots:
 	assert BANK(wWildSkinMarks) == BANK(wWildSkinTiles)
 .next_skin
 	dec c
-	jp nz, .skin_loop
+	jr nz, .skin_loop
 	and a
 	ret
 

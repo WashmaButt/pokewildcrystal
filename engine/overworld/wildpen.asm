@@ -186,14 +186,15 @@ WildPenNothingYetText:
 
 WildNextDoorOnMap::
 ; Look for the next door in sWildBuilds that the world map can show. bc is how many pieces to skip.
-; Return carry, its block in e, d and the next bc if there is one.
+; Return carry, its block in e, d and the next bc if there is one. The upper two bits of b are the page
+; of the block.
 	ld a, [wWildSky]
 	and a
 	ret nz
 	ld a, [wMapTileset]
 	cp TILESET_WILDS_UG_ROCK
 	ccf
-	jr c, .underground
+	jp c, .underground
 	ld a, BANK(sWildBuilds)
 	call OpenSRAM
 	ld hl, sWildBuilds
@@ -220,6 +221,7 @@ WildNextDoorOnMap::
 	jr c, .loop
 	and NUM_HOUSE_PARTS - 1
 	jr nz, .loop
+	call .GetPage
 	ld a, [wWildMapWorldView]
 	and a
 	jr nz, .found
@@ -238,9 +240,61 @@ WildNextDoorOnMap::
 	add 60
 	cp 60 + 52
 	jr nc, .loop
+; Are they on the right page for that?
+	push bc
+	ld a, [wWildMapPlayerY]
+	ld b, a
+	ld a, d
+	sub b
+	call .IsPastEdge
+	add a
+	ld c, a
+	ld a, [wWildMapPlayerX]
+	ld b, a
+	ld a, e
+	sub b
+	call .IsPastEdge
+	or c
+	ld b, a
+	ld a, [wWildMapPlayerPage]
+	xor b
+	ld b, a
+	ldh a, [hMathBuffer]
+	cp b
+	pop bc
+	jr nz, .loop
 .found
 	call CloseSRAM
+	ldh a, [hMathBuffer]
+	rrca
+	rrca
+	or b
+	ld b, a
 	scf
+	ret
+
+.IsPastEdge:
+; like in WildGetBlockPage
+	rla
+	adc 0
+	and 1
+	ret
+
+.GetPage:
+; Set hMathBuffer to the page of piece bc - 1. Preserves the other registers but a.
+	push hl
+	push bc
+	ld a, LOW(NUM_WILD_BUILDS + 1)
+	sub c
+	ld c, a
+	ld a, HIGH(NUM_WILD_BUILDS + 1)
+	sbc b
+	ld b, a
+	ld hl, sWildBuildPages
+	call WildGetEntryPage
+	ldh [hMathBuffer], a
+	pop bc
+	pop hl
 	ret
 
 .none

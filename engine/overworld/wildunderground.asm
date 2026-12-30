@@ -5,12 +5,12 @@
 ; the player walks from area to area, wWildOriginX and Y are the same as above, and a block
 ; only depends on the seed and its coordinates.
 ;
-; The world has 8x8 cells of UNDERGROUND_CELL_SIZE blocks.
+; The world has 16x16 cells of UNDERGROUND_CELL_SIZE blocks.
 ; - Each has a room in the middle: two blobs around points close to the center, with a rough edge
 ;   from a layer of noise. The room and what's around it is in one of NUM_UNDERGROUND_BIOMES.
-; - Two cells of every 4x2 are a giant cavern, whose room goes on from one to the other. There's one
-;   for each biome.
-; - One of the 4x2 also has the primeval cave, of 2x2 cells: the half without the giant cavern.
+; - Two cells of every 4x2 are a giant cavern, whose room goes on from one to the other. Every
+;   biome has some.
+; - A single one of the 4x2 also has the primeval cave, of 2x2 cells: the half without the giant cavern.
 ;   There's only one in a world.
 ; - Each cell has a tunnel to the one above it or to the one to its left, so all of them are
 ;   connected, and most have both. They wind between the centers of the rooms.
@@ -29,7 +29,6 @@
 
 DEF UNDERGROUND_CELL_SIZE EQU 32
 DEF UNDERGROUND_SEED      EQU $a7 ; xored with every byte of wWildSeed
-DEF UNDERGROUND_VERSION   EQU 4 ; increase this when places in it change (and clear wWildUndergroundExplored)
 DEF UNDERGROUND_CELLS_IN_REACH EQU 3 ; tunnels start this far away
 
 ; bits of UNDERGROUND_FEATURES
@@ -143,6 +142,11 @@ WildPrepareUnderground::
 	ld a, [wWildOriginY]
 	sub UNDERGROUND_MARGIN
 	ld [wWildGenY], a
+	ld e, a
+	ld a, [wWildGenX]
+	ld d, a
+	call WildGetBlockPage
+	ld [wUndergroundPage], a
 
 	ldh a, [rWBK]
 	push af
@@ -160,6 +164,8 @@ WildPrepareUnderground::
 
 UndergroundMakeCorners:
 ; Set the UNDERGROUND_FEATURES of wWildGenSize rows of corners from wWildGenX, wWildGenY.
+	ld a, [wUndergroundPage]
+	ld [wWildGenPage], a
 	farcall WildUndergroundNoise
 	call UndergroundDigTunnels
 	ld hl, UndergroundDigCell
@@ -184,7 +190,7 @@ WildStartUndergroundMap::
 	jp UndergroundFindLairs
 
 WildMakeUndergroundMapArea::
-; Set the UNDERGROUND_FEATURES of the area at wWildGenX, wWildGenY. This is called from WRAM bank 2.
+; Set the UNDERGROUND_FEATURES of the area at wWildGenX, wWildGenY on page wUndergroundPage. This is called from WRAM bank 2.
 ; Return its biome in c. If wUndergroundMapMargin isn't 0, there are UNDERGROUND_MARGIN corners around
 ; it, and WildFindUndergroundEntrances has been called. Then turn wUndergroundEntrances into ladders.
 	ld a, BANK(wWildSeed)
@@ -192,12 +198,7 @@ WildMakeUndergroundMapArea::
 	call UndergroundSetSeed
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
-	ld a, [wWildGenX]
-	call UndergroundGetCell
-	ld d, a
-	ld a, [wWildGenY]
-	call UndergroundGetCell
-	ld e, a
+	call UndergroundGetFirstCell
 	call UndergroundGetCellBiome
 	ld c, a
 	push bc
@@ -207,13 +208,25 @@ WildMakeUndergroundMapArea::
 	add WILDS_AREA_SIZE + 1
 	ld [wWildGenSize], a
 	ld hl, wWildGenX
+	ld a, [wUndergroundPage]
+	ld c, a
 	ld a, [hl]
 	sub b
 	ld [hli], a
+	jr nc, .same_column
+	ld a, c
+	xor 1 << WILDS_PAGE_X_F
+	ld c, a
+.same_column
 	assert wWildGenX + 1 == wWildGenY
 	ld a, [hl]
 	sub b
 	ld [hl], a
+	ld a, c
+	jr nc, .same_row
+	xor 1 << WILDS_PAGE_Y_F
+.same_row
+	ld [wUndergroundPage], a
 	push bc
 	call UndergroundMakeCorners
 	pop af
@@ -243,25 +256,34 @@ WildMakeUndergroundMapArea::
 	ret
 
 WildFindUndergroundEntrances::
-; List the entrances in the area at d, e in wUndergroundEntrances. This is called from WRAM bank 2.
+; List the entrances in the area at d, e of page c in wUndergroundEntrances. This is called from WRAM bank 2.
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wWildOriginX)
 	ldh [rWBK], a
+	ld hl, wWildPage
+	ld a, [hl]
+	ld [hl], c
+	push af
+	ld a, c
 	ld hl, wWildOriginX
+	push af
 	ld a, [hl]
 	ld [hl], d
 	inc hl
 	ld b, [hl]
 	ld [hl], e
 	ld c, a
+	pop af
 	push bc
+	push af
 	ld a, [wMapNumber]
 	ld b, a
 	ld a, [wMapTileset]
 	ld c, a
+	pop af
 	push bc
-	ld a, d
+	or d
 	or e
 	ld a, MAP_WILDS_CAMP
 	jr z, .got_map
@@ -282,6 +304,8 @@ WildFindUndergroundEntrances::
 	ld [wWildOriginX], a
 	ld a, b
 	ld [wWildOriginY], a
+	pop af
+	ld [wWildPage], a
 	pop af
 	ldh [rWBK], a
 	ret
@@ -325,15 +349,16 @@ UndergroundGetCavern:
 	ld a, d
 	rrca
 	rrca
-	and 1
+	and %11
 	ld l, a
 	ld a, e
-	and %110
+	and %1110
+	add a
 	or l
 	ld l, a
 	ld a, [wWildGenSeed + 2]
 	xor l
-	and %111
+	and %11111
 	ld c, a ; 0 if the primeval cave is here
 	ld a, [wWildGenSeed + 1]
 	xor l
@@ -547,20 +572,43 @@ UndergroundGetPlayerBiome:
 UndergroundGetPlayerCell:
 ; Return the cell of the current area in d, e.
 	ld a, [wWildOriginX]
-	call UndergroundGetCell
 	ld d, a
 	ld a, [wWildOriginY]
-	call UndergroundGetCell
 	ld e, a
-	ret
+	ld a, [wWildPage]
+	jr UndergroundGetCell
+
+UndergroundGetFirstCell:
+; Likewise for wWildGenX and wWildGenY.
+	ld a, [wWildGenX]
+	ld d, a
+	ld a, [wWildGenY]
+	ld e, a
+	ld a, [wUndergroundPage]
+	; fallthrough
 
 UndergroundGetCell:
-; Return the cell that has coordinate a.
+; Turn block d, e of page a into its cell. Preserves bc and hl.
+	push bc
+	rrca
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	ld b, a
+	ld a, d
+	call .Convert
+	ld d, a
+	ld a, b
+	rrca
+	ld a, e
+	call .Convert
+	ld e, a
+	pop bc
+	ret
+
+.Convert:
 	assert UNDERGROUND_CELL_SIZE == 32
-	rlca
-	rlca
-	rlca
-	and %111
+	rra
+	swap a
+	and %1111
 	ret
 
 UndergroundFindEntrances:
@@ -579,8 +627,6 @@ UndergroundFindEntrances:
 	ld a, BANK(wWildOriginX)
 	ldh [rWBK], a
 	ld a, b
-	cp WILDS_BLOCK_SNOWY_CAVE
-	jr z, .found
 	cp WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	jr z, .found
 	cp WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
@@ -600,6 +646,13 @@ UndergroundFindEntrances:
 	jr nz, .row
 
 ; The cave that the player came from is always there, too.
+	ld a, [wWildDungeonX]
+	ld d, a
+	ld a, [wWildDungeonY]
+	ld e, a
+	ld a, [wWildDungeonPage]
+	call WildIsBlockNear
+	ret nz
 	ld a, [wWildDungeonX]
 	ld hl, wWildOriginX
 	sub [hl]
@@ -659,7 +712,16 @@ UndergroundFindEntrances:
 	inc a
 	cp 3
 	jr nc, .no_shrine
+	push de
+	ld d, [hl]
+	inc hl
+	ld e, [hl]
+	ld a, [wWildShrinePage]
+	call WildIsBlockNear
+	pop de
+	jr nz, .no_shrine
 	pop hl
+	ld a, b
 	and a
 	ret
 
@@ -699,6 +761,14 @@ UndergroundFindEntrances:
 	ld a, [wWildOriginY]
 	add e
 	cp [hl]
+	jr nz, .not_navel_rock
+	push de
+	ld e, [hl]
+	dec hl
+	ld d, [hl]
+	ld a, [wWildNavelRockPage]
+	call WildIsBlockNear
+	pop de
 	jr z, .done
 .not_navel_rock
 	ld hl, wUndergroundNumEntrances
@@ -792,22 +862,36 @@ UndergroundFindLairs:
 	ret
 
 .Find:
-; Return the closest cell to block d, e that has the biome of LEGEND_* c, in d, e. If there's none,
-; it's the one that has the block.
-	ld a, d
+; Return the closest cell to block d, e, the place of LEGEND_* c, that has its biome, in d, e.
+	ld hl, wWildLairPages
+	add hl, bc
+	ld a, [hl]
 	call UndergroundGetCell
+	ld a, d
 	ld [wUndergroundCellX], a
 	ld [wUndergroundLeft], a
 	ld a, e
-	call UndergroundGetCell
 	ld [wUndergroundCellY], a
 	ld [wUndergroundTop], a
 	ld hl, .Biomes
 	add hl, bc
 	ld c, [hl]
 	ld b, -1 ; distance
-	lb de, 7, 7
+; Look at the 8x8 cells around it, which have all biomes.
+	ld a, e
+	add 3
+	and %1111
+	ld e, a
+.row
+	ld a, [wUndergroundCellX]
+	add 3
+	and %1111
+	ld d, a
 .cell
+	ld a, d
+	and e
+	cp %1111
+	jr z, .next_cell ; -1 would be no cell at all
 	call UndergroundGetCellBiome
 	cp c
 	jr nz, .next_cell
@@ -827,13 +911,24 @@ UndergroundFindLairs:
 	ld a, e
 	ld [wUndergroundTop], a
 .next_cell
-	dec d
-	bit 7, d
-	jr z, .cell
-	ld d, 7
-	dec e
-	bit 7, e
-	jr z, .cell
+	ld a, d
+	dec a
+	and %1111
+	ld d, a
+	ld a, [wUndergroundCellX]
+	sub 5
+	xor d
+	and %1111
+	jr nz, .cell
+	ld a, e
+	dec a
+	and %1111
+	ld e, a
+	ld a, [wUndergroundCellY]
+	sub 5
+	xor e
+	and %1111
+	jr nz, .row
 	ld a, [wUndergroundLeft]
 	ld d, a
 	ld a, [wUndergroundTop]
@@ -842,11 +937,11 @@ UndergroundFindLairs:
 
 .Distance:
 ; The world wraps around.
-	and %111
-	cp 5
+	and %1111
+	cp 9
 	ret c
 	cpl
-	add 8 + 1
+	add 16 + 1
 	ret
 
 .Biomes:
@@ -867,8 +962,8 @@ UndergroundForEachCell:
 	ld [wUndergroundCallback], a
 	ld a, h
 	ld [wUndergroundCallback + 1], a
-	ld a, [wWildGenY]
-	call UndergroundGetCell
+	call UndergroundGetFirstCell
+	ld a, e
 	ld [wUndergroundCellY], a
 	ld a, [wWildGenY]
 	call .GetStart
@@ -876,8 +971,8 @@ UndergroundForEachCell:
 	ld b, UNDERGROUND_CELLS_IN_REACH
 .row
 	push bc
-	ld a, [wWildGenX]
-	call UndergroundGetCell
+	call UndergroundGetFirstCell
+	ld a, d
 	ld [wUndergroundCellX], a
 	ld a, [wWildGenX]
 	call .GetStart
@@ -920,7 +1015,7 @@ UndergroundForEachCell:
 	assert wUndergroundLeft + 2 == wUndergroundCellX && wUndergroundTop + 2 == wUndergroundCellY
 	ld a, [hl]
 	inc a
-	and %111
+	and %1111
 	ld [hl], a
 	ret
 
@@ -2078,7 +2173,10 @@ UndergroundDigLadders:
 
 UndergroundPlaceBlocks:
 ; Turn the corners into blocks.
-	ld a, -1
+; any cell that's far away
+	call UndergroundGetFirstCell
+	ld a, d
+	xor %1000
 	ld [wUndergroundScatterCell], a
 	ld de, wWildNextBlocks
 	assert UNDERGROUND_MARGIN == MAP_CONNECTION_PADDING_WIDTH + 1
@@ -2284,21 +2382,33 @@ endr
 
 .GetScatter:
 ; Point hl to the entry of UndergroundScatter for this block's biome. Preserves bc.
+	push bc
+	ld a, [wUndergroundPage]
+	ld c, a
 	ld a, [wUndergroundX]
 	ld hl, wWildGenX
 	add [hl]
-	call UndergroundGetCell
 	ld d, a
+	ld a, c
+	jr nc, .same_column
+	xor 1 << WILDS_PAGE_X_F
+.same_column
+	ld c, a
 	ld a, [wUndergroundY]
 	ld hl, wWildGenY
 	add [hl]
-	call UndergroundGetCell
 	ld e, a
+	ld a, c
+	jr nc, .same_row
+	xor 1 << WILDS_PAGE_Y_F
+.same_row
+	call UndergroundGetCell
+	pop bc
 ; It's mostly the same cell as for the last block.
 	ld hl, wUndergroundScatterCell
-	ld a, d
+	ld a, e
 	swap a
-	or e
+	or d
 	cp [hl]
 	ld [hli], a
 	jr z, .got_biome
@@ -2486,8 +2596,6 @@ WildUndergroundGoDown::
 ; lair below it, return carry and the block above which they arrive in d, e.
 	call WildIsUnderground
 	ret nc
-	ld a, UNDERGROUND_VERSION
-	ld [wWildUndergroundVersion], a
 	ld a, [wWildDungeonFloor]
 	cp UNDERGROUND_FLOOR
 	jr nz, .lair
@@ -2534,6 +2642,10 @@ WildUndergroundGoDown::
 	ld [wWildDungeonX], a
 	ld a, [hl]
 	ld [wWildDungeonY], a
+	ld hl, wWildLairPages
+	add hl, bc
+	ld a, [hl]
+	ld [wWildDungeonPage], a
 	ld hl, .Types
 	add hl, bc
 	ld a, [hl]
@@ -2652,8 +2764,12 @@ WildUndergroundGoUp::
 	jr z, .no_carry
 	ld a, [wUndergroundLeft]
 	ld [wWildDungeonX], a
+	ld d, a
 	ld a, [wUndergroundTop]
 	ld [wWildDungeonY], a
+	ld e, a
+	call WildGetBlockPage
+	ld [wWildDungeonPage], a
 	xor a ; not BIOME_HIGHLANDS: the player is already past the entrance of NAVEL ROCK
 	ld [wWildBiome], a
 	ld a, [wUndergroundCaveBlock]
@@ -2668,8 +2784,6 @@ WildUndergroundGoUp::
 	and a
 	ret z
 	ld b, DUNGEON_ICE_CAVE
-	cp WILDS_BLOCK_SNOWY_CAVE
-	jr z, .got_type
 	cp WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	jr z, .got_type
 	ld b, DUNGEON_CAVE
@@ -2693,6 +2807,10 @@ WildUndergroundEscape::
 	ld a, [wWildDungeonY]
 	and -WILDS_AREA_SIZE
 	ld [wWildOriginY], a
+	or b
+	ld b, a
+	ld a, [wWildDungeonPage]
+	ld [wWildPage], a
 	or b
 	ld b, MAP_WILDS_CAMP
 	scf
@@ -2723,19 +2841,13 @@ WildIsUndergroundQuiet::
 WildCheckPlayerStuck::
 ; Return carry if the player is in the wilds, but where they can't be. This happens to
 ; games saved before the generator changed. The rooms of houses also have changed.
+	ld a, [wWildVersion]
+	cp WILDS_VERSION
+	jp nz, .old_world
 	farcall WildIsRoomStuck
 	ret c
 	call CheckWilds
 	ret nc
-; Dungeons had a second and a third floor before the underground, and its layout has changed.
-	ld hl, wWildUndergroundVersion
-	ld a, [hl]
-	ld [hl], UNDERGROUND_VERSION
-	cp UNDERGROUND_VERSION
-	jr z, .has_underground
-	call WildIsUnderground
-	ret c
-.has_underground
 	farcall WildGenerateMap
 	ld a, [wYCoord]
 	srl a
@@ -2810,6 +2922,12 @@ WildCheckPlayerStuck::
 .surfing
 	cp COLL_WATER
 	ret z
+	scf
+	ret
+
+.old_world
+; The world was smaller, and what was at the camp may be a sea now. Make a new one.
+	farcall WildInitWorld
 	scf
 	ret
 

@@ -116,7 +116,10 @@ WildPlanNextArea::
 	ld [hli], a
 	ld a, e
 	ld [hli], a
+	call WildGetBlockPage
+	ld [hli], a
 	or d
+	or e
 	ld a, MAP_WILDS_CAMP
 	jr z, .got_map
 	ld a, MAP_WILDS
@@ -226,6 +229,10 @@ WildTakeNextArea::
 	ld a, [wWildOriginY]
 	cp [hl]
 	jr nz, .no
+	inc hl
+	ld a, [wWildPage]
+	cp [hl]
+	jr nz, .no
 	ld a, [wWildNextState]
 	cp WILD_NEXT_PAUSED
 	ld a, WILD_NEXT_FINISHING
@@ -243,6 +250,9 @@ WildSwapNextArea::
 	ld de, wWildNextPlace
 	assert wWildOriginX + 1 == wWildOriginY
 	ld c, 2
+	call WildSwapBytes
+	ld hl, wWildPage
+	ld c, 1
 	call WildSwapBytes
 	ld hl, wMapNumber
 	ld c, 1

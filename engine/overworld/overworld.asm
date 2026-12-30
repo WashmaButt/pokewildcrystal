@@ -574,6 +574,12 @@ GetSpriteLength:
 	ret
 
 GetUsedSprites:
+; The wild Pokemon will be whole again (see WildGetSunkFlags).
+	ld hl, wWildMonsCut
+	ld a, [hl]
+	and ~WILD_MON_BITS
+	ld [hl], a
+
 	ld hl, wUsedSprites
 	ld c, SPRITE_GFX_LIST_CAPACITY
 

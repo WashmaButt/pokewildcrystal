@@ -93,6 +93,13 @@ _TimeOfDayPals::
 	ld a, d
 	ldh [rWBK], a
 
+; The plants of swamps have that palette. It has just got the colors of the last time of day back.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .no_swamp
+	farcall WildLoadSwampPalette
+.no_swamp
+
 ; update palettes
 	call _UpdateTimePals
 	call DelayFrame

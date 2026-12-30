@@ -68,25 +68,6 @@ WildUseBuildSkins:
 
 WildGetGroundPalette:
 ; Return the palette of the ground for the tile whose attributes are at bc in a. Preserves bc, de and hl.
-; At the shores of mud, tiles have the one of the water, but its color is in the one of the mud, too.
-	ld a, c
-	and WILDS_SKIN_SIZE / 2 - 1
-	push hl
-	ld l, a ; place in the block
-	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2]
-	bit 3, l
-	jr z, .upper
-	rrca
-	rrca
-.upper
-	bit 1, l
-	jr z, .left
-	rrca
-.left
-	pop hl
-	rrca
-	ld a, PAL_BG_YELLOW
-	ret c
 ; Plants that float in a swamp don't have the palette of its water.
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
 	cp FENCE_ART_GROUND_1
@@ -279,20 +260,20 @@ WildShowBuilds:
 	ld a, [de]
 	call WildGetMudMask
 .got_mud
-	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2], a ; for WildGetGroundPalette
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2], a ; for .GetCellLook
 	pop hl
 	ld a, [de]
 	ld de, wWildTileBuffer
 	ld [de], a
 	inc e
-	call .GetLook
+	call .GetCellLook
 	inc l
-	call .GetLook
+	call .GetCellLook
 	set 6, l
 	dec l
-	call .GetLook
+	call .GetCellLook
 	inc l
-	call .GetLook
+	call .GetCellLook
 	call WildFindBuildCopy
 	jr c, .got_copy
 	call WildAddBuildCopy
@@ -306,6 +287,24 @@ WildShowBuilds:
 .got_copy
 	pop de
 	ld [de], a
+	ret
+
+.GetCellLook:
+; .GetLook, with the ground of the next cell: mud and the water around it have the same palette, but mud is the
+; lightest color.
+	push hl
+	ld hl, wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2
+	srl [hl]
+	pop hl
+	jr nc, .GetLook
+	xor a
+	assert FENCE_ART_GROUND_0 == 0
+	call .SetGround
+	call .GetLook
+	ld a, FENCE_ART_GROUND_1 ; the rest of a swamp
+.SetGround:
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH], a
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a
 	ret
 
 .GetLook:
@@ -881,7 +880,7 @@ WildAddBuildCopy:
 	inc c
 	ld a, c
 	cp 4
-	jp nz, .tile_loop
+	jr nz, .tile_loop
 	pop bc
 	pop de
 	ret
