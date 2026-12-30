@@ -627,8 +627,6 @@ UndergroundFindEntrances:
 	ld a, BANK(wWildOriginX)
 	ldh [rWBK], a
 	ld a, b
-	cp WILDS_BLOCK_SNOWY_CAVE
-	jr z, .found
 	cp WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	jr z, .found
 	cp WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
@@ -2786,8 +2784,6 @@ WildUndergroundGoUp::
 	and a
 	ret z
 	ld b, DUNGEON_ICE_CAVE
-	cp WILDS_BLOCK_SNOWY_CAVE
-	jr z, .got_type
 	cp WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	jr z, .got_type
 	ld b, DUNGEON_CAVE

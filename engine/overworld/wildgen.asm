@@ -432,20 +432,6 @@ WildFindSurfaceCaves::
 	ld d, 0
 .row
 	push hl
-	ld h, HIGH(WildPermutation)
-	ld a, [wWildGenAreaY]
-	add d
-	ld l, a
-	ld a, [wWildGenSeed + 1]
-	xor l
-	ld l, a
-	ld a, [wWildGenSeed + 2]
-	xor [hl]
-	ld l, a
-	ld a, [hl]
-	ld [wWildGenRowHash], a
-	pop hl
-	push hl
 	ld e, 0
 .column
 ; a = corners with water (bits 0-3) and cliffs (bits 4-7)
@@ -459,9 +445,6 @@ WildFindSurfaceCaves::
 	add a
 	or b
 	pop hl
-	jr z, .no_cliff
-	cp %1111 << 4 ; above them
-	jr z, .no_cliff
 	cp (WILDS_FRONT_CLIFF + 1) << 4
 	jr nz, .next
 	ld a, [wWildGenCaveColumns]
@@ -474,27 +457,6 @@ WildFindSurfaceCaves::
 	call .PlaceBlock
 	jr .next
 
-.no_cliff
-	push hl
-	ld a, l
-	add WILDS_TEMPERATURE
-	ld l, a
-	ld a, [hl]
-	cp WILDS_COLD + BORDER
-	jr nc, .not_snowy
-	ld a, [wWildGenX]
-	add e
-	ld l, a
-	ld a, [wWildGenRowHash]
-	xor l
-	ld l, a
-	ld h, HIGH(WildPermutation)
-	ld a, [hl]
-	cp -WILDS_SNOWY_CAVE_CHANCE
-	ccf
-.not_snowy
-	pop hl
-	call c, .PlaceBlock
 .next
 	inc l
 	inc e
@@ -1246,8 +1208,19 @@ WildFindFeatures:
 	jr nc, .not_water
 	inc b
 .not_water
-	cp WILDS_CLIFF_LEVEL
+	cp WILDS_SNOW_CLIFF_LEVEL
 	jr c, .not_cliff
+	cp WILDS_CLIFF_LEVEL
+	jr nc, .cliff
+	push hl
+	ld a, l
+	sub WILDS_FEATURES - WILDS_TEMPERATURE
+	ld l, a
+	ld a, [hl]
+	pop hl
+	cp WILDS_SNOW_CLIFF_COLD
+	jr nc, .not_cliff
+.cliff
 	set 4, b
 .not_cliff
 	ld [hl], b
@@ -1650,7 +1623,7 @@ WildPlaceBlocks:
 	ld d, e
 	ld a, c
 	and a
-	jr z, .no_grass
+	jr z, .got_scatter
 	ld hl, WildGrassMasks
 	ld b, 0
 	add hl, bc
@@ -1684,17 +1657,6 @@ WildPlaceBlocks:
 	assert NUM_WILDS_BIOME_BLOCKS == 4
 	add WILDS_BIOME_BLOCKS
 	add b
-	jp .got_block
-
-.no_grass
-	ld a, d
-	cp BIOME_SNOWFIELD
-	jr nz, .got_scatter
-	ld a, [wWildGenHash]
-	cp -WILDS_SNOWY_CAVE_CHANCE
-	jr c, .got_scatter
-	pop hl
-	ld a, WILDS_BLOCK_SNOWY_CAVE
 	jp .got_block
 
 .GetCornerMask:

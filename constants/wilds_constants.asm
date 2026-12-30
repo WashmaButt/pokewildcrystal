@@ -56,7 +56,7 @@ DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c
 DEF WILDS_BLOCK_LAVA_SHORE    EQU $0d ; its skin is one of 14, by the mask of the corners in lava
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
-DEF WILDS_BLOCK_SNOWY_CAVE    EQU $0f ; an entrance away from cliffs
+; $0f isn't used: it was the entrance of a cave away from cliffs
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
 DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
 DEF WILDS_BLOCK_BEACH         EQU $2d
@@ -154,6 +154,7 @@ DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has f
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
 DEF WILDS_HIGHLAND_LEVEL EQU 132 ; from here up is highlands, unless cold or hot
 DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
+DEF WILDS_SNOW_CLIFF_LEVEL EQU 110 ; the same for snowfields, which are rarely high: without this, there'd be few ice caves
 
 ; Rivers follow a line where the river field and a quarter of the elevation add up to this.
 DEF WILDS_RIVER_COURSE     EQU 92
@@ -170,6 +171,7 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
+DEF WILDS_SNOW_CLIFF_COLD EQU WILDS_COLD - 2 ; below this is always snowfield, whatever the vegetation
 DEF WILDS_HOT  EQU 94 ; from here up is desert
 DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
 DEF WILDS_MUD_VEGETATION EQU 44 ; in swamps, corners with less than this are mud...
@@ -637,8 +639,7 @@ DEF NUM_DUNGEON_TYPES EQU const_value
 DEF DUNGEON_MIN_FLOORS EQU 2 ; or one more
 DEF DUNGEON_FLOOR_LEVELS EQU 3 ; how much stronger the wild Pokemon get per floor
 
-; chances of an entrance, out of 256
-DEF WILDS_SNOWY_CAVE_CHANCE     EQU 1   ; for bare ground in snowfields
+; chance of an entrance, out of 256
 DEF WILDS_SEA_ENTRANCE_CHANCE   EQU 2   ; for the sea floor, without seaweed
 
 ; block IDs of all dungeon tilesets

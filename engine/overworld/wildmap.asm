@@ -1105,18 +1105,17 @@ ENDM
 WildMapDrawTile:
 ; Draw a tile of biome a to wWildMapTile.
 	push af
-	draw_field wWildMapElevation, wWildMapRock,  WILDS_CLIFF_LEVEL, WILDS_MAP_ROCK_LEVEL
-	pop af
-	push af
 	cp BIOME_SNOWFIELD
 	jr z, .snow
+	draw_field wWildMapElevation, wWildMapRock,  WILDS_CLIFF_LEVEL, WILDS_MAP_ROCK_LEVEL
 	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL
 	draw_field wWildMapElevation, wWildMapLow,   0, WILDS_RIVER_MAX_LEVEL
 	draw_field wWildMapRivers,    wWildMapRiver, WILDS_RIVER_COURSE - WILDS_RIVER_WIDTH + 1, WILDS_RIVER_COURSE + WILDS_RIVER_WIDTH
 	jr .got_fields
 
 .snow
-; There are no rivers, and less water.
+; There are no rivers, less water, and lower cliffs.
+	draw_field wWildMapElevation, wWildMapRock,  WILDS_SNOW_CLIFF_LEVEL, WILDS_SNOW_CLIFF_LEVEL + WILDS_MAP_ROCK_LEVEL - WILDS_CLIFF_LEVEL
 	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL - 2 * (WILDS_CHILLY - WILDS_COLD) - 10
 	ld hl, wWildMapLow
 	ld bc, 8
