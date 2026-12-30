@@ -83,11 +83,6 @@ WildCopyLightPals:
 	jr nc, .usual_colors
 	call .CheckVolcano
 	jr nz, .volcano
-	and a
-	jr nz, .usual_colors
-	ld hl, wWildVolcanoColors
-	bit WILD_SWAMP_WATER_F, [hl]
-	jr nz, .swamp
 .usual_colors
 	ld hl, wWildLightBrightness
 	ld c, [hl]
@@ -120,12 +115,6 @@ WildCopyLightPals:
 	jr nz, .loop
 	ret
 
-.swamp
-	ld a, [wWildLightBrightness]
-	ld hl, WildSwampLightPalettes
-	call .GetPalette
-	jr .got_light
-
 .volcano
 	ld hl, wWildLightBrightness
 	ld c, [hl]
@@ -143,6 +132,8 @@ WildCopyLightPals:
 	and a
 	ret z
 	ld a, e
+	cp LOW(wWildLitPalettes) + PAL_BG_TEXT
+	jr z, .fix_swamp
 	cp LOW(wWildLitPalettes) + PAL_BG_RED
 	ret nz
 	ld a, [wWildVolcanoColors]
@@ -168,6 +159,31 @@ WildCopyLightPals:
 	add hl, bc
 	pop af
 	call WildGetFenceGroundColor
+	pop de
+	pop bc
+	ret
+
+.fix_swamp
+; Likewise, that one has the colors of swamps.
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_PLANTS_F, a
+	ret z
+	push bc
+	push de
+	ld a, [de]
+	ld hl, wBGPals1 color 1
+	call .GetPalette
+	ld d, h
+	ld e, l
+	ld a, [wWildLightBrightness]
+	swap a
+	add a
+	add a ; 8 palettes each
+	ld c, a
+	ld b, 0
+	ld hl, WildLightPalettes
+	add hl, bc
+	call WildGetSwampColors
 	pop de
 	pop bc
 	ret
@@ -199,14 +215,6 @@ WildLightPalettes:
 ; the day and night colors mixed, with a warm tint; three times, from dim to bright
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_light.pal"
-	assert_table_length NUM_WILD_LIGHT_LEVELS
-
-WildSwampLightPalettes:
-; likewise, for the water of swamps
-	table_width 1 palettes
-	RGB 22,15,07, 15,11,12, 12,09,11, 05,03,02
-	RGB 24,16,06, 17,12,12, 14,10,11, 06,03,02
-	RGB 26,17,06, 18,13,12, 15,11,11, 06,04,02
 	assert_table_length NUM_WILD_LIGHT_LEVELS
 
 WildVolcanoLightPalettes:

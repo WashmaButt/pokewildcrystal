@@ -116,7 +116,7 @@ WildBiomeScatter:
 	db   0,  34, 214,  84 ; BIOME_HIGHLANDS
 	db  14,  30, 236,  70 ; BIOME_SAVANNA
 	db  72, 100, 236,  78 ; BIOME_DEEP_FOREST
-	db  15,  26, 255,  74 ; BIOME_SWAMP (its hashes are half as high; see .swamp)
+	db  20,  42, 255,  72 ; BIOME_SWAMP (its hashes are half as high; see .swamp)
 	db  26,  54, 238,  80 ; BIOME_GRAVEYARD
 	db   8,  30,   0,   0 ; BIOME_VOLCANO (it has lava instead)
 	assert_table_length NUM_BLOCK_BIOMES

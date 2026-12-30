@@ -1817,6 +1817,33 @@ WildIsBuiltUp::
 	and a
 	ret
 
+WildGetSwampColors::
+; Copy the colors of the water and the plants of swamps, from the palettes at hl, to de. Both are in the
+; other ones, too, but no other palette has them together.
+	ld bc, PAL_BG_GREEN palettes + 2 * COLOR_SIZE
+	push hl
+	add hl, bc
+	ld a, [hli]
+	ld b, [hl]
+	ld c, a
+	pop hl
+	push bc
+	ld bc, PAL_BG_BROWN palettes + 1 * COLOR_SIZE
+	add hl, bc
+	pop bc
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+	inc de
+	ld a, c
+	ld [de], a
+	inc de
+	ld a, b
+	ld [de], a
+	ret
+
 WildGetFenceGroundColor::
 ; Write the color of the ground a (WILD_FENCE_* << WILD_FENCE_GROUND_F) in the palettes at hl to de. It's
 ; between the two that the ground is made of.

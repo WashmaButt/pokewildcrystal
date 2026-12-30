@@ -561,7 +561,7 @@ WildIsSpriteVisible::
 	cp FIRST_REGULAR_TEXT_CHAR
 	ret c
 	ld a, [hl]
-	and BG_PALETTE
+	and BG_PALETTE | BG_BANK1 ; plants in swamps have that palette, too
 	cp PAL_BG_TEXT
 	ret
 

@@ -121,8 +121,7 @@ DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
 DEF WILD_VOLCANO_MASK EQU (1 << WILD_VOLCANO_LAVA_F) | (1 << WILD_VOLCANO_GROUND_F)
 	const WILD_FENCE_GROUND_F   ; 2 and 3: WILD_FENCE_*, the ground that PAL_BG_RED has as its lightest color
 	const_skip
-	const WILD_SWAMP_WATER_F    ; 4: PAL_BG_GRAY, too
-	const WILD_SWAMP_CHANGED_F  ; 5: that was different in the last area
+	const WILD_SWAMP_PLANTS_F   ; 4: PAL_BG_TEXT, for green plants in brown water
 DEF WILD_FENCE_GROUND_MASK EQU %11 << WILD_FENCE_GROUND_F
 	const_def
 	const WILD_FENCE_OTHER       ; 0: fences have the palette of the ground

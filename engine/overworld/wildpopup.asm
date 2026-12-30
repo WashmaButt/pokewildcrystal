@@ -486,7 +486,14 @@ WildPlacePopUpTile:
 	ld [hl], b
 	inc a ; 1
 	ldh [rVBK], a
-	ld [hl], PAL_BG_TEXT | BG_PRIO
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_PLANTS_F, a
+	ld a, PAL_BG_TEXT | BG_PRIO
+	jr z, .got_palette
+	ld a, PAL_BG_GRAY | BG_PRIO ; its colors 1 and 3 can be read, too
+.got_palette
+	ld [hl], a
+	ld a, 1
 	dec a
 	ldh [rVBK], a
 	ei
@@ -563,15 +570,42 @@ WildKeepPopUpPalette::
 	ld a, [wWildPopUpTimer]
 	and a
 	ret z
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_PLANTS_F, a
+	jr nz, .swamp
 	ld a, [wWildPopUps]
 	and a
 	ld hl, wBGPals1 palette PAL_BG_TEXT
 	jr z, WildLoadPopUpPalette
 	call PackNotebook_GetIcon
-	; fallthrough
+	jr WildLoadPopUpPalette
+
+.swamp
+; It may have come from another area.
+	ldh a, [rVBK]
+	push af
+	ld a, 1
+	ldh [rVBK], a
+	ld hl, vTilemap1
+	ld c, POPUP_HEIGHT * TILEMAP_WIDTH / 2
+	lb de, PAL_BG_GRAY | BG_PRIO, PAL_BG_GRAY | BG_PRIO
+.swamp_loop
+	push bc
+	ld b, d
+	ld c, e
+	call WildWritePopUpBytes
+	pop bc
+	dec c
+	jr nz, .swamp_loop
+	pop af
+	ldh [rVBK], a
+	ret
 
 WildLoadPopUpPalette:
-; Make PAL_BG_TEXT with the two colors at hl.
+; Make PAL_BG_TEXT with the two colors at hl. Near swamps, their plants need it.
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_PLANTS_F, a
+	ret nz
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wBGPals1)
@@ -669,26 +703,6 @@ WildBerryTreeScript::
 .Picked:
 	callasm WildPopUpNoneLeft
 	end
-
-WildRedrawBrownSwamp::
-; The player walks to an area where the water of swamps has the other palette (see WildColorSwamp), but the
-; screen still has the last one. If the gray one is about to lose the color of the water, this comes first...
-	ld b, 1 << WILD_SWAMP_CHANGED_F
-	jr WildRedrawSwamp
-
-WildRedrawPurpleSwamp::
-; ...and if it just got that, this comes later.
-	ld b, 1 << WILD_SWAMP_CHANGED_F | 1 << WILD_SWAMP_WATER_F
-	; fallthrough
-WildRedrawSwamp:
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
-	ret nz
-	ld a, [wWildVolcanoColors]
-	and 1 << WILD_SWAMP_CHANGED_F | 1 << WILD_SWAMP_WATER_F
-	cp b
-	ret nz
-	; fallthrough
 
 WildRedrawMap::
 ; Show changes to wOverworldMapBlocks without moving the background map. The player can't be in

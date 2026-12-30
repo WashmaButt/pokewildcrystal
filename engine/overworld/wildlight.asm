@@ -639,6 +639,11 @@ WildFindFreePalette:
 	cpl
 	and 1 << FAST_FIELD_MOVES
 	jr z, .done
+; Swamps do, too.
+	ld a, [wWildVolcanoColors]
+	cpl
+	and 1 << WILD_SWAMP_PLANTS_F
+	jr z, .done
 	ld a, PAL_BG_TEXT
 .got_palette
 	add LOW(wWildUsedPalettes)
@@ -1412,6 +1417,19 @@ WildLightAttrmap::
 	ld e, a
 	ld d, 0
 	add hl, de
+; Text has the palette of some plants.
+	ld a, [hl]
+	and BG_PALETTE | BG_BANK1
+	cp PAL_BG_TEXT
+	jr nz, .not_text
+	push hl
+	ld de, wTilemap - wAttrmap
+	add hl, de
+	ld a, [hl]
+	pop hl
+	cp WILDS_BANK_1_SLOTS
+	jr nc, .no_palette
+.not_text
 	ld a, [hl]
 	and BG_PALETTE
 	add LOW(wWildLitPalettes)

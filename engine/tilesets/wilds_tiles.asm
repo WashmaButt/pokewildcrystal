@@ -614,7 +614,6 @@ WildLoadSkins::
 	push af
 	farcall WildCopyQueuedTiles
 	call WildRemoveOldSkins
-	farcall WildColorSwamp
 	call WildShowBuilds
 	pop af
 	call c, WildForgetSkins ; what's missing would be missing in the next area, too

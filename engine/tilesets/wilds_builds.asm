@@ -87,6 +87,11 @@ WildGetGroundPalette:
 	rrca
 	ld a, PAL_BG_YELLOW
 	ret c
+; Plants that float in a swamp don't have the palette of its water.
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
+	cp FENCE_ART_GROUND_1
+	ld a, PAL_BG_BROWN
+	ret z
 	ld a, [bc]
 	and BG_PALETTE
 	ret
@@ -113,7 +118,7 @@ WildSetFenceGround:
 	jr nz, .loop
 	ld hl, wWildVolcanoColors
 	ld a, [hl]
-	and WILD_VOLCANO_MASK | 1 << WILD_SWAMP_WATER_F | 1 << WILD_SWAMP_CHANGED_F
+	and WILD_VOLCANO_MASK | 1 << WILD_SWAMP_PLANTS_F
 	assert WILD_FENCE_GROUND_F == 2
 	sla d
 	sla d
@@ -824,7 +829,7 @@ WildAddBuildCopy:
 	cp PAL_BG_WATER ; what grows in a garden
 	jr z, .ground_palette
 	cp PAL_BG_RED
-	jr nz, .not_red
+	jr nz, .got_attribute
 	bit 7, d
 	assert BUILD_LOOK_HOUSE == 1 << 7
 	jr nz, .red_house
@@ -855,22 +860,11 @@ WildAddBuildCopy:
 	pop bc
 	jr .got_attribute
 
-.not_red
-; Gray pieces are brown where that palette has the water of a swamp.
-	and a
-	assert PAL_BG_GRAY == 0
-	jr nz, .got_attribute
-	ld a, [wWildVolcanoColors]
-	bit WILD_SWAMP_WATER_F, a
-	jr z, .got_attribute
-	jr .brown
-
 .red_house
 ; It stays red, but not near lava.
 	ld a, [wWildVolcanoColors]
 	bit WILD_VOLCANO_LAVA_F, a
 	jr z, .got_attribute
-.brown
 	ld a, h
 	and ~BG_PALETTE
 	or PAL_BG_BROWN
