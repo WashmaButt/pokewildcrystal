@@ -87,8 +87,12 @@ WildColorSwamp::
 .tile_loop
 	ld a, [hl]
 	and BG_PALETTE
-	cp PAL_BG_GREEN ; lily pads
-	jr z, .next_tile
+; Lily pads and mud have others.
+	assert PAL_BG_GRAY == 0
+	jr z, .water
+	cp PAL_BG_BROWN
+	jr nz, .next_tile
+.water
 	ld a, [hl]
 	and ~BG_PALETTE
 	or d

@@ -251,7 +251,7 @@ UpdateTallGrassFlags:
 	ret
 
 SetTallGrassFlags:
-; The legs also disappear in shallow water.
+; Shallow water isn't grass, but it counts as that here. InitSprites has its own look for it.
 	cp COLL_SHALLOW_WATER
 	jr z, .set
 	call CheckSuperTallGrassTile
@@ -3016,6 +3016,8 @@ InitSprites:
 	ld hl, OBJECT_TILE_COLLISION
 	add hl, bc
 	ld a, [hl]
+	cp COLL_SHALLOW_WATER
+	jr z, .in_water
 	cp COLL_QUICKSAND
 	ld a, 0
 	jr nz, .not_in_quicksand
@@ -3030,6 +3032,17 @@ InitSprites:
 .got_sunk
 	ld a, l
 	jr .not_in_grass
+.in_water
+; The player wades. Pokemon are drawn as usual, as only the upper half of them would be left.
+	ld a, c
+	cp LOW(wPlayerStruct)
+	ld l, 0
+	jr nz, .got_sunk
+	ld a, [wPlayerState]
+	cp PLAYER_SURF
+	jr nc, .got_sunk
+	ld l, 1 << SUNK_PLAYER_F
+	jr .got_sunk
 .not_in_quicksand
 	bit IN_GRASS_F, e
 	jr z, .not_in_grass
@@ -3055,9 +3068,12 @@ InitSprites:
 	add [hl]
 	add OAM_Y_OFS - 4
 	ld e, a
-	ldh a, [hCurSpriteOAMFlags]
-	and 1 << SUNK_F | 1 << SUNK_PLAYER_F
-	jr z, .not_sunk
+	ld hl, OBJECT_TILE_COLLISION
+	add hl, bc
+	ld a, [hl]
+	cp COLL_QUICKSAND
+	ld a, 0
+	jr nz, .not_sunk
 	ld a, SUNK_DEPTH
 .not_sunk
 	add e
@@ -3148,7 +3164,7 @@ InitSprites:
 
 .HideBody:
 ; Clear what's below the face in the tile that was just written to OAM. The sprite is loaded again when the
-; player leaves the quicksand. bc = where the attributes go, d = attributes. Preserves everything.
+; player leaves the quicksand or the water. bc = where the attributes go, d = attributes. Preserves everything.
 	push af
 	push hl
 	push de

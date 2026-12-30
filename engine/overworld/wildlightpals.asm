@@ -204,9 +204,9 @@ INCLUDE "gfx/tilesets/wilds_light.pal"
 WildSwampLightPalettes:
 ; likewise, for the water of swamps
 	table_width 1 palettes
-	RGB 20,16,15, 15,11,12, 17,11,04, 05,03,02
-	RGB 22,17,15, 17,12,12, 19,12,04, 06,03,02
-	RGB 24,18,15, 18,13,12, 20,13,04, 06,04,02
+	RGB 22,15,07, 15,11,12, 12,09,11, 05,03,02
+	RGB 24,16,06, 17,12,12, 14,10,11, 06,03,02
+	RGB 26,17,06, 18,13,12, 15,11,11, 06,04,02
 	assert_table_length NUM_WILD_LIGHT_LEVELS
 
 WildVolcanoLightPalettes:

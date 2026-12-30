@@ -296,11 +296,11 @@ DoPlayerMovement::
 	jp z, .TrySurf
 
 	call .CheckLandPerms
-	jr c, .bump
+	jp c, .bump
 
 	call .CheckNPC
 	and a
-	jr z, .bump
+	jp z, .bump
 	cp 2
 	jr z, .bump
 
@@ -309,6 +309,14 @@ DoPlayerMovement::
 	jr nc, .ice
 	cp COLL_QUICKSAND
 	jr z, .quicksand
+	cp COLL_SHALLOW_WATER
+	jr nz, .bike_or_walk
+; Bring the legs back before leaving the water (see .HideBody in engine/overworld/map_objects.asm).
+	call .BikeCheck
+	jr z, .bike_or_walk
+	ld a, [wWalkingTileCollision]
+	cp COLL_SHALLOW_WATER
+	call nz, UpdatePlayerSprite
 
 ; Downhill riding is slower when not moving down.
 .bike_or_walk

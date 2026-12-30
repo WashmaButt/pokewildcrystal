@@ -66,6 +66,31 @@ WildUseBuildSkins:
 	scf
 	ret
 
+WildGetGroundPalette:
+; Return the palette of the ground for the tile whose attributes are at bc in a. Preserves bc, de and hl.
+; At the shores of mud, tiles have the one of the water, but its color is in the one of the mud, too.
+	ld a, c
+	and WILDS_SKIN_SIZE / 2 - 1
+	push hl
+	ld l, a ; place in the block
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2]
+	bit 3, l
+	jr z, .upper
+	rrca
+	rrca
+.upper
+	bit 1, l
+	jr z, .left
+	rrca
+.left
+	pop hl
+	rrca
+	ld a, PAL_BG_YELLOW
+	ret c
+	ld a, [bc]
+	and BG_PALETTE
+	ret
+
 WildSetFenceGround:
 ; Orange fences have PAL_BG_RED, as no palette with a ground of green has their colors. Its lightest color
 ; becomes the ground that most of the fences in the area are on.
@@ -248,9 +273,8 @@ WildShowBuilds:
 	jr nz, .got_mud
 	ld a, [de]
 	call WildGetMudMask
-	set 7, a
 .got_mud
-	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2], a
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2], a ; for WildGetGroundPalette
 	pop hl
 	ld a, [de]
 	ld de, wWildTileBuffer
@@ -281,23 +305,6 @@ WildShowBuilds:
 
 .GetLook:
 ; Write the look of the cell at hl to de.
-; In swamps, what's behind it depends on the cell, too.
-	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2]
-	add a
-	jr nc, .got_ground
-	rrca
-	srl a
-	ld b, FENCE_ART_GROUND_1
-	jr nc, .water
-	inc b
-	assert FENCE_ART_GROUND_2 == FENCE_ART_GROUND_1 + 1
-.water
-	set 7, a
-	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2], a
-	ld a, b
-	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH], a
-	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a
-.got_ground
 	ld a, [hl]
 	cp FIRST_BUILD_PART
 	jp nc, .HousePart
@@ -823,8 +830,7 @@ WildAddBuildCopy:
 	jr nz, .red_house
 .ground_palette
 ; It has the palette of the ground, so that they have the same background.
-	ld a, [bc]
-	and BG_PALETTE
+	call WildGetGroundPalette
 	push bc
 	ld c, a
 	ld a, [wWildVolcanoColors]
