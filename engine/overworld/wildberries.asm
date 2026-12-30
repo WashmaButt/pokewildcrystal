@@ -196,6 +196,28 @@ DEF WILD_BERRY_Y EQU 6
 
 ; The tree and the berry are the ones of Polished Crystal (https://github.com/Rangi42/polishedcrystal).
 WildDrawBerry::
+; Draw the berries on the trees that are ripe.
+	ld c, FALSE
+	ld hl, wWildTreeNearby
+	call .SetNearby
+	call WildDrawTreeBerry
+	farcall WildDrawRipeCrops
+	ret
+
+.SetNearby:
+; Write c to hl. Return what was there in c.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildTreeNearby)
+	ldh [rWBK], a
+	ld a, [hl]
+	ld [hl], c
+	ld c, a
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildDrawTreeBerry:
 ; Draw a berry on the tree on the screen, if there's one and it wasn't picked.
 	call CheckWilds
 	ret nc
@@ -272,13 +294,9 @@ WildDrawBerry::
 	assert NUM_WILD_BERRIES == 8
 	ld l, c
 	call WildGetBerryTree.GetItem
-	ld hl, wWildTreeBerry
-	cp [hl]
-	jr z, .got_color
-	ld [hli], a
-	assert wWildTreeBerry + 1 == wWildTreeBerryChanged
-	ld [hl], TRUE
-.got_color
+	ld c, a
+	ld hl, wWildTreeNearbyItem
+	call WildDrawBerry.SetNearby
 	pop de
 
 ; The tree is in the lower left cell of its block. Turn that into pixels on the screen, where
@@ -346,6 +364,20 @@ WildDrawBerry::
 	farcall WildIsSpriteVisible
 	pop de
 	ret nc
+; It needs its color now, which the trees in gardens also use.
+	ld c, TRUE
+	ld hl, wWildTreeNearby
+	call WildDrawBerry.SetNearby
+	ld hl, wWildTreeNearbyItem
+	call WildDrawBerry.SetNearby
+	ld a, c
+	ld hl, wWildTreeBerry
+	cp [hl]
+	jr z, .got_color
+	ld [hli], a
+	assert wWildTreeBerry + 1 == wWildTreeBerryChanged
+	ld [hl], TRUE
+.got_color
 	lb bc, WILD_BERRY_OUTLINE_TILE, PAL_OW_EMOTE
 	call WildAddSprite
 	lb bc, WILD_BERRY_TILE, PAL_OW_TREE

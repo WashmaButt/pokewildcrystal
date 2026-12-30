@@ -4212,6 +4212,26 @@ SECTION UNION "Mobile RAM", WRAMX
 wWildLitTiles:: ds TILEMAP_AREA ; how many lights shine on it
 
 
+SECTION "Wild Ripe Berries", WRAMX ; in the gap before the next section
+
+; for WildDrawRipeCrops
+wWildRipeOffsetX:: db ; from wWildBuildGrid to the screen, in cells
+wWildRipeOffsetY:: db
+wWildRipeOriginX:: db ; OAM coordinates of the first cell on the screen
+wWildRipeOriginY:: db
+wWildRipeDistance:: db ; of the nearest one so far
+wWildRipeNearest:: db ; its item
+wWildRipeColor:: db ; item that has WILD_BERRY_COLOR
+wWildTreeNearby:: db ; whether a berry tree of the world on the screen needs that color
+wWildTreeNearbyItem:: db ; what that one bears
+
+
+SECTION "Wild Ripe Crops", WRAMX ; likewise, at the end of the bank
+
+wWildRipeCropCount:: db
+wWildRipeCrops:: ds NUM_WILD_RIPE_CROPS * 2 ; column in wWildBuildGrid, row; the upper two bits of both are the kind of berry
+
+
 SECTION "Wild Lamps", WRAMX ; in the gap before the next section
 
 wWildLamps:: ds MAX_WILD_LAMPS * 2 ; column and row of the cell in the area

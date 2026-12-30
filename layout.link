@@ -263,8 +263,10 @@ WRAMX 1
 	"Party"
 WRAMX 2
 	"Pic Animations"
+	"Wild Ripe Berries"
 	align 8
 	"Wild Generator RAM"
+	"Wild Ripe Crops"
 WRAMX 3
 	"Battle Tower RAM"
 WRAMX 4

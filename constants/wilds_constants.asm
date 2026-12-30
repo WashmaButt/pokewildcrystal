@@ -330,6 +330,7 @@ DEF WILD_SHADOW_TILE    EQU $6e ; after the campfire: shadows of clouds
 ; small animations (see engine/overworld/wildeffects.asm)
 DEF NUM_WILD_EFFECT_PARTICLES EQU 14
 DEF WILD_EFFECT_PARTICLE_SIZE EQU 8
+DEF WILD_RIPE_BERRY_TILE EQU $60 ; in VRAM bank 0, before WILD_CAMPFIRE_TILE: berries in each of the three colors
 DEF WILD_SMOKE_TILE           EQU $77 ; in VRAM bank 0, before WILD_WEATHER_TILE
 
 ; pages of the crafting menu (see engine/overworld/wildcraft.asm)
@@ -430,6 +431,8 @@ DEF WILD_CROP_ITEM rb
 DEF WILD_CROP_DAY  rb ; wCurDay when it was planted, or WILD_CROP_RIPE
 DEF WILD_CROP_LENGTH EQU _RS
 DEF WILD_CROP_RIPE EQU $ff
+DEF NUM_WILD_CROP_KINDS EQU 10 ; berries
+DEF NUM_WILD_RIPE_CROPS EQU 28 ; at most, that have colored berries in an area
 DEF WILD_CROP_DAYS EQU 2 ; until it's ripe
 DEF WILD_CROP_MIN_HARVEST EQU 3 ; up to 3 more
 DEF WILD_CROPS_CHECK_VALUE EQU $4743
@@ -750,5 +753,7 @@ DEF READY_ITEM EQU $ff ; instead of a MONMENUITEM_*
 
 ; popups for fast field moves (see engine/overworld/wildpopup.asm)
 DEF NUM_WILD_POPUPS  EQU 3 ; in the list
+DEF WILD_POPUP_CROP_F EQU 7 ; instead of a quantity: days until the plant is ripe
+DEF WILD_POPUP_CROP  EQU 1 << WILD_POPUP_CROP_F
 DEF WILD_POPUP_LINES EQU 28 ; height in pixels
 DEF LCD_HIDE_POPUP   EQU 1 ; for hLCDCPointer, instead of a register

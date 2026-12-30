@@ -154,6 +154,10 @@ WildPrepareBuilds::
 	ldh [rWBK], a
 	xor a
 	ld [wWildLampCount], a
+	ld a, BANK(wWildRipeCropCount)
+	ldh [rWBK], a
+	xor a
+	ld [wWildRipeCropCount], a
 	inc a
 	ldh [rWBK], a
 	ld a, [wWildOriginX]

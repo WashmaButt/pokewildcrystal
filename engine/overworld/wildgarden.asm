@@ -128,6 +128,7 @@ WildGetCropLook::
 	call WildIsCropRipe
 	ld c, BUILD_SPROUTS
 	ret nc
+	call WildAddRipeCrop
 	ld c, BUILD_BERRY_BUSH
 	assert BANK(sWildCrops) == BANK(sWildBuilds)
 	ret

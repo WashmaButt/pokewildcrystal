@@ -115,8 +115,77 @@ WildAddPopUp:
 	ld [hl], c
 	ret
 
+WildUpdateCropCard:
+; While the player stands in front of a plant in a garden, there's a card about it.
+	ld a, [wWildPopUpTimer]
+	and a
+	jr z, .none
+	ld a, [wWildPopUps + 1]
+	bit WILD_POPUP_CROP_F, a
+	ret z ; something else is on the screen
+; Is it still the right one? If not, or if something else is waiting, it disappears in this update.
+	ld hl, wWildPopUpTimer
+	ld a, [wWildPopUpCount]
+	cp 2
+	jr nc, .remove
+	call .Check
+	jr nz, .remove
+	ld [hl], POPUP_TIME
+	call .IsTime
+	ret nz
+	farcall WildGetFacingCropCard
+	ld hl, wWildPopUpTimer
+	jr nc, .remove
+	ld a, [wWildPopUps]
+	cp b
+	jr nz, .remove
+	ld a, [wWildPopUps + 1]
+	cp c
+	ret z
+.remove
+	ld [hl], 1
+	ret
+
+.none
+	ld a, [wWildPopUpCount]
+	and a
+	ret nz
+	call .IsTime
+	ret nz
+	call .Check
+	ret nz
+	farcall WildGetFacingCropCard
+	ret nc
+	ld hl, wWildPopUpCount
+	ld [hl], 1
+	inc hl
+	assert wWildPopUpCount + 1 == wWildPopUps
+	ld a, b
+	ld [hli], a
+	ld [hl], c
+	ret
+
+.IsTime:
+; It doesn't have to look for the plant in every update.
+	ldh a, [hVBlankCounter]
+	and %110
+	ret
+
+.Check:
+; Return z if the player stands still and nothing else happens. Preserves hl.
+	ld a, [wScriptRunning]
+	and a
+	ret nz
+	ld a, [wPlayerStepFlags]
+	and a
+	ret nz
+	ld a, [wStateFlags]
+	bit TEXT_STATE_F, a
+	ret
+
 WildUpdatePopUp::
 ; Called on every overworld update. Return carry if there's something on the screen.
+	call WildUpdateCropCard
 	ld hl, wWildPopUpTimer
 	ld a, [hl]
 	and a
@@ -239,6 +308,12 @@ WildLoadPopUp:
 	pop bc
 	ld de, wStringBuffer1
 	call .GetLength
+	bit WILD_POPUP_CROP_F, c
+	jr z, .got_length
+	cp STRLEN("2 DAYS")
+	jr nc, .got_length
+	ld a, STRLEN("2 DAYS")
+.got_length
 	add 4 ; frame and icon
 	call .Prepare
 ; the first row
@@ -259,6 +334,8 @@ WildLoadPopUp:
 	and a
 	ld de, .FullString
 	jr z, .full
+	bit WILD_POPUP_CROP_F, a
+	jr nz, .crop
 	ld a, '×'
 	call WildPlacePopUpTile
 ; it's never more than 9
@@ -266,6 +343,17 @@ WildLoadPopUp:
 	add '0'
 	call WildPlacePopUpTile
 	jr .last_row
+.crop
+	and ~WILD_POPUP_CROP
+	ld de, .RipeString
+	jr z, .full
+	cp 2
+	ld de, .DaysString
+	jr nc, .got_days
+	ld de, .DayString
+.got_days
+	add '0'
+	call WildPlacePopUpTile
 .full
 	call .PlaceString
 .last_row
@@ -379,6 +467,12 @@ endr
 
 .FullString:
 	db "FULL@"
+.RipeString:
+	db "RIPE!@"
+.DaysString:
+	db " DAYS@"
+.DayString:
+	db " DAY@"
 
 WildPlacePopUpTile:
 ; Place tile a at hl in the window, over any sprites. Preserves bc and de.

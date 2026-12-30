@@ -608,6 +608,7 @@ SECTION "Wild Garden", ROMX
 
 INCLUDE "engine/overworld/wildgarden.asm"
 INCLUDE "engine/overworld/wildlamp.asm"
+INCLUDE "engine/overworld/wildcropsigns.asm"
 
 
 SECTION "Wild Light Palettes", ROMX
