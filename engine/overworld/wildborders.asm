@@ -1066,18 +1066,41 @@ WildShowChanges::
 	ld a, d
 	or b
 	ld d, a
+; b = how many tiles there are up to the right side of the tilemap, c = how many go on at the left
+	ld a, e
+	or ~(TILEMAP_WIDTH - 1)
+	cpl
+	inc a
+	ld b, a
+	ld a, SCREEN_WIDTH
+	sub b
+	jr z, .in_one_piece
+	jr nc, .got_pieces
+.in_one_piece
 	ld b, SCREEN_WIDTH
-.screen_column
+	xor a
+.got_pieces
+	ld c, a
+.first_piece
 	ld a, [hli]
 	ld [de], a
-	ld a, e
-	inc a
-	xor e
-	and TILEMAP_WIDTH - 1
-	xor e
-	ld e, a
+	inc e
 	dec b
-	jr nz, .screen_column
+	jr nz, .first_piece
+	inc c
+	dec c
+	jr z, .row_done
+	dec e
+	ld a, e
+	and ~(TILEMAP_WIDTH - 1)
+	ld e, a
+.second_piece
+	ld a, [hli]
+	ld [de], a
+	inc e
+	dec c
+	jr nz, .second_piece
+.row_done
 	pop de
 	ld a, e
 	add TILEMAP_WIDTH

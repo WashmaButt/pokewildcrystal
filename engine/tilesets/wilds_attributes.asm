@@ -1,4 +1,167 @@
-; The attributes of the tiles on the screen in the generated world (see engine/tilesets/wilds_tiles.asm)
+; The tiles on the screen in the generated world and their attributes (see engine/tilesets/wilds_tiles.asm)
+
+LoadConnectedMapTileset::
+; When the player goes from the sky to the pavilion of Mew or back, or from one biome of the
+; underground to another, replace the tiles while the LCD is on. Only tiles that are the same in both
+; are visible then.
+	ld hl, wTilesetAddress
+	ld a, [hli]
+	ld e, a
+	ld d, [hl]
+	ld a, [wTilesetBank]
+	ld b, a
+	push bc
+	push de
+	call LoadMapTileset
+	pop de
+	pop bc
+	ld a, [wTilesetBank]
+	cp b
+	jr nz, .changed
+	ld hl, wTilesetAddress
+	ld a, [hli]
+	cp e
+	jr nz, .changed
+	ld a, [hl]
+	cp d
+	ret z
+.changed
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY
+	jr z, .replace
+	cp TILESET_WILDS_UG_ROCK
+	jr nc, .replace
+	cp TILESET_WILDS_PAVILION
+	ret nz
+.replace
+	ld hl, wTilesetAddress
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, [wTilesetBank]
+	ld e, a
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wDecompressScratch)
+	ldh [rWBK], a
+	ld a, e
+	ld de, wDecompressScratch
+	call FarDecompress
+
+	ldh a, [rVBK]
+	push af
+	ld a, BANK(vTiles2)
+	ldh [rVBK], a
+	ld hl, wDecompressScratch
+	ld de, vTiles2
+	ld c, $60
+	call .Transfer
+	ld a, BANK(vTiles5)
+	ldh [rVBK], a
+	ld hl, wDecompressScratch + $60 tiles
+	ld de, vTiles5
+	ld c, $80
+	call .Transfer
+	pop af
+	ldh [rVBK], a
+	pop af
+	ldh [rWBK], a
+	xor a
+	ldh [hTileAnimFrame], a
+	ret
+
+.Transfer:
+; Copy c tiles from hl to de, one in each line of a single frame.
+	ld a, h
+	ldh [rHDMA1], a
+	ld a, l
+	ldh [rHDMA2], a
+	ld a, d
+	and $1f
+	ldh [rHDMA3], a
+	ld a, e
+	ldh [rHDMA4], a
+	dec c
+	set 7, c ; one tile for each HBlank
+	di
+.wait_frame
+	ldh a, [rLY]
+	and a
+	jr nz, .wait_frame
+	ld a, c
+	ldh [rHDMA5], a
+.wait_transfer
+	ldh a, [rHDMA5]
+	inc a
+	jr nz, .wait_transfer
+	ei
+	ret
+
+LoadWildsMetatiles::
+; Fill wSurroundingTiles, like LoadMetatiles.
+	call WildsGetScreenSkins
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSkinTiles)
+	ldh [rWBK], a
+	ld de, wSurroundingTiles
+	ld b, SCREEN_META_HEIGHT
+.row
+	ld c, SCREEN_META_WIDTH
+.column
+	ld a, [hli]
+	push hl
+	push de
+	swap a
+	ld h, a
+	and $f0
+	ld l, a
+	ld a, h
+	and $f
+	add HIGH(wWildSkinTiles)
+	ld h, a
+	assert LOW(wWildSkinTiles) == 0
+rept METATILE_WIDTH - 1
+rept METATILE_WIDTH
+	ld a, [hli]
+	ld [de], a
+	inc de
+endr
+	ld a, e
+	add SURROUNDING_WIDTH - METATILE_WIDTH
+	ld e, a
+	jr nc, .no_carry\@
+	inc d
+.no_carry\@
+endr
+rept METATILE_WIDTH
+	ld a, [hli]
+	ld [de], a
+	inc de
+endr
+	pop de
+	ld hl, METATILE_WIDTH
+	add hl, de
+	ld d, h
+	ld e, l
+	pop hl
+	dec c
+	jr nz, .column
+	push bc
+	ld bc, WILDS_BUFFER_SIZE - SCREEN_META_WIDTH
+	add hl, bc
+	push hl
+	ld hl, SURROUNDING_WIDTH * (METATILE_WIDTH - 1)
+	add hl, de
+	ld d, h
+	ld e, l
+	pop hl
+	pop bc
+	dec b
+	jr nz, .row
+	pop af
+	ldh [rWBK], a
+	ret
 
 _LoadWildsAttrmap:
 ; Fill wAttrmap for the current map position.
@@ -187,6 +350,112 @@ WildsGetCellAttributes:
 	ld h, a
 	assert LOW(wWildSkinAttributes) == 0
 	ret
+
+WildReloadTiles::
+; Copy the tiles of all slots.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSlotQueue)
+	ldh [rWBK], a
+	ld hl, wWildSlotQueue
+	ld a, 1
+.loop
+	ld [hli], a
+	inc a
+	jr nz, .loop
+	dec a
+	ld [wWildSlotQueueLength], a
+	farcall WildCopyQueuedTiles
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildUpdateSkin::
+; The block at de has changed to one that's in the list, such as a picked berry tree.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSkinIndexes)
+	ldh [rWBK], a
+	ld a, [de]
+	ld h, HIGH(wWildSkinIndexes)
+	ld l, a
+	ld b, [hl]
+	pop af
+	ldh [rWBK], a
+	ld hl, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	ld [hl], b
+	ret
+
+WildGetFenceGround::
+; For a piece on block e, return its FENCE_ART_* in d, WILD_FENCE_* in e, and the FENCE_ART_* or PLANT_ART_*
+; of a garden in l. What isn't soil or a berry has the palette of the ground there. Preserves bc.
+	ld a, e
+	ld hl, .BerryTreeGrounds
+	sub WILDS_BLOCK_BERRY_TREE
+	cp 6 ; the picked ones too
+	jr c, .got_row
+	ld a, e
+	ld hl, .Grounds
+	sub WILDS_BIOME_BLOCKS
+	jr c, .other
+	cp WILDS_CLIFF_BLOCKS - WILDS_BIOME_BLOCKS
+	jr c, .biome_block
+	sub WILDS_GRASS_BLOCKS - WILDS_BIOME_BLOCKS
+	jr c, .other
+	cp WILDS_LARGE_TREE_BLOCKS - WILDS_GRASS_BLOCKS
+	jr nc, .other
+	ld d, -1
+.grass_loop
+	inc d
+	sub NUM_WILDS_GRASS_BLOCKS
+	jr nc, .grass_loop
+	ld a, d
+	jr .got_row
+
+.biome_block
+	assert NUM_WILDS_BIOME_BLOCKS == 4
+	srl a
+	srl a
+.got_row
+	ld e, a
+	add a
+	add e
+	ld e, a
+	ld d, 0
+	add hl, de
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a
+	ld l, [hl]
+	ret
+
+.other
+	lb de, FENCE_ART_GROUND_0, WILD_FENCE_OTHER
+	ld l, FENCE_ART_GROUND_0
+	ret
+
+.Grounds:
+	table_width 3
+	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND,   PLANT_ART_GRASS       ; BIOME_GRASSLAND
+	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST,      PLANT_ART_GRASS       ; BIOME_FOREST
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_DESERT
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_SNOWFIELD
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_HIGHLANDS
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       PLANT_ART_GRASS       ; BIOME_SAVANNA
+	db FENCE_ART_GROUND_0, WILD_FENCE_DEEP_FOREST, PLANT_ART_DEEP_FOREST ; BIOME_DEEP_FOREST
+	db FENCE_ART_GROUND_1, WILD_FENCE_OTHER,       FENCE_ART_GROUND_1    ; BIOME_SWAMP
+	db FENCE_ART_GROUND_2, WILD_FENCE_OTHER,       FENCE_ART_GROUND_2    ; BIOME_GRAVEYARD
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_VOLCANO
+	assert_table_length NUM_BLOCK_BIOMES
+
+.BerryTreeGrounds:
+rept 2
+	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND,   PLANT_ART_GRASS
+	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST,      PLANT_ART_GRASS
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0 ; snowfield
+endr
 
 _LoadTilesetGFX::
 ; Copy all tiles of wMapTileset to VRAM. The LCD is off.

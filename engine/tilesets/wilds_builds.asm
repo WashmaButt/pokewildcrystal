@@ -107,76 +107,6 @@ WildSetFenceGround:
 	ld [hl], a
 	ret
 
-WildGetFenceGround::
-; For a piece on block e, return its FENCE_ART_* in d, WILD_FENCE_* in e, and the FENCE_ART_* or PLANT_ART_*
-; of a garden in l. What isn't soil or a berry has the palette of the ground there. Preserves bc.
-	ld a, e
-	ld hl, .BerryTreeGrounds
-	sub WILDS_BLOCK_BERRY_TREE
-	cp 6 ; the picked ones too
-	jr c, .got_row
-	ld a, e
-	ld hl, .Grounds
-	sub WILDS_BIOME_BLOCKS
-	jr c, .other
-	cp WILDS_CLIFF_BLOCKS - WILDS_BIOME_BLOCKS
-	jr c, .biome_block
-	sub WILDS_GRASS_BLOCKS - WILDS_BIOME_BLOCKS
-	jr c, .other
-	cp WILDS_LARGE_TREE_BLOCKS - WILDS_GRASS_BLOCKS
-	jr nc, .other
-	ld d, -1
-.grass_loop
-	inc d
-	sub NUM_WILDS_GRASS_BLOCKS
-	jr nc, .grass_loop
-	ld a, d
-	jr .got_row
-
-.biome_block
-	assert NUM_WILDS_BIOME_BLOCKS == 4
-	srl a
-	srl a
-.got_row
-	ld e, a
-	add a
-	add e
-	ld e, a
-	ld d, 0
-	add hl, de
-	ld a, [hli]
-	ld d, a
-	ld a, [hli]
-	ld e, a
-	ld l, [hl]
-	ret
-
-.other
-	lb de, FENCE_ART_GROUND_0, WILD_FENCE_OTHER
-	ld l, FENCE_ART_GROUND_0
-	ret
-
-.Grounds:
-	table_width 3
-	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND,   PLANT_ART_GRASS       ; BIOME_GRASSLAND
-	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST,      PLANT_ART_GRASS       ; BIOME_FOREST
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_DESERT
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_SNOWFIELD
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_HIGHLANDS
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       PLANT_ART_GRASS       ; BIOME_SAVANNA
-	db FENCE_ART_GROUND_0, WILD_FENCE_DEEP_FOREST, PLANT_ART_DEEP_FOREST ; BIOME_DEEP_FOREST
-	db FENCE_ART_GROUND_1, WILD_FENCE_OTHER,       FENCE_ART_GROUND_1    ; BIOME_SWAMP
-	db FENCE_ART_GROUND_2, WILD_FENCE_OTHER,       FENCE_ART_GROUND_2    ; BIOME_GRAVEYARD
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_VOLCANO
-	assert_table_length NUM_BLOCK_BIOMES
-
-.BerryTreeGrounds:
-rept 2
-	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND,   PLANT_ART_GRASS
-	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST,      PLANT_ART_GRASS
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0 ; snowfield
-endr
-
 WildShowBuilds:
 ; Make the skins for the blocks with pieces. The other skins and all tiles have been loaded.
 	ld a, [wWildBuildFlags]
@@ -237,7 +167,7 @@ WildShowBuilds:
 	add hl, de
 	push de
 	ld e, [hl]
-	call WildGetFenceGround
+	farcall WildGetFenceGround
 	ld a, e
 	and a
 	assert WILD_FENCE_OTHER == 0

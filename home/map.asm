@@ -104,19 +104,19 @@ LoadOverworldTilemap::
 	cp TILESET_WILDS
 	jr nz, .not_wilds
 	farcall LoadWildsMetatiles
-	jr .loaded
+	jr .no_fill ; the whole screen gets new tiles right away
 
 .not_wilds
 	ld a, [wTilesetBlocksBank]
 	rst Bankswitch
 	call LoadMetatiles
-.loaded
 
 	ld a, '■'
 	hlcoord 0, 0
 	ld bc, SCREEN_AREA
 	call ByteFill
 
+.no_fill
 	ld a, BANK(_LoadOverworldTilemap)
 	rst Bankswitch
 	call _LoadOverworldTilemap

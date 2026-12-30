@@ -90,6 +90,9 @@ WildPlaceSwampTrees::
 ; of the tree goes there: $80 + $10 for the top of cypresses, and then the top, the left side and the corner of a
 ; large tree. Elsewhere, something smaller grows (see WildChooseSkins).
 ; This depends only on the closest blocks, so that it's the same in each area that shows them.
+	ld a, [wWildVolcanoColors] ; from WildCheckColors
+	bit WILD_SWAMP_PLANTS_F, a
+	jr z, .keep_hashes
 	ld hl, wOverworldMapBlocks + WILDS_BUFFER_SIZE + 1
 	ld b, WILDS_BUFFER_SIZE - 1
 .row
@@ -109,6 +112,7 @@ WildPlaceSwampTrees::
 	inc hl
 	dec b
 	jr nz, .row
+.keep_hashes
 ; WildChooseSkins replaces the hashes. Keep them for another try.
 	ld hl, wWildBlockSkins
 	ld de, wWildNextHashes
@@ -215,8 +219,15 @@ WildCopyHashes:
 	push af
 	ld a, BANK(wWildNextHashes)
 	ldh [rWBK], a
-	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
-	call CopyBytes
+	ld c, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4
+.copy_loop
+rept 4
+	ld a, [hli]
+	ld [de], a
+	inc de
+endr
+	dec c
+	jr nz, .copy_loop
 	pop af
 	ldh [rWBK], a
 	ret

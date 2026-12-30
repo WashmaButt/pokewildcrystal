@@ -15,189 +15,18 @@
 ; wWildBlockSkins has an index into the loaded skins for every block of the area. They're
 ; in wWildSkinTiles and wWildSkinAttributes, with the tile IDs of their slots.
 
+	assert LOW(@) == 0
+WildSpecialBlocks:
+; whether WildChooseSkins has to do more for a block than to look for variants
+	table_width 1
+FOR n, $100
+	db n == WILDS_BLOCK_LAVA_SHORE || n == WILDS_SWAMP_GROUND || n == WILDS_SWAMP_TREES || \
+		n == WILDS_SWAMP_LARGE_TREE || \
+		n == WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
+ENDR
+	assert_table_length $100
+
 INCLUDE "data/tilesets/wilds_variants.asm"
-
-LoadConnectedMapTileset::
-; When the player goes from the sky to the pavilion of Mew or back, or from one biome of the
-; underground to another, replace the tiles while the LCD is on. Only tiles that are the same in both
-; are visible then.
-	ld hl, wTilesetAddress
-	ld a, [hli]
-	ld e, a
-	ld d, [hl]
-	ld a, [wTilesetBank]
-	ld b, a
-	push bc
-	push de
-	call LoadMapTileset
-	pop de
-	pop bc
-	ld a, [wTilesetBank]
-	cp b
-	jr nz, .changed
-	ld hl, wTilesetAddress
-	ld a, [hli]
-	cp e
-	jr nz, .changed
-	ld a, [hl]
-	cp d
-	ret z
-.changed
-	ld a, [wMapTileset]
-	cp TILESET_WILDS_SKY
-	jr z, .replace
-	cp TILESET_WILDS_UG_ROCK
-	jr nc, .replace
-	cp TILESET_WILDS_PAVILION
-	ret nz
-.replace
-	ld hl, wTilesetAddress
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ld a, [wTilesetBank]
-	ld e, a
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wDecompressScratch)
-	ldh [rWBK], a
-	ld a, e
-	ld de, wDecompressScratch
-	call FarDecompress
-
-	ldh a, [rVBK]
-	push af
-	ld a, BANK(vTiles2)
-	ldh [rVBK], a
-	ld hl, wDecompressScratch
-	ld de, vTiles2
-	ld c, $60
-	call .Transfer
-	ld a, BANK(vTiles5)
-	ldh [rVBK], a
-	ld hl, wDecompressScratch + $60 tiles
-	ld de, vTiles5
-	ld c, $80
-	call .Transfer
-	pop af
-	ldh [rVBK], a
-	pop af
-	ldh [rWBK], a
-	xor a
-	ldh [hTileAnimFrame], a
-	ret
-
-.Transfer:
-; Copy c tiles from hl to de, one in each line of a single frame.
-	ld a, h
-	ldh [rHDMA1], a
-	ld a, l
-	ldh [rHDMA2], a
-	ld a, d
-	and $1f
-	ldh [rHDMA3], a
-	ld a, e
-	ldh [rHDMA4], a
-	dec c
-	set 7, c ; one tile for each HBlank
-	di
-.wait_frame
-	ldh a, [rLY]
-	and a
-	jr nz, .wait_frame
-	ld a, c
-	ldh [rHDMA5], a
-.wait_transfer
-	ldh a, [rHDMA5]
-	inc a
-	jr nz, .wait_transfer
-	ei
-	ret
-
-WildReloadTiles::
-; Copy the tiles of all slots.
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildSlotQueue)
-	ldh [rWBK], a
-	ld hl, wWildSlotQueue
-	ld a, 1
-.loop
-	ld [hli], a
-	inc a
-	jr nz, .loop
-	dec a
-	ld [wWildSlotQueueLength], a
-	farcall WildCopyQueuedTiles
-	pop af
-	ldh [rWBK], a
-	ret
-
-LoadWildsMetatiles::
-; Fill wSurroundingTiles, like LoadMetatiles.
-	call WildsGetScreenSkins
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildSkinTiles)
-	ldh [rWBK], a
-	ld de, wSurroundingTiles
-	ld b, SCREEN_META_HEIGHT
-.row
-	ld c, SCREEN_META_WIDTH
-.column
-	ld a, [hli]
-	push hl
-	push de
-	swap a
-	ld h, a
-	and $f0
-	ld l, a
-	ld a, h
-	and $f
-	add HIGH(wWildSkinTiles)
-	ld h, a
-	assert LOW(wWildSkinTiles) == 0
-rept METATILE_WIDTH - 1
-rept METATILE_WIDTH
-	ld a, [hli]
-	ld [de], a
-	inc de
-endr
-	ld a, e
-	add SURROUNDING_WIDTH - METATILE_WIDTH
-	ld e, a
-	jr nc, .no_carry\@
-	inc d
-.no_carry\@
-endr
-rept METATILE_WIDTH
-	ld a, [hli]
-	ld [de], a
-	inc de
-endr
-	pop de
-	ld hl, METATILE_WIDTH
-	add hl, de
-	ld d, h
-	ld e, l
-	pop hl
-	dec c
-	jr nz, .column
-	push bc
-	ld bc, WILDS_BUFFER_SIZE - SCREEN_META_WIDTH
-	add hl, bc
-	push hl
-	ld hl, SURROUNDING_WIDTH * (METATILE_WIDTH - 1)
-	add hl, de
-	ld d, h
-	ld e, l
-	pop hl
-	pop bc
-	dec b
-	jr nz, .row
-	pop af
-	ldh [rWBK], a
-	ret
 
 WildGetMudMask:
 ; Return the mask of the corners with mud of the loaded skin at index a, which belongs to the ground or a
@@ -382,6 +211,79 @@ WildChooseSkins:
 	cp WILDS_MIX_HASHES_END - WILDS_FIRST_MIX
 	jp c, .maybe_mixed
 .not_mixed
+	ld d, HIGH(WildSpecialBlocks)
+	assert LOW(WildSpecialBlocks) == 0
+	ld a, [de]
+	and a
+	jp nz, .special
+.got_look
+	ld a, [wWildPlainSkins]
+	and a
+	jr nz, .plain
+	ld d, HIGH(WildBlockVariants)
+	assert LOW(WildBlockVariants) == 0
+	ld a, [de]
+	and a
+	jr z, .own_skin
+; a = row of WildVariantSkins + 1; the hash chooses the column
+	dec a
+	add a
+	add a
+	add a
+	assert NUM_WILDS_VARIANTS == 8
+	ld d, a
+	ld a, [bc]
+	rra
+	and NUM_WILDS_VARIANTS - 1
+	or d
+	push hl
+	ld h, HIGH(WildVariantSkins)
+	ld l, a
+	assert LOW(WildVariantSkins) == 0
+	ld a, [hl]
+	pop hl
+	and a
+	jr z, .own_skin
+	ld e, a
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jr .got_skin
+
+.plain
+	ld a, [wWildPlainSkins]
+	cp 2
+	call z, WildGetSimilarBlock
+.own_skin
+	ld d, HIGH(wWildSkinIndexes)
+.got_skin
+; This is WildUseSkin for skins that have been loaded already.
+	ld a, [de]
+	and a
+	jr z, .new_skin
+	ld [bc], a
+	ld e, a
+	ld d, HIGH(wWildSkinMarks)
+	ld a, [de]
+	or 1 << WILD_SKIN_USED_F
+	ld [de], a
+.next_block
+	inc bc
+	inc hl
+	ld a, l
+	cp LOW(wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
+	jp nz, .loop
+	ld a, h
+	cp HIGH(wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
+	jp nz, .loop
+	jr .blocks_done
+
+.new_skin
+	call WildUseSkin
+	ret c
+.got_index
+	ld [bc], a
+	jr .next_block
+
+.special
 	ld a, e
 	cp WILDS_BLOCK_LAVA_SHORE
 	jp z, .lava_shore
@@ -391,33 +293,9 @@ WildChooseSkins:
 	jp z, .swamp_tree
 	cp WILDS_SWAMP_LARGE_TREE
 	jp z, .swamp_tree
-	cp WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
-	jp z, .flowers
-.got_look
-	ld d, HIGH(WildBlockVariants)
-	assert LOW(WildBlockVariants) == 0
-	ld a, [de]
-	and a
-	jp nz, .variants
-.plain
-	ld a, [wWildPlainSkins]
-	cp 2
-	call z, WildGetSimilarBlock
-	ld d, HIGH(wWildSkinIndexes)
-.got_skin
-	call WildUseSkin
-	ret c
-.got_index
-	ld [bc], a
-	inc bc
-	inc hl
-	ld a, l
-	cp LOW(wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
-	jr nz, .loop
-	ld a, h
-	cp HIGH(wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
-	jr nz, .loop
+	jp .flowers
 
+.blocks_done
 ; Berry trees also need the skin of the picked one.
 	ld b, NUM_WILDS_BERRY_TREES
 	ld de, wWildSkinIndexes + WILDS_BLOCK_BERRY_TREE
@@ -445,10 +323,10 @@ WildChooseSkins:
 	jr z, .mixed
 	sub WILDS_BIOME_BLOCKS
 	cp WILDS_CLIFF_BLOCKS - WILDS_BIOME_BLOCKS
-	jr nc, .not_mixed
+	jp nc, .not_mixed
 	assert WILDS_BIOME_BLOCKS % NUM_WILDS_BIOME_BLOCKS == 0 && WILDS_GROUND == 0
 	and NUM_WILDS_BIOME_BLOCKS - 1
-	jr nz, .not_mixed
+	jp nz, .not_mixed
 .mixed
 	call WildHasBuilds
 	jr nz, .left_out ; pieces have the palette of the ground
@@ -489,7 +367,7 @@ WildChooseSkins:
 	ld e, a
 	assert HIGH(WILDS_LAVA_SHORE_SKINS) == HIGH(WILDS_LAVA_SHORE_SKINS + 13) && HIGH(WILDS_LAVA_SHORE_SKINS) == 1
 	ld d, HIGH(wWildSkinIndexes + $100)
-	jr .got_skin
+	jp .got_skin
 
 .swamp
 ; The hash has the mask of the corners with mud if its highest bit is set (see WildPlaceBlocks).
@@ -544,35 +422,6 @@ WildChooseSkins:
 	res 0, e
 	assert WILDS_DETAIL == WILDS_GROUND + 1 && WILDS_BIOME_BLOCKS & 1 == 0 && WILDS_SWAMP_GROUND & 1 == 0
 	jp .plain
-
-.variants
-; a = row of WildVariantSkins; the hash chooses the column
-	ld d, a
-	ld a, [wWildPlainSkins]
-	and a
-	jp nz, .plain
-	ld a, d
-	dec a
-	add a
-	add a
-	add a
-	assert NUM_WILDS_VARIANTS == 8
-	ld d, a
-	ld a, [bc]
-	rra
-	and NUM_WILDS_VARIANTS - 1
-	add d
-	push hl
-	ld h, HIGH(WildVariantSkins)
-	ld l, a
-	assert LOW(WildVariantSkins) == 0
-	ld a, [hl]
-	pop hl
-	and a
-	jp z, .plain
-	ld e, a
-	ld d, HIGH(wWildSkinIndexes + $100)
-	jp .got_skin
 
 WildGetSimilarBlock:
 ; If block e is a large tree or a detail, replace it with one that's needed anyway and has the same collision.
@@ -846,6 +695,14 @@ MACRO wild_slot_tile
 	ld e, a
 ENDM
 
+MACRO wait_for_tile
+; Until the last tile has been copied, wWildTileBuffer and rVBK have to stay as they are.
+.wait\@
+	ldh a, [rVDMA_LEN]
+	add a ; the highest bit is 0 while it goes on
+	jr nc, .wait\@
+ENDM
+
 WildKeepSlots:
 ; Mark the slots whose tiles are still needed.
 	ld a, BANK(wWildSlotMarks)
@@ -896,32 +753,52 @@ WildKeepSlots:
 	ld b, HIGH(wWildSkinMarks)
 	ld a, [bc]
 	and a
-	jr z, .next_skin
+	jp z, .next_skin
 	bit WILD_SKIN_MIXED_F, a
-	jr nz, .next_skin
+	jp nz, .next_skin
 	push bc
 	call WildGetSkinAddress
-	ld c, WILDS_SKIN_SIZE / 2
-.tile_loop
-	wild_tile_slot
-	ld a, [de]
-	ld e, a
-	ld a, BANK(wWildSlotMarks)
-	ldh [rWBK], a
-	ld d, HIGH(wWildSlotMarks)
-	assert LOW(wWildSlotMarks) == 0
-	ld a, 1
-	ld [de], a
 	ld a, BANK(wWildTileSlots)
 	ldh [rWBK], a
-	dec c
+	ld bc, wWildTileBuffer
+.tile_loop
+rept WILDS_SKIN_SIZE / 2 / 4
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	rrca
+	rrca
+	rrca
+	assert WILDS_TILE_HIGH_MASK == %11 << 3
+	and %11
+	add HIGH(wWildTileSlots)
+	assert LOW(wWildTileSlots) == 0
+	ld d, a
+	ld a, [de]
+	ld [bc], a
+	inc c
+endr
+	ld a, c
+	cp LOW(wWildTileBuffer + WILDS_SKIN_SIZE / 2)
 	jr nz, .tile_loop
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld de, wWildTileBuffer
+	ld h, HIGH(wWildSlotMarks)
+	assert LOW(wWildSlotMarks) == 0
+	ld b, 1
+rept WILDS_SKIN_SIZE / 2
+	ld a, [de]
+	inc e
+	ld l, a
+	ld [hl], b
+endr
 	pop bc
 	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a
 .next_skin
 	dec c
-	jr nz, .skin_loop
+	jp nz, .skin_loop
 	ret
 
 WildAssignSlots:
@@ -960,43 +837,30 @@ WildAssignSlots:
 	wild_tile_slot
 	ld a, [de]
 	and a
-	call z, WildAssignSlot
+	jr nz, .has_slot
+	call WildAssignSlot
 	jr c, .full
+.has_slot
 	wild_slot_tile
 	pop bc
 	ld a, d
 	ld [bc], a
-; Keep the tile IDs in WRAM0 for now.
-	ld a, c
-	and WILDS_SKIN_SIZE / 2 - 1
-	add LOW(wWildTileBuffer)
-	push hl
-	ld l, a
-	ld h, HIGH(wWildTileBuffer)
-	ld [hl], e
-	pop hl
+; The tile IDs are at the same addresses in the next bank.
+	assert wWildSkinTiles == wWildSkinAttributes
+	assert BANK(wWildSkinAttributes) == BANK(wWildTileSlots)
+	ld a, BANK(wWildSkinTiles)
+	ldh [rWBK], a
+	ld a, e
+	ld [bc], a
 	inc c
 	ld a, c
 	and WILDS_SKIN_SIZE / 2 - 1
-	jr nz, .tile_loop
-
-	ld a, BANK(wWildSkinTiles)
+	jr z, .skin_done
+	ld a, BANK(wWildTileSlots)
 	ldh [rWBK], a
-	ld a, c
-	sub WILDS_SKIN_SIZE / 2
-	ld e, a
-	ld a, b
-	sub HIGH(wWildSkinAttributes) - HIGH(wWildSkinTiles)
-	ld d, a
-	ld hl, wWildTileBuffer
-	ld b, WILDS_SKIN_SIZE / 2
-.copy_loop
-	ld a, [hli]
-	ld [de], a
-	inc e
-	dec b
-	jr nz, .copy_loop
+	jr .tile_loop
 
+.skin_done
 	pop bc
 ; WRAM bank 4 is on already.
 	assert BANK(wWildSkinMarks) == BANK(wWildSkinTiles)
@@ -1094,11 +958,6 @@ endr
 WildAssignSlotFar::
 	jp WildAssignSlot
 
-WildSetMixedSlot::
-; Put the mixed tile de in slot c (see engine/tilesets/wilds_mixes.asm).
-	ld a, c
-	; fallthrough
-
 WildSetSlot:
 ; Put tile de in slot a, and in the queue for WildCopyQueuedTiles. Preserves a.
 	ld l, a
@@ -1133,32 +992,10 @@ WildSetSlot:
 	jr nz, .no_old_tile
 	ld [hl], 0
 .no_old_tile
-	bit WILDS_MIXED_TILE_F, d
-	jr nz, .mixed_tile
 	ld hl, wWildTileSlots
 	add hl, de
 	pop af
 	ld [hl], a
-	ret
-.mixed_tile
-	pop af
-	ret
-
-WildUpdateSkin::
-; The block at de has changed to one that's in the list, such as a picked berry tree.
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildSkinIndexes)
-	ldh [rWBK], a
-	ld a, [de]
-	ld h, HIGH(wWildSkinIndexes)
-	ld l, a
-	ld b, [hl]
-	pop af
-	ldh [rWBK], a
-	ld hl, wWildBlockSkins - wOverworldMapBlocks
-	add hl, de
-	ld [hl], b
 	ret
 
 INCLUDE "engine/tilesets/wilds_builds.asm"
@@ -1194,7 +1031,7 @@ INCBIN "gfx/tilesets/wilds.2bpp"
 
 WildCopyQueuedTiles:
 ; Copy the tiles of the slots in wWildSlotQueue to VRAM. If the LCD is on, this copies a tile
-; in each horizontal blank.
+; in each horizontal blank, while the next one is drawn.
 	ld a, [wWildSlotQueueLength]
 	and a
 	ret z
@@ -1231,6 +1068,9 @@ WildCopyQueuedTiles:
 .bank_0
 	xor a
 .got_bank
+	ld b, a
+	wait_for_tile
+	ld a, b
 	ldh [rVBK], a
 	ld a, e
 	swap a
@@ -1273,10 +1113,6 @@ endr
 	ldh [rVDMA_SRC_LOW], a
 	ld a, VDMA_LEN_MODE_HBLANK
 	ldh [rVDMA_LEN], a
-.wait
-	ldh a, [rVDMA_LEN]
-	inc a
-	jr nz, .wait
 
 .next
 	pop de
@@ -1284,6 +1120,7 @@ endr
 	inc e
 	dec c
 	jp nz, .loop
+	wait_for_tile
 	pop af
 	ldh [rWBK], a
 	pop af

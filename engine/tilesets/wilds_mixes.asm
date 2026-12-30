@@ -270,22 +270,20 @@ WildChooseMixPalettes::
 	ret
 
 .FindBest:
-; Find out how much better the pairs look with each of WildExtraPalettes, together.
+; Find out how much better the pairs look with each of WildExtraPalettes, together. wWildMixSlots isn't needed
+; yet, so the sums are there.
+	assert NUM_WILDS_MIX_PALETTES * 2 <= NUM_WILDS_MIX_SHAPES
+	ld hl, wWildMixSlots
+	ld c, NUM_WILDS_MIX_PALETTES
 	xor a
-	ld [wWildMixBest], a
-	ld [wWildMixBest + 1], a
-	ld [wWildMixBestPalette], a
-	ld c, a
-.best_loop
-	ld b, 0
-	push bc
-	ld de, 0 ; how much better
-	ld b, 0
-.better_loop
-; b = pair, c = palette
-	call .GetError
-	push bc
-	ld c, a
+.clear_loop
+	ld [hli], a
+	ld [hli], a
+	dec c
+	jr nz, .clear_loop
+	ld b, c
+.sum_loop
+; b = pair
 	ld a, b
 	add LOW(wWildMixErrors)
 	ld l, a
@@ -293,36 +291,83 @@ WildChooseMixPalettes::
 	sub l
 	ld h, a
 	ld a, [hl]
-	sub c
-	pop bc
+	and a
+	jr z, .next_sum ; it can't get better
+	push bc
+	ld c, 0
+	push af
+	call .GetEntry
+	ld de, WildMixErrors
+	add hl, de
+	pop af
+	ld b, a
+	ld de, wWildMixSlots
+	ld c, NUM_WILDS_MIX_PALETTES
+.better_loop
+	ld a, b
+	sub [hl]
+	inc hl
 	jr c, .not_better
-	add e
-	ld e, a
-	jr nc, .not_better
-	inc d
+	push bc
+	ld b, a
+	ld a, [de]
+	add b
+	ld [de], a
+	inc de
+	jr nc, .no_carry
+	ld a, [de]
+	inc a
+	ld [de], a
+.no_carry
+	inc de
+	pop bc
+	dec c
+	jr nz, .better_loop
+	jr .pair_done
 .not_better
+	inc de
+	inc de
+	dec c
+	jr nz, .better_loop
+.pair_done
+	pop bc
+.next_sum
 	inc b
 	ld a, [wWildNumMixPairs]
 	cp b
-	jr nz, .better_loop
-	pop bc
+	jr nz, .sum_loop
+
 ; Keep the first one of those that are the best.
-	ld hl, wWildMixBest
+	ld de, 0
+	ld b, d ; the best one
+	ld c, d
+	ld hl, wWildMixSlots
+.best_loop
 	ld a, [hli]
-	cp e
-	ld a, [hl]
-	sbc d
-	jr nc, .not_best
+	push hl
+	ld h, [hl]
+	ld l, a
+	ld a, e
+	sub l
 	ld a, d
-	ld [hld], a
-	ld [hl], e
-	ld a, c
-	ld [wWildMixBestPalette], a
+	sbc h
+	jr nc, .not_best
+	ld d, h
+	ld e, l
+	ld b, c
 .not_best
+	pop hl
+	inc hl
 	inc c
 	ld a, c
 	cp NUM_WILDS_MIX_PALETTES
 	jr nz, .best_loop
+	ld hl, wWildMixBest
+	ld a, e
+	ld [hli], a
+	ld [hl], d
+	ld a, b
+	ld [wWildMixBestPalette], a
 	ret
 
 .GetError:
@@ -548,16 +593,32 @@ endr
 	sub WILDS_MIX_KEY
 	cp NUM_WILDS_AREA_PAIRS
 	jr nc, .next_key
-	push af
+; hl = the pair's entries, as from WildGetMixTableEntry
+	rrca
+	rrca
+	ld h, a
+	and %11000000
+	ld l, a
+	ld a, h
+	and %00111111
+	add HIGH(wWildMixTable)
+	ld h, a
 	dec b
 	ld a, [bc]
 	inc b
+	ld e, a
+	ld a, [wWildMixTier]
+	and a
+	ld a, e
+	jr z, .got_shape
+	push hl
 	call WildGetTierShape
+	pop hl
+.got_shape
+	or l
 	ld l, a
 	ld a, BANK(wWildMixTable)
 	ldh [rWBK], a
-	pop af
-	call WildGetMixTableEntry
 	ld [hl], $ff
 .next_key
 	ld a, c
@@ -686,51 +747,72 @@ WildKeepScreenSlots:
 	ld a, [wWildMixKeepScreen]
 	and a
 	ret z
-	ld a, BANK(wWildSlotTiles)
+	ld a, BANK(wWildSlotMarks)
 	ldh [rWBK], a
+; First set the highest bit of the marks for all tile IDs.
 	hlcoord 0, 0
-	ld d, HIGH(wWildSlotTiles) + 1
-	assert LOW(wWildSlotTiles) == 0
+	ld d, HIGH(wWildSlotMarks)
+	assert LOW(wWildSlotMarks) == 0
+	ld bc, (1 << 7) << 8 | SCREEN_AREA / 8
+	assert SCREEN_AREA % 8 == 0
+.screen_loop
+rept 8
+	ld a, [hli]
+	ld e, a
+	ld a, [de]
+	or b
+	ld [de], a
+endr
+	dec c
+	jr nz, .screen_loop
+
+; Those from WILDS_BANK_1_SLOTS up aren't for walkable tiles, so they don't count.
+	ld h, d
+	ld l, WILDS_BANK_1_SLOTS
+.clear_loop
+	res 7, [hl]
+	inc l
+	jr nz, .clear_loop
+
 	assert WILDS_BLOCKED_SLOTS == 2 * WILDS_BANK_1_SLOTS
 .loop
 ; wAttrmap may be out of date by now, so the tile may come from either VRAM bank.
-	ld a, [hli]
-	cp WILDS_BANK_1_SLOTS
-	jr nc, .next
-	ld e, a
-	ld a, [de]
-	add a
-	assert WILDS_MIXED_TILE_F == 7
-	call c, .Mark
-	ld a, e
-	add WILDS_BANK_1_SLOTS
-	ld e, a
-	ld a, [de]
-	add a
-	call c, .Mark
-.next
+	bit 7, [hl]
+	jr z, .next
+	res 7, [hl]
+	call .Mark
 	ld a, l
-	cp LOW(wTilemap + SCREEN_AREA)
-	jr nz, .loop
-	ld a, h
-	cp HIGH(wTilemap + SCREEN_AREA)
+	add WILDS_BANK_1_SLOTS
+	ld l, a
+	call .Mark
+	sub WILDS_BANK_1_SLOTS
+	ld l, a
+.next
+	inc l
+	ld a, l
+	cp WILDS_BANK_1_SLOTS
 	jr nz, .loop
 	ret
 
 .Mark:
-	ld a, BANK(wWildSlotMarks)
-	ldh [rWBK], a
-	push de
-	ld d, HIGH(wWildSlotMarks)
-	ld a, [de]
+; If slot l has a mixed tile that isn't needed, mark it. Return l in a.
+	ld a, [hl]
 	and a
-	jr nz, .needed
-	ld a, WILD_SLOT_SHOWN
-	ld [de], a
-.needed
-	pop de
+	ld a, l
+	ret nz
 	ld a, BANK(wWildSlotTiles)
 	ldh [rWBK], a
+	ld d, HIGH(wWildSlotTiles) + 1
+	assert LOW(wWildSlotTiles) == 0
+	ld e, l
+	ld a, [de]
+	ld c, a
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld a, l
+	bit WILDS_MIXED_TILE_F, c
+	ret z
+	ld [hl], WILD_SLOT_SHOWN
 	ret
 
 WildStopKeepingScreen::
@@ -1148,8 +1230,40 @@ WildDrawMixes::
 	or 1 << WILDS_MIXED_TILE_F
 	ld d, a
 	pop af
-	ld c, a
-	farcall WildSetMixedSlot
+	; fallthrough
+
+.SetSlot:
+; Like WildSetSlot in engine/tilesets/wilds_tiles.asm, for the mixed tile de.
+	ld l, a
+	ld a, BANK(wWildSlotTiles)
+	ldh [rWBK], a
+	ld h, HIGH(wWildSlotTiles)
+	assert LOW(wWildSlotTiles) == 0
+	ld c, [hl]
+	ld [hl], e
+	inc h
+	ld b, [hl]
+	ld [hl], d
+	ld e, l
+	ld hl, wWildSlotQueueLength
+	ld a, [hl]
+	inc [hl]
+	ld h, HIGH(wWildSlotQueue)
+	ld l, a
+	assert LOW(wWildSlotQueue) == 0 && BANK(wWildSlotQueue) == BANK(wWildSlotTiles)
+	ld [hl], e
+; The old tile isn't there anymore.
+	bit WILDS_MIXED_TILE_F, b
+	jr nz, .old_tile_done
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a
+	ld hl, wWildTileSlots
+	add hl, bc
+	ld a, [hl]
+	cp e
+	jr nz, .old_tile_done
+	ld [hl], 0
+.old_tile_done
 	pop bc
 	ret
 
@@ -1168,15 +1282,28 @@ WildDrawMixes::
 	cp NUM_WILDS_AREA_PAIRS
 	jr nc, .next_key
 	ld [wWildMixPair], a
+	ld b, a
 	dec h
-	ld a, [hl]
-	call WildGetTierShape
+	ld e, [hl]
+	ld a, [wWildMixTier]
+	and a
+	ld a, e
+	call nz, WildGetTierShape
 	ld e, a
+; as in WildGetMixTableEntry
+	ld a, b
+	rrca
+	rrca
+	ld h, a
+	and %11000000
+	or e
 	ld l, a
+	ld a, h
+	and %00111111
+	add HIGH(wWildMixTable)
+	ld h, a
 	ld a, BANK(wWildMixTable)
 	ldh [rWBK], a
-	ld a, [wWildMixPair]
-	call WildGetMixTableEntry
 	ld b, [hl]
 	ld a, BANK(wWildMixKeyAttributes)
 	ldh [rWBK], a
@@ -1414,6 +1541,7 @@ FOR n, TILE_SIZE / 2
 	ld a, [hli]
 	ld [wWildMixSlots + n], a
 ENDR
+	wait_for_tile
 ; de = first ground, bc = second ground
 FOR n, TILE_SIZE / 2
 	ld a, [wWildMixSlots + n]

@@ -296,12 +296,10 @@ WildGenerateSurface:
 	ldh [rWBK], a
 	ld hl, wWildNextBlocks
 	ld de, wOverworldMapBlocks
-	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
-	call CopyBytes
+	call .Copy
 	ld hl, wWildNextHashes
 	ld de, wWildBlockSkins
-	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
-	call CopyBytes
+	call .Copy
 	pop af
 	ldh [rWBK], a
 
@@ -316,6 +314,18 @@ WildGenerateSurface:
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
 	jp z, WildPlaceCamp
+	ret
+
+.Copy:
+	ld c, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4
+.copy_loop
+rept 4
+	ld a, [hli]
+	ld [de], a
+	inc de
+endr
+	dec c
+	jr nz, .copy_loop
 	ret
 
 WildPrepareSurface::

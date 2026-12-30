@@ -140,9 +140,20 @@ WildPrepareBuilds::
 	ld a, BANK(wWildBuildGrid)
 	ldh [rWBK], a
 	ld hl, wWildBuildGrid
-	ld bc, wWildBuildCopies - wWildBuildGrid
+DEF size = WILD_BUILD_GRID_SIZE + 1 + NUM_BUILD_SKINS + NUM_WILD_FENCE_GROUNDS
+	assert wWildBuildGrid + size == wWildBuildCopies
+	assert size / 16 <= $100
+	ld b, LOW(size / 16)
 	xor a
-	call ByteFill
+.clear_loop
+rept 16
+	ld [hli], a
+endr
+	dec b
+	jr nz, .clear_loop
+rept size % 16
+	ld [hli], a
+endr
 	ld a, 1
 	ldh [rWBK], a
 	ld hl, wWildBuildFlags
@@ -169,18 +180,31 @@ WildPrepareBuilds::
 
 	call WildOpenBuilds
 	ld hl, sWildBuilds
-	ld bc, NUM_WILD_BUILDS
+	ld c, NUM_WILD_BUILDS / 4
+	assert NUM_WILD_BUILDS % 4 == 0 && NUM_WILD_BUILDS / 4 < $100
 .loop
+rept 4
 	ld a, [hli]
 	assert WILD_BUILD_KIND == 0 && WILD_BUILD_X == 1 && WILD_BUILD_Y == 2
 	and a
-	jr z, .next
+	call nz, .Entry
+	inc hl
+	inc hl
+endr
+	dec c
+	jr nz, .loop
+	pop af
+	ldh [rWBK], a
+	ret
+
+.Entry:
+; Add the piece at hl - 1 if it's in the area.
 	ld a, [wWildGenX]
 	ld d, a
 	ld a, [hl]
 	sub d
 	cp WILDS_BUFFER_SIZE + 2
-	jr nc, .next
+	ret nc
 	ld d, a
 	inc hl
 	ld a, [wWildGenY]
@@ -188,17 +212,8 @@ WildPrepareBuilds::
 	ld a, [hld]
 	sub e
 	cp WILDS_BUFFER_SIZE + 2
-	call c, .CheckPage
-.next
-	inc hl
-	inc hl
-	dec bc
-	ld a, b
-	or c
-	jr nz, .loop
-	pop af
-	ldh [rWBK], a
-	ret
+	ret nc
+	; fallthrough
 
 .CheckPage:
 ; Add the piece at hl - 1, unless it's on another page.

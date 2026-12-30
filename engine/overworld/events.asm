@@ -116,11 +116,19 @@ EnterMap:
 	ld [wPoisonStepCount], a
 .dontresetpoison
 
+	ldh a, [hMapEntryMethod]
+	ld b, a
 	xor a ; end map entry
 	ldh [hMapEntryMethod], a
 	ld a, MAPSTATUS_HANDLE
 	ld [wMapStatus], a
-	ret
+	ld a, b
+	cp MAPSETUP_CONNECTION
+	ret nz
+; That took longer than the frames of a step, so go on without waiting for them.
+	xor a
+	ld [wOverworldDelay], a
+	jr HandleMap.got_delay
 
 UnusedWait30Frames: ; unreferenced
 	ld c, 30
@@ -129,6 +137,7 @@ UnusedWait30Frames: ; unreferenced
 
 HandleMap:
 	call ResetOverworldDelay
+.got_delay
 	call HandleMapTimeAndJoypad
 	farcall HandleCmdQueue ; no need to farcall
 	call MapEvents
