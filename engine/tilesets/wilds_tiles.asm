@@ -75,16 +75,19 @@ WildLoadSkins::
 	farcall WildCheckColors
 	farcall WildPlaceSwampTrees
 	call .Load
+.check
 	jr nc, .done
-; There are too many tiles. Start over without the variants.
+; There are too many tiles. Start over with fewer of them.
+	ld hl, wWildPlainSkins
+	ld a, [hl]
+	cp WILDS_SIMILAR_BLOCKS
+	scf
+	jr z, .done
+	inc [hl]
 	farcall WildCopyQueuedTiles
-	ld a, 1
 	call .TryAgain
-	jr nc, .done
-; It's an area with a lot of biomes and pieces. Leave out more of what grows there.
-	farcall WildCopyQueuedTiles
-	ld a, 2
-	call .TryAgain
+	jr .check
+
 .done
 	push af
 	farcall WildCopyQueuedTiles
@@ -97,7 +100,6 @@ WildLoadSkins::
 	ret
 
 .TryAgain:
-	ld [wWildPlainSkins], a
 	xor a
 	ld [wWildSlotQueueLength], a
 	farcall WildRestoreHashes
@@ -185,6 +187,10 @@ WildChooseSkins:
 	jp z, .swamp_tree
 	cp WILDS_DEEP_FOREST_GROUND
 	jr z, .deep_forest
+	cp WILDS_DEEP_FOREST_TREES
+	jp z, .deep_forest_tree
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	jp z, .deep_forest_tree
 	cp WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
 	jp z, .flowers
 .got_look
@@ -195,7 +201,7 @@ WildChooseSkins:
 	jp nz, .variants
 .plain
 	ld a, [wWildPlainSkins]
-	cp 2
+	cp WILDS_SIMILAR_BLOCKS
 	call z, WildGetSimilarBlock
 	ld d, HIGH(wWildSkinIndexes)
 .got_skin
@@ -275,7 +281,7 @@ WildChooseSkins:
 .deep_forest
 ; The hash has the mask of the corners in the light, if there's any (see WildPlaceForestLight).
 	ld a, [wWildPlainSkins]
-	cp 2
+	cp WILDS_SIMILAR_BLOCKS
 	jr z, .got_look
 	ld a, [bc]
 	sub WILDS_LIGHT_HASH
@@ -291,6 +297,38 @@ WildChooseSkins:
 	assert HIGH(WILDS_LIGHT_SKINS) == HIGH(WILDS_LIGHT_SKINS + 13) && HIGH(WILDS_LIGHT_SKINS) == 1
 	ld d, HIGH(wWildSkinIndexes + $100)
 	jr .got_skin
+
+.deep_forest_tree
+; There may be light around it.
+	ld a, [bc]
+	bit WILDS_LIT_TREE_HASH_F, a
+	jp z, .got_look
+	ld a, [wWildPlainSkins]
+	cp WILDS_SHADED_TREES
+	jp nc, .got_look
+	and a
+	ld a, [bc]
+	jr z, .got_lit_tree
+; without the variants
+	assert WILDS_LIT_TREES == 0
+	ld a, e
+	cp WILDS_DEEP_FOREST_TREES
+	ld a, [bc]
+	jr nz, .got_lit_tree
+	and %1111
+.got_lit_tree
+	and %111111
+	ld e, a
+	swap a
+	and %11
+	cpl
+	inc a
+	add e ; look * 15 + mask
+	add LOW(WILDS_LIT_TREE_SKINS) - 1
+	ld e, a
+	assert HIGH(WILDS_LIT_TREE_SKINS) == HIGH(WILDS_LIT_TREE_SKINS + NUM_WILDS_LIT_TREE_SKINS - 1) && HIGH(WILDS_LIT_TREE_SKINS) == 1
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jp .got_skin
 
 .swamp_tree
 ; The highest bits of the hash say if there's room for a cypress or a large tree.
@@ -453,6 +491,7 @@ WildUseSkin:
 
 WildGetSkinAddress:
 ; Return the address of the skin at index c in hl. This leaves the list's WRAM bank on.
+; Those of WILDS_LIT_TREE_SKINS are copied to wWildSkinBuffer.
 	ld a, BANK(wWildSkinList)
 	ldh [rWBK], a
 	ld b, HIGH(wWildSkinList)
@@ -461,14 +500,29 @@ WildGetSkinAddress:
 	inc b
 	ld a, [bc]
 	ld h, a
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	assert WILDS_SKIN_SIZE == 1 << 5
-	ld de, WildSkins
+	ld de, -WILDS_LIT_TREE_SKINS
 	add hl, de
+	jr c, .lit_tree
+	ld de, WILDS_LIT_TREE_SKINS
+	add hl, de
+	ld de, WildSkins
+.get_address
+rept 5
+	add hl, hl
+endr
+	assert WILDS_SKIN_SIZE == 1 << 5
+	add hl, de
+	ret
+
+.lit_tree
+	ld de, WildLitTreeSkins
+	call .get_address
+	ld de, wWildSkinBuffer
+	push de
+	ld bc, WILDS_SKIN_SIZE
+	ld a, BANK(WildLitTreeSkins)
+	call FarCopyBytes
+	pop hl
 	ret
 
 MACRO wild_tile_slot

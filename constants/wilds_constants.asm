@@ -83,6 +83,25 @@ DEF WILDS_SWAMP_TREES  EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BL
 DEF WILDS_FOREST_GROUND      EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
 DEF WILDS_DEEP_FOREST_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_DEEP_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
 DEF WILDS_LIGHT_HASH EQU $70
+; values of wWildPlainSkins, for areas with too many tiles
+	const_def
+	const WILDS_ALL_VARIANTS   ; 0
+	const WILDS_NO_VARIANTS    ; 1
+	const WILDS_SHADED_TREES   ; 2: nor light around trees
+	const WILDS_SIMILAR_BLOCKS ; 3: nor any light, and less of what grows there
+; what the blocks around a corner say about its light
+	const_def
+	const WILDS_LIGHT_CORNER_F  ; 0
+	const WILDS_SHADE_CORNER_F  ; 1
+	const WILDS_FOREST_CORNER_F ; 2
+; Trees with light around them have this instead, plus their look in bits 4 and 5, and the mask.
+DEF WILDS_LIT_TREE_HASH_F EQU 7
+	const_def
+	const WILDS_LIT_TREES       ; 0: skin $04a
+	const WILDS_LIT_BUSHES      ; 1: $12b
+	const WILDS_LIT_TREE_BUSHES ; 2: $12c
+	const WILDS_LIT_LARGE_TREE  ; 3: $0fc
+DEF NUM_WILDS_LIT_LOOKS EQU const_value
 
 ; There are three sets of cliffs: for highlands, snowfield and volcano.
 ; "mask" has a bit set for each corner of the block that has the feature:
@@ -110,7 +129,7 @@ DEF WILDS_DEEP_FOREST_LARGE_TREE EQU WILDS_LARGE_TREE_BLOCKS + 2
 DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
 DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
 DEF NUM_WILDS_SKINS           EQU $200 ; at most
-DEF NUM_WILDS_TILES           EQU $360 ; likewise, up to $400 (see wWildTileSlots)
+DEF NUM_WILDS_TILES           EQU $370 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSkinMarks

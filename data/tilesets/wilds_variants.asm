@@ -69,5 +69,8 @@ DEF WILDS_TREE_PART_SKINS EQU $189 ; water next to a tree: the top of cypresses,
 DEF WILDS_CYPRESS_SKIN EQU $18d
 DEF WILDS_MUD_SKIN EQU $137 ; all mud
 DEF WILDS_LIGHT_SKINS EQU $18e ; on the ground of deep forests, for each mask of corners in the light, from 1 to 14
+DEF WILDS_LIT_TREE_SKINS EQU $19c ; trees of deep forests, with light on the ground around them: 15 for each WILDS_LIT_*
+DEF NUM_WILDS_LIT_TREE_SKINS EQU NUM_WILDS_LIT_LOOKS * %1111
+	assert WILDS_LIT_TREE_SKINS == NUM_WILDS_SKINS_USED && WILDS_LIT_TREE_SKINS + NUM_WILDS_LIT_TREE_SKINS <= NUM_WILDS_SKINS
 DEF WILDS_BUILD_SKINS EQU 339 ; for each BUILD_* (see engine/tilesets/wilds_builds.asm)
 	assert WILDS_BUILD_SKINS + NUM_BUILD_SKINS == WILDS_MUD_SHORE_SKINS

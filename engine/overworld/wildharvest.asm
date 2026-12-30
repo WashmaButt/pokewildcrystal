@@ -236,6 +236,29 @@ WildGetHarvestID:
 	ld d, [hl]
 	pop af
 	ldh [rWBK], a
+; Trees have the same ID with light around them.
+	ld a, d
+	assert HIGH(WILDS_LIT_TREE_SKINS) == 1
+	dec a
+	ret nz
+	ld a, e
+	sub LOW(WILDS_LIT_TREE_SKINS)
+	cp NUM_WILDS_LIT_TREE_SKINS
+	ret nc
+	ld de, WILDS_DEEP_FOREST_TREES
+	assert WILDS_LIT_TREES == 0
+	sub %1111
+	ret c
+	ld de, $12b
+	assert WILDS_LIT_BUSHES == 1
+	sub %1111
+	ret c
+	inc e
+	assert WILDS_LIT_TREE_BUSHES == 2
+	sub %1111
+	ret c
+	ld de, WILDS_DEEP_FOREST_LARGE_TREE
+	assert WILDS_LIT_LARGE_TREE == 3
 	ret
 
 WildFindHarvester:

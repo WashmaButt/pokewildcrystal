@@ -986,7 +986,7 @@ wWildMonNewMovement:: db
 wWildNextMount:: db ; species
 NEXTU
 ; tiles of the wilds, once the blocks are done (see engine/tilesets/wilds_tiles.asm)
-wWildPlainSkins:: db ; without variants?
+wWildPlainSkins:: db ; WILDS_* constant
 wWildNextSkin:: db
 wWildSkinsRemoved:: db
 wWildSkin:: db
@@ -1119,7 +1119,8 @@ wWildNextVariables:: ds wUnusedMapBufferEnd - wUnusedMapBuffer
 wWildNextUndergroundVariables:: ds wUndergroundVariablesEnd - wUndergroundVariables
 wWildNextStack:: ds 192
 wWildNextStackBottom::
-	assert wWildNextStackBottom <= wOverworldMapBlocksEnd
+wWildSkinBuffer:: ds WILDS_SKIN_SIZE ; a skin from another bank (see WildGetSkinAddress)
+	assert @ <= wOverworldMapBlocksEnd
 
 
 SECTION UNION "Overworld Map", WRAM0
