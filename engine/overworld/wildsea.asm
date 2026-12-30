@@ -67,7 +67,13 @@ WildGetTileset:
 	farcall WildIsNearPavilion
 	ld a, TILESET_WILDS_PAVILION
 	ret c
+	farcall WildGetSkyKind
+	ld a, c
+	and a
 	ld a, TILESET_WILDS_SKY
+	ret z
+	ld a, c
+	add TILESET_WILDS_SKY_JUNGLE - SKY_KIND_JUNGLE
 	ret
 
 WildMakeSeaFloor:

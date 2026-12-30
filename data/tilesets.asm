@@ -64,6 +64,8 @@ Tilesets::
 	tileset TilesetWildsSky
 	tileset TilesetWildsPavilion
 	tileset TilesetWildsGrotto
+	tileset TilesetWildsSkyJungle
+	tileset TilesetWildsSkyMagnet
 	tileset TilesetWildsUgRock
 	tileset TilesetWildsUgIce
 	tileset TilesetWildsUgLava

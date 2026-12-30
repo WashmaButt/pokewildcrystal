@@ -26,10 +26,14 @@ LoadSpecialMapPalette:
 	jr z, .wilds_pavilion
 	cp TILESET_WILDS_GROTTO
 	jr z, .wilds_grotto
+	cp TILESET_WILDS_SKY_JUNGLE
+	jr z, .wilds_sky_jungle
+	cp TILESET_WILDS_SKY_MAGNET
+	jr z, .wilds_sky_magnet
 	cp TILESET_WILDS_UG_ROCK
 	jr nc, .wilds_underground
 	cp TILESET_WILDS_CAVE
-	jr nc, .wilds_dungeon
+	jp nc, .wilds_dungeon
 	jp .do_nothing
 
 .pokecom_2f
@@ -46,7 +50,7 @@ LoadSpecialMapPalette:
 	ld a, [wEnvironment]
 	and $7
 	cp INDOOR ; Hall of Fame
-	jr z, .do_nothing
+	jp z, .do_nothing
 	call LoadIcePathPalette
 	scf
 	ret
@@ -93,6 +97,18 @@ LoadSpecialMapPalette:
 
 .wilds_sky
 	ld hl, WildsSkyPalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_sky_jungle
+	ld hl, WildsSkyJunglePalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_sky_magnet
+	ld hl, WildsSkyMagnetPalette
 	call LoadWildsPalette
 	scf
 	ret
@@ -336,6 +352,16 @@ INCLUDE "gfx/tilesets/wilds_sea.pal"
 WildsSkyPalette:
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_sky.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsSkyJunglePalette:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_sky_jungle.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsSkyMagnetPalette:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_sky_magnet.pal"
 	assert_table_length NUM_DAYTIMES
 
 WildsGrottoPalette:

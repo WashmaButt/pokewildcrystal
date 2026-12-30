@@ -93,6 +93,8 @@ WildGetCampfireLayer::
 	jr z, .sky
 	cp TILESET_WILDS_PAVILION
 	jr z, .sky
+	cp TILESET_WILDS_SKY_JUNGLE
+	jr nc, .sky
 ; Everything else but caves is under water, or can only be reached from there.
 	assert TILESET_WILDS_CAVE < TILESET_WILDS_ICE_CAVE && TILESET_WILDS_ICE_CAVE < TILESET_WILDS_LAVA_CAVE
 	assert TILESET_WILDS_LAVA_CAVE + 1 == TILESET_WILDS_RUINS

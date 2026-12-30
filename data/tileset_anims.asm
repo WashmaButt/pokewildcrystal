@@ -154,6 +154,46 @@ endr
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
+TilesetWildsSkyJungleAnim:
+; likewise
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames4
+rept 4
+	tileframe WaitTileAnimation
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+rept 5
+	tileframe WaitTileAnimation
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+TilesetWildsSkyMagnetAnim:
+; likewise
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames1
+	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames2
+	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames3
+	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames4
+rept 4
+	tileframe WaitTileAnimation
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+rept 5
+	tileframe WaitTileAnimation
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
 TilesetNavelRockAnim:
 TilesetWildsCaveAnim:
 TilesetWildsIceCaveAnim:

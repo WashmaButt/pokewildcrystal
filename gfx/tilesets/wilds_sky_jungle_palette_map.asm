@@ -1,0 +1,63 @@
+	tilepal 0, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY
+	tilepal 0, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY
+	tilepal 0, GRAY, GRAY, GRAY, GREEN, WATER, WATER, WATER, WATER
+	tilepal 0, WATER, GREEN, GREEN, GREEN, BROWN, YELLOW, YELLOW, YELLOW
+	tilepal 0, YELLOW, YELLOW, YELLOW, YELLOW, GREEN, GREEN, GREEN, GREEN
+	tilepal 0, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 0, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 0, WATER, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 0, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 0, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 0, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 0, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+
+; mirrored tiles, or with another palette (see the aliases)
+	tilealias $1a, BROWN, 0
+	tilealias $1b, BROWN, 0
+	tilealias $dd, ROOF, OAM_XFLIP
+	tilealias $e4, ROOF, OAM_XFLIP
+	tilealias $e3, ROOF, OAM_XFLIP
+	tilealias $e7, ROOF, OAM_XFLIP
+	tilealias $e6, ROOF, OAM_XFLIP
+	tilealias $e9, GREEN, OAM_XFLIP
+	tilealias $ed, GREEN, OAM_XFLIP
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	tilealias $a5, GRAY, OAM_XFLIP
+	db $ff
+	db $ff
+	db $ff
+
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, ROOF, GREEN, ROOF, ROOF, ROOF, GREEN
+	tilepal 1, ROOF, ROOF, ROOF, GREEN, GREEN, ROOF, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GRAY, GRAY, GRAY
+	tilepal 1, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY
+	tilepal 1, GRAY, GRAY, GRAY, GRAY, ROOF, ROOF, ROOF, ROOF
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, RED, RED
+	tilepal 1, RED, RED, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN
+	tilepal 1, BROWN, BROWN, BROWN, BROWN, GREEN, GREEN, GREEN, GREEN
+	tilepal 1, ROOF, ROOF, ROOF, GREEN, ROOF, ROOF, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, BROWN, BROWN, BROWN
+	tilepal 1, BROWN, ROOF, GREEN, GREEN, ROOF, ROOF, GREEN, ROOF
+	tilepal 1, ROOF, GREEN, ROOF, ROOF, ROOF, ROOF, ROOF, ROOF
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, ROOF, ROOF
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, WATER, WATER, WATER, WATER
+	tilepal 1, WATER, WATER, WATER, WATER, WATER, WATER, WATER, WATER

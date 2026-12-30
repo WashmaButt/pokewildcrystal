@@ -2916,6 +2916,11 @@ WildCheckPlayerStuck::
 	ret z
 	cp COLL_CAVE_74
 	ret z
+; the edges of a plateau in the sky
+	and -8
+	cp COLL_RIGHT_WALL
+	ret z
+	ld a, b
 	farcall WildClearPlayerSpot
 	ret
 
@@ -2942,6 +2947,8 @@ WildCheckPlayerStuck::
 	dba TilesetWildsSkyColl
 	dba TilesetWildsPavilionColl
 	dba TilesetWildsGrottoColl
+	dba TilesetWildsSkyJungleColl
+	dba TilesetWildsSkyMagnetColl
 	dba TilesetWildsUgRockColl
 	dba TilesetWildsUgIceColl
 	dba TilesetWildsUgLavaColl

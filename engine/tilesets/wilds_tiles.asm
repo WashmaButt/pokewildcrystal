@@ -72,7 +72,7 @@ _LoadTilesetGFX::
 	ret
 
 LoadConnectedMapTileset::
-; When the player goes from the sky to the pavilion of Mew or back, or from one biome of the
+; When the player goes from the sky to the pavilion of Mew or back, to another kind of islands, or from one biome of the
 ; underground to another, replace the tiles while the LCD is on. Only tiles that are the same in both
 ; are visible then.
 	ld hl, wTilesetAddress
@@ -100,7 +100,9 @@ LoadConnectedMapTileset::
 	ld a, [wMapTileset]
 	cp TILESET_WILDS_SKY
 	jr z, .replace
-	cp TILESET_WILDS_UG_ROCK
+	assert TILESET_WILDS_SKY_MAGNET == TILESET_WILDS_SKY_JUNGLE + 1
+	assert TILESET_WILDS_UG_ROCK == TILESET_WILDS_SKY_MAGNET + 1
+	cp TILESET_WILDS_SKY_JUNGLE
 	jr nc, .replace
 	cp TILESET_WILDS_PAVILION
 	ret nz

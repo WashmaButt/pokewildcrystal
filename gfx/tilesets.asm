@@ -222,3 +222,25 @@ INCBIN "data/tilesets/wilds_ug_primal_metatiles.bin"
 
 TilesetWildsUgPrimalColl::
 INCLUDE "data/tilesets/wilds_ug_primal_collision.asm"
+
+
+SECTION "Tileset Data Sky Kinds", ROMX
+; the jungle islands and magnetic islands of PokeWilds
+
+TilesetWildsSkyJungleGFX::
+INCBIN "gfx/tilesets/wilds_sky_jungle.2bpp.lz"
+
+TilesetWildsSkyJungleMeta::
+INCBIN "data/tilesets/wilds_sky_jungle_metatiles.bin"
+
+TilesetWildsSkyJungleColl::
+INCLUDE "data/tilesets/wilds_sky_jungle_collision.asm"
+
+TilesetWildsSkyMagnetGFX::
+INCBIN "gfx/tilesets/wilds_sky_magnet.2bpp.lz"
+
+TilesetWildsSkyMagnetMeta::
+INCBIN "data/tilesets/wilds_sky_magnet_metatiles.bin"
+
+TilesetWildsSkyMagnetColl::
+INCLUDE "data/tilesets/wilds_sky_magnet_collision.asm"

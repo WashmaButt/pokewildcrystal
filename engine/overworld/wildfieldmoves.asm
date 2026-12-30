@@ -250,6 +250,11 @@ WildGetOffScript:
 	jr z, .CheckFree
 	cp COLL_CLIFF
 	jr z, .CheckFree
+	ld b, a
+	and -8 ; the edges of a plateau in the sky
+	cp COLL_RIGHT_WALL
+	jr z, .CheckFree
+	ld a, b
 	cp COLL_WATER
 	ret nz
 	ld a, [wPlayerState]

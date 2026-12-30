@@ -46,6 +46,46 @@ DEF SKY_BUSHES       EQU $78 ; two kinds
 DEF SKY_PINES        EQU $7a
 DEF SKY_PINK_BUSHES  EQU $7b
 
+; Some regions have other islands, with the tiles that PokeWilds has for them. Each has a tileset with
+; the same blocks for the coast, the water and the air as TILESET_WILDS_SKY, and its own ones for
+; what's on the land.
+	const_def
+	const SKY_KIND_NORMAL
+	const SKY_KIND_JUNGLE
+	const SKY_KIND_MAGNET
+
+	const_def $80
+	const JUNGLE_TREE        ; 80 two blocks: top, bottom
+	const_skip
+	const JUNGLE_PALM        ; 82 likewise
+	const_skip
+	const JUNGLE_BIG_BUSH    ; 84
+	const JUNGLE_FERNS       ; 85
+	const JUNGLE_REEDS       ; 86
+	const JUNGLE_LOG         ; 87
+	const JUNGLE_FLOWERS     ; 88 two kinds
+	const_skip
+	const JUNGLE_BOULDER     ; 8a on mud
+	const JUNGLE_SPROUTS     ; 8b
+	const JUNGLE_SMALL_PALM  ; 8c
+	const JUNGLE_MUD_BUSHES  ; 8d on mud
+	const JUNGLE_STONES      ; 8e on mud
+	const JUNGLE_BUSHES      ; 8f
+	const JUNGLE_GIANT_FERN  ; 90 2x2 blocks
+
+	const_def $a0
+	const MAGNET_CRYSTALS    ; a0
+	const MAGNET_FEW_CRYSTALS ; a1
+	const MAGNET_CRACKS      ; a2 with crystals
+	const MAGNET_BOULDER     ; a3
+	const MAGNET_PILLAR      ; a4
+	const MAGNET_BOULDER_AND_STUMP ; a5
+	const MAGNET_STAIRS      ; a6
+	const MAGNET_CRYSTAL_FIELD ; a7
+	const MAGNET_DRY_CRACKS  ; a8
+	const MAGNET_FLOATING_ROCK ; a9
+	const MAGNET_SPIKES      ; aa two kinds, then at the right end of a coast, and at the left end
+
 ; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
 ; noise for the lakes is at least this.
 DEF SKY_GROTTO_LEVEL EQU 121
@@ -84,6 +124,11 @@ DEF SKY_LAKE       rb SKY_ROW_SIZE
 DEF SKY_ERODED     rb SKY_ROW_SIZE
 DEF SKY_GROTTO     rb SKY_ROW_SIZE
 DEF SKY_IS_GROTTO  rb 1 ; only in the first row: nonzero if the player dived
+; likewise
+DEF SKY_KIND       rb 1 ; SKY_KIND_* of the area
+DEF SKY_KINDS      rb 4 ; of the regions around the point where they meet, if that's near
+DEF SKY_BORDER_X   rb 1 ; the corners between them, or -1
+DEF SKY_BORDER_Y   rb 1
 DEF SKY_STRIDE EQU $80
 	assert _RS <= SKY_STRIDE
 
@@ -159,6 +204,7 @@ WildMakeSky::
 	sbc a
 	ld [wWildGenRows + SKY_IS_GROTTO], a
 
+	call .SeparateKinds
 	call .MakeCoarse
 	call .ClearSky
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_GROTTO
@@ -208,6 +254,198 @@ WildMakeSky::
 	call z, .PlacePavilion
 	scf
 	ret
+
+.SeparateKinds:
+; There's only air where different kinds of islands meet, because the tiles change there while they
+; are on the screen. Regions are 4x4 areas.
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	call WildGetSkyRegion
+	call WildGetSkyRegionKind
+	ld hl, wWildGenRows + SKY_KIND
+	call .StoreKind
+	ld a, [wWildOriginX]
+	call .FindBorder
+	ld b, a
+	add d
+	ld d, a
+	ld a, [wWildOriginY]
+	push bc
+	call .FindBorder
+	ld b, a
+	add e
+	ld e, a
+	ld a, c
+	pop bc
+	ld b, a
+	call WildGetSkyRegionKind
+	call .StoreKind
+	inc d
+	call WildGetSkyRegionKind
+	call .StoreKind
+	dec d
+	inc e
+	call WildGetSkyRegionKind
+	call .StoreKind
+	inc d
+	call WildGetSkyRegionKind
+	call .StoreKind
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	assert SKY_BORDER_X == SKY_KINDS + 4 && SKY_BORDER_Y == SKY_BORDER_X + 1
+	ld a, c
+	ld [hli], a
+	ld [hl], b
+	ld hl, wWildGenRows + SKY_KINDS
+	ld a, [hli]
+	cp [hl]
+	jr nz, .different_kinds
+	inc hl
+	cp [hl]
+	jr nz, .different_kinds
+	inc hl
+	cp [hl]
+	ret z
+.different_kinds
+	ld hl, wWildGenRows
+	ld c, 0 ; row
+.separate_row
+	push hl
+	ld a, [wWildGenRows + SKY_BORDER_Y]
+	ld e, c
+	call .GetGap
+	ld b, 0 ; column
+.separate_column
+	push hl
+	push de
+	ld a, [wWildGenRows + SKY_BORDER_X]
+	ld e, b
+	call .GetGap
+	ld a, d
+	pop de
+	ld e, a
+; d, e = the gaps for the row and column; close to where the regions meet, there's the smaller one
+	cp d
+	jr c, .got_smaller
+	ld a, d
+.got_smaller
+	push af
+	ld a, [wWildGenRows + SKY_BORDER_Y]
+	cp c
+	ld hl, wWildGenRows + SKY_KINDS
+	jr z, .second_row
+	jr nc, .got_kinds_row
+.second_row
+	inc hl
+	inc hl
+.got_kinds_row
+	ld a, [hli]
+	cp [hl]
+	jr nz, .has_column_gap
+	ld e, 0
+.has_column_gap
+	ld a, [wWildGenRows + SKY_BORDER_X]
+	cp b
+	ld hl, wWildGenRows + SKY_KINDS
+	jr z, .second_column
+	jr nc, .got_kinds_column
+.second_column
+	inc hl
+.got_kinds_column
+	ld a, [hli]
+	inc hl
+	cp [hl]
+	ld a, d
+	jr nz, .has_row_gap
+	xor a
+.has_row_gap
+	cp e
+	jr nc, .got_larger
+	ld a, e
+.got_larger
+	ld e, a
+	pop af
+	cp e
+	jr nc, .got_gap
+	ld a, e
+.got_gap
+	ld e, a
+	pop hl
+	ld a, [hl]
+	sub e
+	jr nc, .got_elevation
+	xor a
+.got_elevation
+	ld [hli], a
+	inc hl
+	inc b
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr c, .separate_column
+	pop hl
+	inc h ; two rows
+	assert SKY_STRIDE == $80
+	inc c
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr c, .separate_row
+	ret
+
+.StoreKind:
+; Write a to the row, and go back to the WRAM bank of the seed.
+	push af
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	pop af
+	ld [hli], a
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	ret
+
+.FindBorder:
+; Return in c which corner of the buffer is at the border of the region if the area with coordinate a
+; is next to one, otherwise -1. Return -1 in a if the region is the second one there, otherwise 0.
+	and 3 * WILDS_AREA_SIZE
+	ld c, MAP_CONNECTION_PADDING_WIDTH
+	jr z, .second_region
+	cp 3 * WILDS_AREA_SIZE
+	ld c, MAP_CONNECTION_PADDING_WIDTH + WILDS_AREA_SIZE
+	jr z, .first_region
+	ld c, -1
+.first_region
+	xor a
+	ret
+.second_region
+	dec a
+	ret
+
+.GetGap:
+; Return in d by how much the elevation is less at corner e if the border is at corner a.
+	ld d, 0
+	cp -1
+	ret z
+	sub e
+	jr nc, .got_distance
+	cpl
+	inc a
+.got_distance
+	cp .GapsEnd - .Gaps
+	ret nc
+	push hl
+	add LOW(.Gaps)
+	ld l, a
+	adc HIGH(.Gaps)
+	sub l
+	ld h, a
+	ld d, [hl]
+	pop hl
+	ret
+
+.Gaps:
+	db 255, 255, 255, 255, 255, 255, 255, 50, 40, 30, 20, 10
+.GapsEnd:
 
 .MakeCoarse:
 ; Use the noise of one corner for 2x2 of them. Without this, most coasts would be stairs with small
@@ -572,6 +810,15 @@ endr
 	push hl
 	call .Hash2x2
 	pop hl
+	ld d, a
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
+	ld a, d
+	jr nz, .few_islets
+	sub 14 - 6
+	jr nc, .few_islets
+	xor a
+.few_islets
 	cp 6
 	jr nc, .no_islet
 	push hl
@@ -692,10 +939,19 @@ endr
 	cp %1111
 	jp z, .grass
 	add SKY_GRASS
+	cp SKY_GRASS + %0011
+	ret nz
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
+	jp z, .magnet_cliff
+	ld a, SKY_GRASS + %0011
 	ret
 
 .beach
 	call .GetPlace
+	ld a, [wWildGenRows + SKY_KIND]
+	and a
+	jp nz, .other_beach
 	ld e, 40
 	ld a, d
 	cp SKY_FOREST
@@ -805,6 +1061,9 @@ endr
 
 .grass
 	call .GetPlace
+	ld a, [wWildGenRows + SKY_KIND]
+	and a
+	jp nz, .other_grass
 	ld a, d
 	ld de, .Forest
 	cp SKY_FOREST
@@ -832,6 +1091,10 @@ endr
 
 .air
 	call .GetPlace
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
+	jp z, .magnet_air
+.plain_air
 	ld a, d
 	ld de, .FewClouds
 	cp SKY_CLOUDY
@@ -919,6 +1182,243 @@ endr
 	db 140, SKY_CLOUDS + 2
 	db 190, SKY_BIG
 	db 255, SKY_CLEAR
+
+.magnet_cliff
+; There are stairs in some places.
+	call .GetPlace
+	call .Hash
+	cp 100
+	ld a, MAGNET_STAIRS
+	ret c
+	ld a, SKY_GRASS + %0011
+	ret
+
+.magnet_air
+; Rock hangs from the coast above.
+	ld a, c
+	and a
+	jr z, .plain_air_kind
+	dec a
+	call .GetCorner
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	bit SKY_LAND_F, l
+	jr z, .no_left_coast
+	bit SKY_LAND_F, h
+	ld a, MAGNET_SPIKES + 2
+	ret z
+	call .Hash
+	cp 90
+	ld a, MAGNET_SPIKES
+	ret nc
+	inc a
+	ret
+.no_left_coast
+	bit SKY_LAND_F, h
+	ld a, MAGNET_SPIKES + 3
+	ret nz
+; Some small rocks float next to a coast.
+	ld a, b
+	and a
+	jr z, .plain_air_kind
+	dec b
+	ld a, c
+	call .GetCorner
+	inc b
+	ld e, [hl]
+	sky_next_row
+	ld a, [hl]
+	and e
+	bit SKY_LAND_F, a
+	jr z, .plain_air_kind
+	call .Hash
+	cp 60
+	ld a, MAGNET_FLOATING_ROCK
+	ret c
+.plain_air_kind
+	jp .plain_air
+
+.other_beach
+	call .Hash
+	cp SKY_FEATHER_HASH
+	jr c, .no_feather
+	cp SKY_ROCK_HASH
+	ld a, SKY_FEATHER
+	ret c
+	ld a, SKY_ROCK
+	ret
+.no_feather
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_JUNGLE
+	ld de, .JungleMud
+	jp z, .Find
+	ld de, .MagnetGround
+	jp .Find
+
+.other_grass
+	cp SKY_KIND_JUNGLE
+	jr z, .jungle_grass
+	ld de, .MagnetCrystals
+	call .Hash2x2
+	cp 50
+	jp c, .Find
+	ld de, .MagnetPlateau
+	jp .Find
+
+.jungle_grass
+; The largest plants have two rows of blocks, and always the same place compared to the areas.
+	push bc
+	res 0, b
+	res 0, c
+	ld e, 3
+	call .IsAllGrass
+	jr nz, .no_giant_fern
+	call .Hash
+	cp 40
+	jr nc, .no_giant_fern
+	pop bc
+	ld a, c
+	and 1
+	add a
+	ld c, a
+	ld a, b
+	and 1
+	or c
+	add JUNGLE_GIANT_FERN
+	ret
+.no_giant_fern
+	pop bc
+	push bc
+	res 0, c
+	ld e, 2
+	call .IsAllGrass
+	jr nz, .no_tree
+; the chances for the theme of the upper block
+	ld a, c
+	call .GetCorner
+	ld a, l
+	add SKY_THEME
+	ld l, a
+	ld a, [hl]
+	lb de, 96, 165
+	cp SKY_FOREST
+	jr nc, .got_chances
+	lb de, 40, 95
+	cp SKY_MEADOW
+	jr nc, .got_chances
+	lb de, 8, 40
+.got_chances
+	call .Hash
+	cp d
+	ld d, JUNGLE_TREE
+	jr c, .tree
+	cp e
+	ld d, JUNGLE_PALM
+	jr nc, .no_tree
+.tree
+	pop bc
+	ld a, c
+	and 1
+	add d
+	ret
+.no_tree
+	pop bc
+	call .GetPlace
+	ld a, c
+	add 128 ; another hash than that for the trees
+	ld c, a
+	ld a, d
+	ld de, .JungleField
+	cp SKY_FIELD
+	jp c, .Find
+	ld de, .JungleMeadow
+	cp SKY_MEADOW
+	jp c, .Find
+	ld de, .JungleReeds
+	call .Hash2x2
+	cp 64
+	jp c, .Find
+	ld de, .JungleForest
+	jp .Find
+
+.IsAllGrass:
+; Return z if there's grass at the corners from b, c on, for e columns and 3 rows. Preserves bc.
+	push bc
+	ld a, c
+	call .GetCorner
+	ld c, 3
+	ld a, 1 << SKY_GRASS_F
+.all_grass_row
+	push hl
+	ld b, e
+.all_grass_column
+	and [hl]
+	inc l
+	dec b
+	jr nz, .all_grass_column
+	pop hl
+	ld d, a
+	sky_next_row
+	ld a, d
+	dec c
+	jr nz, .all_grass_row
+	pop bc
+	xor 1 << SKY_GRASS_F
+	ret
+
+.JungleMud:
+	db 12, JUNGLE_BOULDER
+	db 46, JUNGLE_MUD_BUSHES
+	db 66, JUNGLE_STONES
+	db 255, SKY_SAND
+.JungleField:
+	db 200, JUNGLE_REEDS
+	db 220, JUNGLE_FERNS
+	db 255, SKY_GROUND
+.JungleReeds:
+	db 170, JUNGLE_REEDS
+	db 200, JUNGLE_FERNS
+	db 255, SKY_GROUND
+.JungleMeadow:
+	db 40, JUNGLE_FLOWERS
+	db 80, JUNGLE_FLOWERS + 1
+	db 105, JUNGLE_FERNS
+	db 120, JUNGLE_SPROUTS
+	db 130, JUNGLE_SMALL_PALM
+	db 255, SKY_GROUND
+.JungleForest:
+	db 26, JUNGLE_BIG_BUSH
+	db 66, JUNGLE_FERNS
+	db 86, JUNGLE_BUSHES
+	db 104, JUNGLE_SMALL_PALM
+	db 128, JUNGLE_SPROUTS
+	db 140, JUNGLE_LOG
+	db 152, JUNGLE_FLOWERS
+	db 172, JUNGLE_FLOWERS + 1
+	db 255, SKY_GROUND
+.MagnetGround:
+	db 14, MAGNET_BOULDER
+	db 22, MAGNET_PILLAR
+	db 34, MAGNET_FEW_CRYSTALS
+	db 46, MAGNET_CRACKS
+	db 66, MAGNET_DRY_CRACKS
+	db 255, SKY_SAND
+.MagnetPlateau:
+	db 14, MAGNET_BOULDER
+	db 30, MAGNET_PILLAR
+	db 42, MAGNET_BOULDER_AND_STUMP
+	db 72, MAGNET_FEW_CRYSTALS
+	db 86, MAGNET_CRACKS
+	db 104, MAGNET_DRY_CRACKS
+	db 112, MAGNET_CRYSTAL_FIELD
+	db 255, SKY_GROUND
+.MagnetCrystals:
+	db 120, MAGNET_CRYSTALS
+	db 180, MAGNET_CRYSTAL_FIELD
+	db 215, MAGNET_FEW_CRYSTALS
+	db 255, SKY_GROUND
+
 
 .ClearSky:
 ; Remove the land around the pavilion.
@@ -1379,6 +1879,124 @@ endr
 	pop bc
 	ret
 
+WildGetSkyKind::
+; Return the SKY_KIND_* of the islands in the current area in c.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	call WildGetSkyRegion
+	call WildGetSkyRegionKind
+	ld c, a
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildGetSkyRegion:
+; Return the 64x64 blocks that the current area is in in d, e.
+	assert BANK(wWildPage) == BANK(wWildSeed) && BANK(wWildOriginX) == BANK(wWildSeed)
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	ld a, [wWildPage]
+	ld b, a
+	ld a, [wWildOriginX]
+	call .Get
+	ld d, a
+	ld a, [wWildOriginY]
+	call .Get
+	ld e, a
+	ret
+
+.Get:
+	rr b
+	rra
+	rlca
+	rlca
+	rlca
+	and %111
+	ret
+
+WildGetSkyRegionKind:
+; Return the SKY_KIND_* of region d, e in a. Preserves all other registers.
+	push hl
+	push bc
+; The pavilion's tileset fits only the normal islands.
+	ld a, [wWildSeed + 1]
+	xor SKY_SEED
+	and $f0
+	add SKY_PAVILION_AREA_X
+	ld b, d
+	call .IsNextToPavilion
+	jr nz, .not_normal
+	ld a, [wWildSeed + 3]
+	xor SKY_SEED
+	and $f0
+	add SKY_PAVILION_AREA_Y
+	ld b, e
+	call .IsNextToPavilion
+	ld a, SKY_KIND_NORMAL
+	jr z, .done
+.not_normal
+	ld a, e
+	and %111
+	add a
+	add a
+	add a
+	ld b, a
+	ld a, d
+	and %111
+	or b
+	ld hl, wWildSeed
+	xor [hl]
+	ld b, a
+	ld a, [wWildSeed + 2]
+	ld c, a
+	ld h, HIGH(WildSkyPermutation)
+	ld l, b
+	ld a, [hl]
+	xor c
+	ld l, a
+	ld a, [wWildSeed + 1]
+	xor [hl]
+	ld l, a
+	ld a, [hl]
+	cp 76
+	ld b, SKY_KIND_JUNGLE
+	jr c, .got_kind
+	cp 76 * 2
+	ld b, SKY_KIND_MAGNET
+	jr c, .got_kind
+	ld b, SKY_KIND_NORMAL
+.got_kind
+	ld a, b
+.done
+	pop bc
+	pop hl
+	ret
+
+.IsNextToPavilion:
+; Return z if region b has one of the pavilion's areas, of which the first one is at a, or is next to one.
+	ld c, a
+	swap a
+	and $f
+	bit 7, c ; the page
+	jr z, .got_area
+	add 16
+.got_area
+	ld c, a
+	dec a
+	call .IsArea
+	ret z
+	ld a, c
+	add 2
+.IsArea:
+	and 32 - 1 ; areas in a row of the world
+	srl a
+	srl a
+	xor b
+	and %111
+	ret
+
+
 WildIsPavilionHere::
 ; Return z if the pavilion is less than 128 blocks away from block b, c on page e, and its offset in
 ; d, e. Otherwise, it only looks like that from the coordinates' lower bytes. This is called from any
@@ -1811,8 +2429,8 @@ WildSkyInput::
 	ld b, 0
 	add hl, bc
 	ld a, [wMapTileset]
-	cp TILESET_WILDS_SKY
-	jp nz, .no
+	cp TILESET_WILDS_PAVILION
+	jp z, .no
 	ld a, [hl]
 	sub SKY_FALLS + 4
 	cp 2
@@ -2267,6 +2885,13 @@ WildSkyChooseMon::
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
 	jr z, .got_mons
+	call WildGetSkyKind
+	ld a, c
+	ld hl, .JungleMons
+	cp SKY_KIND_JUNGLE
+	jr z, .got_mons
+	ld hl, .MagnetMons
+	jr nc, .got_mons
 	ld hl, .NightMons
 	ld a, [wTimeOfDay]
 	cp NITE_F
@@ -2321,6 +2946,34 @@ ENDM
 	sky_mon DRATINI,   20
 	sky_mon CLEFAIRY,  60
 	sky_mon DRAGONITE, 2
+	assert sky_mon_total == 256
+.JungleMons:
+	DEF sky_mon_total = 0
+	sky_mon AIPOM,     40
+	sky_mon EXEGGCUTE, 32
+	sky_mon TANGELA,   28
+	sky_mon YANMA,     30
+	sky_mon BELLSPROUT, 26
+	sky_mon PARAS,     18
+	sky_mon NATU,      24
+	sky_mon HERACROSS, 12
+	sky_mon PINSIR,    10
+	sky_mon SCYTHER,   10
+	sky_mon EXEGGUTOR, 10
+	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
+.MagnetMons:
+	DEF sky_mon_total = 0
+	sky_mon MAGNEMITE, 74
+	sky_mon MAGNETON,  24
+	sky_mon VOLTORB,   36
+	sky_mon ELECTRODE, 12
+	sky_mon GEODUDE,   30
+	sky_mon GRAVELER,  14
+	sky_mon CLEFAIRY,  30
+	sky_mon PORYGON,   6
+	sky_mon SKARMORY,  14
+	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
 .GrottoMons:
 	DEF sky_mon_total = 0
