@@ -150,6 +150,12 @@ WildPrepareBuilds::
 	res WILD_BUILD_FAILED_F, [hl]
 	xor a
 	ld [wWildDoorCount], a
+	ld a, BANK(wWildLampCount)
+	ldh [rWBK], a
+	xor a
+	ld [wWildLampCount], a
+	inc a
+	ldh [rWBK], a
 	ld a, [wWildOriginX]
 	sub MAP_CONNECTION_PADDING_WIDTH + 1
 	ld [wWildGenX], a
@@ -219,6 +225,11 @@ WildPrepareBuilds::
 	cp BUILD_GARDEN
 	call z, .AddCrop
 	ld a, c
+	cp BUILD_LAMP
+	jr nz, .no_lamp
+	farcall WildAddLamp
+.no_lamp
+	ld a, c
 	cp FIRST_BUILD_PART + BUILD_DOOR - BUILD_ROOF
 	call nc, .AddDoor
 	call WildSetGridCell
@@ -253,6 +264,9 @@ WildPrepareBuilds::
 	farcall WildClearHarvestBlock
 	pop de
 	pop bc
+	ld a, c
+	cp BUILD_LAMP
+	call z, .AddFence
 	ld a, c
 	cp BUILD_GATE + 1
 	call c, .AddFence
@@ -289,7 +303,7 @@ WildPrepareBuilds::
 	ret
 
 .AddFence:
-; Return in c the skin for fence or gate c in block d, e of the world, and count what's below it.
+; Return in c the skin for fence, gate or lamp c in block d, e of the world, and count what's below it.
 	push bc
 	farcall WildGetHarvestBlock
 	pop bc
@@ -299,10 +313,18 @@ WildPrepareBuilds::
 	ld a, d
 	and a
 	jr z, .got_art
+	ld a, c
+	cp BUILD_LAMP
+	ld a, d
+	jr z, .lamp
 	dec a
 	add a
 	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS
 	add c
+	jr .got_fence_skin
+.lamp
+	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 2
+.got_fence_skin
 	ld c, a
 .got_art
 	ld d, 0
@@ -763,6 +785,8 @@ WildRemovePiece:
 
 WildRedrawBuilds::
 	farcall WildRedrawMap
+	call WildIsInHouse
+	jr c, WildLoadBuildCursor ; rooms have palettes of their own
 	farcall WildReloadPals
 	; fallthrough
 
@@ -1049,6 +1073,7 @@ WildBuildMenu:
 	db BUILD_STONE_PATH
 	db BUILD_WOOD_FLOOR
 	db BUILD_GARDEN
+	db BUILD_LAMP
 .OutsideEnd
 
 .Inside:
@@ -1206,6 +1231,13 @@ endr
 	li "LINK MACHINE"
 	li "BOOKSHELF"
 	li "TV"
+	li "FRIDGE"
+	li "RED RUG"
+	li "BLUE RUG"
+	li "GREEN RUG"
+	li "PLANT"
+	li "CACTUS"
+	li "FLOWERS"
 	li "REMOVE"
 	li "REMOVE HOUSE"
 	assert_list_length NUM_BUILD_ITEMS
@@ -1236,6 +1268,13 @@ WildBuildCosts:
 	db  3,  9 ; BUILD_LINK_MACHINE
 	db  8,  0 ; BUILD_BOOKSHELF
 	db  3,  5 ; BUILD_TV
+	db  1,  6 ; BUILD_FRIDGE
+	db  1,  0 ; BUILD_RED_RUG
+	db  1,  0 ; BUILD_BLUE_RUG
+	db  1,  0 ; BUILD_GREEN_RUG
+	db  2,  1 ; BUILD_PLANT
+	db  2,  1 ; BUILD_CACTUS
+	db  2,  0 ; BUILD_FLOWERS
 	db  0,  0 ; BUILD_REMOVE
 	db  0,  0 ; BUILD_REMOVE_HOUSE
 	assert_table_length NUM_BUILD_ITEMS

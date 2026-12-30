@@ -233,11 +233,11 @@ WildGetLightPlace:
 	ret
 
 WildGetLightObject:
-; Fill the entry at hl in wWildLightObjects for visible Pokemon c, the player or the campfire.
+; Fill the entry at hl in wWildLightObjects for visible Pokemon c, the player, the campfire or a lamp.
 	push hl
 	ld a, c
 	cp NUM_WILD_MONS + 1
-	jr z, .campfire
+	jr nc, .campfire
 	cp NUM_WILD_MONS
 	jr nz, .mon
 ; Someone in the party may be using FLASH.

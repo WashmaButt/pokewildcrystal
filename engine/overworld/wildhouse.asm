@@ -1419,6 +1419,9 @@ WildIsRoomStuck::
 	jr z, .no
 	cp ROOM_STOOL
 	jr z, .no
+	sub FIRST_ROOM_RUG
+	cp NUM_ROOM_RUGS
+	jr c, .no
 	xor a
 	ld [wWildDungeonType], a
 	scf
@@ -1504,7 +1507,11 @@ WildUseBedSpawn::
 ; There may be something else there by now.
 	call WildGetRoomCell
 	cp ROOM_FLOOR
-	jp nz, WildGoToRoomDoor
+	jr z, .got_place
+	sub FIRST_ROOM_RUG
+	cp NUM_ROOM_RUGS
+	jp nc, WildGoToRoomDoor
+.got_place
 	ld a, d
 	ld [wXCoord], a
 	ld a, e
@@ -1532,6 +1539,16 @@ WildRoomCells:
 	db $08, $09, $3a, $3b, COLL_WALL ; ROOM_BOOKSHELF_4
 	db $11, $11, $06, $07, COLL_WALL ; ROOM_TV_1
 	db $16, $17, $08, $09, COLL_WALL ; ROOM_TV_2
+	db $11, $11, $0a, $0b, COLL_WALL ; ROOM_FRIDGE_1
+	db $1a, $1b, $2a, $2b, COLL_WALL ; ROOM_FRIDGE_2
+	db $84, $84, $84, $84, COLL_FLOOR ; ROOM_RED_RUG
+	db $85, $85, $85, $85, COLL_FLOOR ; ROOM_BLUE_RUG
+	db $86, $86, $86, $86, COLL_FLOOR ; ROOM_GREEN_RUG
+	db $01, $01, $87, $88, COLL_WALL ; ROOM_PLANT_1
+	db $89, $8a, $8b, $8c, COLL_WALL ; ROOM_PLANT_2
+	db $01, $01, $8d, $8e, COLL_WALL ; ROOM_CACTUS_1
+	db $8f, $90, $8b, $8c, COLL_WALL ; ROOM_CACTUS_2
+	db $91, $92, $93, $94, COLL_WALL ; ROOM_FLOWERS
 	db $44, $44, $44, $44, COLL_WALL ; ROOM_NOTHING
 	db $11, $11, $11, $11, COLL_WALL ; ROOM_WALL
 	db $2c, $2d, $11, $11, COLL_WALL ; ROOM_WINDOW
@@ -1549,6 +1566,13 @@ WildFurniture:
 	db ROOM_LINK,        1, 1, 0 ; BUILD_LINK_MACHINE
 	db ROOM_BOOKSHELF_1, 2, 2, FURNITURE_AT_WALL ; BUILD_BOOKSHELF
 	db ROOM_TV_1,        1, 2, FURNITURE_AT_WALL ; BUILD_TV
+	db ROOM_FRIDGE_1,    1, 2, FURNITURE_AT_WALL ; BUILD_FRIDGE
+	db ROOM_RED_RUG,     1, 1, 0 ; BUILD_RED_RUG
+	db ROOM_BLUE_RUG,    1, 1, 0 ; BUILD_BLUE_RUG
+	db ROOM_GREEN_RUG,   1, 1, 0 ; BUILD_GREEN_RUG
+	db ROOM_PLANT_1,     1, 2, 0 ; BUILD_PLANT
+	db ROOM_CACTUS_1,    1, 2, 0 ; BUILD_CACTUS
+	db ROOM_FLOWERS,     1, 1, 0 ; BUILD_FLOWERS
 	assert_table_length NUM_FURNITURE
 
 WildGetFurnitureEntry:

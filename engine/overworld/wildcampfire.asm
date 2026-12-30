@@ -276,9 +276,26 @@ WildGetCampfireOnScreen:
 
 WildGetCampfireTile::
 ; Return the tile in the middle of the campfire on the background map, d, e. Return carry if
-; it's near the screen.
+; it's near the screen. If there's no campfire or c is the last light, use one of the lamps.
+	push bc
 	call WildGetCampfireOnScreen
+	pop bc
+	ld b, WILD_LAMP_NEAREST
+	jr c, .campfire
+	ld b, WILD_LAMP_LAST
+	ld a, c
+	cp NUM_WILD_LIGHTS - 1
+	jr nz, .lamp
+	ld b, WILD_LAMP_FIRST
+	jr .lamp
+.campfire
+	ld a, c
+	cp NUM_WILD_LIGHTS - 1
+	jr nz, .got_cell
+.lamp
+	farcall WildGetLampOnScreen
 	ret nc
+.got_cell
 	ld hl, wBGMapAnchor
 	ld a, [hli]
 	ld h, [hl]

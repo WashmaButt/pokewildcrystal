@@ -602,7 +602,12 @@ INCLUDE "engine/overworld/wildhouse.asm"
 SECTION "Wild Pens", ROMX
 
 INCLUDE "engine/overworld/wildpen.asm"
+
+
+SECTION "Wild Garden", ROMX
+
 INCLUDE "engine/overworld/wildgarden.asm"
+INCLUDE "engine/overworld/wildlamp.asm"
 
 
 SECTION "Wild Light Palettes", ROMX

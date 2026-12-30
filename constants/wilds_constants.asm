@@ -203,11 +203,17 @@ DEF GLOWS_AT_NIGHT_F EQU 7
 DEF GLOWS_AT_NIGHT  EQU 1 << GLOWS_AT_NIGHT_F
 
 ; light at night (see engine/overworld/wildlight.asm)
-DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 2 ; the last ones are the player's mount and the campfire
+DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 3 ; the last ones are the player's mount, the campfire or a lamp, and a lamp
 DEF NUM_WILD_LIGHT_LEVELS EQU 3
 DEF WILD_LIGHT_WIDTH      EQU 8 ; tiles
 DEF WILD_LIGHT_HEIGHT     EQU 7
 ; wWildLightObjects: flags, column and row on the background map
+DEF MAX_WILD_LAMPS EQU 8 ; in wWildLamps
+; which one of the nearest two lamps to use: they don't swap lights when the player comes closer to the other
+	const_def
+	const WILD_LAMP_FIRST   ; 0: in the list
+	const WILD_LAMP_LAST    ; 1
+	const WILD_LAMP_NEAREST ; 2: there's only one light left for them
 DEF WILD_LIGHT_OBJECT_LENGTH EQU 3
 DEF WILD_LIGHT_OBJECT_F      EQU 0 ; there's someone
 DEF WILD_LIGHT_GLOWS_F       EQU 7
@@ -393,6 +399,13 @@ DEF FIRST_BUILD_FURNITURE EQU const_value
 	const BUILD_LINK_MACHINE
 	const BUILD_BOOKSHELF
 	const BUILD_TV
+	const BUILD_FRIDGE
+	const BUILD_RED_RUG
+	const BUILD_BLUE_RUG
+	const BUILD_GREEN_RUG
+	const BUILD_PLANT
+	const BUILD_CACTUS
+	const BUILD_FLOWERS
 DEF NUM_FURNITURE   EQU const_value - FIRST_BUILD_FURNITURE
 	assert NUM_FURNITURE < 1 << 4
 ; only for wWildBuildPiece: these take things back
@@ -467,6 +480,8 @@ DEF HOUSE_STYLE_SKINS EQU 3 ; roof, wall, and one for window and door
 ; looks of cells in the keys of WildFindBuildCopy, other than BUILD_*
 DEF BUILD_LOOK_FENCE EQU $40 ; + FENCE_ART_* << 4 + mask of the neighbors
 DEF BUILD_LOOK_GATE  EQU BUILD_LOOK_FENCE + NUM_FENCE_ARTS << 4 ; + FENCE_ART_* << 1, + 1 if the fence goes up and down
+DEF BUILD_LOOK_LAMP  EQU $78 ; + FENCE_ART_* << 1
+	assert BUILD_LOOK_LAMP >= BUILD_LOOK_GATE + NUM_FENCE_ARTS * 2 && BUILD_LOOK_LAMP + NUM_FENCE_ARTS * 2 <= $80
 DEF BUILD_LOOK_HOUSE EQU $80 ; + style * NUM_HOUSE_LOOKS + one of these:
 DEF HOUSE_LOOK_ROOF   EQU 0  ; + mask
 DEF HOUSE_LOOK_WALL   EQU 16 ; + mask
@@ -495,19 +510,31 @@ DEF BUILD_GATE_F EQU B_OAM_PAL1
 	const ROOM_BOOKSHELF_4 ; 14
 	const ROOM_TV_1        ; 15
 	const ROOM_TV_2        ; 16
+	const ROOM_FRIDGE_1    ; 17
+	const ROOM_FRIDGE_2    ; 18
+DEF FIRST_ROOM_RUG EQU const_value
+	const ROOM_RED_RUG     ; 19
+	const ROOM_BLUE_RUG    ; 20
+	const ROOM_GREEN_RUG   ; 21
+DEF NUM_ROOM_RUGS EQU const_value - FIRST_ROOM_RUG
+	const ROOM_PLANT_1     ; 22
+	const ROOM_PLANT_2     ; 23
+	const ROOM_CACTUS_1    ; 24
+	const ROOM_CACTUS_2    ; 25
+	const ROOM_FLOWERS     ; 26
 ; the room itself
-	const ROOM_NOTHING     ; 17
-	const ROOM_WALL        ; 18
-	const ROOM_WINDOW      ; 19
-	const ROOM_FLOOR       ; 20
-	const ROOM_MAT         ; 21
+	const ROOM_NOTHING     ; 27
+	const ROOM_WALL        ; 28
+	const ROOM_WINDOW      ; 29
+	const ROOM_FLOOR       ; 30
+	const ROOM_MAT         ; 31
 DEF NUM_ROOM_CELLS EQU const_value - 1
 
 ; flags in WildFurniture
 	const_def
 	shift_const FURNITURE_AT_WALL
 
-DEF NUM_BUILD_SKINS EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 2 ; more fences and gates
+DEF NUM_BUILD_SKINS EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 3 ; more fences and gates, then more lamps
 ; pieces of the area in wWildBuildGrid: a byte for each cell, 64 per row
 DEF WILD_BUILD_GRID_WIDTH EQU 64
 DEF WILD_BUILD_GRID_HEIGHT EQU (WILDS_BUFFER_SIZE + 2) * 2 - 1 ; there's no room for the last row, which nothing needs

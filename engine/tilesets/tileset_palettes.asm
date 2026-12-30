@@ -8,6 +8,8 @@ LoadSpecialMapPalette:
 	jr z, .ice_path
 	cp TILESET_HOUSE
 	jr z, .house
+	cp TILESET_PLAYERS_HOUSE
+	jr z, .players_house
 	cp TILESET_RADIO_TOWER
 	jr z, .radio_tower
 	cp TILESET_MANSION
@@ -51,6 +53,12 @@ LoadSpecialMapPalette:
 
 .house
 	call LoadHousePalette
+	scf
+	ret
+
+.players_house
+	ld hl, PlayersHousePalette
+	call LoadHousePalette.got_palette
 	scf
 	ret
 
@@ -175,15 +183,19 @@ IcePathPalette:
 INCLUDE "gfx/tilesets/ice_path.pal"
 
 LoadHousePalette:
+	ld hl, HousePalette
+.got_palette
 	ld a, BANK(wBGPals1)
 	ld de, wBGPals1
-	ld hl, HousePalette
 	ld bc, 8 palettes
 	call FarCopyWRAM
 	ret
 
 HousePalette:
 INCLUDE "gfx/tilesets/house.pal"
+
+PlayersHousePalette:
+INCLUDE "gfx/tilesets/players_house.pal"
 
 LoadRadioTowerPalette:
 	ld a, BANK(wBGPals1)

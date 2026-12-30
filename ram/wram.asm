@@ -909,7 +909,6 @@ SECTION "Wild Light Objects", WRAM0
 
 ; the visible Pokemon and the player (see engine/overworld/wildlight.asm)
 wWildLightObjects:: ds NUM_WILD_LIGHTS * WILD_LIGHT_OBJECT_LENGTH
-wWildLitObjects:: db ; a bit for each if they're in the light
 wWildLightPlace:: dw ; coordinates of the player
 wWildLightAnchor:: dw ; copy of wBGMapAnchor
 wWildLightScreenX:: db ; its column and row
@@ -929,11 +928,25 @@ wWildHomeY:: db
 wWildHomeFlags:: db
 wWildHomeDay:: db
 
-wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
-
 ; the building mode (see engine/overworld/wildbuild.asm)
 wWildBuildPiece:: db ; BUILD_* that the player is placing, or 0
 wWildBuildFlags:: db ; WILD_BUILD_*_F
+
+
+; single bytes, for the gaps between other sections
+
+SECTION "Wild Lit Objects", WRAM0
+
+wWildLitObjects:: db ; a bit for each if they're in the light
+
+
+SECTION "Wild New Beast", WRAM0
+
+wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
+
+
+SECTION "Wild Build Copies", WRAM0
+
 wWildBuildNumCopies:: db ; skins made for pieces
 
 
@@ -4199,6 +4212,11 @@ SECTION UNION "Mobile RAM", WRAMX
 wWildLitTiles:: ds TILEMAP_AREA ; how many lights shine on it
 
 
+SECTION "Wild Lamps", WRAMX ; in the gap before the next section
+
+wWildLamps:: ds MAX_WILD_LAMPS * 2 ; column and row of the cell in the area
+
+
 SECTION "Wild Light", WRAMX, ALIGN[5]
 
 wWildLightState::
@@ -4217,6 +4235,8 @@ wWildNextLight:: db ; index of the last one that moved
 wWildLightLastScreenX:: db ; wWildLightScreenX and Y before the player's last step
 wWildLightLastScreenY:: db
 wWildLightStateEnd::
+wWildLampCount:: db
+wWildNearLamps:: ds 2 * 2 ; place in wWildLamps and distance of the nearest two lamps
 
 
 SECTION UNION "Mobile RAM", WRAMX

@@ -241,9 +241,11 @@ WildShowBuilds:
 ; Write the look of the cell at hl to de.
 	ld a, [hl]
 	cp FIRST_BUILD_PART
-	jr nc, .HousePart
+	jp nc, .HousePart
 	cp BUILD_GATE
 	jr z, .gate
+	cp BUILD_LAMP
+	jr z, .lamp
 	cp BUILD_FENCE
 	jr nz, .got_look
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
@@ -283,6 +285,12 @@ WildShowBuilds:
 	ld [de], a
 	inc e
 	ret
+
+.lamp
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
+	add a
+	add BUILD_LOOK_LAMP
+	jr .got_look
 
 .gate:
 ; It belongs to a fence that goes up and down if there's one above or below, but none on the sides.
@@ -585,6 +593,16 @@ WildAddBuildCopy:
 	ld e, a
 	cp BUILD_LOOK_FENCE
 	jr c, .got_kind
+	cp BUILD_LOOK_LAMP
+	jr c, .fence_look
+	ld e, BUILD_LAMP
+	sub BUILD_LOOK_LAMP
+	srl a
+	jr z, .got_kind
+	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 2
+	ld e, a
+	jr .solid
+.fence_look
 ; e = BUILD_FENCE or BUILD_GATE, a = FENCE_ART_*
 	cp BUILD_LOOK_GATE
 	jr nc, .gate_look
