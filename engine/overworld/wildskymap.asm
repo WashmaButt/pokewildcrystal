@@ -13,10 +13,13 @@
 
 ; palettes (see WildSkyMapPals)
 DEF SKY_MAP_PLAIN   EQU 0
-DEF SKY_MAP_FOREST  EQU 1
+DEF SKY_MAP_JUNGLE  EQU 1
 DEF SKY_MAP_MEADOW  EQU 3
 DEF SKY_MAP_ONLY_AIR EQU 5 ; the color of lakes is white
-DEF SKY_MAP_FIELD   EQU 6
+DEF SKY_MAP_MAGNET  EQU 6
+
+; There's only air this close to where different kinds of islands meet (see .SeparateKinds).
+DEF SKY_MAP_GAP EQU 8
 
 DEF WILDS_SKY_MAP_POINTS EQU 5 * 5
 
@@ -66,6 +69,7 @@ WildDrawSkyMapTile::
 	ld a, b
 	and 1 << WILD_SKY_OPEN_F
 	ld [wWildSkyMapOpen], a
+	call .FindKinds
 
 ; d, e = point of the noise, which are 8 blocks apart
 	assert SKY_OFFSET_X == 8
@@ -283,16 +287,21 @@ WildDrawSkyMapTile::
 	pop bc
 	dec b
 	jr nz, .only_air
-	ld c, SKY_MAP_FOREST
-	cp SKY_FOREST
-	ret nc
+	ld b, a
+	ld a, [wWildSkyMapKind]
+	ld c, SKY_MAP_JUNGLE
+	cp SKY_KIND_JUNGLE
+	ret z
+	ld c, SKY_MAP_MAGNET
+	cp SKY_KIND_MAGNET
+	ret z
+	ld a, b
 	ld c, SKY_MAP_PLAIN
 	cp SKY_MEADOW
 	ret nc
-	ld c, SKY_MAP_MEADOW
 	cp SKY_FIELD
-	ret nc
-	ld c, SKY_MAP_FIELD
+	ret c
+	ld c, SKY_MAP_MEADOW
 	ret
 
 .only_air
@@ -440,6 +449,76 @@ WildDrawSkyMapTile::
 	jr nz, .pixel_loop
 	ret
 
+.FindKinds:
+; The tile is in one region of 64x64 blocks. Find which one, and the closest ones around.
+	ld a, [wWildGenX]
+	ld d, a
+	ld a, [wWildGenY]
+	ld e, a
+	ld a, [wWildMapWorldView]
+	and a
+	jr nz, .got_pair
+	srl d
+	srl d
+	srl e
+	srl e
+.got_pair
+	ld b, -1
+	srl d
+	jr nc, .got_column
+	ld b, 1
+.got_column
+	ld c, -1
+	srl e
+	jr nc, .got_row
+	ld c, 1
+.got_row
+	farcall WildGetSkyMapKind
+	ld a, b
+	ld [wWildSkyMapKind], a
+	ld a, c
+	ld [wWildSkyMapGaps], a
+	ret
+
+.IsGap:
+; Return carry if there's only air at wWildSkyMapX, wWildSkyMapY because other islands are close.
+; Preserves bc.
+	ld a, [wWildSkyMapGaps]
+	and a
+	ret z
+	ld e, a
+	ld d, 0
+	ld a, [wWildSkyMapX]
+	add SKY_OFFSET_X
+	call .IsNearBorder
+	rl d
+	ld a, [wWildSkyMapY]
+	add SKY_OFFSET_Y
+	call .IsNearBorder
+	rl d
+; d = 1: near a row, 2: near a column, 3: near both
+	ld a, d
+	and a
+	ret z
+	cp 3
+	jr z, .corner
+	xor %11 ; bit 0 for the column, 1 for the row
+	and e
+	ret z
+	scf
+	ret
+.corner
+	bit 2, e
+	ret z ; no carry
+	scf
+	ret
+
+.IsNearBorder:
+	add SKY_MAP_GAP - 1
+	and 4 * WILDS_AREA_SIZE - 1
+	cp 2 * SKY_MAP_GAP - 1
+	ret
+
 .PrepareQuarter:
 ; Set the first block for .GetColor, and see if the pavilion is near. Preserves de.
 	ld a, d
@@ -520,6 +599,8 @@ WildDrawSkyMapTile::
 	ret
 
 .not_pavilion
+	call .IsGap
+	jr c, .air
 	ld a, [bc]
 	cp SKY_LAND_LEVEL
 	jr c, .low

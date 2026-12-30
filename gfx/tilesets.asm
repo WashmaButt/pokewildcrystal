@@ -157,15 +157,6 @@ INCBIN "data/tilesets/wilds_ug_lava_metatiles.bin"
 TilesetWildsUgLavaColl::
 INCLUDE "data/tilesets/wilds_ug_lava_collision.asm"
 
-TilesetWildsUgJungleGFX::
-INCBIN "gfx/tilesets/wilds_ug_jungle.2bpp.lz"
-
-TilesetWildsUgJungleMeta::
-INCBIN "data/tilesets/wilds_ug_jungle_metatiles.bin"
-
-TilesetWildsUgJungleColl::
-INCLUDE "data/tilesets/wilds_ug_jungle_collision.asm"
-
 
 SECTION "Tileset Data 12", ROMX
 
@@ -196,6 +187,18 @@ INCBIN "data/tilesets/wilds_ug_crystal_metatiles.bin"
 TilesetWildsUgCrystalColl::
 INCLUDE "data/tilesets/wilds_ug_crystal_collision.asm"
 
+
+SECTION "Tileset Data 13", ROMX
+
+TilesetWildsUgJungleGFX::
+INCBIN "gfx/tilesets/wilds_ug_jungle.2bpp.lz"
+
+TilesetWildsUgJungleMeta::
+INCBIN "data/tilesets/wilds_ug_jungle_metatiles.bin"
+
+TilesetWildsUgJungleColl::
+INCLUDE "data/tilesets/wilds_ug_jungle_collision.asm"
+
 TilesetWildsUgSwampGFX::
 INCBIN "gfx/tilesets/wilds_ug_swamp.2bpp.lz"
 
@@ -204,9 +207,6 @@ INCBIN "data/tilesets/wilds_ug_swamp_metatiles.bin"
 
 TilesetWildsUgSwampColl::
 INCLUDE "data/tilesets/wilds_ug_swamp_collision.asm"
-
-
-SECTION "Tileset Data 13", ROMX
 
 TilesetWildsUgPrimalGFX::
 INCBIN "gfx/tilesets/wilds_ug_primal.2bpp.lz"

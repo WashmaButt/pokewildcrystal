@@ -986,7 +986,7 @@ wWildMonNewMovement:: db
 wWildNextMount:: db ; species
 NEXTU
 ; tiles of the wilds, once the blocks are done (see engine/tilesets/wilds_tiles.asm)
-wWildPlainSkins:: db ; without variants?
+wWildPlainSkins:: db ; WILDS_* constant
 wWildNextSkin:: db
 wWildSkinsRemoved:: db
 wWildSkin:: db
@@ -1074,6 +1074,7 @@ wUndergroundCellX:: db
 wUndergroundCellY:: db
 wUndergroundPoolLevel:: db
 wUndergroundGrassLevel:: db
+wUndergroundLightLevel:: db
 wUndergroundFlipped:: db
 ; two blobs: x, distance of the current row, size
 wUndergroundBlob1X:: db
@@ -1118,7 +1119,8 @@ wWildNextVariables:: ds wUnusedMapBufferEnd - wUnusedMapBuffer
 wWildNextUndergroundVariables:: ds wUndergroundVariablesEnd - wUndergroundVariables
 wWildNextStack:: ds 192
 wWildNextStackBottom::
-	assert wWildNextStackBottom <= wOverworldMapBlocksEnd
+wWildSkinBuffer:: ds WILDS_SKIN_SIZE ; a skin from another bank (see WildGetSkinAddress)
+	assert @ <= wOverworldMapBlocksEnd
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -3993,6 +3995,8 @@ wWildSkyMapOpen:: db ; nonzero if the pavilion isn't hidden
 wWildSkyMapPavilion:: db ; nonzero if it's near the quarter
 wWildSkyMapPoints:: ds 5 * 5 * 2 ; for the world view: elevation, lakes
 	assert HIGH(wWildSkyMapPoints + 5 * 5 * 2 - 1) == HIGH(wWildMapElevation)
+wWildSkyMapKind:: db ; SKY_KIND_* of the islands
+wWildSkyMapGaps:: db ; where there are other kinds (see WildGetSkyMapKind)
 NEXTU
 wWildMonGFX:: ds 2 * 12 tiles
 ENDU

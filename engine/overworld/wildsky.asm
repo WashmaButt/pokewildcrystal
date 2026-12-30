@@ -2468,6 +2468,52 @@ WildGetSkyRegion:
 	and %111
 	ret
 
+WildGetSkyMapKind::
+; For the map: return the SKY_KIND_* of region d, e in b. Return in c if there are other kinds in the
+; regions b columns or c rows away: bit 0 if so for the column, 1 for the row, 2 for any of them.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSeed)
+	ldh [rWBK], a
+	push de
+	push bc
+	call WildGetSkyRegionKind
+	ld h, a
+	ld l, 0
+	ld a, d
+	add b
+	ld d, a
+	call WildGetSkyRegionKind
+	cp h
+	jr z, .same_column
+	set 0, l
+	set 2, l
+.same_column
+	ld a, e
+	add c
+	ld e, a
+	call WildGetSkyRegionKind
+	cp h
+	jr z, .same_corner
+	set 2, l
+.same_corner
+	ld a, d
+	sub b
+	ld d, a
+	call WildGetSkyRegionKind
+	cp h
+	jr z, .same_row
+	set 1, l
+	set 2, l
+.same_row
+	pop bc
+	pop de
+	ld b, h
+	ld c, l
+	pop af
+	ldh [rWBK], a
+	ret
+
 WildGetSkyRegionKind:
 ; Return the SKY_KIND_* of region d, e in a. Preserves all other registers.
 	push hl
