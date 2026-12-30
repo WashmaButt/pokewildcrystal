@@ -16,6 +16,12 @@ WildInitWorld::
 	ld [wMapGroup], a
 	ld a, MAP_WILDS_CAMP
 	ld [wMapNumber], a
+; A game from an older version may have been saved in a cave, in the sky or on the sea floor. No area there
+; would do for a camp.
+	xor a ; also PLAYER_NORMAL
+	ld [wWildDungeonFloor], a
+	ld [wWildSky], a
+	ld [wPlayerState], a
 .try
 	ld hl, wWildSeed
 	ld b, 4
