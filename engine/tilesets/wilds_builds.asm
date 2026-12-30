@@ -145,6 +145,15 @@ WildGetFenceGround::
 	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
 
+WildGetPlantGround::
+; Turn the FENCE_ART_* in d from WildGetFenceGround into the one for the shrubs and trees of a garden.
+; These have the palette of the ground, and that of the deep forest looks like the savanna's.
+	ld a, e
+	cp WILD_FENCE_DEEP_FOREST
+	ret nz
+	ld d, FENCE_ART_GROUND_1
+	ret
+
 WildShowBuilds:
 ; Make the skins for the blocks with pieces. The other skins and all tiles have been loaded.
 	ld a, [wWildBuildFlags]
@@ -208,6 +217,9 @@ WildShowBuilds:
 	call WildGetFenceGround
 	ld a, d
 	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH], a ; for .GetLook
+	call WildGetPlantGround
+	ld a, d
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a ; for plants
 	pop de
 	pop hl
 	ld a, [de]
@@ -246,6 +258,9 @@ WildShowBuilds:
 	jr z, .gate
 	cp BUILD_LAMP
 	jr z, .lamp
+	cp BUILD_GARDEN
+	jr nc, .garden
+	assert BUILD_SPROUTS == BUILD_GARDEN + 1 && BUILD_BERRY_BUSH == BUILD_GARDEN + 2 && BUILD_LAMP == BUILD_GARDEN + 3
 	cp BUILD_FENCE
 	jr nz, .got_look
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
@@ -290,6 +305,24 @@ WildShowBuilds:
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
 	add a
 	add BUILD_LOOK_LAMP
+	jr .got_look
+
+.garden
+	ld b, a
+	cp BUILD_GARDEN
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
+	jr z, .got_ground
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1]
+.got_ground
+	and a
+	assert FENCE_ART_GROUND_0 == 0
+	ld c, a
+	ld a, b
+	jr z, .got_look
+	add BUILD_LOOK_GARDEN - BUILD_GARDEN - 3
+	add c
+	add c
+	add c
 	jr .got_look
 
 .gate:
@@ -591,8 +624,10 @@ WildAddBuildCopy:
 	push de
 	ld d, a
 	ld e, a
-	cp BUILD_LOOK_FENCE
+	cp BUILD_LOOK_GARDEN
 	jr c, .got_kind
+	cp BUILD_LOOK_FENCE
+	jr c, .garden_look
 	cp BUILD_LOOK_LAMP
 	jr c, .fence_look
 	ld e, BUILD_LAMP
@@ -601,6 +636,17 @@ WildAddBuildCopy:
 	jr z, .got_kind
 	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 2
 	ld e, a
+	jr .solid
+.garden_look
+	sub BUILD_LOOK_GARDEN
+	ld l, a
+	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 3 + 1
+	ld e, a
+	ld a, l
+	and a
+	jr z, .got_look
+	cp 3 ; also the soil
+	jr z, .got_look
 	jr .solid
 .fence_look
 ; e = BUILD_FENCE or BUILD_GATE, a = FENCE_ART_*
@@ -697,14 +743,14 @@ WildAddBuildCopy:
 	ld a, [hl]
 	ld h, a
 	and BG_PALETTE
+	cp PAL_BG_WATER ; what grows in a garden
+	jr z, .ground_palette
 	cp PAL_BG_RED
 	jr nz, .got_attribute
 	bit 7, d
 	assert BUILD_LOOK_HOUSE == 1 << 7
 	jr nz, .red_house
-	ld a, d
-	cp BUILD_BERRY_BUSH
-	jr z, .red_house
+.ground_palette
 ; It has the palette of the ground, so that they have the same background.
 	ld a, [bc]
 	and BG_PALETTE
@@ -720,6 +766,11 @@ WildAddBuildCopy:
 	ld b, 0
 	ld a, h
 	ld hl, WildBuildPalettes
+	bit 1, a
+	assert PAL_BG_RED & 1 << 1 == 0 && PAL_BG_WATER & 1 << 1
+	jr z, .got_palettes
+	ld hl, WildPlantPalettes
+.got_palettes
 	add hl, bc
 	and ~BG_PALETTE
 	or [hl]
@@ -728,7 +779,7 @@ WildAddBuildCopy:
 	jr .got_attribute
 
 .red_house
-; The same goes for berries. It stays red, but not near lava.
+; It stays red, but not near lava.
 	ld a, [wWildVolcanoColors]
 	bit WILD_VOLCANO_LAVA_F, a
 	jr z, .got_attribute
@@ -905,10 +956,16 @@ WildBuildIsSolid:
 	db FALSE ; BUILD_STONE_PATH
 	db FALSE ; BUILD_WOOD_FLOOR
 	db FALSE ; BUILD_GARDEN
-	db FALSE ; BUILD_SPROUTS
-	db FALSE ; BUILD_BERRY_BUSH
+	db TRUE  ; BUILD_SPROUTS
+	db TRUE  ; BUILD_BERRY_BUSH
 	db TRUE  ; BUILD_LAMP
 	assert_table_length NUM_BUILDS
+
+WildPlantPalettes:
+; likewise for the shrubs and trees of a garden: those of the biome, like its other trees
+	db PAL_BG_GRAY, PAL_BG_GREEN, PAL_BG_GREEN, PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_ROOF,  PAL_BG_BROWN
+; near lava
+	db PAL_BG_GRAY, PAL_BG_GRAY,  PAL_BG_GREEN, PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_ROOF,  PAL_BG_BROWN
 
 WildBuildPalettes:
 ; what PAL_BG_RED of a fence turns into on each palette

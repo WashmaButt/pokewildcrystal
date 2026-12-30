@@ -265,8 +265,9 @@ WildPrepareBuilds::
 	pop de
 	pop bc
 	ld a, c
-	cp BUILD_LAMP
-	call z, .AddFence
+	sub BUILD_GARDEN
+	cp BUILD_LAMP - BUILD_GARDEN + 1
+	call c, .AddFence
 	ld a, c
 	cp BUILD_GATE + 1
 	call c, .AddFence
@@ -303,13 +304,21 @@ WildPrepareBuilds::
 	ret
 
 .AddFence:
-; Return in c the skin for fence, gate or lamp c in block d, e of the world, and count what's below it.
+; Return in c the skin for fence, gate, lamp or garden c in block d, e of the world, and count what's below it.
 	push bc
 	farcall WildGetHarvestBlock
 	pop bc
 	ret nc
 	ld e, [hl]
 	farcall WildGetFenceGround
+	ld a, c
+	cp BUILD_SPROUTS
+	jr z, .plant
+	cp BUILD_BERRY_BUSH
+	jr nz, .no_plant
+.plant
+	farcall WildGetPlantGround
+.no_plant
 	ld a, d
 	and a
 	jr z, .got_art
@@ -317,6 +326,10 @@ WildPrepareBuilds::
 	cp BUILD_LAMP
 	ld a, d
 	jr z, .lamp
+	ld a, c
+	cp BUILD_GARDEN
+	ld a, d
+	jr nc, .garden
 	dec a
 	add a
 	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS
@@ -324,6 +337,12 @@ WildPrepareBuilds::
 	jr .got_fence_skin
 .lamp
 	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 2
+	jr .got_fence_skin
+.garden
+	add a
+	add d
+	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 3 - 3 + 1 - BUILD_GARDEN
+	add c
 .got_fence_skin
 	ld c, a
 .got_art
