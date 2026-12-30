@@ -888,5 +888,5 @@ WildBuildIsSolid:
 WildBuildPalettes:
 ; what PAL_BG_RED of a fence turns into on each palette
 	db PAL_BG_GRAY, PAL_BG_RED,   PAL_BG_RED,   PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_RED,   PAL_BG_BROWN
-; near lava, which needs that one
-	db PAL_BG_GRAY, PAL_BG_BROWN, PAL_BG_GREEN, PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_ROOF,  PAL_BG_BROWN
+; near lava, which needs that one (its ground has the same color as the gray one)
+	db PAL_BG_GRAY, PAL_BG_GRAY,  PAL_BG_GREEN, PAL_BG_BROWN, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_ROOF,  PAL_BG_BROWN
