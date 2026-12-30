@@ -1074,6 +1074,7 @@ wUndergroundCellX:: db
 wUndergroundCellY:: db
 wUndergroundPoolLevel:: db
 wUndergroundGrassLevel:: db
+wUndergroundLightLevel:: db
 wUndergroundFlipped:: db
 ; two blobs: x, distance of the current row, size
 wUndergroundBlob1X:: db

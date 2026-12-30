@@ -691,6 +691,9 @@ DEF UNDERGROUND_NUM_PROPS    EQU 5   ; four and the boulder
 DEF UNDERGROUND_DETAIL       EQU $3b
 DEF UNDERGROUND_POOL_BLOCKS  EQU $40 ; plus a mask of the corners
 DEF UNDERGROUND_GRASS_BLOCKS EQU $50 ; likewise
+DEF UNDERGROUND_LIGHT_BLOCKS EQU $60 ; likewise, for bare ground in the light from above
+DEF UNDERGROUND_LIT_SPECIAL  EQU $70 ; UNDERGROUND_BIOME_BLOCKS + DUNGEON_SPECIAL and
+DEF UNDERGROUND_LIT_DETAIL   EQU $71 ; UNDERGROUND_DETAIL, all in the light
 
 ; legendary Pokemon (see engine/overworld/wildlegends.asm)
 	const_def

@@ -198,8 +198,12 @@ WildGetHarvestID:
 .underground
 	add HIGH(HARVEST_UNDERGROUND)
 	ld d, a
-	ld e, [hl]
-	ld a, e
+	ld a, [hl]
+	cp UNDERGROUND_LIT_SPECIAL
+	jr nz, .got_block
+	ld a, UNDERGROUND_BIOME_BLOCKS + DUNGEON_SPECIAL
+.got_block
+	ld e, a
 	cp UNDERGROUND_BIOME_BLOCKS
 	ret nc
 ; The rock between the rooms is always the same.
@@ -892,7 +896,7 @@ WildGetBareGround:
 	jr nc, .underground
 	sub TILESET_WILDS
 	ld b, [hl]
-	jr z, .surface
+	jp z, .surface
 	assert TILESET_WILDS_SEA == TILESET_WILDS + 1
 	dec a
 	jr z, .sea
@@ -923,7 +927,11 @@ WildGetBareGround:
 	ld a, [hl]
 	cp UNDERGROUND_BIOME_BLOCKS
 	jr c, .floor
+	cp UNDERGROUND_LIT_SPECIAL
+	ld a, UNDERGROUND_LIGHT_BLOCKS + %1111
+	jr z, .got_ground
 	ld a, UNDERGROUND_BIOME_BLOCKS + DUNGEON_FLOOR
+.got_ground
 	and a
 	ret
 

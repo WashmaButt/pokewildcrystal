@@ -1,6 +1,6 @@
 ; Some Pokemon glow at night: the tiles around them get a copy of their palette in warm colors.
 ; Those copies go in whatever background palettes the screen doesn't need. Everyone who isn't
-; near a light is darker at night.
+; near a light is darker at night. In the underground, that's whoever isn't in the light from above.
 
 	assert BANK(wWildLitTiles) == BANK(wWildNaturalAttributes)
 	assert BANK(wWildLitTiles) == BANK(wWildLights)
@@ -94,6 +94,8 @@ WildUpdateLight:
 	ld a, [wStateFlags]
 	bit TEXT_STATE_F, a
 	ret nz
+	call WildCheckUnderground
+	jp c, .underground
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
 	ret nz
@@ -196,7 +198,11 @@ WildUpdateLight:
 	call WildGetLitObjects
 	pop af
 	ldh [rWBK], a
+	jr .got_objects
 
+.underground
+	call WildGetUndergroundLitObjects
+.got_objects
 	ld a, [wWildLitObjects]
 	cp b
 	ret z
@@ -204,6 +210,13 @@ WildUpdateLight:
 	ld [wWildLitObjects], a
 	call WildLoadMonPals
 	farcall ApplyWildMonPals
+	ret
+
+WildCheckUnderground:
+; Return carry in the rooms and tunnels of the underground.
+	ld a, [wMapTileset]
+	sub TILESET_WILDS_UG_ROCK
+	cp NUM_UNDERGROUND_BIOMES
 	ret
 
 WildCheckIfDark:
@@ -1499,19 +1512,104 @@ WildGetLitObjects:
 	jr z, .loop
 	ret
 
+WildGetUndergroundLitObjects:
+; Return the same in the underground, for the visible Pokemon and the player. Those that glow are
+; always bright.
+	lb bc, 0, 0
+.loop
+	push bc
+	ld a, c
+	cp NUM_WILD_MONS
+	ld a, 0 ; the player
+	jr z, .got_object
+	call WildGetMonSpecies
+	jr z, .got_light ; no carry
+	dec a
+	ld e, a
+	ld d, 0
+	ld hl, WildMonAttributes
+	add hl, de
+	bit GLOWS_AT_NIGHT_F, [hl]
+	scf
+	jr nz, .got_light
+	call WildGetMonMapObject
+	ld hl, MAPOBJECT_OBJECT_STRUCT_ID
+	add hl, bc
+	ld a, [hl]
+	inc a
+	jr z, .got_light ; no carry
+	dec a
+.got_object
+	call .CheckObject
+.got_light
+	pop bc
+	rr b
+	inc c
+	ld a, c
+	cp NUM_WILD_MONS + 1
+	jr nz, .loop
+	assert NUM_WILD_MONS + 1 == 5
+	srl b
+	srl b
+	srl b
+	ret
+
+.CheckObject:
+; Return carry if object struct a stands in the light.
+	call GetObjectStruct
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	ld d, a
+	assert OBJECT_MAP_X + 1 == OBJECT_MAP_Y
+	ld e, [hl]
+	push de
+	call GetBlockLocation
+	pop de
+	ld a, [hl]
+	sub UNDERGROUND_LIGHT_BLOCKS
+	ccf
+	ret nc
+	cp %1111
+	ccf
+	ret c ; all of them, like UNDERGROUND_LIT_*
+; The block has a bit for the light at each of its corners.
+	bit 0, d
+	jr z, .got_column
+	rrca
+.got_column
+	bit 0, e
+	jr z, .got_row
+	rrca
+	rrca
+.got_row
+	rrca
+	ret
+
 WildDarkenObjects:
-; At night, darken the palettes of the player and the visible Pokemon that aren't in
-; wWildLitObjects. Only the palettes of the Pokemon have been loaded.
+; At night and in the underground, darken the palettes of the player and the visible Pokemon that
+; aren't in wWildLitObjects. Only the palettes of the Pokemon have been loaded.
+	call WildCheckUnderground
+	jr c, .dark
 	call WildCheckIfDark
 	ret nz
+.dark
 	ldh a, [rWBK]
 	push af
 	call .GetPlayerPalette
 	push af
 	ld c, a
 	ld b, 0
-	ld hl, MapObjectPals palette (NITE_F * 8)
+	ld hl, MapObjectPals
 	add hl, bc
+	ld a, [wTimeOfDayPal]
+	maskbits NUM_DAYTIMES
+	ld bc, 8 palettes
+	call AddNTimes
+	pop af
+	push af
+	ld c, a
+	ld b, 0
 	ld de, wOBPals1
 	call .AddPalette
 	ld bc, 1 palettes
@@ -1575,50 +1673,6 @@ WildDarkenObjects:
 	ret
 
 .Darken:
-; Halve the red and green of colors 1 and 2 in the palette at wOBPals1 + a, and some of the blue.
 	ld c, a
-	ld b, 0
-	ld hl, wOBPals1 + COLOR_SIZE
-	add hl, bc
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wOBPals1)
-	ldh [rWBK], a
-	ld b, 2
-.color_loop
-	ld a, [hli]
-	ld e, a
-	ld d, [hl]
-	ld a, d
-	rrca
-	rrca
-	and %11111
-	ld c, a ; blue
-	srl d
-	rr e
-	ld a, d
-	and %1
-	ld d, a
-	ld a, e
-	and %11101111
-	ld e, a
-; blue * 5 / 8 + 4
-	ld a, c
-	srl a
-	srl c
-	srl c
-	srl c
-	add c
-	add 4
-	add a
-	add a
-	or d
-	ld [hld], a
-	ld a, e
-	ld [hli], a
-	inc hl
-	dec b
-	jr nz, .color_loop
-	pop af
-	ldh [rWBK], a
+	farcall WildDarkenPalette
 	ret
