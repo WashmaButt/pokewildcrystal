@@ -1017,7 +1017,12 @@ WildGetBareGround:
 	jp .no
 
 .other_sky
-; Everything that WildHarvests has can be harvested.
+; Everything that WildHarvests has can be harvested. Feathers aren't in there: the player picks
+; them up by walking on them (see WildTryFeather).
+	ld a, b
+	ld b, SKY_SAND
+	cp SKY_FEATHER
+	jr z, .got_sky_ground
 	push hl
 	call WildGetHarvestID
 	call WildLookUpHarvest
@@ -1026,8 +1031,6 @@ WildGetBareGround:
 	ld a, [hl]
 	ld b, SKY_SAND
 	cp SKY_ROCK
-	jr z, .got_sky_ground
-	cp SKY_FEATHER
 	jr z, .got_sky_ground
 	cp JUNGLE_BOULDER
 	jr z, .got_sky_ground
