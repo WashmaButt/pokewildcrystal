@@ -765,7 +765,7 @@ WildReturnMaterials:
 	call WildGetBuildCost
 	; fallthrough
 
-WildAddMaterials:
+WildAddMaterials::
 ; Give the player b wood and c stone.
 	call WildOpenHouses
 	ld hl, sWildWood
@@ -1385,8 +1385,8 @@ WildIsFencedIn::
 ; if something is in the way in all four directions, and at least two of them have a piece. From inside
 ; of a fence of any shape, this always finds it. Preserves de.
 	ld a, [wWildBuildFlags]
-	bit WILD_BUILD_SHOWN_F, a
-	ret z ; carry isn't set
+	and 1 << WILD_BUILD_SHOWN_F
+	ret z
 	ld hl, .Directions
 	lb bc, NUM_DIRECTIONS, 0 ; c = number of pieces
 .direction_loop

@@ -132,7 +132,7 @@ WildDeleteHome:
 	ld [hl], 0
 	jp CloseSRAM
 
-WildSetHomeDay:
+WildSetHomeDay::
 ; Remember that home [wWildHomeIndex] had a gift today.
 	ld a, [wWildHomeIndex]
 	call WildOpenHomes

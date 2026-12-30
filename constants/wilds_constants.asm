@@ -405,6 +405,7 @@ DEF WILD_BUILD_LENGTH EQU _RS
 DEF WILD_BUILDS_CHECK_VALUE EQU $5742
 DEF MAX_BUILD_MATERIAL EQU 999
 DEF MAX_YARD_SIZE EQU 20 ; wild Pokemon don't appear between fences that are at most this far away
+DEF MAX_WILD_PEN_DAYS EQU 3 ; what Pokemon in a yard gather waits this long
 DEF WILD_WOOD_PER_TREE  EQU 3
 DEF WILD_STONE_PER_ROCK EQU 3
 ; wWildBuildFlags

@@ -141,7 +141,7 @@ WildShowMap::
 	call FarCopyWRAM
 	ld hl, WildMapObjectPal
 	ld de, wOBPals1
-	ld bc, 2 palettes
+	ld bc, 3 palettes
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
 	farcall ApplyPals
@@ -214,7 +214,7 @@ WildShowMap::
 
 	ld hl, WildMapMarkersGFX
 	ld de, vTiles0
-	ld bc, 5 tiles
+	ld bc, 6 tiles
 	call CopyBytes
 	ld hl, WildMapPageGFX
 	ld de, vTiles2
@@ -501,6 +501,26 @@ WildMapPlaceSprites:
 .camp
 	lb de, WILDS_CAMP_Y, WILDS_CAMP_X
 	ld a, 1 ; tile
+	call .PlaceSprite
+
+; the player's houses, as many as there are sprites for
+	ld bc, 0
+.house_loop
+	ld a, l
+	cp LOW(wShadowOAMEnd)
+	ret z
+	push hl
+	farcall WildNextDoorOnMap
+	pop hl
+	ret nc
+	push bc
+	ld a, 5 ; tile
+	call .PlaceSprite
+	pop bc
+	dec hl
+	ld a, 2 ; palette
+	ld [hli], a
+	jr .house_loop
 
 .PlaceSprite:
 ; Place tile a at block e, d of the world.
@@ -1555,6 +1575,15 @@ WildMapMarkersGFX:
 	dw `00323000
 	dw `00030000
 	dw `00000000
+; house of the player
+	dw `00033000
+	dw `00322300
+	dw `03222230
+	dw `32222223
+	dw `33333333
+	dw `03133130
+	dw `03133130
+	dw `03333330
 
 WildMapPals:
 	RGB 19,29,11, 12,23,05, 09,15,29, 13,09,05 ; grassland
@@ -1591,6 +1620,7 @@ WildUndergroundMapPals:
 WildMapObjectPal:
 	RGB 31,31,31, 31,31,31, 31,05,03, 00,00,00
 	RGB 31,31,31, 31,31,31, 31,13,24, 09,04,18 ; the island in the sky
+	RGB 31,31,31, 31,31,31, 31,20,02, 00,00,00 ; houses of the player
 
 WildSetCPUSpeed::
 ; The generated world needs a faster CPU: the Pokemon walking around leave no time to
