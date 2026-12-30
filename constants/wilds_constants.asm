@@ -9,6 +9,9 @@ DEF WILDS_PAGE_X_F    EQU 0
 DEF WILDS_PAGE_Y_F    EQU 1
 DEF WILDS_PAGE_MASK   EQU %11
 DEF WILDS_BUFFER_SIZE EQU WILDS_AREA_SIZE + 2 * MAP_CONNECTION_PADDING_WIDTH ; blocks
+; In the sky, the shape of a lake depends on corners up to this far away.
+DEF SKY_MARGIN        EQU 4
+DEF SKY_CORNER_COUNT  EQU WILDS_BUFFER_SIZE + 1 + 2 * SKY_MARGIN ; in a row or column
 
 ; The underground works out one more row of blocks on each side of that, because pools depend on what's
 ; next to them (see engine/overworld/wildunderground.asm).

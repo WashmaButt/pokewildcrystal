@@ -131,27 +131,14 @@ DEF SKY_EMPTY_X    EQU LOW(SKY_PAVILION_AREA_X - MAP_CONNECTION_PADDING_WIDTH)
 DEF SKY_EMPTY_Y    EQU LOW(SKY_PAVILION_AREA_Y - MAP_CONNECTION_PADDING_WIDTH)
 DEF SKY_EMPTY_SIZE EQU 2 * (WILDS_AREA_SIZE + MAP_CONNECTION_PADDING_WIDTH) + 1 ; corners
 
-; Columns of a row in wWildGenRows. First there's a byte for each corner.
-	rsset 0
-DEF SKY_CORNERS    rb WILDS_BUFFER_SIZE + 1 ; the elevation, then flags: land, water, grass
-DEF SKY_LAKE_NOISE rb WILDS_BUFFER_SIZE + 1
-DEF SKY_THEME      rb WILDS_BUFFER_SIZE + 1
-; Then there's a bit for each corner. The last bit is for what's outside, and always set.
-DEF SKY_ROW_SIZE EQU 3
-	assert (WILDS_BUFFER_SIZE + 1) == SKY_ROW_SIZE * 8 - 1
-DEF SKY_LAND       rb SKY_ROW_SIZE
-DEF SKY_INNER      rb SKY_ROW_SIZE
-DEF SKY_LAKE       rb SKY_ROW_SIZE
-DEF SKY_ERODED     rb SKY_ROW_SIZE
-DEF SKY_GROTTO     rb SKY_ROW_SIZE
-DEF SKY_IS_GROTTO  rb 1 ; only in the first row: nonzero if the player dived
-; likewise
-DEF SKY_KIND       rb 1 ; SKY_KIND_* of the area
-DEF SKY_KINDS      rb 4 ; of the regions around the point where they meet, if that's near
-DEF SKY_BORDER_X   rb 1 ; the corners between them, or -1
-DEF SKY_BORDER_Y   rb 1
+; Each area works out the lakes and coasts from more corners than it has, so that its neighbors get the
+; same ones. For the columns of a row in wWildGenRows, see engine/overworld/wildgen.asm. The rows of the
+; margin above are in wWildNextBlocks, before the blocks are.
 DEF SKY_STRIDE EQU $80
-	assert _RS <= SKY_STRIDE
+	assert SKY_STRIDE == WILDS_ROW_STRIDE
+DEF SKY_FIRST_ROW EQUS "(wWildGenRows - SKY_MARGIN * SKY_STRIDE)"
+
+DEF SKY_BORDER_BIAS EQU 16 ; so that all coordinates are positive
 
 	const_def
 	const SKY_LAND_F
@@ -228,13 +215,14 @@ WildMakeSky::
 	call .SeparateKinds
 	call .MakeCoarse
 	call .ClearSky
-	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_GROTTO
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_GROTTO
 	ld b, SKY_GROTTO_LEVEL
 	call .Compare
 	call .FindCorners
 	ld a, [wWildGenRows + SKY_IS_GROTTO]
 	and a
 	call nz, .FindGrotto
+	call .FindLakeCorners
 	call .PlaceFalls
 	call .RoundLakes
 	ld hl, wWildGenRows + SKY_CORNERS
@@ -332,14 +320,14 @@ WildMakeSky::
 	cp [hl]
 	ret z
 .different_kinds
-	ld hl, wWildGenRows
-	ld c, 0 ; row
+	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
+	ld c, SKY_BORDER_BIAS - SKY_MARGIN ; row
 .separate_row
 	push hl
 	ld a, [wWildGenRows + SKY_BORDER_Y]
 	ld e, c
 	call .GetGap
-	ld b, 0 ; column
+	ld b, SKY_BORDER_BIAS - SKY_MARGIN ; column
 .separate_column
 	push hl
 	push de
@@ -406,7 +394,7 @@ WildMakeSky::
 	inc b
 	inc b
 	ld a, b
-	cp WILDS_BUFFER_SIZE + 1
+	cp SKY_BORDER_BIAS - SKY_MARGIN + SKY_CORNER_COUNT
 	jr c, .separate_column
 	pop hl
 	inc h ; two rows
@@ -414,7 +402,7 @@ WildMakeSky::
 	inc c
 	inc c
 	ld a, c
-	cp WILDS_BUFFER_SIZE + 1
+	cp SKY_BORDER_BIAS - SKY_MARGIN + SKY_CORNER_COUNT
 	jr c, .separate_row
 	ret
 
@@ -430,27 +418,26 @@ WildMakeSky::
 	ret
 
 .FindBorder:
-; Return in c which corner of the buffer is at the border of the region if the area with coordinate a
-; is next to one, otherwise -1. Return -1 in a if the region is the second one there, otherwise 0.
+; Return in c which corner of the buffer is at the closest border of a region, for the area with
+; coordinate a, plus SKY_BORDER_BIAS. Return -1 in a if the region is the second one there, otherwise 0.
 	and 3 * WILDS_AREA_SIZE
-	ld c, MAP_CONNECTION_PADDING_WIDTH
-	jr z, .second_region
-	cp 3 * WILDS_AREA_SIZE
-	ld c, MAP_CONNECTION_PADDING_WIDTH + WILDS_AREA_SIZE
-	jr z, .first_region
-	ld c, -1
-.first_region
-	xor a
-	ret
-.second_region
-	dec a
+	ld c, a
+	cp 2 * WILDS_AREA_SIZE
+	ld a, SKY_BORDER_BIAS + MAP_CONNECTION_PADDING_WIDTH
+	jr c, .got_side
+	add 4 * WILDS_AREA_SIZE
+.got_side
+	sub c
+	ld c, a
+	cp SKY_BORDER_BIAS + WILDS_AREA_SIZE
+	ccf
+	sbc a
+	cpl
 	ret
 
 .GetGap:
 ; Return in d by how much the elevation is less at corner e if the border is at corner a.
 	ld d, 0
-	cp -1
-	ret z
 	sub e
 	jr nc, .got_distance
 	cpl
@@ -476,9 +463,9 @@ WildMakeSky::
 ; Use the noise of one corner for 2x2 of them. Without this, most coasts would be stairs with small
 ; steps. The noise is at the same place for all areas, because their size is even.
 	assert WILDS_AREA_SIZE % 2 == 0 && SKY_OFFSET_X % 2 == 0 && SKY_OFFSET_Y % 2 == 0
-	assert SKY_LAKE_NOISE == SKY_CORNERS + WILDS_BUFFER_SIZE + 1
-	ld hl, wWildGenRows + SKY_CORNERS
-	ld c, (WILDS_BUFFER_SIZE + 1) / 2
+	assert SKY_LAKE_NOISE == SKY_CORNERS + SKY_CORNER_COUNT && SKY_MARGIN % 2 == 0
+	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
+	ld c, SKY_CORNER_COUNT / 2
 .coarse_row
 	push hl
 	call .coarse_columns
@@ -489,7 +476,7 @@ WildMakeSky::
 	ld e, l
 	sky_next_row
 	push hl
-	ld b, (WILDS_BUFFER_SIZE + 1) * 2
+	ld b, SKY_CORNER_COUNT * 2
 .coarse_copy
 	ld a, [de]
 	inc e
@@ -504,7 +491,7 @@ WildMakeSky::
 	call .coarse_columns
 	inc l
 .coarse_columns
-	ld b, (WILDS_BUFFER_SIZE + 1) / 2
+	ld b, SKY_CORNER_COUNT / 2
 .coarse_column
 	ld a, [hli]
 	ld [hli], a
@@ -514,11 +501,11 @@ WildMakeSky::
 
 .FindCorners:
 ; Set the flags in SKY_CORNERS.
-	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_LAND
+	lb de, LOW(wWildGenRows) + SKY_CORNERS - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAND
 	ld b, SKY_LAND_LEVEL
 	call .Compare
 	call .AddIslets
-	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_INNER
+	lb de, LOW(wWildGenRows) + SKY_CORNERS - SKY_MARGIN, LOW(wWildGenRows) + SKY_INNER
 	ld b, SKY_INNER_LEVEL
 	ld a, [wWildGenRows + SKY_KIND]
 	cp SKY_KIND_JUNGLE
@@ -526,10 +513,10 @@ WildMakeSky::
 	ld b, 0 ; up to the coasts
 .got_inner_level
 	call .Compare
-	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_LAKE
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAKE
 	ld b, SKY_LAKE_LEVEL
 	call .Compare
-	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_ERODED
+	lb de, LOW(wWildGenRows) + SKY_CORNERS - SKY_MARGIN, LOW(wWildGenRows) + SKY_ERODED
 	ld b, SKY_SHORE_LEVEL
 	call .Compare
 	sky_and SKY_LAKE, SKY_ERODED
@@ -550,14 +537,14 @@ WildMakeSky::
 	sky_erode SKY_LAKE
 	sky_and SKY_INNER, SKY_ERODED
 
-	ld hl, wWildGenRows
-	ld c, WILDS_BUFFER_SIZE + 1
+	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
+	ld c, SKY_CORNER_COUNT
 .flags_row
 	push bc
 	push hl
 	ld d, h
 	ld a, l
-	add SKY_LAND
+	add SKY_LAND - (SKY_CORNERS - SKY_MARGIN)
 	ld e, a
 	ld a, SKY_ROW_SIZE
 .flags_byte
@@ -604,15 +591,15 @@ WildMakeSky::
 ; The walls are as thick as a beach is wide.
 	sky_erode SKY_LAND
 	sky_and SKY_GROTTO, SKY_ERODED
-	ld hl, wWildGenRows
-	ld c, WILDS_BUFFER_SIZE + 1
+	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
+	ld c, SKY_CORNER_COUNT
 .grotto_row
 	push hl
 	ld d, h
 	ld a, l
-	add SKY_GROTTO
+	add SKY_GROTTO - (SKY_CORNERS - SKY_MARGIN)
 	ld e, a
-	ld b, WILDS_BUFFER_SIZE + 1
+	ld b, SKY_CORNER_COUNT
 .grotto_byte
 	ld a, [de]
 	inc e
@@ -641,10 +628,10 @@ WildMakeSky::
 
 .Compare:
 ; Set the bits of the columns from e where the byte in the columns from d is at least b.
-	ld h, HIGH(wWildGenRows)
-	assert LOW(wWildGenRows) == 0
+	ld h, HIGH(SKY_FIRST_ROW)
+	assert LOW(SKY_FIRST_ROW) == 0
 	ld l, d
-	ld c, WILDS_BUFFER_SIZE + 1
+	ld c, SKY_CORNER_COUNT
 .compare_row
 	push bc
 	push hl
@@ -684,11 +671,11 @@ endr
 	ret
 
 .And:
-	ld h, HIGH(wWildGenRows)
+	ld h, HIGH(SKY_FIRST_ROW)
 	ld l, e
 	ld e, d
 	ld d, h
-	ld c, WILDS_BUFFER_SIZE + 1
+	ld c, SKY_CORNER_COUNT
 .and_row
 rept SKY_ROW_SIZE
 	ld a, [de]
@@ -713,9 +700,9 @@ endr
 .CopyEroded:
 ; SKY_LAKE = SKY_ERODED xor a
 	ld b, a
-	ld hl, wWildGenRows + SKY_ERODED
-	ld de, wWildGenRows + SKY_LAKE
-	ld c, WILDS_BUFFER_SIZE + 1
+	ld hl, SKY_FIRST_ROW + SKY_ERODED
+	ld de, SKY_FIRST_ROW + SKY_LAKE
+	ld c, SKY_CORNER_COUNT
 .copy_row
 for n, SKY_ROW_SIZE
 	ld a, [hli]
@@ -742,9 +729,9 @@ endr
 
 .Erode:
 ; First each row by itself: keep a bit if the ones to its left and right are set as well.
-	ld h, HIGH(wWildGenRows)
+	ld h, HIGH(SKY_FIRST_ROW)
 	ld l, a
-	ld a, WILDS_BUFFER_SIZE + 1
+	ld a, SKY_CORNER_COUNT
 .erode_row
 	push af
 	push hl
@@ -752,12 +739,17 @@ endr
 	ld b, a
 	ld a, [hli]
 	ld c, a
-	ld d, [hl]
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
 	ld a, l
 	and SKY_STRIDE
-	or SKY_ERODED + 2
+	or SKY_ERODED + SKY_ROW_SIZE - 1
 	ld l, a
 	scf
+	ld a, e
+	rla
+	ld [hld], a
 	ld a, d
 	rla
 	ld [hld], a
@@ -773,14 +765,21 @@ endr
 	ld [hli], a
 	ld a, [hl]
 	and d
+	ld [hli], a
+	ld a, [hl]
+	and e
 	ld [hl], a
 	scf
 	rr b
 	rr c
 	rr d
+	rr e
+	ld a, [hl]
+	and e
+	or 1
+	ld [hld], a
 	ld a, [hl]
 	and d
-	or 1
 	ld [hld], a
 	ld a, [hl]
 	and c
@@ -795,11 +794,11 @@ endr
 	jr nz, .erode_row
 
 ; Then likewise with the rows above and below.
-	ld hl, wWildGenRows + SKY_ERODED
+	ld hl, SKY_FIRST_ROW + SKY_ERODED
 	ld b, SKY_ROW_SIZE
 .erode_columns
 	push hl
-	ld c, WILDS_BUFFER_SIZE
+	ld c, SKY_CORNER_COUNT - 1
 	ld e, $ff
 .erode_down
 	ld d, [hl]
@@ -826,11 +825,11 @@ endr
 
 .AddIslets:
 ; Low land has some islets of 2x2 corners.
-	ld hl, wWildGenRows + SKY_CORNERS
-	ld c, 0
+	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
+	ld c, -SKY_MARGIN
 .islet_row
 	push hl
-	ld b, 0
+	ld b, -SKY_MARGIN
 .islet_column
 	ld a, [hli]
 	cp SKY_ISLET_LEVEL
@@ -853,6 +852,8 @@ endr
 	jr nc, .no_islet
 	push hl
 	ld a, b
+	add SKY_MARGIN
+	ld d, a
 	and %111
 	ld e, a
 	ld a, 1
@@ -862,7 +863,7 @@ endr
 	dec e
 	jr nz, .islet_bit
 	ld e, a
-	ld a, b
+	ld a, d
 	srl a
 	srl a
 	srl a
@@ -880,13 +881,13 @@ endr
 .no_islet
 	inc b
 	ld a, b
-	cp WILDS_BUFFER_SIZE + 1
+	cp WILDS_BUFFER_SIZE + 1 + SKY_MARGIN
 	jr nz, .islet_column
 	pop hl
 	sky_next_row
 	inc c
 	ld a, c
-	cp WILDS_BUFFER_SIZE + 1
+	cp WILDS_BUFFER_SIZE + 1 + SKY_MARGIN
 	jr nz, .islet_row
 	ret
 
@@ -914,7 +915,7 @@ endr
 	inc hl
 	ld a, [hli]
 	ld h, [hl]
-	add SKY_THEME ; no carry
+	add SKY_THEME - SKY_CORNERS ; no carry
 	ld l, a
 	ld d, [hl]
 	ret
@@ -1064,6 +1065,7 @@ endr
 	cp SKY_LAGOON_ROCKS_HASH
 	ld a, GROTTO_LAGOON_ROCKS
 	ret c
+	call .GetPlace ; b was the hash
 	ld de, .GrottoLitWeed
 	call .Hash2x2
 	cp 50
@@ -1227,10 +1229,6 @@ endr
 	ld e, a
 	call .GetPlace
 	ld a, c
-	and a
-	ld a, e
-	ret z
-	ld a, c
 	dec a
 	call .GetCorner
 	ld d, 0
@@ -1278,8 +1276,6 @@ endr
 .below_coast
 ; Rock hangs from the coast above.
 	ld a, c
-	and a
-	jr z, .plain_air_kind
 	dec a
 	call .GetCorner
 	ld a, [hli]
@@ -1304,9 +1300,6 @@ endr
 	ld a, [wWildGenRows + SKY_KIND]
 	cp SKY_KIND_MAGNET
 	jr nz, .plain_air_kind
-	ld a, b
-	and a
-	jr z, .plain_air_kind
 	dec b
 	ld a, c
 	call .GetCorner
@@ -1434,9 +1427,8 @@ endr
 	ret
 
 .IsUncertain:
-; Return z if the corners of block a can look different from the next area, because those at the edge of
-; the buffer don't know what's next to them. This is at the same places in all areas. Preserves all
-; other registers.
+; Return z if a giant fern can't start at row or column a, because it wouldn't fit into what two areas
+; have in common. This is at the same places in all areas. Preserves all other registers.
 	cp 8
 	jr z, .is_certain
 	cp 12
@@ -1484,7 +1476,10 @@ endr
 	bit 7, c
 	jr nz, .is_no_tree
 	ld a, c
-	call .IsUncertain
+	and WILDS_AREA_SIZE - 1
+	jr z, .is_no_tree
+; Trees in the last row would depend on what's below the buffer.
+	cp MAP_CONNECTION_PADDING_WIDTH * 2 - 1
 	jr z, .is_no_tree
 	ld a, c
 	cp SKY_JUNGLE_THICKET - 1
@@ -1502,21 +1497,16 @@ endr
 	push hl
 	sky_next_row
 	call .and_corners
-; what's below the last row isn't known, and not visible
-	ld a, c
-	cp WILDS_BUFFER_SIZE - 1
-	jr z, .got_tree_corners
 	push hl
 	sky_next_row
 	call .and_corners
 	pop hl
-.got_tree_corners
 	pop hl
 	bit SKY_GRASS_F, e
 	jr z, .is_no_tree
 ; not on a path
 	ld a, l
-	add SKY_THEME
+	add SKY_THEME - SKY_CORNERS
 	ld l, a
 	ld a, [hl]
 	ld e, 165
@@ -1629,8 +1619,8 @@ endr
 ; Remove the land around the pavilion.
 	call .IsPavilionNear
 	ret nz
-	ld hl, wWildGenRows
-	ld c, 0
+	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
+	ld c, -SKY_MARGIN
 .clear_row
 	ld a, [wWildGenY]
 	add c
@@ -1639,7 +1629,7 @@ endr
 	cp SKY_EMPTY_SIZE
 	jr nc, .next_clear_row
 	push hl
-	ld b, 0
+	ld b, -SKY_MARGIN
 .clear_column
 	ld a, [wWildGenX]
 	add b
@@ -1653,22 +1643,31 @@ endr
 	add SKY_LAKE_NOISE - SKY_CORNERS
 	ld l, a
 	ld [hl], 0
+; the margin has no theme
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nc, .cleared
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr nc, .cleared
+	ld a, l
 	add SKY_THEME - SKY_LAKE_NOISE
 	ld l, a
 	ld [hl], SKY_CLOUDY + 6
+.cleared
 	pop hl
 .next_clear_column
 	inc l
 	inc b
 	ld a, b
-	cp WILDS_BUFFER_SIZE + 1
+	cp WILDS_BUFFER_SIZE + 1 + SKY_MARGIN
 	jr nz, .clear_column
 	pop hl
 .next_clear_row
 	sky_next_row
 	inc c
 	ld a, c
-	cp WILDS_BUFFER_SIZE + 1
+	cp WILDS_BUFFER_SIZE + 1 + SKY_MARGIN
 	jr nz, .clear_row
 	ret
 
@@ -1854,14 +1853,14 @@ endr
 	inc e ; nz
 	ret
 
-.RoundLakes:
-; The lakes of the jungle and magnetic islands are large, so cut their corners. This only looks at
-; the corners next to each one, so the areas around agree.
+.FindLakeCorners:
+; The lakes of the jungle and magnetic islands are large, so .RoundLakes cuts their corners. Find all of
+; them first: put masks for the flags where the noise for the lakes was. This only looks at the corners
+; next to each one. The waterfalls aren't there yet, because those of the next area aren't known.
 	ld a, [wWildGenRows + SKY_KIND]
 	assert SKY_KIND_NORMAL == 0
 	and a
 	ret z
-; First find all of them: put masks for the flags where the noise for the lakes was.
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld c, 0 ; row
 .find_corner_row
@@ -1871,9 +1870,8 @@ endr
 	ld d, $ff
 	bit SKY_WATER_F, [hl]
 	jr z, .got_corner_mask
-	dec l ; not hld or hli, because l can be 0
-	ld a, [hl]
-	inc l
+	dec l
+	ld a, [hli]
 	inc l
 	and [hl]
 	dec l
@@ -1900,7 +1898,13 @@ endr
 	ld a, c
 	cp WILDS_BUFFER_SIZE + 1
 	jr nz, .find_corner_row
+	ret
 
+.RoundLakes:
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld c, WILDS_BUFFER_SIZE + 1
 .cut_corner_row
@@ -1912,20 +1916,9 @@ endr
 	ld b, WILDS_BUFFER_SIZE + 1
 .cut_corner
 	ld a, [de]
-	inc e
-	and [hl]
-	ld [hli], a
-	dec b
-	jr nz, .cut_corner
-	pop hl
-	sky_next_row
-	dec c
-	jr nz, .cut_corner_row
-	ret
-
-.IsLakeCorner:
-; Return carry if the water at column b, row c, which hl points to, ends here both horizontally and
-; vertically, and goes on in the opposite directions. Not where it flows into a waterfall.
+	inc a
+	jr z, .next_cut_corner
+; not where the lake flows into a waterfall
 	push hl
 	dec l
 	dec l
@@ -1936,7 +1929,22 @@ rept 3
 endr
 	pop hl
 	and $f0
-	ret nz
+	jr nz, .next_cut_corner
+	res SKY_WATER_F, [hl]
+.next_cut_corner
+	inc e
+	inc l
+	dec b
+	jr nz, .cut_corner
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .cut_corner_row
+	ret
+
+.IsLakeCorner:
+; Return carry if the water at column b, row c ends here both horizontally and vertically, and goes on in
+; the opposite directions.
 	lb de, 1, 0
 	call .IsLakeEnd
 	jr c, .check_rows
@@ -1977,22 +1985,12 @@ endr
 	ret
 
 .IsWater:
-; Return nz if there's water at column b, row c, or if that isn't known, at the edge.
-	ld a, b
-	cp WILDS_BUFFER_SIZE + 1
-	jr nc, .outside
+; Return nz if there's water at column b, row c. Preserves hl.
 	ld a, c
-	dec a
-	cp WILDS_BUFFER_SIZE - 1
-	jr nc, .outside
-	inc a
 	push hl
 	call .GetCorner
 	bit SKY_WATER_F, [hl]
 	pop hl
-	ret
-.outside
-	or 1
 	ret
 
 .PlaceFalls:
@@ -2098,7 +2096,7 @@ rept 5
 	ld h, a
 endr
 	bit SKY_WATER_F, e
-	jr nz, .no_fall
+	jp nz, .no_fall
 ; Not next to another one either.
 	ld a, c
 .find_other_fall
@@ -2117,10 +2115,92 @@ endr
 	jr nz, .find_other_fall
 	ld a, e
 	and $f0
-	jr nz, .no_fall
+	jp nz, .no_fall
+
+; One in the middle can reach the first or last corners that the next areas have as well. There it must
+; not change anything, because those areas don't know about it.
+	ld a, b
+	cp MAP_CONNECTION_PADDING_WIDTH * 2 + 1
+	jr z, .check_side
+	cp WILDS_AREA_SIZE - 3
+	jr nz, .check_first_row
+	add 4
+.check_side
+	dec a
+	push bc
+	ld b, a
+	ld a, d
+	sub c
+	add 4
+	ld e, a ; rows
+	ld a, c
+	ld c, SKY_STRIDE
+	call .IsLineUsed
+	pop bc
+	jp nz, .no_fall
+.check_first_row
+	ld a, c
+	cp MAP_CONNECTION_PADDING_WIDTH * 2
+	jr nz, .check_last_row
+	call .IsRowUsed
+	jp nz, .no_fall
+.check_last_row
+	ld a, d
+	cp WILDS_AREA_SIZE - 3
+	jr nz, .can_fall
+	ld a, WILDS_AREA_SIZE
+	call .IsRowUsed
+	jp nz, .no_fall
+.can_fall
 	scf
 	ret
 .no_fall
+	and a
+	ret
+
+.IsRowUsed:
+; Likewise for 5 corners of row a from column b - 1 on.
+	push bc
+	dec b
+	ld e, 5
+	ld c, 1
+	call .IsLineUsed
+	pop bc
+	ret
+
+.IsLineUsed:
+; Return nz if any of e corners has grass or is where .RoundLakes cuts a lake, from column b, row a on. c
+; is the distance between them. Preserves d.
+	call .GetCorner
+	ld b, 0
+.line_loop
+	ld a, [hl]
+	and 1 << SKY_GRASS_F
+	or b
+	ld b, a
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	jr z, .next_in_line ; no masks
+	push hl
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld l, a
+	ld a, [hl]
+	pop hl
+	cpl
+	or b
+	ld b, a
+.next_in_line
+	ld a, l
+	add c
+	ld l, a
+	jr nc, .line_no_carry
+	inc h
+.line_no_carry
+	dec e
+	jr nz, .line_loop
+	ld a, b
 	and a
 	ret
 
@@ -2138,12 +2218,13 @@ endr
 	ret
 
 .GetCorner:
-; hl = the corner at column b, row a
+; hl = the corner at column b, row a; both can be in the margin
 	ld h, a
 	xor a
-	srl h
+	sra h
 	rra
-	or b
+	add b
+	add SKY_CORNERS
 	ld l, a
 	ld a, h
 	add HIGH(wWildGenRows)
