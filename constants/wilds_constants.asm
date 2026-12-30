@@ -157,6 +157,7 @@ DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
 DEF NUM_WILDS_SKINS           EQU $200 ; at most
 DEF NUM_WILDS_TILES           EQU $370 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
+DEF NUM_WILDS_SPARE_SKINS     EQU 20   ; and some more for the next area, in wWildSpareSkins
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSkinMarks
 	const_def
@@ -167,8 +168,7 @@ DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSlotFlags
 	const_def
 	const WILD_SLOT_NEEDED_F ; 0: the area where the player is needs it
-	const WILD_SLOT_LATE_F   ; 1: and the next one has something else there
-	const WILD_SLOT_EDGE_F   ; 2: a gradient where the player will leave the area has it
+	const WILD_SLOT_EDGE_F   ; 1: a gradient where the player will leave the area has it
 ; slots for tiles in VRAM: $00-$5f are the tiles with that ID in bank 0, then there are $00-$7f
 ; in bank 1, and some more after the walking sprites
 DEF WILDS_BANK_1_SLOTS        EQU $60

@@ -4435,6 +4435,7 @@ NEXTU
 wWildEdgeSkins:: ds NUM_WILDS_LOADED_SKINS ; whether a skin has the slots with WILD_SLOT_EDGE_F
 	ds $a00 - (@ - wWildSavedSlotTiles)
 wWildSavedTileSlots:: ds NUM_WILDS_TILES ; at the same place as wWildTileSlots in its bank
+wWildSpareSkins:: ds NUM_WILDS_SPARE_SKINS * WILDS_SKIN_SIZE ; from NUM_WILDS_LOADED_SKINS up: tiles, then attributes
 ENDU
 
 ENDSECTION

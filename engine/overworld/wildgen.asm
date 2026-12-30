@@ -258,7 +258,7 @@ WildGenerateMap::
 	ld bc, wOverworldMapBlocksEnd - wOverworldMapBlocks
 	xor a
 	call ByteFill
-	call WildCancelNextArea
+	farcall WildCancelNextArea
 .taken
 	call WildSetTileset
 	ld a, [wWildDungeonFloor]

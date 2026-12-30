@@ -14,7 +14,8 @@ ScriptEvents::
 	cp PLAYEREVENT_CONNECTION
 	jr z, .keep_next_area
 	cp PLAYEREVENT_JOYCHANGEFACING
-	call nz, WildCancelNextArea
+	jr z, .keep_next_area
+	farcall WildCancelNextArea
 .keep_next_area
 	call StartScript
 .loop

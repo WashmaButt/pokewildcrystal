@@ -6,7 +6,7 @@
 ; - wWildSkinMarks has WILD_SKIN_SHOWN_F for the skins that the current area needs.
 ; - wWildSlotFlags has WILD_SLOT_NEEDED_F for its slots. If there isn't enough room for all tiles, the next area
 ;   can take those that it doesn't need itself, but then the new tiles are only copied when the player gets there
-;   (WILD_SLOT_LATE_F).
+;   (see WildCopyNextTiles).
 ; - Meanwhile, wWildSlotTiles and wWildTileSlots are for the next area. wWildSavedSlotTiles and
 ;   wWildSavedTileSlots have what the current one needs of them, and WildForgetLoadedArea restores that if
 ;   the player goes somewhere else.
@@ -80,6 +80,8 @@ WildLoadNextArea::
 	ld [wWildPlainSkins], a
 	ld [wWildSlotQueueLength], a
 	farcall WildChooseNextSkins
+	jr c, .failed
+	call WildCheckSpareSkins
 	jr c, .failed
 	xor a
 	ld [wWildNumLateSlots], a
@@ -438,14 +440,215 @@ ENDR
 	jr nz, .edge_row
 	ret
 
+WildCheckSpareSkins:
+; Return carry if the next area has too many skins, even without the current one.
+	ld a, BANK(wWildSkinMarks)
+	ldh [rWBK], a
+	ld hl, wWildSkinMarks + 1
+	lb bc, 0, NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS - 1
+.loop
+	ld a, [hli]
+	rra
+	assert WILD_SKIN_USED_F == 0
+	ld a, b
+	adc 0
+	ld b, a
+	dec c
+	jr nz, .loop
+	cp NUM_WILDS_LOADED_SKINS
+	ccf
+	ret
+
+_WildMoveSpareSkin::
+	ld a, c
+	call WildGetSpareSkin
+	ld d, h
+	ld e, l
+	ld hl, wWildSkinTiles
+	ld b, BANK(wWildSkinTiles)
+	call .Copy
+	ld hl, wWildSkinAttributes
+	ld b, BANK(wWildSkinAttributes)
+.Copy:
+	push de
+	ld a, b
+	ldh [rWBK], a
+	ld de, wWildMixSlots
+	ld c, WILDS_SKIN_SIZE / 2 / 4
+	call WildCopyFours
+	pop de
+	ld a, BANK(wWildSpareSkins)
+	ldh [rWBK], a
+	ld hl, wWildMixSlots
+	ld c, WILDS_SKIN_SIZE / 2 / 4
+	jp WildCopyFours
+
+WildGetSpareSkin:
+; Point hl to the place of the loaded skin a in wWildSpareSkins.
+	sub NUM_WILDS_LOADED_SKINS
+	ld l, a
+	ld h, 0
+	ld bc, wWildSpareSkins
+rept 5
+	add hl, hl
+endr
+	assert WILDS_SKIN_SIZE == 1 << 5
+	add hl, bc
+	ret
+
+WildPlaceSpareSkins:
+; Move the skins in wWildSpareSkins to places that are free now. WildCheckSpareSkins has counted them.
+	ld b, FALSE ; are there any?
+	lb de, 1, NUM_WILDS_LOADED_SKINS
+.loop
+	ld a, BANK(wWildSkinMarks)
+	ldh [rWBK], a
+	ld h, HIGH(wWildSkinMarks)
+	assert LOW(wWildSkinMarks) == 0
+	ld l, e
+	ld a, [hl]
+	and a
+	jr z, .next
+	ld [hl], 0
+	ld b, a
+; d = the next free place
+	ld l, d
+.find_loop
+	ld a, [hl]
+	and a
+	jr z, .found
+	inc l
+	jr .find_loop
+.found
+	ld [hl], b
+	ld d, l
+	call .Move
+	ld b, TRUE
+.next
+	inc e
+	ld a, e
+	cp NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS
+	jr nz, .loop
+	ld a, b
+	and a
+	ret z
+
+	ld hl, wWildBlockSkins
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+	ld d, HIGH(wWildMixSlots)
+.block_loop
+	ld a, [hl]
+	cp NUM_WILDS_LOADED_SKINS
+	jr c, .next_block
+	sub NUM_WILDS_LOADED_SKINS - LOW(wWildMixSlots)
+	assert HIGH(wWildMixSlots) == HIGH(wWildMixSlots + NUM_WILDS_SPARE_SKINS)
+	ld e, a
+	ld a, [de]
+	ld [hl], a
+.next_block
+	inc hl
+	dec bc
+	ld a, b
+	or c
+	jr nz, .block_loop
+	ret
+
+.Move:
+; Move skin e, with the marks b, to place d. Preserves de.
+	ld a, e
+	sub NUM_WILDS_LOADED_SKINS - LOW(wWildMixSlots)
+	ld l, a
+	ld h, HIGH(wWildMixSlots)
+	ld [hl], d
+	push de
+	push bc
+	ld a, BANK(wWildSpareSkins)
+	ldh [rWBK], a
+	ld a, e
+	call WildGetSpareSkin
+	ld a, d
+	push de
+	swap a
+	ld b, a
+	and $f0
+	ld e, a
+	ld a, b
+	and $f
+	add HIGH(wWildSkinTiles)
+	assert wWildSkinTiles == wWildSkinAttributes
+	ld d, a
+	push de
+	ld de, wWildSkinBuffer
+	ld c, WILDS_SKIN_SIZE / 4
+	call WildCopyFours
+	pop de
+	push de
+	ld hl, wWildSkinBuffer
+	ld a, BANK(wWildSkinTiles)
+	ldh [rWBK], a
+	ld c, WILDS_SKIN_SIZE / 2 / 4
+	call WildCopyFours
+	pop de
+	ld a, BANK(wWildSkinAttributes)
+	ldh [rWBK], a
+	ld c, WILDS_SKIN_SIZE / 2 / 4
+	call WildCopyFours
+	pop de
+	ld a, BANK(wWildSkinList)
+	ldh [rWBK], a
+	ld h, HIGH(wWildSkinList)
+	ld l, e
+	ld a, [hl]
+	ld l, d
+	ld [hl], a
+	inc h
+	ld l, e
+	ld a, [hl]
+	ld l, d
+	ld [hl], a
+	pop bc
+	bit WILD_SKIN_MIXED_F, b
+	jr nz, .moved
+	ld c, d
+	call WildPointToSkinIndex
+	ld [hl], c
+.moved
+	pop de
+	ret
+
+WildRestartNextArea::
+; Something else needs wWildGenRows. That's no problem if the area's blocks are done. Preserves bc and de.
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_LOADING_F, a
+	ret nz
+	ld a, [wWildNextState]
+	cp WILD_NEXT_PAUSED
+	ret nz
+	xor a ; WILD_NEXT_NONE
+	ld [wWildNextState], a
+	ret
+
+WildCancelNextArea::
+	xor a ; WILD_NEXT_NONE
+	ld [wWildNextState], a
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr z, .done
+	call WildForgetLoadedArea
+.done
+	ld a, [wWildNextDirection]
+	and WILD_NEXT_DIRECTION_MASK
+	ld [wWildNextDirection], a
+; The generator has used its place, but WildShowChanges looks at this.
+	xor a
+	ld [wWildNumLateSlots], a
+	ret
+
 WildForgetLoadedArea::
 ; The player goes somewhere else, or something may change the area. Remove the skins and the tiles that only
 ; the next one needs.
 	ldh a, [rWBK]
 	push af
-	ld hl, wWildNextDirection
-	res WILD_NEXT_SHARED_F, [hl]
-	res WILD_NEXT_LOADED_F, [hl]
 	ld hl, wWildSavedSlotTiles
 	ld de, wWildSlotTiles
 	lb bc, BANK(wWildSlotTiles), 2 * $100 / 16
@@ -455,6 +658,10 @@ WildForgetLoadedArea::
 	lb bc, BANK(wWildTileSlots), NUM_WILDS_TILES / 16
 	assert NUM_WILDS_TILES % 16 == 0
 	call .Restore
+; Until now, the animations have used the saved entries.
+	ld hl, wWildNextDirection
+	res WILD_NEXT_SHARED_F, [hl]
+	res WILD_NEXT_LOADED_F, [hl]
 
 	ld a, BANK(wWildSkinIndexes)
 	ldh [rWBK], a
@@ -462,7 +669,7 @@ WildForgetLoadedArea::
 	ld bc, NUM_WILDS_SKINS
 	xor a
 	call ByteFill
-	ld c, NUM_WILDS_LOADED_SKINS - 1
+	ld c, NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS - 1
 .skin_loop
 	ld b, HIGH(wWildSkinMarks)
 	assert BANK(wWildSkinMarks) == BANK(wWildSkinIndexes)
@@ -575,6 +782,8 @@ WildTakeLoadedArea::
 .next_skin
 	dec c
 	jr nz, .skin_loop
+
+	call WildPlaceSpareSkins
 
 ; its palettes
 	ld hl, wWildVolcanoColors

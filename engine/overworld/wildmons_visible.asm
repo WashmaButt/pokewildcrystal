@@ -535,7 +535,9 @@ WildLoadMonGFX:
 	push af
 	ld a, BANK(wWildMonGFX)
 	ldh [rWBK], a
-	call WildRestartNextArea
+	push hl
+	farcall WildRestartNextArea
+	pop hl
 	ld a, b
 	ld de, wWildMonGFX
 	ld bc, 2 * 12 tiles

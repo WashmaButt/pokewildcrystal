@@ -239,7 +239,7 @@ WildCheckSeaRoom:
 	ld e, a
 	ldh a, [rWBK]
 	push af
-	call WildRestartNextArea
+	farcall WildRestartNextArea
 	ld a, BANK(wWildGenRows)
 	ldh [rWBK], a
 	assert LOW(wWildGenRows) == 0

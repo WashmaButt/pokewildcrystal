@@ -202,7 +202,7 @@ WildChooseSkins:
 	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a
 	ld hl, wWildSkinMarks
-	ld bc, NUM_WILDS_LOADED_SKINS
+	ld bc, NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS
 	xor a
 	call ByteFill
 	call WildReserveMixes
@@ -642,6 +642,7 @@ WildFindFreeSkin:
 	ld a, c
 	cp NUM_WILDS_LOADED_SKINS
 	jr nc, .full
+.check
 	call WildGetSkinIndex
 	jr z, .next
 ; Mixed skins have no entry in wWildSkinIndexes.
@@ -660,6 +661,16 @@ WildFindFreeSkin:
 	ret
 
 .full
+; For the next area, there are some more places.
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr z, .no_spare
+	ld a, c
+	cp NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS
+	jr c, .check
+	scf
+	ret
+.no_spare
 ; There's no room next to the skins of the last area. Remove those that haven't been used
 ; again so far; any that are still to come will be loaded again.
 	ld a, [wWildSkinsRemoved]
@@ -893,7 +904,7 @@ WildKeepSlots:
 	jr .animated_loop
 .animated_done
 
-	ld c, NUM_WILDS_LOADED_SKINS - 1
+	ld c, NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS - 1
 	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a
 .skin_loop
@@ -956,7 +967,7 @@ WildAssignSlots:
 	ld [wWildNextLowSlot], a
 	ld a, $ff
 	ld [wWildNextHighSlot], a
-	ld c, NUM_WILDS_LOADED_SKINS - 1
+	ld c, NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS - 1
 	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a
 .skin_loop
@@ -971,6 +982,10 @@ WildAssignSlots:
 
 ; bc = place for the attributes
 	ld a, [wWildSkin]
+	cp NUM_WILDS_LOADED_SKINS
+	jr c, .got_place
+	xor a ; that of the first skin, which isn't used
+.got_place
 	swap a
 	ld b, a
 	and $f0
@@ -1009,6 +1024,9 @@ WildAssignSlots:
 
 .skin_done
 	pop bc
+	ld a, c
+	cp NUM_WILDS_LOADED_SKINS
+	call nc, WildMoveSpareSkin
 ; WRAM bank 4 is on already.
 	assert BANK(wWildSkinMarks) == BANK(wWildSkinTiles)
 .next_skin
@@ -1303,7 +1321,7 @@ WildCopyNextTiles::
 	assert LOW(wWildSlotFlags) == 0
 	ld a, BANK(wWildSlotFlags)
 	ldh [rWBK], a
-	bit WILD_SLOT_LATE_F, [hl]
+	bit WILD_SLOT_NEEDED_F, [hl]
 	jr z, .now
 	ld a, BANK(wWildSlotQueue)
 	ldh [rWBK], a

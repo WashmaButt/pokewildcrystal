@@ -98,31 +98,6 @@ WildLeaveNextArea:
 	farcall WildSwapNextArea
 	ret
 
-WildRestartNextArea::
-; Something else needs wWildGenRows. That's no problem if the area's blocks are done. Only changes a.
-	ld a, [wWildNextDirection]
-	bit WILD_NEXT_LOADING_F, a
-	ret nz
-	ld a, [wWildNextState]
-	cp WILD_NEXT_PAUSED
-	ret nz
-	xor a ; WILD_NEXT_NONE
-	ld [wWildNextState], a
-	ret
-
-WildCancelNextArea::
-	xor a ; WILD_NEXT_NONE
-	ld [wWildNextState], a
-	ld a, [wWildNextDirection]
-	bit WILD_NEXT_SHARED_F, a
-	jr z, .done
-	farcall WildForgetLoadedArea
-.done
-	ld a, [wWildNextDirection]
-	and WILD_NEXT_DIRECTION_MASK
-	ld [wWildNextDirection], a
-	ret
-
 WildStartAtomic::
 ; From here to WildEndAtomic, the overworld has to wait for the generator.
 	ld a, [wWildNextState]
@@ -155,3 +130,13 @@ WildYield::
 	push de
 	push hl
 	jp WildPauseNextArea
+
+WildMoveSpareSkin::
+; Move the skin in the first place to that of the loaded skin a, which is one of wWildSpareSkins. Preserves bc.
+	push bc
+	ld c, a
+	farcall _WildMoveSpareSkin
+	pop bc
+	ld a, BANK(wWildSkinTiles)
+	ldh [rWBK], a
+	ret

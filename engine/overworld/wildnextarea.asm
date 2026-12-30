@@ -105,7 +105,7 @@ WildPlanNextArea::
 	ret z
 .start
 	push bc
-	call WildCancelNextArea
+	farcall WildCancelNextArea
 	pop bc
 	ld hl, wWildNextDirection
 	ld [hl], c
@@ -249,7 +249,8 @@ WildTakeNextArea::
 	ret
 
 .no
-	jp WildCancelNextArea
+	farcall WildCancelNextArea
+	ret
 
 WildSwapNextArea::
 ; Exchange the variables of the generator with those of the overworld.

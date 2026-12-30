@@ -115,7 +115,7 @@ WildChooseMixPalettes::
 .FindUsedPalettes:
 ; Fill wWildMixUsedPalettes. Water may be anywhere, because it's in the palette for animated tiles.
 	ld b, 1 << PAL_BG_WATER
-	ld c, NUM_WILDS_LOADED_SKINS - 1
+	ld c, NUM_WILDS_LOADED_SKINS + NUM_WILDS_SPARE_SKINS - 1
 .skin_loop
 	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a
@@ -904,7 +904,8 @@ WildStopKeepingScreen::
 	ret
 
 .release_area
-; This is for the next area. What gets one of these slots goes there when the player enters it. There's little
+; This is for the next area. What gets one of these slots goes there when the player enters it (see
+; WildCopyNextTiles). There's little
 ; time then, so first only take those that won't be on the screen.
 	ld a, [wWildMixKeepScreen]
 	cp WILD_KEEP_EDGE
@@ -935,8 +936,6 @@ WildStopKeepingScreen::
 	dec b
 	jr nz, .release_loop
 .release
-	set WILD_SLOT_LATE_F, a
-	ld [de], a
 	ld a, BANK(wWildSlotMarks)
 	ldh [rWBK], a
 	ld [hl], 0
@@ -1517,6 +1516,11 @@ WildDrawMixes::
 
 	pop bc
 	ld a, b
+	cp NUM_WILDS_LOADED_SKINS
+	jr c, .got_place
+	xor a ; that of the first skin, which isn't used
+.got_place
+	push bc
 	swap a
 	ld b, a
 	and $f0
@@ -1535,8 +1539,12 @@ WildDrawMixes::
 	ld a, BANK(wWildSkinAttributes)
 	call .Copy
 	pop bc
+	ld a, b
+	cp NUM_WILDS_LOADED_SKINS
+	call nc, WildMoveSpareSkin
+	pop bc
 	inc c
-	jr .skin_loop
+	jp .skin_loop
 
 .Translate:
 ; Look up 16 keys from de in page b.
