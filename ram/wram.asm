@@ -3912,6 +3912,7 @@ wGameDataEnd::
 SECTION UNION "Pic Animations", WRAMX
 
 ; the generator puts blocks here first (see engine/overworld/wildnextarea.asm)
+; before that, the first rows of the sky are here (see engine/overworld/wildsky.asm)
 wWildNextBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 
 

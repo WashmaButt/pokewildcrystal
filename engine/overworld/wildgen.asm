@@ -26,6 +26,32 @@ DEF WILDS_FEATURES    rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_ROW_STRIDE EQU $80
 	assert _RS <= WILDS_ROW_STRIDE
 
+; the same for the sky (see engine/overworld/wildsky.asm). The first two have SKY_MARGIN more corners on
+; each side, and as many more rows above and below, in wWildNextBlocks and wWildNextHashes.
+	rsset SKY_MARGIN
+DEF SKY_CORNERS    rb SKY_CORNER_COUNT ; the elevation, then flags: land, water, grass
+DEF SKY_LAKE_NOISE rb SKY_CORNER_COUNT
+	rsset SKY_LAKE_NOISE - SKY_MARGIN + SKY_CORNER_COUNT
+; Then there's a bit for each corner. The last bit is for what's outside, and always set.
+DEF SKY_ROW_SIZE EQU 4
+	assert SKY_CORNER_COUNT == SKY_ROW_SIZE * 8 - 1
+DEF SKY_LAND       rb SKY_ROW_SIZE
+DEF SKY_INNER      rb SKY_ROW_SIZE
+DEF SKY_LAKE       rb SKY_ROW_SIZE
+DEF SKY_ERODED     rb SKY_ROW_SIZE
+DEF SKY_GROTTO     rb SKY_ROW_SIZE
+; The rows in the margin end here.
+	assert _RS <= wWildNextBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE - (wWildGenRows - WILDS_ROW_STRIDE)
+	assert _RS <= wWildGenCellState - (wWildGenRows + (WILDS_BUFFER_SIZE + SKY_MARGIN) * WILDS_ROW_STRIDE)
+DEF SKY_THEME      rb WILDS_BUFFER_SIZE + 1
+DEF SKY_IS_GROTTO  rb 1 ; only in the first row: nonzero if the player dived
+; likewise
+DEF SKY_KIND       rb 1 ; SKY_KIND_* of the area
+DEF SKY_KINDS      rb 4 ; of the regions around the point where they meet
+DEF SKY_BORDER_X   rb 1 ; the corners between them, plus SKY_BORDER_BIAS
+DEF SKY_BORDER_Y   rb 1
+	assert _RS <= WILDS_ROW_STRIDE
+
 ; the same for the underground
 	rsreset
 DEF UNDERGROUND_SHAPE    rb UNDERGROUND_CORNERS
@@ -99,13 +125,12 @@ DEF NUM_WILDS_LAYERS EQU (WildNoiseLayers.End - WildNoiseLayers) / 8
 
 WildSkyNoiseLayers:
 ; the land, the lakes, and what grows there
-	noise_layer 4, 1, 0, $00, 1, $00, FALSE, WILDS_ELEVATION
-	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  WILDS_ELEVATION
-	noise_layer 4, 1, 2, $3c, 3, $00, FALSE, WILDS_VEGETATION
-	noise_layer 3, 2, 3, $a5, 0, $00, TRUE,  WILDS_VEGETATION
-	noise_layer 4, 1, 3, $69, 1, $96, FALSE, WILDS_TEMPERATURE
-.End
-DEF NUM_WILDS_SKY_LAYERS EQU (WildSkyNoiseLayers.End - WildSkyNoiseLayers) / 8
+	noise_layer 4, 1, 0, $00, 1, $00, FALSE, SKY_CORNERS - SKY_MARGIN
+	noise_layer 3, 2, 1, $5a, 2, $00, TRUE,  SKY_CORNERS - SKY_MARGIN
+	noise_layer 4, 1, 2, $3c, 3, $00, FALSE, SKY_LAKE_NOISE - SKY_MARGIN
+	noise_layer 3, 2, 3, $a5, 0, $00, TRUE,  SKY_LAKE_NOISE - SKY_MARGIN
+.Theme
+	noise_layer 4, 1, 3, $69, 1, $96, FALSE, SKY_THEME
 
 WildUndergroundNoiseLayers:
 ; the edges of rooms, pillars and grass, tunnels, pools
@@ -326,31 +351,26 @@ WildPrepareSurface::
 	sub MAP_CONNECTION_PADDING_WIDTH
 	ld [wWildGenY], a
 	farcall WildSkySeed
-	ld a, [wWildGenX]
-	ld d, a
-	ld a, [wWildGenY]
-	ld e, a
-	call WildGetBlockPage
-	ld c, a
-
+	ldh a, [rWBK]
+	push af
 	ld hl, WildNoiseLayers
 	ld b, NUM_WILDS_LAYERS
 	ld a, [wWildSky]
 	and a
 	jr z, .got_layers
 	ld hl, WildSkyNoiseLayers
-	ld b, NUM_WILDS_SKY_LAYERS
+	lb bc, (WildSkyNoiseLayers.Theme - WildSkyNoiseLayers) / 8, -SKY_MARGIN
+	ld a, SKY_CORNER_COUNT
+	call .AddLayers
+	ld hl, WildSkyNoiseLayers.Theme
+	ld b, 1
+	ld c, SKY_MARGIN
+	jr .move
 .got_layers
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildGenRows)
-	ldh [rWBK], a
-	ld a, c
-	ld [wWildGenPage], a
-
+	ld c, 0
+.move
 	ld a, WILDS_BUFFER_SIZE + 1
-	ld [wWildGenSize], a
-	call WildAddNoiseLayers
+	call .AddLayers
 	farcall WildMakeSky
 	jr c, .done
 	call WildFindFeatures
@@ -359,6 +379,29 @@ WildPrepareSurface::
 	pop af
 	ldh [rWBK], a
 	ret
+
+.AddLayers:
+; Move wWildGenX and wWildGenY by c, then work out the b layers at hl for a rows of as many corners.
+	push af
+	ld a, BANK(wWildPage)
+	ldh [rWBK], a
+	ld a, [wWildGenX]
+	add c
+	ld [wWildGenX], a
+	ld d, a
+	ld a, [wWildGenY]
+	add c
+	ld [wWildGenY], a
+	ld e, a
+	call WildGetBlockPage
+	ld c, a
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	ld a, c
+	ld [wWildGenPage], a
+	pop af
+	ld [wWildGenSize], a
+	jp WildAddNoiseLayers
 
 DEF BORDER EQU 2 ; how far the vegetation moves the borders of biomes to either side
 
@@ -690,9 +733,24 @@ WildAddNoiseLayer:
 	ld b, HIGH(wWildGenRows)
 	ld a, [wWildGenSize]
 	ld [wWildGenRow], a
+	cp SKY_CORNER_COUNT
+	jr nz, .row_loop
+	assert HIGH(wWildNextBlocks) == HIGH(wWildGenRows) - SKY_MARGIN / 2
+	ld b, HIGH(wWildNextBlocks)
 .row_loop
 	push bc
+; WildMakeSky needs only every other row of these.
+	ld a, [wWildGenSize]
+	cp SKY_CORNER_COUNT
+	jr nz, .draw
+	ld a, [wWildGenRow]
+	rra
+	jr c, .draw
+	call WildStepNoiseCells
+	jr .drawn
+.draw
 	call WildDrawNoiseRow
+.drawn
 
 	ld hl, wWildGenFractionY
 	inc [hl]
