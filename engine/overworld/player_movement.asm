@@ -291,9 +291,9 @@ DoPlayerMovement::
 ; Surfing actually calls .TrySurf directly instead of passing through here.
 	ld a, [wPlayerState]
 	cp PLAYER_SURF
-	jr z, .TrySurf
+	jp z, .TrySurf
 	cp PLAYER_SURF_PIKA
-	jr z, .TrySurf
+	jp z, .TrySurf
 
 	call .CheckLandPerms
 	jr c, .bump
@@ -307,6 +307,8 @@ DoPlayerMovement::
 	ld a, [wPlayerTileCollision]
 	call CheckIceTile
 	jr nc, .ice
+	cp COLL_QUICKSAND
+	jr z, .quicksand
 
 ; Downhill riding is slower when not moving down.
 .bike_or_walk
@@ -348,6 +350,20 @@ DoPlayerMovement::
 	call .StopRunning
 .walk
 	ld a, STEP_WALK
+	call .DoStep
+	scf
+	ret
+
+.quicksand
+; Nobody can run in it, and Pokemon are as fast there as someone who walks.
+	call .BikeCheck
+	jr z, .walk
+	call .StopRunning
+; The body is hidden in the tiles of the sprite. Bring it back before leaving.
+	ld a, [wWalkingTileCollision]
+	cp COLL_QUICKSAND
+	call nz, UpdatePlayerSprite
+	ld a, STEP_SLOW
 	call .DoStep
 	scf
 	ret
@@ -504,6 +520,8 @@ DoPlayerMovement::
 	cp COLL_FLOOR
 	jr z, .free_tile
 	cp COLL_TALL_GRASS
+	jr z, .free_tile
+	cp COLL_QUICKSAND
 	jr z, .free_tile
 	cp COLL_SHALLOW_WATER
 	jr z, .free_tile

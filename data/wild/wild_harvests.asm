@@ -72,11 +72,7 @@ WildHarvests:
 	harvest $10e, CUT,   BUSH
 ; desert
 	harvest $039, DIG,   DESERT
-	harvest $118, DIG,   DESERT
 	harvest $119, DIG,   DESERT
-	harvest $03a, CUT,   CACTUS
-	harvest $111, CUT,   CACTUS
-	harvest $113, CUT,   CACTUS
 	harvest $03b, CUT,   CACTUS
 	harvest $114, CUT,   CACTUS
 	harvest $115, CUT,   CACTUS

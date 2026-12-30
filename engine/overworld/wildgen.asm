@@ -151,6 +151,23 @@ WildBiomeLargeTrees:
 	db 0                           ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
 
+WildQuicksandBlocks:
+; which block to use for each mask of corners that are dry, or 0
+	db WILDS_BLOCK_QUICKSAND          ; %0000
+	db WILDS_BLOCK_QUICKSAND          ; %0001
+	db WILDS_BLOCK_QUICKSAND          ; %0010
+	db WILDS_BLOCK_QUICKSAND_HALF + 1 ; %0011
+	db WILDS_BLOCK_QUICKSAND          ; %0100
+	db WILDS_BLOCK_QUICKSAND_HALF + 3 ; %0101
+	db WILDS_BLOCK_QUICKSAND          ; %0110
+	db 0                              ; %0111
+	db WILDS_BLOCK_QUICKSAND          ; %1000
+	db WILDS_BLOCK_QUICKSAND          ; %1001
+	db WILDS_BLOCK_QUICKSAND_HALF + 2 ; %1010
+	db 0                              ; %1011
+	db WILDS_BLOCK_QUICKSAND_HALF + 0 ; %1100
+	db 0, 0, 0
+
 WildGrassMasks:
 ; which block of tall grass to use for each mask of corners
 	db -1, 0, 1, 2, 3, 4, 5, 5, 6, 8, 7, 8, 9, 10, 11, 12
@@ -1538,6 +1555,8 @@ WildPlaceBlocks:
 	ld a, d
 	cp BIOME_VOLCANO
 	jp z, .volcano
+	cp BIOME_DESERT
+	jp z, .desert
 .no_lava
 	push hl
 	ld a, d
@@ -1692,6 +1711,25 @@ WildPlaceBlocks:
 	ret c
 	set 2, c
 	ret
+
+.desert
+; Quicksand is where the vegetation is lowest. It comes before what else may be there.
+	push hl
+	push de
+	ld a, l
+	add WILDS_VEGETATION
+	ld l, a
+	ld d, WILDS_QUICKSAND_VEGETATION
+	call .GetCornerMask
+	pop de
+	ld hl, WildQuicksandBlocks
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	pop hl
+	and a
+	jp z, .no_lava
+	jp .got_block
 
 .volcano
 ; Lava goes around rocks, so it comes first. Whether a corner has any depends on nothing else, so

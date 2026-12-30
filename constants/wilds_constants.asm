@@ -45,7 +45,7 @@ DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
 DEF WILDS_BLOCK_WATER         EQU $01
-DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05; not used anymore, and their tiles are gone
+DEF WILDS_BLOCK_QUICKSAND_HALF EQU $02 ; to $05: with quicksand at the top, bottom, left and right
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c
@@ -65,6 +65,9 @@ DEF WILDS_BIOME_BLOCKS        EQU $30
 	const WILDS_TREES       ; 2
 	const WILDS_SINGLE_TREE ; 3
 DEF NUM_WILDS_BIOME_BLOCKS EQU const_value
+
+; Deserts have no pairs of trees: there, that block is one full of quicksand.
+DEF WILDS_BLOCK_QUICKSAND EQU WILDS_BIOME_BLOCKS + BIOME_DESERT * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 
 ; There are three sets of cliffs: for highlands, snowfield and volcano.
 ; "mask" has a bit set for each corner of the block that has the feature:
@@ -157,6 +160,7 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
 DEF WILDS_HOT  EQU 94 ; from here up is desert
+DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
 DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
 DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
 DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...

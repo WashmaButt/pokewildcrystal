@@ -706,6 +706,8 @@ WildCheckFree:
 	jr z, .free
 	cp COLL_TALL_GRASS
 	jr z, .free
+	cp COLL_QUICKSAND
+	jr z, .free
 	cp COLL_SHALLOW_WATER
 	jr z, .free
 	cp COLL_WATER
