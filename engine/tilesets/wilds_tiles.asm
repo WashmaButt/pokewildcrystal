@@ -453,12 +453,10 @@ WildsGetScreenSkins:
 	ld h, a
 	ret
 
-WildGetLavaCollision::
-; Return the collision of the tile at d, e, which is at a shore of lava, in c.
-	call GetBlockLocation
-	ld bc, wWildBlockSkins - wOverworldMapBlocks
-	add hl, bc
-	ld c, [hl]
+WildGetMudMask:
+; Return the mask of the corners with mud of the loaded skin at index a, which belongs to the ground or a
+; detail of a swamp. Preserves de and hl.
+	ld c, a
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wWildSkinList)
@@ -466,58 +464,23 @@ WildGetLavaCollision::
 	ld b, HIGH(wWildSkinList)
 	assert LOW(wWildSkinList) == 0
 	ld a, [bc]
-	sub LOW(WILDS_LAVA_SHORE_SKINS) - 1
-	ld c, a ; mask of the corners in lava
+	ld c, a
 	pop af
 	ldh [rWBK], a
-	bit 0, e
-	jr z, .upper
-	srl c
-	srl c
-.upper
-	bit 0, d
-	jr z, .left
-	srl c
-.left
-	bit 0, c
-	ld c, COLL_WALL
-	ret nz
-	ld c, COLL_FLOOR
+	ld a, c
+	cp LOW(WILDS_MUD_SKIN)
+	jr z, .mud
+	cp WILDS_SWAMP_GROUND + WILDS_DETAIL
+	jr z, .mud
+	sub LOW(WILDS_MUD_SHORE_SKINS) - 1
+	cp %1111
+	ret c
+	xor a
 	ret
-
-WildCheckVolcano:
-; Set wWildVolcanoColors. If there's a volcano, PAL_BG_RED has the colors of lava, and PAL_BG_GRAY has
-; those of its rock, unless something else in the area needs the usual ones.
-	ld hl, wOverworldMapBlocks
-	ld d, HIGH(WildBlockColors)
-	assert LOW(WildBlockColors) == 0
-	ld b, 0
-	ld c, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4
-	assert WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE % 4 == 0 && WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4 < $100
-.loop
-rept 4
-	ld e, [hl]
-	inc hl
-	ld a, [de]
-	or b
-	ld b, a
-endr
-	dec c
-	jr nz, .loop
-	ld a, b
-	ld b, 0
-	bit WILD_COLORS_VOLCANO_F, a
-	jr z, .done
-	bit WILD_COLORS_RED_F, a
-	jr nz, .done
-	set WILD_VOLCANO_LAVA_F, b
-	bit WILD_COLORS_GRAY_F, a
-	jr nz, .done
-	set WILD_VOLCANO_GROUND_F, b
-.done
-	ld a, b
-	ld [wWildVolcanoColors], a
+.mud
+	ld a, %1111
 	ret
+	assert LOW(WILDS_MUD_SHORE_SKINS) > WILDS_SWAMP_GROUND + WILDS_DETAIL && LOW(WILDS_MUD_SHORE_SKINS) > LOW(WILDS_MUD_SKIN)
 
 WildLoadSkins::
 ; Choose a skin for every block in wOverworldMapBlocks, and get their tiles into VRAM.
@@ -527,24 +490,36 @@ WildLoadSkins::
 	xor a
 	ld [wWildPlainSkins], a
 	ld [wWildSlotQueueLength], a
-	call WildCheckVolcano
+	farcall WildCheckColors
+	farcall WildPlaceSwampTrees
 	call .Load
 	jr nc, .done
 ; There are too many tiles. Start over without the variants.
 	farcall WildCopyQueuedTiles
-	call WildForgetSkins
-	xor a
-	ld [wWildSlotQueueLength], a
-	inc a
-	ld [wWildPlainSkins], a
-	call .Load
+	ld a, 1
+	call .TryAgain
+	jr nc, .done
+; It's an area with a lot of biomes and pieces. Leave out more of what grows there.
+	farcall WildCopyQueuedTiles
+	ld a, 2
+	call .TryAgain
 .done
+	push af
 	farcall WildCopyQueuedTiles
 	call WildRemoveOldSkins
+	call WildShowBuilds
+	pop af
+	call c, WildForgetSkins ; what's missing would be missing in the next area, too
 	pop af
 	ldh [rWBK], a
 	ret
 
+.TryAgain:
+	ld [wWildPlainSkins], a
+	xor a
+	ld [wWildSlotQueueLength], a
+	farcall WildRestoreHashes
+	call WildForgetSkins
 .Load:
 ; Return carry if something doesn't fit.
 	call WildChooseSkins
@@ -620,6 +595,12 @@ WildChooseSkins:
 	ld a, e
 	cp WILDS_BLOCK_LAVA_SHORE
 	jr z, .lava_shore
+	cp WILDS_SWAMP_GROUND
+	jr z, .swamp
+	cp WILDS_SWAMP_TREES
+	jr z, .swamp_tree
+	cp WILDS_SWAMP_LARGE_TREE
+	jr z, .swamp_tree
 	cp WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
 	jr z, .flowers
 .got_look
@@ -627,8 +608,11 @@ WildChooseSkins:
 	assert LOW(WildBlockVariants) == 0
 	ld a, [de]
 	and a
-	jr nz, .variants
+	jp nz, .variants
 .plain
+	ld a, [wWildPlainSkins]
+	cp 2
+	call z, WildGetSimilarBlock
 	ld d, HIGH(wWildSkinIndexes)
 .got_skin
 	call WildUseSkin
@@ -661,8 +645,7 @@ WildChooseSkins:
 	inc e
 	dec b
 	jr nz, .berry_loop
-	and a
-	ret
+	jp WildUseBuildSkins
 
 .lava_shore
 ; The hash is the mask of its corners.
@@ -673,21 +656,66 @@ WildChooseSkins:
 	ld d, HIGH(wWildSkinIndexes + $100)
 	jr .got_skin
 
+.swamp
+; The hash has the mask of the corners with mud if its highest bit is set (see WildPlaceBlocks).
+	ld a, [bc]
+	bit 7, a
+	jr z, .got_look
+	and %1111
+	jr z, .tree_part
+	add LOW(WILDS_MUD_SHORE_SKINS) - 1
+	cp LOW(WILDS_MUD_SHORE_SKINS) + 14
+	jr nz, .got_mud
+	ld a, LOW(WILDS_MUD_SKIN)
+.got_mud
+	ld e, a
+	assert HIGH(WILDS_MUD_SHORE_SKINS) == HIGH(WILDS_MUD_SHORE_SKINS + 13) && HIGH(WILDS_MUD_SHORE_SKINS) == 1
+	assert HIGH(WILDS_MUD_SKIN) == 1
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jr .got_skin
+
+.tree_part
+; A tree next to it is larger than a block (see WildPlaceSwampTrees).
+	ld a, [bc]
+	swap a
+	and %111
+	cp 5
+	jr nc, .got_look
+	add LOW(WILDS_TREE_PART_SKINS) - 1
+.got_tree
+	ld e, a
+	assert HIGH(WILDS_TREE_PART_SKINS) == 1 && HIGH(WILDS_CYPRESS_SKIN) == 1
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jr .got_skin
+
+.swamp_tree
+; The highest bits of the hash say if there's room for a cypress or a large tree.
+	ld a, [bc]
+	add a
+	ld e, WILDS_SWAMP_TREES
+	jp nc, .got_look
+	add a
+	ld e, WILDS_SWAMP_LARGE_TREE
+	ld d, HIGH(wWildSkinIndexes)
+	jr c, .got_skin
+	ld a, LOW(WILDS_CYPRESS_SKIN)
+	jr .got_tree
+
 .flowers
 ; There are none near volcanoes, which need their palette.
 	ld a, [wWildVolcanoColors]
-	and a
-	jr z, .got_look
+	and WILD_VOLCANO_MASK
+	jp z, .got_look
 	assert WILDS_DETAIL == WILDS_GROUND + 1
 	dec e
-	jr .got_look
+	jp .got_look
 
 .variants
 ; a = row of WildVariantSkins; the hash chooses the column
 	ld d, a
 	ld a, [wWildPlainSkins]
 	and a
-	jr nz, .plain
+	jp nz, .plain
 	ld a, d
 	dec a
 	add a
@@ -706,10 +734,46 @@ WildChooseSkins:
 	ld a, [hl]
 	pop hl
 	and a
-	jr z, .plain
+	jp z, .plain
 	ld e, a
 	ld d, HIGH(wWildSkinIndexes + $100)
-	jr .got_skin
+	jp .got_skin
+
+WildGetSimilarBlock:
+; If block e is a large tree or a detail, replace it with one that's needed anyway and has the same collision.
+	ld a, e
+	sub WILDS_LARGE_TREE_BLOCKS
+	jr nc, .large_tree
+	ld a, e
+	cp WILDS_BIOME_BLOCKS
+	ret c
+	cp WILDS_BIOME_BLOCKS + BIOME_SAVANNA * NUM_WILDS_BIOME_BLOCKS ; there, some of them are solid
+	ret nc
+	and NUM_WILDS_BIOME_BLOCKS - 1
+	assert WILDS_BIOME_BLOCKS % NUM_WILDS_BIOME_BLOCKS == 0 && WILDS_DETAIL == WILDS_GROUND + 1
+	dec a
+	ret nz
+	dec e
+	ret
+
+.large_tree
+	push hl
+	add LOW(.SmallTrees)
+	ld l, a
+	adc HIGH(.SmallTrees)
+	sub l
+	ld h, a
+	ld e, [hl]
+	pop hl
+	ret
+
+.SmallTrees: ; in the order of WildBiomeLargeTrees
+	db WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+	db WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+	db WILDS_BIOME_BLOCKS + BIOME_DEEP_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+	db WILDS_BIOME_BLOCKS + BIOME_SAVANNA * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+	db WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+	db WILDS_BIOME_BLOCKS + BIOME_GRAVEYARD * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 
 WildUseSkin:
 ; Mark the skin whose entry in wWildSkinIndexes is de, and load it if it isn't.
@@ -841,10 +905,14 @@ WildKeepSlots:
 	ld a, [hli]
 	ld b, a ; slot
 	push hl
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
 	ld e, b
 	ld d, HIGH(wWildSlotMarks)
 	ld a, 1
 	ld [de], a
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a
 	ld h, HIGH(wWildTileSlots)
 	ld l, c
 	ld a, [hl]
@@ -874,10 +942,14 @@ WildKeepSlots:
 	wild_tile_slot
 	ld a, [de]
 	ld e, a
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
 	ld d, HIGH(wWildSlotMarks)
 	assert LOW(wWildSlotMarks) == 0
 	ld a, 1
 	ld [de], a
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a
 	dec c
 	jr nz, .tile_loop
 	pop bc
@@ -999,11 +1071,27 @@ WildAssignSlot:
 	ld a, d
 	sub HIGH(wWildTileSlots)
 	ld d, a
-	ld hl, WildTileIsBlocked
+; the bit of tile de
+	push de
+	ld a, e
+	and %111
+	ld c, a
+rept 3
+	srl d
+	rr e
+endr
+	ld hl, WildBlockedTiles
 	add hl, de
 	ld a, [hl]
-	and a
-	jr z, .low
+	inc c
+.bit_loop
+	rrca
+	dec c
+	jr nz, .bit_loop
+	pop de
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	jr nc, .low
 
 	ld a, [wWildNextHighSlot]
 	ld l, a
@@ -1108,6 +1196,8 @@ WildUpdateSkin::
 	ld [hl], b
 	ret
 
+INCLUDE "engine/tilesets/wilds_builds.asm"
+
 WildAnimatedTiles:
 ; tile, slot
 	db WILDS_FLOWER_TILE, $03
@@ -1126,8 +1216,8 @@ INCBIN "data/tilesets/wilds_metatiles.bin"
 	assert_table_length NUM_WILDS_SKINS_USED
 	assert NUM_WILDS_SKINS_USED <= NUM_WILDS_SKINS
 
-WildTileIsBlocked:
-; TRUE for tiles that nothing can stand on
+WildBlockedTiles:
+; a bit for each tile: whether nothing can stand on it
 INCBIN "data/tilesets/wilds_blocked.bin"
 
 

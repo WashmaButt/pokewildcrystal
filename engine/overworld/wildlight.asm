@@ -163,7 +163,7 @@ WildUpdateLight:
 	call WildMoveNextLight
 	jr c, .remove_loop
 	call WildClearLight
-	call WildApplyLightPals
+	farcall WildApplyLightPals
 	jr .got_light
 
 .night
@@ -190,7 +190,8 @@ WildUpdateLight:
 	call WildFlickerLight
 	ld a, [wWildLightFlags]
 	bit WILD_LIGHT_NEW_PALS_F, a
-	call nz, WildApplyLightPals
+	jr z, .got_light
+	farcall WildApplyLightPals
 .got_light
 	call WildGetLitObjects
 	pop af
@@ -232,11 +233,11 @@ WildGetLightPlace:
 	ret
 
 WildGetLightObject:
-; Fill the entry at hl in wWildLightObjects for visible Pokemon c, the player or the campfire.
+; Fill the entry at hl in wWildLightObjects for visible Pokemon c, the player, the campfire or a lamp.
 	push hl
 	ld a, c
 	cp NUM_WILD_MONS + 1
-	jr z, .campfire
+	jr nc, .campfire
 	cp NUM_WILD_MONS
 	jr nz, .mon
 ; Someone in the party may be using FLASH.
@@ -637,6 +638,11 @@ WildFindFreePalette:
 	ld a, [wOptions2]
 	cpl
 	and 1 << FAST_FIELD_MOVES
+	jr z, .done
+; Swamps do, too.
+	ld a, [wWildVolcanoColors]
+	cpl
+	and 1 << WILD_SWAMP_PLANTS_F
 	jr z, .done
 	ld a, PAL_BG_TEXT
 .got_palette
@@ -1324,161 +1330,6 @@ ENDR
 	set WILD_LIGHT_NEW_PALS_F, [hl]
 	ret
 
-WildApplyLightPals:
-; Show the lit palettes, and the normal ones that aren't lit anymore.
-	ld hl, wWildLightFlags
-	res WILD_LIGHT_NEW_PALS_F, [hl]
-	ld a, BANK(wTimeOfDayPal)
-	ldh [rWBK], a
-	ld a, [wTimeOfDayPal]
-	maskbits NUM_DAYTIMES
-	ld hl, WildsPalette
-	ld bc, 8 palettes
-	call AddNTimes
-	ld a, BANK(wWildLitTiles)
-	ldh [rWBK], a
-	ld a, BANK(WildsPalette)
-	ld de, wBGPals1
-	ld bc, PAL_BG_TEXT palettes
-	call FarCopyBytes
-	farcall WildLoadVolcanoColors
-	ld a, TRUE
-	ld c, 8
-	call WildCopyLightPals
-	ld hl, wBGPals1
-	ld de, wBGPals2
-	ld bc, 8 palettes
-	call CopyBytes
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-	ret
-
-WildLoadLightPals::
-; The palettes of the map have just been loaded. Put the lit ones back.
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
-	ret nz
-	call WildCheckIfDark
-	ld d, FALSE
-	jr nz, .got_time
-	inc d
-.got_time
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildLitTiles)
-	ldh [rWBK], a
-	ld a, d
-	ld c, PAL_BG_TEXT
-	call WildCopyLightPals
-	pop af
-	ldh [rWBK], a
-	ret
-
-WildCopyLightPals:
-; Fill the palettes in wBGPals1 that the light uses, if they're below c. If a is FALSE, it's not night anymore, but
-; the tiles still have them, so just copy the normal ones.
-	ld b, a
-	ld de, wWildLitPalettes
-.loop
-	ld a, [de]
-	and a
-	jr z, .next
-	cp c
-	jr nc, .next
-	push de
-	push bc
-	push af
-	ld a, e
-	sub LOW(wWildLitPalettes)
-	ld hl, wBGPals1
-	dec b
-	jr nz, .got_table
-	cp PAL_BG_RED + 1
-	assert PAL_BG_GRAY == 0 && PAL_BG_RED == 1
-	jr nc, .usual_colors
-	call .CheckVolcano
-	jr nz, .volcano
-.usual_colors
-	ld hl, wWildLightBrightness
-	ld c, [hl]
-	swap c
-	srl c
-	add c ; 8 palettes each
-	ld hl, WildLightPalettes
-.got_table
-	call .GetPalette
-.got_light
-	ld d, h
-	ld e, l
-	pop af
-	ld hl, wBGPals1
-	call .GetPalette
-	ld c, 1 palettes
-.copy_loop
-	ld a, [de]
-	inc de
-	ld [hli], a
-	dec c
-	jr nz, .copy_loop
-	pop bc
-	pop de
-.next
-	inc e
-	ld a, e
-	cp LOW(wWildLitPalettes) + 8
-	jr nz, .loop
-	ret
-
-.volcano
-	ld hl, wWildLightBrightness
-	ld c, [hl]
-	swap c ; 2 palettes each
-	ld b, 0
-	ld hl, WildVolcanoLightPalettes
-	add hl, bc
-	call .GetPalette
-	jr .got_light
-
-.CheckVolcano:
-; Return nz if palette a has the colors of a volcano. Clobbers only hl.
-	ld hl, wWildVolcanoColors
-	assert WILD_VOLCANO_LAVA_F == 0 && WILD_VOLCANO_GROUND_F == 1
-	and a
-	jr z, .gray
-	bit WILD_VOLCANO_LAVA_F, [hl]
-	ret
-.gray
-	bit WILD_VOLCANO_GROUND_F, [hl]
-	ret
-
-.GetPalette:
-; Point hl to palette a from there.
-	add a
-	add a
-	add a
-	assert 1 palettes == 8
-	ld c, a
-	ld b, 0
-	add hl, bc
-	ret
-
-WildLightPalettes:
-; the day and night colors mixed, with a warm tint; three times, from dim to bright
-	table_width 8 palettes
-INCLUDE "gfx/tilesets/wilds_light.pal"
-	assert_table_length NUM_WILD_LIGHT_LEVELS
-
-WildVolcanoLightPalettes:
-; likewise, for the rock and lava of volcanoes
-	table_width 2 palettes
-	RGB 08,06,08, 13,09,10, 05,03,06, 01,00,02
-	RGB 08,06,08, 31,21,06, 26,08,03, 06,01,03
-	RGB 11,08,08, 18,11,10, 07,04,05, 02,01,02
-	RGB 11,08,08, 31,22,07, 27,08,03, 07,02,02
-	RGB 16,11,09, 25,16,11, 11,06,05, 03,02,02
-	RGB 16,11,09, 31,25,08, 29,10,03, 09,02,02
-	assert_table_length NUM_WILD_LIGHT_LEVELS
-
 WildLightAttrmap::
 ; wAttrmap has just been filled for the whole screen. If the player hasn't moved since the
 ; last update, put the light back, so it stays there when a menu or a text box shows up.
@@ -1566,6 +1417,19 @@ WildLightAttrmap::
 	ld e, a
 	ld d, 0
 	add hl, de
+; Text has the palette of some plants.
+	ld a, [hl]
+	and BG_PALETTE | BG_BANK1
+	cp PAL_BG_TEXT
+	jr nz, .not_text
+	push hl
+	ld de, wTilemap - wAttrmap
+	add hl, de
+	ld a, [hl]
+	pop hl
+	cp WILDS_BANK_1_SLOTS
+	jr nc, .no_palette
+.not_text
 	ld a, [hl]
 	and BG_PALETTE
 	add LOW(wWildLitPalettes)

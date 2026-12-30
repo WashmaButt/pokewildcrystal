@@ -91,6 +91,10 @@ DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and
 <td valign="top"><b>Camp at night.</b> Fire Pokémon can light a campfire. Sleep next to it to heal your party and wait for the morning. Fire, Electric and Ghost Pokémon also glow in the dark.</td>
 <td valign="top"><b>See more in battle.</b> The move menu shows the category, type, effectiveness, power and accuracy of each move. Battles also start faster than in the original game.</td>
 </tr>
+<tr>
+<td align="center"><img src="docs/readme/build.gif" width="320" alt="Building an L-shaped house piece by piece, furnishing its L-shaped room, and houses in two other styles"></td>
+<td valign="top"><b>Build a base.</b> Trees give wood and rocks give stone. Choose BUILD in the START menu to put roofs, walls, windows and doors anywhere on the surface, one by one and in any shape. They look like the biome, or like the style you choose. Walk in through a door: the room has the shape of the building. Furnish it: a bed heals your party and is where you wake up after losing, a PC opens your boxes, and a link machine leads to the Cable Club. Fences, hedges and paths go around it, with gates that only you can go through. Taking something back returns what it cost.</td>
+</tr>
 </table>
 
 The bag has room for every item, up to 255 of each. It sorts them by itself into medicine, balls, berries, materials, other items and key items.
@@ -130,7 +134,8 @@ SELECT has four shortcuts, one for each direction of the D-pad, like the registe
 | A while flying over the shadow of a cloud | Go up to the sky (B still lands) |
 | SELECT, then a direction | Use a shortcut, or choose one if it's empty |
 | SELECT twice, then a direction | Change a shortcut |
-| START | Pokédex, party, pack, crafting and saving |
+| START | Pokédex, party, pack, crafting, building and saving |
+| While building: A, START, SELECT | Place a piece (or take one back with REMOVE), choose another, stop |
 | A Pokémon in the party menu | FLY, RIDE, CAMPFIRE, FOLLOW and its other abilities |
 
 ## Building the ROM
@@ -168,10 +173,10 @@ For the parts that come from the original game, see pret's [documentation](https
 
 - [**pret/pokecrystal**](https://github.com/pret/pokecrystal), the disassembly this is built on, and the tutorials of its wiki. You can find pret on [Discord](https://discord.gg/d5dubZ3).
 - [**PokéWilds**](https://github.com/sheerst/pokewilds) by sheerst and its artists, for the idea, many rules and a large part of the tiles.
-- [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees, Navel Rock and the idea of colors that vary with stats.
+- [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees, Navel Rock, the ground of the volcano and the idea of colors that vary with stats.
 - [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands.
-- [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground.
-- [**Polished Coral**](https://github.com/pkmncoraldev/polishedcoral) by pkmncoraldev, Nuuk and the other artists in its credits, for the other trees, corals, cacti and giant flowers of the underground.
+- [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground, and the flower box for houses.
+- [**Polished Coral**](https://github.com/pkmncoraldev/polishedcoral) by pkmncoraldev, Nuuk and the other artists in its credits, for the other trees, corals, cacti and giant flowers of the underground, and the lamps, rugs and potted plants for houses.
 - The artists of the overworld sprites, listed in [`gfx/wild_mons.asm`](gfx/wild_mons.asm), and of the party icons, listed in [`gfx/icons.asm`](gfx/icons.asm).
 
 This project isn't affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company, who own Pokémon.

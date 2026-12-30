@@ -401,4 +401,52 @@ sSavedOtherWildHomes:: ds (NUM_WILD_HOME_LAYERS - 1) * NUM_WILD_HOMES * WILD_HOM
 sSavedOtherWildHomesCheck:: dw ; WILD_HOMES_CHECK_VALUE xor the player's ID
 	assert @ <= SRAM_CHECK_ADDRESS
 
+
+SECTION "SRAM Wild Builds", SRAM
+
+; what the player has built (see engine/overworld/wildbuild.asm)
+sWildBuilds:: ds NUM_WILD_BUILDS * WILD_BUILD_LENGTH
+sOldWildWood:: db ; only in older saves: see WildLoadHouses
+sOldWildStone:: db
+	ds WILD_BUILD_LENGTH ; unused
+sWildBuildsEnd::
+
+; the same, as it was saved
+sSavedWildBuilds:: ds sWildBuildsEnd - sWildBuilds
+sSavedWildBuildsCheck:: dw ; WILD_BUILDS_CHECK_VALUE xor the player's ID
+
+; what grows in the player's gardens (see engine/overworld/wildgarden.asm), and the same as it was saved
+sWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
+sSavedWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
+sSavedWildCropsCheck:: dw ; WILD_CROPS_CHECK_VALUE xor the player's ID
+	assert @ <= SRAM_CHECK_ADDRESS
+
+
+SECTION "SRAM Wild Houses", SRAM
+
+UNION
+; What's in the player's houses (see engine/overworld/wildhouse.asm), as it was saved: the same as below.
+sSavedWildFurniture:: ds WILD_HOUSES_SIZE
+sSavedWildHousesCheck:: dw ; WILD_HOUSES_CHECK_VALUE xor the player's ID
+NEXTU
+; An older version had saved its houses here. They have to stay until the player saves again.
+	ds OLD_WILD_HOUSES_SIZE
+sOldSavedWildHouses:: ds OLD_WILD_HOUSES_SIZE
+sOldSavedWildHousesCheck:: dw ; OLD_WILD_HOUSES_CHECK_VALUE xor the player's ID
+	assert sSavedWildHousesCheck + 2 <= sOldSavedWildHousesCheck
+ENDU
+
+sWildFurniture:: ds NUM_WILD_FURNITURE * WILD_FURNITURE_LENGTH
+; materials
+sWildWood:: dw ; big-endian
+sWildStone:: dw ; big-endian
+; Where the player slept last: the door of the building like an entry of sWildBuilds, or 0, and then the
+; player's place and the bed like entries of sWildFurniture.
+sWildBedDoor:: ds WILD_BUILD_LENGTH
+sWildBedPlayer:: ds WILD_FURNITURE_LENGTH
+sWildBed:: ds WILD_FURNITURE_LENGTH
+sWildHousesEnd::
+	assert sWildHousesEnd - sWildFurniture == WILD_HOUSES_SIZE
+	assert @ <= SRAM_CHECK_ADDRESS
+
 ENDSECTION

@@ -45,7 +45,7 @@ DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
 DEF WILDS_BLOCK_WATER         EQU $01
-DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
+DEF WILDS_BLOCK_QUICKSAND_HALF EQU $02 ; to $05: with quicksand at the top, bottom, left and right
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c
@@ -66,6 +66,13 @@ DEF WILDS_BIOME_BLOCKS        EQU $30
 	const WILDS_SINGLE_TREE ; 3
 DEF NUM_WILDS_BIOME_BLOCKS EQU const_value
 
+; Deserts have no pairs of trees: there, that block is one full of quicksand.
+DEF WILDS_BLOCK_QUICKSAND EQU WILDS_BIOME_BLOCKS + BIOME_DESERT * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+
+; In swamps, the ground is shallow water. Its skin depends on the mask of the corners with mud (see WildPlaceBlocks).
+DEF WILDS_SWAMP_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+DEF WILDS_SWAMP_TREES  EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+
 ; There are three sets of cliffs: for highlands, snowfield and volcano.
 ; "mask" has a bit set for each corner of the block that has the feature:
 ; bit 0: top left, bit 1: top right, bit 2: bottom left, bit 3: bottom right
@@ -83,13 +90,14 @@ DEF NUM_WILDS_GRASS_BLOCKS    EQU 13
 ; large trees (see WildBiomeLargeTrees)
 DEF WILDS_LARGE_TREE_BLOCKS   EQU WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WILDS_GRASS_BLOCKS
 DEF NUM_WILDS_LARGE_TREES     EQU 6
+DEF WILDS_SWAMP_LARGE_TREE    EQU WILDS_LARGE_TREE_BLOCKS + 4
 	assert WILDS_LARGE_TREE_BLOCKS + NUM_WILDS_LARGE_TREES <= $100
 
 ; tiles of the wilds (see engine/tilesets/wilds_tiles.asm)
 DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
 DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
 DEF NUM_WILDS_SKINS           EQU $200 ; at most
-DEF NUM_WILDS_TILES           EQU $300 ; likewise
+DEF NUM_WILDS_TILES           EQU $320 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSkinMarks
@@ -112,6 +120,18 @@ DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
 	const_def
 	const WILD_VOLCANO_LAVA_F   ; 0: PAL_BG_RED
 	const WILD_VOLCANO_GROUND_F ; 1: PAL_BG_GRAY
+DEF WILD_VOLCANO_MASK EQU (1 << WILD_VOLCANO_LAVA_F) | (1 << WILD_VOLCANO_GROUND_F)
+	const WILD_FENCE_GROUND_F   ; 2 and 3: WILD_FENCE_*, the ground that PAL_BG_RED has as its lightest color
+	const_skip
+	const WILD_SWAMP_PLANTS_F   ; 4: PAL_BG_TEXT, for green plants in brown water
+	const WILD_SWAMP_TEXT_F     ; 5: not now, because there's text; see wWildSwampPalette
+DEF WILD_FENCE_GROUND_MASK EQU %11 << WILD_FENCE_GROUND_F
+	const_def
+	const WILD_FENCE_OTHER       ; 0: fences have the palette of the ground
+	const WILD_FENCE_GRASSLAND   ; 1
+	const WILD_FENCE_FOREST      ; 2
+	const WILD_FENCE_DEEP_FOREST ; 3
+DEF NUM_WILD_FENCE_GROUNDS EQU const_value
 ; where they are in VRAM
 DEF WILDS_SHORE_TILE          EQU $13 ; in vTiles5
 DEF NUM_WILDS_SHORE_TILES     EQU 16
@@ -148,6 +168,9 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
 DEF WILDS_HOT  EQU 94 ; from here up is desert
+DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
+DEF WILDS_MUD_VEGETATION EQU 44 ; in swamps, corners with less than this are mud...
+DEF WILDS_MUD_DETAIL_HASH EQU 205 ; ...where a Pokemon can dig if the block hash is this or more
 DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
 DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
 DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...
@@ -194,11 +217,17 @@ DEF GLOWS_AT_NIGHT_F EQU 7
 DEF GLOWS_AT_NIGHT  EQU 1 << GLOWS_AT_NIGHT_F
 
 ; light at night (see engine/overworld/wildlight.asm)
-DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 2 ; the last ones are the player's mount and the campfire
+DEF NUM_WILD_LIGHTS       EQU NUM_WILD_MONS + 3 ; the last ones are the player's mount, the campfire or a lamp, and a lamp
 DEF NUM_WILD_LIGHT_LEVELS EQU 3
 DEF WILD_LIGHT_WIDTH      EQU 8 ; tiles
 DEF WILD_LIGHT_HEIGHT     EQU 7
 ; wWildLightObjects: flags, column and row on the background map
+DEF MAX_WILD_LAMPS EQU 8 ; in wWildLamps
+; which one of the nearest two lamps to use: they don't swap lights when the player comes closer to the other
+	const_def
+	const WILD_LAMP_FIRST   ; 0: in the list
+	const WILD_LAMP_LAST    ; 1
+	const WILD_LAMP_NEAREST ; 2: there's only one light left for them
 DEF WILD_LIGHT_OBJECT_LENGTH EQU 3
 DEF WILD_LIGHT_OBJECT_F      EQU 0 ; there's someone
 DEF WILD_LIGHT_GLOWS_F       EQU 7
@@ -315,6 +344,7 @@ DEF WILD_SHADOW_TILE    EQU $6e ; after the campfire: shadows of clouds
 ; small animations (see engine/overworld/wildeffects.asm)
 DEF NUM_WILD_EFFECT_PARTICLES EQU 14
 DEF WILD_EFFECT_PARTICLE_SIZE EQU 8
+DEF WILD_RIPE_BERRY_TILE EQU $60 ; in VRAM bank 0, before WILD_CAMPFIRE_TILE: berries in each of the three colors
 DEF WILD_SMOKE_TILE           EQU $77 ; in VRAM bank 0, before WILD_WEATHER_TILE
 
 ; pages of the crafting menu (see engine/overworld/wildcraft.asm)
@@ -341,6 +371,204 @@ DEF WILD_BERRY_MAX_HARVEST EQU 5
 ; there's never more than one on the screen, which has a single palette for its berries.
 DEF WILD_BERRY_CELL_SIZE   EQU 8
 DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
+
+; what the player can build (see engine/overworld/wildbuild.asm)
+	const_def 1
+	const BUILD_FENCE        ; 1
+	const BUILD_GATE         ; 2 (a stone wall in the first version. See WildReturnOldBuilds)
+	const BUILD_HEDGE        ; 3
+	const BUILD_DIRT_PATH    ; 4
+	const BUILD_STONE_PATH   ; 5
+	const BUILD_WOOD_FLOOR   ; 6
+; In the first version, 7 to 10 were furniture (see WildReturnOldBuilds).
+DEF OLD_NUM_BUILDS EQU const_value - 1
+	const BUILD_GARDEN       ; 7
+	const BUILD_SPROUTS      ; 8: what a garden with a berry looks like (see engine/overworld/wildgarden.asm).
+	const BUILD_BERRY_BUSH   ; 9: These two are only in wWildBuildGrid.
+	const BUILD_LAMP         ; 10
+DEF NUM_BUILDS EQU const_value - 1 ; those that sWildBuilds can have
+	assert NUM_BUILDS < 1 << 6
+; Parts of houses (see engine/overworld/wildhouse.asm). In sWildBuilds, there are these four for each
+; HOUSE_* style; elsewhere, the first four stand for all styles.
+DEF FIRST_BUILD_PART EQU const_value
+	const BUILD_ROOF         ; 11
+	const BUILD_WALL         ; 12
+	const BUILD_WINDOW       ; 13
+	const BUILD_DOOR         ; 14
+DEF NUM_HOUSE_PARTS EQU const_value - FIRST_BUILD_PART
+; how houses are built (see gfx/tilesets/wilds.png). Each biome has one of these.
+	const_def
+	const HOUSE_CLAY_TILES ; 0
+	const HOUSE_SANDSTONE  ; 1
+	const HOUSE_SNOWY_LOGS ; 2
+DEF NUM_HOUSE_STYLES EQU const_value
+DEF BUILD_PARTS_END EQU FIRST_BUILD_PART + NUM_HOUSE_STYLES * NUM_HOUSE_PARTS
+	assert BUILD_PARTS_END <= 1 << 6
+; furniture, only for inside of houses
+	const_def BUILD_PARTS_END
+DEF FIRST_BUILD_FURNITURE EQU const_value
+	const BUILD_TABLE
+	const BUILD_STOOL
+	const BUILD_BED
+	const BUILD_PC
+	const BUILD_LINK_MACHINE
+	const BUILD_BOOKSHELF
+	const BUILD_TV
+	const BUILD_FRIDGE
+	const BUILD_RED_RUG
+	const BUILD_BLUE_RUG
+	const BUILD_GREEN_RUG
+	const BUILD_PLANT
+	const BUILD_CACTUS
+	const BUILD_FLOWERS
+DEF NUM_FURNITURE   EQU const_value - FIRST_BUILD_FURNITURE
+	assert NUM_FURNITURE < 1 << 4
+; only for wWildBuildPiece: these take things back
+DEF FIRST_BUILD_REMOVAL EQU const_value
+	const BUILD_REMOVE
+	const BUILD_REMOVE_HOUSE
+DEF NUM_BUILD_ITEMS EQU const_value - 1
+DEF NUM_WILD_BUILDS EQU 1000 ; pieces in the world
+rsreset
+DEF WILD_BUILD_KIND rb ; BUILD_* << 2, with bit 0: right half of the block, bit 1: lower half; or 0
+DEF WILD_BUILD_X    rb ; block coordinates in the world
+DEF WILD_BUILD_Y    rb
+DEF WILD_BUILD_LENGTH EQU _RS
+DEF WILD_BUILDS_CHECK_VALUE EQU $5742
+; berries in the player's gardens
+DEF NUM_WILD_CROPS EQU 64
+rsreset
+DEF WILD_CROP_CELL rb ; bits 0-1: like WILD_BUILD_KIND, 7: there's one here
+DEF WILD_CROP_X    rb ; block coordinates in the world
+DEF WILD_CROP_Y    rb
+DEF WILD_CROP_ITEM rb
+DEF WILD_CROP_DAY  rb ; wCurDay when it was planted, or WILD_CROP_RIPE
+DEF WILD_CROP_LENGTH EQU _RS
+DEF WILD_CROP_RIPE EQU $ff
+DEF NUM_WILD_CROP_KINDS EQU 10 ; berries
+DEF NUM_WILD_RIPE_CROPS EQU 28 ; at most, that have colored berries in an area
+DEF WILD_CROP_DAYS EQU 2 ; until it's ripe
+DEF WILD_CROP_MIN_HARVEST EQU 3 ; up to 3 more
+DEF WILD_CROPS_CHECK_VALUE EQU $4743
+DEF MAX_BUILD_MATERIAL EQU 999
+DEF MAX_YARD_SIZE EQU 20 ; wild Pokemon don't appear between fences that are at most this far away
+DEF MAX_WILD_PEN_DAYS EQU 3 ; what Pokemon in a yard gather waits this long
+DEF WILD_WOOD_PER_TREE  EQU 3
+DEF WILD_STONE_PER_ROCK EQU 3
+; wWildBuildFlags
+	const_def
+	const WILD_BUILD_BUSY_F   ; 0: the script that runs belongs to the building mode
+	const WILD_BUILD_FAILED_F ; 1: there weren't enough tiles or skins for all pieces
+	const WILD_BUILD_SHOWN_F  ; 2: there are pieces in the current area
+; wWildDungeonType while the player is in a house: wWildDungeonX and Y are the coordinates in front of it
+DEF WILD_IN_HOUSE   EQU $ff
+DEF WILD_LEFT_HOUSE EQU $fe
+
+; houses (see engine/overworld/wildhouse.asm). Inside, a part of the building is a block.
+DEF HOUSE_ROOM_WIDTH  EQU WILDS_HOUSE_WIDTH * 2 ; cells
+DEF HOUSE_ROOM_HEIGHT EQU WILDS_HOUSE_HEIGHT * 2
+DEF NUM_HOUSE_BLOCKS  EQU 41 ; different ones in a room, with the empty one
+DEF MAX_HOUSE_DOORS   EQU 8  ; in a room
+DEF MAX_WILD_DOORS    EQU 10 ; in wWildDoors
+DEF NUM_WILD_FURNITURE EQU 1000
+rsreset
+DEF WILD_FURNITURE_X    rb ; block coordinates in the world. Each cell of these is four cells in the room.
+DEF WILD_FURNITURE_Y    rb
+DEF WILD_FURNITURE_KIND rb ; bits 0-1: cell in this block from the left, 2-3: from above, 4-7: which one, from 1 up; or 0
+DEF WILD_FURNITURE_LENGTH EQU _RS
+DEF WILD_HOUSES_SIZE EQU NUM_WILD_FURNITURE * WILD_FURNITURE_LENGTH + 2 * 2 + WILD_BUILD_LENGTH + 2 * WILD_FURNITURE_LENGTH ; see sWildFurniture
+DEF WILD_HOUSES_CHECK_VALUE EQU $4854
+; In the first version with houses, there was a list of them instead, with the furniture in fixed rooms.
+DEF OLD_WILD_HOUSES_CHECK_VALUE EQU $4853
+DEF NUM_OLD_HOUSE_SIZES   EQU 3
+DEF NUM_OLD_WILD_HOUSES   EQU 16
+DEF OLD_HOUSE_ROOM_SIZE   EQU 12 * 8
+DEF OLD_WILD_HOUSE_LENGTH EQU 4 + OLD_HOUSE_ROOM_SIZE
+DEF OLD_WILD_HOUSES_SIZE  EQU NUM_OLD_WILD_HOUSES * OLD_WILD_HOUSE_LENGTH + 3
+
+; Fences and gates have the palette of the ground, except for PAL_BG_ROOF and PAL_BG_GREEN (see
+; WildSetFenceGround). They're drawn for each color that is the ground's background.
+	const_def
+	const FENCE_ART_GROUND_0 ; 0
+	const FENCE_ART_GROUND_1 ; 1
+	const FENCE_ART_GROUND_2 ; 2
+DEF NUM_FENCE_ARTS EQU const_value
+	const PLANT_ART_GRASS       ; 3: these are only for gardens
+	const PLANT_ART_DEEP_FOREST ; 4
+DEF NUM_PLANT_ARTS EQU const_value
+DEF HOUSE_STYLE_SKINS EQU 3 ; roof, wall, and one for window and door
+; looks of cells in the keys of WildFindBuildCopy, other than BUILD_*
+; Pieces without a look of their own have their BUILD_* instead.
+DEF BUILD_LOOK_GARDEN EQU $20 ; + (FENCE_ART_* - 1) * 3 + BUILD_* - BUILD_GARDEN; it's BUILD_* for FENCE_ART_GROUND_0
+	assert BUILD_LOOK_GARDEN > NUM_BUILDS
+	assert BUILD_LOOK_GARDEN + (NUM_PLANT_ARTS - 1) * 3 <= BUILD_LOOK_GREEN_GATE
+; on the ground of grassland, forest or deep forest, whose colors aren't in the palette of the fence
+DEF BUILD_LOOK_GREEN_GATE  EQU $2c ; + 1 if the fence goes up and down
+DEF BUILD_LOOK_GREEN_LAMP  EQU $2e
+DEF BUILD_LOOK_GREEN_FENCE EQU $30 ; + mask of the neighbors
+DEF BUILD_LOOK_FENCE EQU $40 ; + FENCE_ART_* << 4 + mask of the neighbors
+DEF BUILD_LOOK_GATE  EQU BUILD_LOOK_FENCE + NUM_FENCE_ARTS << 4 ; + FENCE_ART_* << 1, + 1 if the fence goes up and down
+DEF BUILD_LOOK_LAMP  EQU $78 ; + FENCE_ART_* << 1
+	assert BUILD_LOOK_LAMP >= BUILD_LOOK_GATE + NUM_FENCE_ARTS * 2 && BUILD_LOOK_LAMP + NUM_FENCE_ARTS * 2 <= $80
+DEF BUILD_LOOK_HOUSE EQU $80 ; + style * NUM_HOUSE_LOOKS + one of these:
+DEF HOUSE_LOOK_ROOF   EQU 0  ; + mask
+DEF HOUSE_LOOK_WALL   EQU 16 ; + mask
+DEF HOUSE_LOOK_WINDOW EQU 32 ; + the upper two bits of the mask
+DEF HOUSE_LOOK_DOOR   EQU 36
+DEF NUM_HOUSE_LOOKS   EQU 37
+	assert BUILD_LOOK_HOUSE + NUM_HOUSE_STYLES * NUM_HOUSE_LOOKS <= $100
+; in wWildSkinAttributes: the piece only stops others than the player. The GBC doesn't use that bit.
+DEF BUILD_GATE_F EQU B_OAM_PAL1
+
+; inside: cells of the furniture, in the order of WildFurniture
+	const_def 1
+	const ROOM_TABLE_1     ; 1
+	const ROOM_TABLE_2     ; 2
+	const ROOM_TABLE_3     ; 3
+	const ROOM_TABLE_4     ; 4
+	const ROOM_STOOL       ; 5
+	const ROOM_BED_1       ; 6
+	const ROOM_BED_2       ; 7
+	const ROOM_PC_1        ; 8
+	const ROOM_PC_2        ; 9
+	const ROOM_LINK        ; 10
+	const ROOM_BOOKSHELF_1 ; 11
+	const ROOM_BOOKSHELF_2 ; 12
+	const ROOM_BOOKSHELF_3 ; 13
+	const ROOM_BOOKSHELF_4 ; 14
+	const ROOM_TV_1        ; 15
+	const ROOM_TV_2        ; 16
+	const ROOM_FRIDGE_1    ; 17
+	const ROOM_FRIDGE_2    ; 18
+DEF FIRST_ROOM_RUG EQU const_value
+	const ROOM_RED_RUG     ; 19
+	const ROOM_BLUE_RUG    ; 20
+	const ROOM_GREEN_RUG   ; 21
+DEF NUM_ROOM_RUGS EQU const_value - FIRST_ROOM_RUG
+	const ROOM_PLANT_1     ; 22
+	const ROOM_PLANT_2     ; 23
+	const ROOM_CACTUS_1    ; 24
+	const ROOM_CACTUS_2    ; 25
+	const ROOM_FLOWERS     ; 26
+; the room itself
+	const ROOM_NOTHING     ; 27
+	const ROOM_WALL        ; 28
+	const ROOM_WINDOW      ; 29
+	const ROOM_FLOOR       ; 30
+	const ROOM_MAT         ; 31
+DEF NUM_ROOM_CELLS EQU const_value - 1
+
+; flags in WildFurniture
+	const_def
+	shift_const FURNITURE_AT_WALL
+
+; more fences and gates, then more lamps, then more gardens, and then the fence, gate and lamp for green ground
+DEF GREEN_BUILD_SKIN EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 3 + (NUM_PLANT_ARTS - 1) * 3 + 1
+DEF NUM_BUILD_SKINS EQU GREEN_BUILD_SKIN + 2
+; pieces of the area in wWildBuildGrid: a byte for each cell, 64 per row
+DEF WILD_BUILD_GRID_WIDTH EQU 64
+DEF WILD_BUILD_GRID_HEIGHT EQU (WILDS_BUFFER_SIZE + 2) * 2 - 1 ; there's no room for the last row, which nothing needs
+DEF WILD_BUILD_GRID_SIZE  EQU WILD_BUILD_GRID_HEIGHT * WILD_BUILD_GRID_WIDTH
 
 ; weather (see engine/overworld/wildweather.asm)
 	const_def
@@ -549,5 +777,7 @@ DEF READY_ITEM EQU $ff ; instead of a MONMENUITEM_*
 
 ; popups for fast field moves (see engine/overworld/wildpopup.asm)
 DEF NUM_WILD_POPUPS  EQU 3 ; in the list
+DEF WILD_POPUP_CROP_F EQU 7 ; instead of a quantity: days until the plant is ripe
+DEF WILD_POPUP_CROP  EQU 1 << WILD_POPUP_CROP_F
 DEF WILD_POPUP_LINES EQU 28 ; height in pixels
 DEF LCD_HIDE_POPUP   EQU 1 ; for hLCDCPointer, instead of a register

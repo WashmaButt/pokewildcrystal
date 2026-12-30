@@ -8,6 +8,8 @@ LoadSpecialMapPalette:
 	jr z, .ice_path
 	cp TILESET_HOUSE
 	jr z, .house
+	cp TILESET_PLAYERS_HOUSE
+	jr z, .players_house
 	cp TILESET_RADIO_TOWER
 	jr z, .radio_tower
 	cp TILESET_MANSION
@@ -51,6 +53,12 @@ LoadSpecialMapPalette:
 
 .house
 	call LoadHousePalette
+	scf
+	ret
+
+.players_house
+	ld hl, PlayersHousePalette
+	call LoadHousePalette.got_palette
 	scf
 	ret
 
@@ -175,15 +183,19 @@ IcePathPalette:
 INCLUDE "gfx/tilesets/ice_path.pal"
 
 LoadHousePalette:
+	ld hl, HousePalette
+.got_palette
 	ld a, BANK(wBGPals1)
 	ld de, wBGPals1
-	ld hl, HousePalette
 	ld bc, 8 palettes
 	call FarCopyWRAM
 	ret
 
 HousePalette:
 INCLUDE "gfx/tilesets/house.pal"
+
+PlayersHousePalette:
+INCLUDE "gfx/tilesets/players_house.pal"
 
 LoadRadioTowerPalette:
 	ld a, BANK(wBGPals1)
@@ -257,10 +269,26 @@ WildLoadVolcanoColors::
 	ld a, BANK(wBGPals1)
 	ldh [rWBK], a
 	bit WILD_VOLCANO_LAVA_F, b
-	call nz, .Load
+	jr nz, .lava
+	push bc
+	ld a, b
+	and WILD_FENCE_GROUND_MASK
+	call nz, .LoadFenceGround
+	pop bc
+	jr .done
+.lava
+	call .Load
+.done
+	farcall WildLoadSwampPalette
 	pop af
 	ldh [rWBK], a
 	ret
+
+.LoadFenceGround:
+; Fences are red, with the ground of grassland or forest behind them.
+	ld hl, wBGPals1
+	ld de, wBGPals1 palette PAL_BG_RED color 0
+	jp WildGetFenceGroundColor
 
 .Load:
 	ld a, c

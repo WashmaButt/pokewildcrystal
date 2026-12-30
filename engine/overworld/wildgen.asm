@@ -110,13 +110,13 @@ WildBiomeScatter:
 ; Corners with vegetation from the fourth value up have tall grass.
 	table_width 4
 	db  10,  26, 214,  78 ; BIOME_GRASSLAND
-	db  95, 150, 236,  74 ; BIOME_FOREST
+	db  72, 127, 236,  74 ; BIOME_FOREST (with many more, parts of it would be closed off)
 	db   0,  22, 226,  90 ; BIOME_DESERT
 	db  30,  62, 246,  80 ; BIOME_SNOWFIELD
 	db   0,  34, 214,  84 ; BIOME_HIGHLANDS
 	db  14,  30, 236,  70 ; BIOME_SAVANNA
 	db  72, 100, 236,  78 ; BIOME_DEEP_FOREST
-	db  30,  52, 220,  74 ; BIOME_SWAMP
+	db  20,  40, 255,  84 ; BIOME_SWAMP (its hashes are half as high; see .swamp)
 	db  26,  54, 238,  80 ; BIOME_GRAVEYARD
 	db   8,  30,   0,   0 ; BIOME_VOLCANO (it has lava instead)
 	assert_table_length NUM_BLOCK_BIOMES
@@ -150,6 +150,23 @@ WildBiomeLargeTrees:
 	db WILDS_LARGE_TREE_BLOCKS + 5 ; BIOME_GRAVEYARD
 	db 0                           ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
+
+WildQuicksandBlocks:
+; which block to use for each mask of corners that are dry, or 0
+	db WILDS_BLOCK_QUICKSAND          ; %0000
+	db WILDS_BLOCK_QUICKSAND          ; %0001
+	db WILDS_BLOCK_QUICKSAND          ; %0010
+	db WILDS_BLOCK_QUICKSAND_HALF + 1 ; %0011
+	db WILDS_BLOCK_QUICKSAND          ; %0100
+	db WILDS_BLOCK_QUICKSAND_HALF + 3 ; %0101
+	db WILDS_BLOCK_QUICKSAND          ; %0110
+	db 0                              ; %0111
+	db WILDS_BLOCK_QUICKSAND          ; %1000
+	db WILDS_BLOCK_QUICKSAND          ; %1001
+	db WILDS_BLOCK_QUICKSAND_HALF + 2 ; %1010
+	db 0                              ; %1011
+	db WILDS_BLOCK_QUICKSAND_HALF + 0 ; %1100
+	db 0, 0, 0
 
 WildGrassMasks:
 ; which block of tall grass to use for each mask of corners
@@ -379,6 +396,7 @@ WildGenerateMap::
 	ret nz
 	call WildCheckSeaFloor
 	ret z
+	farcall WildPrepareBuilds
 	farcall WildLoadSkins
 	ret
 
@@ -671,7 +689,8 @@ WildFindSurfaceCaves::
 DEF WILDS_CENTER_BLOCK EQU (WILDS_CAMP_Y + MAP_CONNECTION_PADDING_WIDTH) * WILDS_BUFFER_SIZE + WILDS_CAMP_X + MAP_CONNECTION_PADDING_WIDTH
 
 WildPlaceCamp:
-; Clear some ground in the biome's style and put a Pokemon Center on it.
+; Clear some ground in the biome's style. The Pokemon Center that older versions had here is gone: the
+; player can build what it was for (see engine/overworld/wildbuild.asm).
 	ld a, [wOverworldMapBlocks + WILDS_CENTER_BLOCK]
 	call WildGetBlockBiome
 	jr nc, .got_biome
@@ -686,8 +705,25 @@ WildPlaceCamp:
 	ld b, 5
 .row
 	ld c, 6
-	ld a, d
 .column
+	ld a, d
+	cp WILDS_SWAMP_GROUND
+	jr nz, .got_ground
+; Where there wasn't a swamp, the hash doesn't say if there's mud.
+	xor [hl]
+	and ~1
+	jr z, .got_ground
+	push hl
+	ld a, l
+	add LOW(wWildBlockSkins - wOverworldMapBlocks)
+	ld l, a
+	ld a, h
+	adc HIGH(wWildBlockSkins - wOverworldMapBlocks)
+	ld h, a
+	res 7, [hl]
+	pop hl
+.got_ground
+	ld a, d
 	ld [hli], a
 	dec c
 	jr nz, .column
@@ -697,16 +733,6 @@ WildPlaceCamp:
 	pop bc
 	dec b
 	jr nz, .row
-	ld hl, wOverworldMapBlocks + WILDS_CENTER_BLOCK - 2 * WILDS_BUFFER_SIZE - 1
-	ld a, WILDS_BLOCK_POKECENTER
-	ld [hli], a
-	inc a
-	ld [hl], a
-	ld hl, wOverworldMapBlocks + WILDS_CENTER_BLOCK - WILDS_BUFFER_SIZE - 1
-	inc a
-	ld [hli], a
-	inc a
-	ld [hl], a
 	ret
 
 WildCampGround:
@@ -1546,6 +1572,10 @@ WildPlaceBlocks:
 	ld a, d
 	cp BIOME_VOLCANO
 	jp z, .volcano
+	cp BIOME_DESERT
+	jp z, .desert
+	cp BIOME_SWAMP
+	jp z, .swamp
 .no_lava
 	push hl
 	ld a, d
@@ -1700,6 +1730,61 @@ WildPlaceBlocks:
 	ret c
 	set 2, c
 	ret
+
+.desert
+; Quicksand is where the vegetation is lowest. It comes before what else may be there.
+	push hl
+	push de
+	ld a, l
+	add WILDS_VEGETATION
+	ld l, a
+	ld d, WILDS_QUICKSAND_VEGETATION
+	call .GetCornerMask
+	pop de
+	ld hl, WildQuicksandBlocks
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	pop hl
+	and a
+	jp z, .no_lava
+	jp .got_block
+
+.swamp
+; Mud is where the vegetation is lowest, and it comes before what else may be there. The highest bit of the
+; hash is set if there's any, and then the lowest ones are the mask of the corners that have it.
+	push hl
+	push de
+	ld a, l
+	add WILDS_VEGETATION
+	ld l, a
+	ld d, WILDS_MUD_VEGETATION
+	call .GetCornerMask
+	pop de
+	pop hl
+	ld a, [wWildGenHash]
+	ld b, a
+	ld a, c
+	xor %1111
+	jr nz, .mud
+	srl b
+	ld a, b
+	ld [wWildGenHash], a
+	jp .no_lava
+.mud
+	set 7, a
+	ld [wWildGenHash], a
+	inc a
+	and %1111
+	ld a, WILDS_SWAMP_GROUND
+	jp nz, .got_block
+	ld a, b
+	cp WILDS_MUD_DETAIL_HASH
+	ld a, WILDS_SWAMP_GROUND
+	jp c, .got_block
+	assert WILDS_DETAIL == WILDS_GROUND + 1
+	inc a
+	jp .got_block
 
 .volcano
 ; Lava goes around rocks, so it comes first. Whether a corner has any depends on nothing else, so

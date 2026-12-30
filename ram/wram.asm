@@ -909,7 +909,6 @@ SECTION "Wild Light Objects", WRAM0
 
 ; the visible Pokemon and the player (see engine/overworld/wildlight.asm)
 wWildLightObjects:: ds NUM_WILD_LIGHTS * WILD_LIGHT_OBJECT_LENGTH
-wWildLitObjects:: db ; a bit for each if they're in the light
 wWildLightPlace:: dw ; coordinates of the player
 wWildLightAnchor:: dw ; copy of wBGMapAnchor
 wWildLightScreenX:: db ; its column and row
@@ -929,7 +928,26 @@ wWildHomeY:: db
 wWildHomeFlags:: db
 wWildHomeDay:: db
 
+; the building mode (see engine/overworld/wildbuild.asm)
+wWildBuildPiece:: db ; BUILD_* that the player is placing, or 0
+wWildBuildFlags:: db ; WILD_BUILD_*_F
+
+
+; single bytes, for the gaps between other sections
+
+SECTION "Wild Lit Objects", WRAM0
+
+wWildLitObjects:: db ; a bit for each if they're in the light
+
+
+SECTION "Wild New Beast", WRAM0
+
 wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
+
+
+SECTION "Wild Build Copies", WRAM0
+
+wWildBuildNumCopies:: db ; skins made for pieces
 
 
 SECTION "Unused Map Buffer", WRAM0
@@ -1021,6 +1039,18 @@ SECTION UNION "Overworld Map", WRAM0
 ; overworld map blocks
 wOverworldMapBlocks:: ds 1300
 wOverworldMapBlocksEnd::
+
+
+SECTION UNION "Overworld Map", WRAM0
+
+; inside of a house (see engine/overworld/wildhouse.asm)
+	ds (WILDS_HOUSE_WIDTH + 2 * MAP_CONNECTION_PADDING_WIDTH) * (WILDS_HOUSE_HEIGHT + 2 * MAP_CONNECTION_PADDING_WIDTH) ; wOverworldMapBlocks
+wHouseMetatiles:: ds NUM_HOUSE_BLOCKS * METATILE_WIDTH * METATILE_WIDTH
+wHouseCollision:: ds NUM_HOUSE_BLOCKS * 4
+wHouseCells:: ds NUM_HOUSE_BLOCKS * 4 ; ROOM_* of the blocks' cells
+wHouseWarps:: ds MAX_HOUSE_DOORS * 2 * WARP_EVENT_SIZE
+wHouseNumBlocks:: db
+	assert @ <= wOverworldMapBlocksEnd
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -2054,7 +2084,7 @@ wJoypadDisable::
 ; bit 7: ongoing sgb data transfer
 	db
 
-	ds 1
+wWildSwampPalette:: db ; the plants of swamps have this one while there's text, or 0 if there's none left
 
 wInBattleTowerBattle:: db
 
@@ -3056,7 +3086,7 @@ wTimeOfDay:: db
 	ds 1
 
 
-SECTION "Wild Popups", WRAMX
+SECTION "Wild Popups", WRAMX, BANK[1]
 
 wWildPopUpTimer:: db ; overworld updates left, 0 if there's none on the screen
 wWildPopUpX:: db ; for hWX
@@ -3282,7 +3312,25 @@ endr
 
 wCmdQueue:: ds CMDQUEUE_CAPACITY * CMDQUEUE_ENTRY_SIZE
 
-	ds 40
+; what the player builds (see engine/overworld/wildbuild.asm and wildhouse.asm)
+wWildHouseLeft:: db ; first cell of a house or piece of furniture
+wWildHouseTop:: db
+wWildHouseWidth:: db
+wWildHouseHeight:: db
+wWildHouseDoorX:: db
+wWildHouseDoorY:: db
+wWildHousePart:: dw
+wWildBuildStyle:: db ; HOUSE_* that the player has chosen, plus one, or 0 for that of the biome
+; the part of the world that the room shows, in blocks, and 1 if it starts at the block's second cell
+wWildRoomX:: db
+wWildRoomHalfX:: db
+wWildRoomY:: db
+wWildRoomHalfY:: db
+; doors in the current area: their number, or more than MAX_WILD_DOORS if there are others, and coordinates
+wWildDoorCount:: db
+wWildDoors:: ds MAX_WILD_DOORS * 2
+
+	ds 6
 
 wMapObjects::
 wPlayerObject:: map_object wPlayer ; player is map object 0
@@ -3843,6 +3891,12 @@ wWildNextBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 
 SECTION UNION "Pic Animations", WRAMX
 
+; when the blocks have been copied to wOverworldMapBlocks
+wWildSlotMarks:: ds $100 ; slots that the current area needs
+
+
+SECTION UNION "Pic Animations", WRAMX
+
 wTempTilemap::
 ; 20x18 grid of 8x8 tiles
 	ds SCREEN_AREA
@@ -3955,7 +4009,7 @@ SECTION UNION "Battle Tower RAM", WRAMX
 ; tiles of the wilds; every entry is in both this bank and the next one
 wWildSkinAttributes:: ds NUM_WILDS_LOADED_SKINS * WILDS_SKIN_SIZE / 2
 wWildTileSlots:: ds NUM_WILDS_TILES ; the slot of every tile, or 0
-wWildSlotMarks:: ds $100 ; slots that the current area needs
+	ds $400 - NUM_WILDS_TILES
 wWildSkinList:: ds 2 * $100 ; IDs of the loaded skins: low bytes, then high bytes
 
 
@@ -4164,6 +4218,31 @@ SECTION UNION "Mobile RAM", WRAMX
 wWildLitTiles:: ds TILEMAP_AREA ; how many lights shine on it
 
 
+SECTION "Wild Ripe Berries", WRAMX ; in the gap before the next section
+
+; for WildDrawRipeCrops
+wWildRipeOffsetX:: db ; from wWildBuildGrid to the screen, in cells
+wWildRipeOffsetY:: db
+wWildRipeOriginX:: db ; OAM coordinates of the first cell on the screen
+wWildRipeOriginY:: db
+wWildRipeDistance:: db ; of the nearest one so far
+wWildRipeNearest:: db ; its item
+wWildRipeColor:: db ; item that has WILD_BERRY_COLOR
+wWildTreeNearby:: db ; whether a berry tree of the world on the screen needs that color
+wWildTreeNearbyItem:: db ; what that one bears
+
+
+SECTION "Wild Ripe Crops", WRAMX ; likewise, at the end of the bank
+
+wWildRipeCropCount:: db
+wWildRipeCrops:: ds NUM_WILD_RIPE_CROPS * 2 ; column in wWildBuildGrid, row; the upper two bits of both are the kind of berry
+
+
+SECTION "Wild Lamps", WRAMX ; in the gap before the next section
+
+wWildLamps:: ds MAX_WILD_LAMPS * 2 ; column and row of the cell in the area
+
+
 SECTION "Wild Light", WRAMX, ALIGN[5]
 
 wWildLightState::
@@ -4182,6 +4261,8 @@ wWildNextLight:: db ; index of the last one that moved
 wWildLightLastScreenX:: db ; wWildLightScreenX and Y before the player's last step
 wWildLightLastScreenY:: db
 wWildLightStateEnd::
+wWildLampCount:: db
+wWildNearLamps:: ds 2 * 2 ; place in wWildLamps and distance of the nearest two lamps
 
 
 SECTION UNION "Mobile RAM", WRAMX
@@ -4206,6 +4287,27 @@ wScratchAttrmap:: ds TILEMAP_AREA
 NEXTU
 wDecompressScratch:: ds $80 tiles
 wDecompressEnemyFrontpic:: ds $80 tiles
+
+NEXTU
+; what the player has built, while an area is being loaded (see engine/overworld/wildbuild.asm)
+wWildBuildGrid:: ds WILD_BUILD_GRID_SIZE ; a BUILD_* for each cell
+wWildBuildSkins:: ds 1 + NUM_BUILD_SKINS ; whether a piece is in the area, and then the index of its skin
+wWildFenceGrounds:: ds NUM_WILD_FENCE_GROUNDS ; how many fences there are on each WILD_FENCE_*
+wWildBuildCopies:: ds NUM_WILDS_LOADED_SKINS * 6
+
+NEXTU
+; the building that a room is made for (see engine/overworld/wildhouse.asm)
+	ds WILD_BUILD_GRID_SIZE ; wWildBuildGrid
+wWildBuildingLeft:: db ; in the grid
+wWildBuildingRight:: db
+wWildBuildingTop:: db
+wWildBuildingBottom:: db
+UNION
+wWildHouseStack:: ds $1000 - WILD_BUILD_GRID_SIZE - 4 ; cells whose neighbors haven't been looked at
+wWildHouseStackEnd::
+NEXTU
+wWildRoomCells:: ds HOUSE_ROOM_WIDTH * HOUSE_ROOM_HEIGHT ; ROOM_* of all
+ENDU
 
 NEXTU
 ; unidentified uses

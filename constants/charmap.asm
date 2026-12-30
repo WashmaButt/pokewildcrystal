@@ -38,9 +38,9 @@
 
 ; Actual characters (from gfx/font/font_extra.png)
 
-	charmap "<BOLD_A>",  $60 ; unused
-	charmap "<BOLD_B>",  $61 ; unused
-; $62 to $6c, $6e, $6f, $74 and $76 to $78 are the graphics of the start menu
+; In font_extra.png, the first two are "<PO>" and "<KE>": only mail has them, and loads them with
+; LoadMailFontExtra.
+; $62 to $6c, $6e to $71, $74 and $76 to $78 are the graphics of the start menu
 	charmap "<COLON>",   $6d ; colon with tinier dots than ":"
 	charmap "<PO>",      $70
 	charmap "<KE>",      $71

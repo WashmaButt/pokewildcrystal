@@ -9,6 +9,11 @@ SECTION "Tileset Data 2", ROMX
 TilesetPokecenterGFX::
 INCBIN "gfx/tilesets/pokecenter.2bpp.lz"
 
+; The blocks of this one are made while the game runs (see engine/overworld/wildhouse.asm). The last
+; tiles are the link machine.
+TilesetPlayersHouseGFX::
+INCBIN "gfx/tilesets/players_house.2bpp.lz"
+
 TilesetPokecenterMeta::
 INCBIN "data/tilesets/pokecenter_metatiles.bin"
 

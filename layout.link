@@ -263,8 +263,10 @@ WRAMX 1
 	"Party"
 WRAMX 2
 	"Pic Animations"
+	"Wild Ripe Berries"
 	align 8
 	"Wild Generator RAM"
+	"Wild Ripe Crops"
 WRAMX 3
 	"Battle Tower RAM"
 WRAMX 4
@@ -272,6 +274,7 @@ WRAMX 4
 WRAMX 5
 	align 8
 	"GBC Video"
+	"Wild Lamps"
 	align 5
 	"Wild Light"
 	org $d300
@@ -309,6 +312,10 @@ SRAM $05
 	"SRAM Mobile 2"
 SRAM $06
 	"SRAM Wild Homes"
+SRAM $07
+	"SRAM Wild Builds"
+SRAM $08
+	"SRAM Wild Houses"
 HRAM
 	"OAM DMA"
 	"HRAM"

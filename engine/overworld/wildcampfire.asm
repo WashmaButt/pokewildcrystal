@@ -276,9 +276,26 @@ WildGetCampfireOnScreen:
 
 WildGetCampfireTile::
 ; Return the tile in the middle of the campfire on the background map, d, e. Return carry if
-; it's near the screen.
+; it's near the screen. If there's no campfire or c is the last light, use one of the lamps.
+	push bc
 	call WildGetCampfireOnScreen
+	pop bc
+	ld b, WILD_LAMP_NEAREST
+	jr c, .campfire
+	ld b, WILD_LAMP_LAST
+	ld a, c
+	cp NUM_WILD_LIGHTS - 1
+	jr nz, .lamp
+	ld b, WILD_LAMP_FIRST
+	jr .lamp
+.campfire
+	ld a, c
+	cp NUM_WILD_LIGHTS - 1
+	jr nz, .got_cell
+.lamp
+	farcall WildGetLampOnScreen
 	ret nc
+.got_cell
 	ld hl, wBGMapAnchor
 	ld a, [hli]
 	ld h, [hl]
@@ -314,7 +331,7 @@ WildDrawCampfire::
 	ld hl, WildDrawSprites.FlippedSprites
 	jr WildDrawSprites
 
-WildGetSpritePlace:
+WildGetSpritePlace::
 ; Turn cell d, e on the screen into OAM coordinates.
 	ld a, [wBGMapAnchor]
 	and TILEMAP_WIDTH - 1
@@ -544,7 +561,7 @@ WildIsSpriteVisible::
 	cp FIRST_REGULAR_TEXT_CHAR
 	ret c
 	ld a, [hl]
-	and BG_PALETTE
+	and BG_PALETTE | BG_BANK1 ; plants in swamps have that palette, too
 	cp PAL_BG_TEXT
 	ret
 
@@ -685,6 +702,8 @@ WildTryCampfire::
 	call GetFacingTileCoord
 	call WildIsCampfireAt
 	jr c, .campfire
+	farcall WildUseBuild
+	ret c
 	farcall WildTryShrine
 	ret c
 	farcall WildTryHarvest
@@ -793,6 +812,34 @@ WildTryCampfire::
 
 	para "Your #MON are"
 	line "full of energy."
+	done
+
+WildBedScript::
+; for the beds the player can build (see engine/overworld/wildbuild.asm)
+	opentext
+	callasm WildTryCampfire.CheckNight
+	iftrue .Night
+	writetext .SleepUntilNightText
+	sjump .Ask
+
+.Night:
+	writetext .SleepUntilMorningText
+.Ask:
+	yesorno
+	iftrue WildTryCampfire.Sleep
+	closetext
+	end
+
+.SleepUntilNightText:
+	text "Your bed!"
+	line "Sleep until the"
+	cont "night?"
+	done
+
+.SleepUntilMorningText:
+	text "Your bed!"
+	line "Sleep until the"
+	cont "morning?"
 	done
 
 WildSleep:

@@ -366,11 +366,43 @@ AnimateWildsShallowsTile:
 AnimateWildsStart:
 ; Near a volcano, use the rest of TilesetWildsAnim, which has lava, too.
 	ld a, [wWildVolcanoColors]
-	and a
+	and WILD_VOLCANO_MASK
 	ret z
 	ld a, NUM_WILDS_ANIM_FRAMES
 	ldh [hTileAnimFrame], a
 	ret
+
+AnimateWildsSwampTile:
+; Likewise, for the water of swamps: de points to the tile and its first frame. There are eight.
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld h, d
+	ld l, e
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	ld a, [wTileAnimationTimer]
+	and %111
+	push af
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	pop af
+	swap a
+	assert TILE_SIZE == 1 << 4
+	add l
+	ld l, a
+	jr nc, .no_carry
+	inc h
+.no_carry
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a
+	ld a, [de]
+	and a
+	ret z
+	jp AnimateWildsShallowsTile.got_slot
 
 AnimateTwoWildsShallowsTiles:
 	push de
@@ -519,6 +551,17 @@ WildsShallows:
 	shore_frames wWildTileSlots + $8f, WildsShallowsTiles,  9, NUM_WILDS_SHALLOWS_TILES
 	shore_frames wWildTileSlots + $93, WildsShallowsTiles, 10, NUM_WILDS_SHALLOWS_TILES
 	assert @ - WildsShallows == NUM_WILDS_SHALLOWS_TILES * WILDS_SHALLOWS_LENGTH
+
+WildsSwampFrames:
+; tile of the wilds, first of its frames
+	dw wWildTileSlots + $55, WildsSwampTiles + 0 * 8 tiles
+	dw wWildTileSlots + $57, WildsSwampTiles + 1 * 8 tiles
+	dw wWildTileSlots + $58, WildsSwampTiles + 2 * 8 tiles
+	dw wWildTileSlots + $59, WildsSwampTiles + 3 * 8 tiles
+	assert @ - WildsSwampFrames == NUM_WILDS_SWAMP_TILES * 4
+
+WildsSwampTiles:
+	INCBIN "gfx/tilesets/wilds/swamp.2bpp"
 
 WildsShallowsTiles:
 	INCBIN "gfx/tilesets/wilds/shallows.2bpp"

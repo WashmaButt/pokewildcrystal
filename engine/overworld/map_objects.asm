@@ -251,7 +251,7 @@ UpdateTallGrassFlags:
 	ret
 
 SetTallGrassFlags:
-; The legs also disappear in shallow water.
+; Shallow water isn't grass, but it counts as that here. InitSprites has its own look for it.
 	cp COLL_SHALLOW_WATER
 	jr z, .set
 	call CheckSuperTallGrassTile
@@ -2822,6 +2822,7 @@ _UpdateSprites::
 	ldh [hOAMUpdate], a
 	call InitSprites
 	farcall WildDrawBerry
+	farcall WildDrawBuildCursor
 	farcall WildDrawCampfire
 	farcall WildDrawCloudShadow
 	call .fill
@@ -2894,6 +2895,12 @@ ApplyBGMapAnchorToObjects:
 DEF PRIORITY_LOW  EQU $10
 DEF PRIORITY_NORM EQU $20
 DEF PRIORITY_HIGH EQU $30
+
+; in hCurSpriteOAMFlags, for quicksand
+DEF SUNK_F        EQU 0 ; the lower tiles aren't drawn
+DEF SUNK_PLAYER_F EQU 3 ; only the top of the lower tiles is, for a face
+DEF SUNK_FACE_ROWS EQU 4
+DEF SUNK_DEPTH     EQU 3 ; pixels
 
 InitSprites:
 	call .DeterminePriorities
@@ -3006,7 +3013,37 @@ InitSprites:
 	and OAM_PALETTE
 	or d
 	ld d, a
-	xor a
+	ld hl, OBJECT_TILE_COLLISION
+	add hl, bc
+	ld a, [hl]
+	cp COLL_SHALLOW_WATER
+	jr z, .in_water
+	cp COLL_QUICKSAND
+	ld a, 0
+	jr nz, .not_in_quicksand
+	ld a, c
+	cp LOW(wPlayerStruct)
+	ld l, 1 << SUNK_F
+	jr nz, .got_sunk
+	ld a, [wPlayerState]
+	cp PLAYER_SURF ; those from here up have a Pokemon as the sprite
+	jr nc, .got_sunk
+	ld l, 1 << SUNK_PLAYER_F ; in front of the sand
+.got_sunk
+	ld a, l
+	jr .not_in_grass
+.in_water
+; The player wades. Pokemon are drawn as usual, as only the upper half of them would be left.
+	ld a, c
+	cp LOW(wPlayerStruct)
+	ld l, 0
+	jr nz, .got_sunk
+	ld a, [wPlayerState]
+	cp PLAYER_SURF
+	jr nc, .got_sunk
+	ld l, 1 << SUNK_PLAYER_F
+	jr .got_sunk
+.not_in_quicksand
 	bit IN_GRASS_F, e
 	jr z, .not_in_grass
 	or OAM_PRIO
@@ -3031,6 +3068,16 @@ InitSprites:
 	add [hl]
 	add OAM_Y_OFS - 4
 	ld e, a
+	ld hl, OBJECT_TILE_COLLISION
+	add hl, bc
+	ld a, [hl]
+	cp COLL_QUICKSAND
+	ld a, 0
+	jr nz, .not_sunk
+	ld a, SUNK_DEPTH
+.not_sunk
+	add e
+	ld e, a
 	ld a, [wPlayerBGMapOffsetY]
 	add e
 	ldh [hCurSpriteYPixel], a
@@ -3047,7 +3094,7 @@ InitSprites:
 	jr nz, .not_riding
 	ld a, [wPlayerSprite]
 	cp SPRITE_MOUNT
-	jr z, .InitRidingPlayer
+	jp z, .InitRidingPlayer
 .not_riding
 	ld a, e
 .DrawFacing:
@@ -3095,11 +3142,16 @@ InitSprites:
 	jr z, .nope2
 	ldh a, [hCurSpriteOAMFlags]
 	or e
+	bit SUNK_F, a
+	jr nz, .sunk
+	bit SUNK_PLAYER_F, a
+	call nz, .HideBody
 .nope2
 	and OAM_PAL1 | OAM_XFLIP | OAM_YFLIP | OAM_PRIO
 	or d
 	ld [bc], a ; attributes
 	inc c
+.next_tile
 	ldh a, [hUsedSpriteTile]
 	dec a
 	ldh [hUsedSpriteTile], a
@@ -3109,6 +3161,60 @@ InitSprites:
 .done
 	xor a
 	ret
+
+.HideBody:
+; Clear what's below the face in the tile that was just written to OAM. The sprite is loaded again when the
+; player leaves the quicksand or the water. bc = where the attributes go, d = attributes. Preserves everything.
+	push af
+	push hl
+	push de
+	dec c
+	ld a, [bc]
+	inc c
+	swap a
+	ld l, a
+	and $f
+	add HIGH(STARTOF(VRAM))
+	ld h, a
+	ld a, l
+	and $f0
+	add SUNK_FACE_ROWS * 2
+	ld l, a
+	ldh a, [rVBK]
+	push af
+	bit B_OAM_BANK1, d
+	ld a, 0
+	jr z, .got_bank
+	inc a
+.got_bank
+	ldh [rVBK], a
+	ld e, TILE_HEIGHT - SUNK_FACE_ROWS
+.row
+	di
+.wait
+	ldh a, [rSTAT]
+	and STAT_BUSY
+	jr nz, .wait
+	ld [hli], a
+	ld [hli], a
+	ei
+	dec e
+	jr nz, .row
+	pop af
+	ldh [rVBK], a
+	pop de
+	pop hl
+	pop af
+	ret
+
+.sunk
+; Take it back, as it's in the quicksand.
+	ld a, c
+	sub 3
+	ld c, a
+	xor a
+	ld [bc], a ; y
+	jr .next_tile
 
 .full
 	scf

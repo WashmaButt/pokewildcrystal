@@ -42,6 +42,16 @@ WildPopUpNothing::
 	lb bc, 0, POPUP_NOTHING
 	jr WildAddPopUp
 
+WildPopUpMaterials::
+; Tell about the WOOD or STONE from WildGiveMaterials, if there was any.
+	ld a, [wScriptVar]
+	and a
+	ret z
+	add POPUP_WOOD - 1
+	ld c, a
+	ld b, 0
+	jr WildAddPopUp
+
 WildPopUpNoneLeft::
 	lb bc, 0, POPUP_NONE_LEFT
 	jr WildAddPopUp
@@ -105,8 +115,78 @@ WildAddPopUp:
 	ld [hl], c
 	ret
 
+WildUpdateCropCard:
+; While the player stands in front of a plant in a garden, there's a card about it.
+	ld a, [wWildPopUpTimer]
+	and a
+	jr z, .none
+	ld a, [wWildPopUps + 1]
+	bit WILD_POPUP_CROP_F, a
+	ret z ; something else is on the screen
+; Is it still the right one? If not, or if something else is waiting, it disappears in this update.
+	ld hl, wWildPopUpTimer
+	ld a, [wWildPopUpCount]
+	cp 2
+	jr nc, .remove
+	call .Check
+	jr nz, .remove
+	ld [hl], POPUP_TIME
+	call .IsTime
+	ret nz
+	farcall WildGetFacingCropCard
+	ld hl, wWildPopUpTimer
+	jr nc, .remove
+	ld a, [wWildPopUps]
+	cp b
+	jr nz, .remove
+	ld a, [wWildPopUps + 1]
+	cp c
+	ret z
+.remove
+	ld [hl], 1
+	ret
+
+.none
+	ld a, [wWildPopUpCount]
+	and a
+	ret nz
+	call .IsTime
+	ret nz
+	call .Check
+	ret nz
+	farcall WildGetFacingCropCard
+	ret nc
+	ld hl, wWildPopUpCount
+	ld [hl], 1
+	inc hl
+	assert wWildPopUpCount + 1 == wWildPopUps
+	ld a, b
+	ld [hli], a
+	ld [hl], c
+	ret
+
+.IsTime:
+; It doesn't have to look for the plant in every update.
+	ldh a, [hVBlankCounter]
+	and %110
+	ret
+
+.Check:
+; Return z if the player stands still and nothing else happens. Preserves hl.
+	ld a, [wScriptRunning]
+	and a
+	ret nz
+	ld a, [wPlayerStepFlags]
+	and a
+	ret nz
+	ld a, [wStateFlags]
+	bit TEXT_STATE_F, a
+	ret
+
 WildUpdatePopUp::
 ; Called on every overworld update. Return carry if there's something on the screen.
+	call WildTakeTextPalette
+	call WildUpdateCropCard
 	ld hl, wWildPopUpTimer
 	ld a, [hl]
 	and a
@@ -148,6 +228,43 @@ WildUpdatePopUp::
 ; The rest of this frame still needs LCD.
 	call WildRemovePopUp
 	scf
+	ret
+
+WildTakeTextPalette:
+; After text, the plants of swamps get its palette back.
+	ld hl, wWildVolcanoColors
+	bit WILD_SWAMP_TEXT_F, [hl]
+	ret z
+	ld a, [wScriptRunning]
+	and a
+	ret nz
+	ld a, [wStateFlags]
+	bit TEXT_STATE_F, a
+	ret nz
+	ld a, [wPlayerStepFlags]
+	and a
+	ret nz
+	res WILD_SWAMP_TEXT_F, [hl]
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	ret nz
+; For a moment, two palettes have their colors, so that nothing flashes.
+	farcall WildLoadSwampPalette
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rWBK], a
+	ld hl, wBGPals1 palette PAL_BG_TEXT
+	ld de, wBGPals2 palette PAL_BG_TEXT
+	ld bc, 1 palettes
+	call CopyBytes
+	pop af
+	ldh [rWBK], a
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	call DelayFrame
+	call WildRedrawMap
+	farcall WildReloadPals
 	ret
 
 WildHidePopUp::
@@ -229,6 +346,12 @@ WildLoadPopUp:
 	pop bc
 	ld de, wStringBuffer1
 	call .GetLength
+	bit WILD_POPUP_CROP_F, c
+	jr z, .got_length
+	cp STRLEN("2 DAYS")
+	jr nc, .got_length
+	ld a, STRLEN("2 DAYS")
+.got_length
 	add 4 ; frame and icon
 	call .Prepare
 ; the first row
@@ -249,6 +372,8 @@ WildLoadPopUp:
 	and a
 	ld de, .FullString
 	jr z, .full
+	bit WILD_POPUP_CROP_F, a
+	jr nz, .crop
 	ld a, '×'
 	call WildPlacePopUpTile
 ; it's never more than 9
@@ -256,6 +381,17 @@ WildLoadPopUp:
 	add '0'
 	call WildPlacePopUpTile
 	jr .last_row
+.crop
+	and ~WILD_POPUP_CROP
+	ld de, .RipeString
+	jr z, .full
+	cp 2
+	ld de, .DaysString
+	jr nc, .got_days
+	ld de, .DayString
+.got_days
+	add '0'
+	call WildPlacePopUpTile
 .full
 	call .PlaceString
 .last_row
@@ -369,6 +505,12 @@ endr
 
 .FullString:
 	db "FULL@"
+.RipeString:
+	db "RIPE!@"
+.DaysString:
+	db " DAYS@"
+.DayString:
+	db " DAY@"
 
 WildPlacePopUpTile:
 ; Place tile a at hl in the window, over any sprites. Preserves bc and de.
@@ -382,7 +524,14 @@ WildPlacePopUpTile:
 	ld [hl], b
 	inc a ; 1
 	ldh [rVBK], a
-	ld [hl], PAL_BG_TEXT | BG_PRIO
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_PLANTS_F, a
+	ld a, PAL_BG_TEXT | BG_PRIO
+	jr z, .got_palette
+	ld a, PAL_BG_GRAY | BG_PRIO ; its colors 1 and 3 can be read, too
+.got_palette
+	ld [hl], a
+	ld a, 1
 	dec a
 	ldh [rVBK], a
 	ei
@@ -459,15 +608,42 @@ WildKeepPopUpPalette::
 	ld a, [wWildPopUpTimer]
 	and a
 	ret z
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_PLANTS_F, a
+	jr nz, .swamp
 	ld a, [wWildPopUps]
 	and a
 	ld hl, wBGPals1 palette PAL_BG_TEXT
 	jr z, WildLoadPopUpPalette
 	call PackNotebook_GetIcon
-	; fallthrough
+	jr WildLoadPopUpPalette
+
+.swamp
+; It may have come from another area.
+	ldh a, [rVBK]
+	push af
+	ld a, 1
+	ldh [rVBK], a
+	ld hl, vTilemap1
+	ld c, POPUP_HEIGHT * TILEMAP_WIDTH / 2
+	lb de, PAL_BG_GRAY | BG_PRIO, PAL_BG_GRAY | BG_PRIO
+.swamp_loop
+	push bc
+	ld b, d
+	ld c, e
+	call WildWritePopUpBytes
+	pop bc
+	dec c
+	jr nz, .swamp_loop
+	pop af
+	ldh [rVBK], a
+	ret
 
 WildLoadPopUpPalette:
-; Make PAL_BG_TEXT with the two colors at hl.
+; Make PAL_BG_TEXT with the two colors at hl. Near swamps, their plants need it.
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_PLANTS_F, a
+	ret nz
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wBGPals1)
@@ -506,12 +682,16 @@ endr
 	const_def
 	const POPUP_NOTHING   ; 0
 	const POPUP_NONE_LEFT ; 1
+	const POPUP_WOOD      ; 2
+	const POPUP_STONE     ; 3
 DEF POPUP_AURAS EQU const_value
 ; for each WILD_USING_* constant: on, off
 
 WildPopUpStrings:
 	db "NOTHING@"
 	db "NONE LEFT@"
+	db "WOOD ×{d:WILD_WOOD_PER_TREE}@"
+	db "STONE ×{d:WILD_STONE_PER_ROCK}@"
 	db "REPEL ON@"
 	db "REPEL OFF@"
 	db "CHARM ON@"

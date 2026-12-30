@@ -244,6 +244,8 @@ WildGetOffScript:
 	jr z, .CheckFree
 	cp COLL_TALL_GRASS
 	jr z, .CheckFree
+	cp COLL_QUICKSAND
+	jr z, .CheckFree
 	cp COLL_SHALLOW_WATER
 	jr z, .CheckFree
 	cp COLL_CLIFF

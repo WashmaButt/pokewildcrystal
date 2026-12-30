@@ -72,11 +72,7 @@ WildHarvests:
 	harvest $10e, CUT,   BUSH
 ; desert
 	harvest $039, DIG,   DESERT
-	harvest $118, DIG,   DESERT
 	harvest $119, DIG,   DESERT
-	harvest $03a, CUT,   CACTUS
-	harvest $111, CUT,   CACTUS
-	harvest $113, CUT,   CACTUS
 	harvest $03b, CUT,   CACTUS
 	harvest $114, CUT,   CACTUS
 	harvest $115, CUT,   CACTUS
@@ -127,10 +123,10 @@ WildHarvests:
 	harvest $12e, CUT,   BUSH
 ; swamp
 	harvest $04d, DIG,   MEADOW
-	harvest $137, DIG,   MEADOW
 	harvest $04e, CUT,   MUSHROOMS
 	harvest $131, CUT,   MUSHROOMS
 	harvest $132, CUT,   MUSHROOMS
+	harvest $18d, CUT,   DARK_TREE
 	harvest $0fe, CUT,   LARGE_PNK_TREE
 	harvest $04f, CUT,   MUSHROOMS
 	harvest $133, CUT,   MUSHROOMS

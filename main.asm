@@ -593,9 +593,37 @@ SECTION "Select Menu", ROMX
 INCLUDE "engine/overworld/select_menu.asm"
 
 
+SECTION "Wild Build", ROMX
+
+INCLUDE "engine/overworld/wildbuild.asm"
+INCLUDE "engine/overworld/wildhouse.asm"
+
+
+SECTION "Wild Pens", ROMX
+
+INCLUDE "engine/overworld/wildpen.asm"
+
+
+SECTION "Wild Garden", ROMX
+
+INCLUDE "engine/overworld/wildgarden.asm"
+INCLUDE "engine/overworld/wildlamp.asm"
+INCLUDE "engine/overworld/wildcropsigns.asm"
+
+
+SECTION "Wild Light Palettes", ROMX
+
+INCLUDE "engine/overworld/wildlightpals.asm"
+
+
 SECTION "Wild Craft", ROMX
 
 INCLUDE "engine/overworld/wildcraft.asm"
+
+
+SECTION "Wilds Colors", ROMX, ALIGN[8]
+
+INCLUDE "engine/tilesets/wilds_colors.asm"
 
 
 SECTION "Wilds Skins", ROMX, ALIGN[8]
