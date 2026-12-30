@@ -198,8 +198,12 @@ WildGetHarvestID:
 .underground
 	add HIGH(HARVEST_UNDERGROUND)
 	ld d, a
-	ld e, [hl]
-	ld a, e
+	ld a, [hl]
+	cp UNDERGROUND_LIT_SPECIAL
+	jr nz, .got_block
+	ld a, UNDERGROUND_BIOME_BLOCKS + DUNGEON_SPECIAL
+.got_block
+	ld e, a
 	cp UNDERGROUND_BIOME_BLOCKS
 	ret nc
 ; The rock between the rooms is always the same.
@@ -232,6 +236,29 @@ WildGetHarvestID:
 	ld d, [hl]
 	pop af
 	ldh [rWBK], a
+; Trees have the same ID with light around them.
+	ld a, d
+	assert HIGH(WILDS_LIT_TREE_SKINS) == 1
+	dec a
+	ret nz
+	ld a, e
+	sub LOW(WILDS_LIT_TREE_SKINS)
+	cp NUM_WILDS_LIT_TREE_SKINS
+	ret nc
+	ld de, WILDS_DEEP_FOREST_TREES
+	assert WILDS_LIT_TREES == 0
+	sub %1111
+	ret c
+	ld de, $12b
+	assert WILDS_LIT_BUSHES == 1
+	sub %1111
+	ret c
+	inc e
+	assert WILDS_LIT_TREE_BUSHES == 2
+	sub %1111
+	ret c
+	ld de, WILDS_DEEP_FOREST_LARGE_TREE
+	assert WILDS_LIT_LARGE_TREE == 3
 	ret
 
 WildFindHarvester:
@@ -892,7 +919,7 @@ WildGetBareGround:
 	jr nc, .underground
 	sub TILESET_WILDS
 	ld b, [hl]
-	jr z, .surface
+	jp z, .surface
 	assert TILESET_WILDS_SEA == TILESET_WILDS + 1
 	dec a
 	jr z, .sea
@@ -923,7 +950,11 @@ WildGetBareGround:
 	ld a, [hl]
 	cp UNDERGROUND_BIOME_BLOCKS
 	jr c, .floor
+	cp UNDERGROUND_LIT_SPECIAL
+	ld a, UNDERGROUND_LIGHT_BLOCKS + %1111
+	jr z, .got_ground
 	ld a, UNDERGROUND_BIOME_BLOCKS + DUNGEON_FLOOR
+.got_ground
 	and a
 	ret
 

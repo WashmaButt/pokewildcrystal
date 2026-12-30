@@ -72,7 +72,8 @@ WildPlaceSwampTrees::
 ; WildChooseSkins replaces the hashes. Keep them for another try.
 	ld hl, wWildBlockSkins
 	ld de, wWildNextHashes
-	jp WildCopyHashes
+	call WildCopyHashes
+	jp WildPlaceForestLight
 
 .trees
 ; They can become a large one, too.
@@ -169,7 +170,322 @@ WildPlaceSwampTrees::
 WildRestoreHashes::
 	ld hl, wWildNextHashes
 	ld de, wWildBlockSkins
+	call WildCopyHashes
 	; fallthrough
+
+WildPlaceForestLight:
+; In deep forests, light falls between the trees. Set the hashes of the ground to WILDS_LIGHT_HASH plus the
+; mask of the corners that have it, and give the trees with such corners a hash for them, too.
+; A corner has light if all four blocks are ground or full of trees, and the ground's hash in wWildNextHashes
+; says so. Ground that wasn't there from the start, because the player has cut a tree, doesn't know.
+; Corners at the edge of a forest always have light (see also WildClearForestEdge). The outermost blocks are
+; never on the screen.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildNextHashes)
+	ldh [rWBK], a
+
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
+.clear_loop
+	ld a, [hl]
+	cp WILDS_DEEP_FOREST_GROUND
+	jr z, .clear_ground
+	cp WILDS_DEEP_FOREST_TREES
+	jr z, .clear_tree
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	jr nz, .cleared
+.clear_tree
+	push hl
+	ld de, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	res WILDS_LIT_TREE_HASH_F, [hl]
+	jr .clear_next
+.clear_ground
+	push hl
+	ld de, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	ld [hl], WILDS_LIGHT_HASH
+.clear_next
+	pop hl
+.cleared
+	inc hl
+	dec bc
+	ld a, b
+	or c
+	jr nz, .clear_loop
+
+; for each corner between four blocks
+	ld hl, wOverworldMapBlocks
+	ld b, WILDS_BUFFER_SIZE - 1
+.row
+	ld c, WILDS_BUFFER_SIZE - 1
+.column
+	push bc
+	push hl
+	call .CheckCorner
+	pop hl
+	call c, .LightCorner
+	pop bc
+	inc hl
+	dec c
+	jr nz, .column
+	inc hl
+	dec b
+	jr nz, .row
+	pop af
+	ldh [rWBK], a
+	ret
+
+.LightCorner:
+; Set this corner's bit in the hashes of block hl and the ones to its right and below. Preserves hl.
+	push hl
+	ld e, %1000
+	call .LightBlock
+	inc hl
+	ld e, %0100
+	call .LightBlock
+	ld bc, WILDS_BUFFER_SIZE - 1
+	add hl, bc
+	ld e, %0010
+	call .LightBlock
+	inc hl
+	ld e, %0001
+	call .LightBlock
+	pop hl
+	ret
+
+.LightBlock:
+; Set bit e in the hash of block hl, unless it's one of a forest. Preserves hl.
+	ld a, [hl]
+	cp WILDS_DEEP_FOREST_GROUND
+	jr z, .has_light
+	cp WILDS_DEEP_FOREST_TREES
+	jr z, .has_light
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	ret nz
+.has_light
+	push hl
+	ld bc, wWildBlockSkins - wOverworldMapBlocks
+	add hl, bc
+	cp WILDS_DEEP_FOREST_GROUND
+	ld a, [hl]
+	jr z, .got_hash
+; Trees need it to choose their look, too.
+	bit WILDS_LIT_TREE_HASH_F, a
+	call z, .GetTreeLook
+.got_hash
+	or e
+	ld [hl], a
+	pop hl
+	ret
+
+.GetTreeLook:
+; Return the hash without the mask, for the block at hl in wWildBlockSkins with hash a. Preserves e and hl.
+	push hl
+	ld bc, wOverworldMapBlocks - wWildBlockSkins
+	add hl, bc
+	ld b, a
+	ld a, [hl]
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	ld a, 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_LARGE_TREE << 4
+	jr z, .got_look
+	ld a, b
+	rra
+	and NUM_WILDS_VARIANTS - 1
+	ld c, a
+	ld b, 0
+	ld hl, .TreeLooks
+	add hl, bc
+	ld a, [hl]
+.got_look
+	pop hl
+	ret
+
+.TreeLooks:
+; in the order of the blocks' row in WildVariantSkins
+	table_width 1
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_TREES << 4
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_BUSHES << 4
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_TREE_BUSHES << 4
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_TREES << 4
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_BUSHES << 4
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_TREES << 4
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_TREE_BUSHES << 4
+	db 1 << WILDS_LIT_TREE_HASH_F | WILDS_LIT_TREES << 4
+	assert_table_length NUM_WILDS_VARIANTS
+
+.CheckCorner:
+; Return carry if there's light at the corner between block hl and the ones to its right and below.
+	ld b, 0
+	ld c, %1000
+	call .CheckBlock
+	jr c, .dark
+	inc hl
+	ld c, %0100
+	call .CheckBlock
+	jr c, .dark
+	ld de, WILDS_BUFFER_SIZE - 1
+	add hl, de
+	ld c, %0010
+	call .CheckBlock
+	jr c, .dark
+	inc hl
+	ld c, %0001
+	call .CheckBlock
+	jr c, .dark
+	xor a
+	bit WILDS_FOREST_CORNER_F, b
+	jr nz, .light
+	bit WILDS_SHADE_CORNER_F, b
+	ret nz ; no carry
+.light
+	cp b ; carry if there's something in b
+	ret
+
+.dark
+	and a
+	ret
+
+.CheckBlock:
+; Set the bit in b for what block hl says about its corner c, if it says something. Return carry if there's
+; no light in any case: these blocks don't touch a forest (see WildClearForestEdge).
+	ld a, [hl]
+	cp WILDS_DEEP_FOREST_GROUND
+	jr z, .ground
+	cp WILDS_DEEP_FOREST_TREES
+	ret z
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	ret z
+	cp WILDS_DEEP_FOREST_GROUND + WILDS_DETAIL
+	jr z, .never
+	cp WILDS_DEEP_FOREST_GROUND + WILDS_SINGLE_TREE
+	jr z, .never
+	sub WILDS_GRASS_BLOCKS + BIOME_DEEP_FOREST * NUM_WILDS_GRASS_BLOCKS
+	cp NUM_WILDS_GRASS_BLOCKS
+	ret c
+	add WILDS_GRASS_BLOCKS + BIOME_DEEP_FOREST * NUM_WILDS_GRASS_BLOCKS
+	call WildIsForestBlock
+	jr nc, .shade
+	set WILDS_FOREST_CORNER_F, b
+	and a
+	ret
+
+.never
+	scf
+	ret
+
+.ground
+	ld de, wWildNextHashes - wOverworldMapBlocks
+	push hl
+	add hl, de
+	ld a, [hl]
+	pop hl
+	sub WILDS_LIGHT_HASH
+	cp %1111 + 1
+	ret nc
+	and c
+	jr z, .shade
+	set WILDS_LIGHT_CORNER_F, b
+	ret
+
+.shade
+	set WILDS_SHADE_CORNER_F, b
+	ret
+
+WildIsForestBlock:
+; Return carry if block a is one of a forest, but not of a deep one. Only changes a.
+	cp WILDS_BLOCK_BERRY_TREE + 1
+	jr z, .yes
+	cp WILDS_BLOCK_BERRY_TREE + NUM_WILDS_BERRY_TREES + 1 ; picked
+	jr z, .yes
+	cp WILDS_LARGE_TREE_BLOCKS + 1
+	jr z, .yes
+	sub WILDS_FOREST_GROUND
+	cp NUM_WILDS_BIOME_BLOCKS
+	ret c
+	sub WILDS_GRASS_BLOCKS + BIOME_FOREST * NUM_WILDS_GRASS_BLOCKS - WILDS_FOREST_GROUND
+	cp NUM_WILDS_GRASS_BLOCKS
+	ret
+.yes
+	scf
+	ret
+
+WildClearForestEdge::
+; Only the ground and the trees of deep forests can be partly in the shade, so nothing else may touch a
+; forest: put ground there in wOverworldMapBlocks.
+; This depends only on the biomes, so that it's the same in each area, whatever the player has cut.
+	ld hl, wOverworldMapBlocks
+	ld b, WILDS_BUFFER_SIZE
+.row
+	ld c, WILDS_BUFFER_SIZE
+.column
+	ld a, [hl]
+	cp WILDS_DEEP_FOREST_GROUND + WILDS_DETAIL
+	jr z, .check
+	cp WILDS_DEEP_FOREST_GROUND + WILDS_SINGLE_TREE
+	jr z, .check
+	sub WILDS_GRASS_BLOCKS + BIOME_DEEP_FOREST * NUM_WILDS_GRASS_BLOCKS
+	cp NUM_WILDS_GRASS_BLOCKS
+	jr nc, .next
+.check
+	call .TouchesForest
+	jr nc, .next
+	ld [hl], WILDS_DEEP_FOREST_GROUND
+	push hl
+	ld de, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	ld [hl], WILDS_LIGHT_HASH ; nowhere else
+	pop hl
+.next
+	inc hl
+	dec c
+	jr nz, .column
+	dec b
+	jr nz, .row
+	ret
+
+.TouchesForest:
+; Return carry if one of the blocks around hl is one of a forest. Preserves bc and hl.
+; Outside of the buffer, it doesn't matter: corners that are on the screen aren't next to these.
+	call .CheckColumns
+	ret c
+	ld a, b
+	cp WILDS_BUFFER_SIZE
+	ld de, -WILDS_BUFFER_SIZE
+	call nz, .CheckRow
+	ret c
+	ld a, b
+	cp 1
+	ret z ; no carry
+	ld de, WILDS_BUFFER_SIZE
+.CheckRow:
+	push hl
+	add hl, de
+	call .CheckColumns
+	pop hl
+	ret
+
+.CheckColumns:
+; the same for block hl and the ones to its left and right
+	ld a, [hl]
+	call WildIsForestBlock
+	ret c
+	ld a, c
+	cp WILDS_BUFFER_SIZE
+	jr z, .no_left
+	dec hl
+	ld a, [hli]
+	call WildIsForestBlock
+	ret c
+.no_left
+	ld a, c
+	cp 1
+	ret z ; no carry
+	inc hl
+	ld a, [hld]
+	jr WildIsForestBlock
+
 WildCopyHashes:
 	ldh a, [rWBK]
 	push af

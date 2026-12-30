@@ -227,3 +227,125 @@ WildVolcanoLightPalettes:
 	RGB 16,11,09, 25,16,11, 11,06,05, 03,02,02
 	RGB 16,11,09, 31,25,08, 29,10,03, 09,02,02
 	assert_table_length NUM_WILD_LIGHT_LEVELS
+
+WildDarkenPalette:
+; Darken colors 1 and 2 of the palette at wOBPals1 + c: halve their red and green, and some of the
+; blue.
+	push bc
+	farcall WildCheckIfDark
+	pop bc
+	ld b, 0
+	ld hl, wOBPals1 + COLOR_SIZE
+	add hl, bc
+	ld b, FALSE
+	jr nz, .got_time
+	inc b
+.got_time
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wOBPals1)
+	ldh [rWBK], a
+	dec b
+	ld b, 2
+	jr nz, .shade_loop
+.color_loop
+	ld a, [hli]
+	ld e, a
+	ld d, [hl]
+	ld a, d
+	rrca
+	rrca
+	and %11111
+	ld c, a ; blue
+	srl d
+	rr e
+	ld a, d
+	and %1
+	ld d, a
+	ld a, e
+	and %11101111
+	ld e, a
+; blue * 5 / 8 + 4
+	ld a, c
+	srl a
+	srl c
+	srl c
+	srl c
+	add c
+	add 4
+	add a
+	add a
+	or d
+	ld [hld], a
+	ld a, e
+	ld [hli], a
+	inc hl
+	dec b
+	jr nz, .color_loop
+	pop af
+	ldh [rWBK], a
+	ret
+
+.shade_loop
+; The shade during the day and in the underground isn't as dark: red and green * 5 / 8, blue * 3 / 4.
+	ld a, [hli]
+	ld e, a
+	ld d, [hl]
+	push bc
+	ld a, d
+	and %01111100
+	ld c, a
+	srl a
+	srl c
+	srl c
+	add c
+	and %01111100
+	push af ; blue
+	ld a, e
+	and %00011111
+	call .FiveEighths
+	ld c, a ; red
+	sla e
+	rl d
+	sla e
+	rl d
+	sla e
+	rl d
+	ld a, d
+	and %00011111
+	call .FiveEighths
+	ld e, a ; green
+	and %00000111
+	swap a
+	add a
+	or c
+	ld c, a
+	ld a, e
+	rrca
+	rrca
+	rrca
+	and %00000011
+	ld e, a
+	pop af
+	or e
+	ld [hld], a
+	ld a, c
+	ld [hli], a
+	inc hl
+	pop bc
+	dec b
+	jr nz, .shade_loop
+	pop af
+	ldh [rWBK], a
+	ret
+
+.FiveEighths:
+; Preserves everything but a.
+	push bc
+	srl a
+	ld b, a
+	srl b
+	srl b
+	add b
+	pop bc
+	ret
