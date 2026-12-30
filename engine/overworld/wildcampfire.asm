@@ -725,6 +725,8 @@ WildTryCampfire::
 	ret c
 	farcall WildTryShrine
 	ret c
+	farcall WildTryGiantFlower
+	ret c
 	farcall WildTryHarvest
 	ret
 

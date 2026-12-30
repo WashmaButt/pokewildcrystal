@@ -10,6 +10,12 @@ DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
 DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
 DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
 
+; blocks of an area that can have a giant flower
+DEF SKY_FLOWER_START EQU 2 * MAP_CONNECTION_PADDING_WIDTH
+DEF SKY_FLOWER_SIZE  EQU WILDS_AREA_SIZE - 2 * MAP_CONNECTION_PADDING_WIDTH
+
+DEF SKY_VILEPLUME_LEVEL EQU 45
+
 DEF SKY_SEED EQU $5b ; the seed of the sky is that of the surface xor this
 
 DEF SKY_FOREST EQU 76 ; from here up there are palm forests
@@ -60,8 +66,8 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const JUNGLE_PALM        ; 82 likewise
 	const_skip
 	const JUNGLE_BIG_BUSH    ; 84
-	const JUNGLE_FERNS       ; 85
-	const JUNGLE_REEDS       ; 86
+	const JUNGLE_TALL_GRASS  ; 85
+	const JUNGLE_GIANT_FLOWER ; 86 at the upper left; it's a VILEPLUME
 	const JUNGLE_LOG         ; 87
 	const JUNGLE_FLOWERS     ; 88 two kinds
 	const_skip
@@ -256,7 +262,10 @@ WildMakeSky::
 	jr nz, .row
 	ld a, [wWildGenRows + SKY_IS_GROTTO]
 	and a
-	call z, .PlacePavilion
+	jr nz, .no_pavilion
+	call .PlacePavilion
+	call .PlaceFlower
+.no_pavilion
 	scf
 	ret
 
@@ -1433,24 +1442,22 @@ endr
 	db 66, JUNGLE_STONES
 	db 255, SKY_SAND
 .JungleField:
-	db 200, JUNGLE_REEDS
-	db 220, JUNGLE_FERNS
+	db 215, JUNGLE_TALL_GRASS
 	db 255, SKY_GROUND
 .JungleReeds:
-	db 170, JUNGLE_REEDS
-	db 200, JUNGLE_FERNS
+	db 200, JUNGLE_TALL_GRASS
 	db 255, SKY_GROUND
 .JungleMeadow:
 	db 40, JUNGLE_FLOWERS
 	db 80, JUNGLE_FLOWERS + 1
-	db 105, JUNGLE_FERNS
+	db 100, JUNGLE_TALL_GRASS
 	db 120, JUNGLE_SPROUTS
 	db 130, JUNGLE_SMALL_PALM
 	db 255, SKY_GROUND
 .JungleForest:
 	db 26, JUNGLE_BIG_BUSH
-	db 66, JUNGLE_FERNS
-	db 86, JUNGLE_BUSHES
+	db 50, JUNGLE_TALL_GRASS
+	db 76, JUNGLE_BUSHES
 	db 104, JUNGLE_SMALL_PALM
 	db 128, JUNGLE_SPROUTS
 	db 140, JUNGLE_LOG
@@ -1647,6 +1654,66 @@ endr
 	ld a, c
 	cp WILDS_BUFFER_SIZE
 	jr nz, .pavilion_row
+	ret
+
+.PlaceFlower:
+; Replace a block of plain ground or tall grass in the middle of the area, which is only visible from here.
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_JUNGLE
+	ret nz
+	ld a, BANK(wWildFlowers)
+	ldh [rWBK], a
+	call WildGetGiantFlower
+	ld c, a
+	ld a, BANK(wWildGenRows)
+	ldh [rWBK], a
+	ret nc
+	ld a, c ; start from a random place
+	ld b, SKY_GROUND
+	call .find_ground
+	jr z, .place_flower
+	ld b, JUNGLE_TALL_GRASS
+	ld a, c
+	call .find_ground
+	ret nz
+.place_flower
+	ld [hl], JUNGLE_GIANT_FLOWER
+	ret
+
+.find_ground
+; Point hl to a block b, from the one that a stands for on. Return z if there is one. Preserves bc.
+	push bc
+	and %1111111
+	ld d, a
+	ld e, SKY_FLOWER_SIZE * SKY_FLOWER_SIZE
+.next_place
+	inc d
+	ld a, d
+	cp SKY_FLOWER_SIZE * SKY_FLOWER_SIZE
+	jr c, .got_flower_place
+	ld d, 0
+	xor a
+.got_flower_place
+	ld hl, wWildNextBlocks + SKY_FLOWER_START * (WILDS_BUFFER_SIZE + 1)
+	ld bc, WILDS_BUFFER_SIZE
+.flower_row
+	sub SKY_FLOWER_SIZE
+	jr c, .got_flower_row
+	add hl, bc
+	jr .flower_row
+.got_flower_row
+	add SKY_FLOWER_SIZE
+	ld c, a
+	add hl, bc
+	pop bc
+	ld a, [hl]
+	cp b
+	ret z
+	push bc
+	dec e
+	jr nz, .next_place
+	pop bc
+	inc e ; nz
 	ret
 
 .PlaceFalls:
@@ -1951,6 +2018,153 @@ WildGetSkyKind::
 	pop af
 	ldh [rWBK], a
 	ret
+
+WildGetGiantFlower:
+; One of each 2x2 areas can have a giant flower, if it's in a jungle. It's gone for the rest of the
+; week once the player has touched it. Return carry if there's one in the current area, and a hash of
+; it in a, and point hl to its byte of wWildFlowers, with its bit in b.
+	assert BANK(wWildFlowers) == BANK(wWildSeed) && BANK(wCurDay) == BANK(wWildSeed)
+; is this another week?
+	ld a, [wCurDay]
+	ld c, 0
+.week
+	inc c
+	sub 7
+	jr nc, .week
+	ld hl, wWildFlowerWeek
+	ld a, c
+	cp [hl]
+	jr z, .same_week
+	ld [hli], a
+	assert wWildFlowers == wWildFlowerWeek + 1
+	xor a
+	ld c, 32
+.clear
+	ld [hli], a
+	dec c
+	jr nz, .clear
+.same_week
+
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	ld a, [wWildPage]
+	ld b, a
+	ld a, [wWildOriginX]
+	rr b
+	rra
+	swap a
+	and $f
+	ld c, a
+	ld a, [wWildOriginY]
+	rr b
+	rra
+	and $f0
+	or c
+	ld c, a ; the 2x2 areas
+	ld h, HIGH(WildSkyPermutation)
+	ld a, [wWildSeed + 3]
+	xor c
+	ld l, a
+	ld a, [wWildSeed]
+	xor [hl]
+	ld l, a
+	ld e, [hl]
+; is it in this one?
+	ld a, [wWildOriginX]
+	swap a
+	and 1
+	ld d, a
+	ld a, [wWildOriginY]
+	swap a
+	and 1
+	add a
+	or d
+	xor e
+	and %11
+	ret nz ; no carry
+	ld a, c
+	and %111
+	ld b, 1
+	jr z, .got_bit
+.shift
+	sla b
+	dec a
+	jr nz, .shift
+.got_bit
+	ld a, c
+	rrca
+	rrca
+	rrca
+	and 32 - 1
+	add LOW(wWildFlowers)
+	ld l, a
+	adc HIGH(wWildFlowers)
+	sub l
+	ld h, a
+	ld a, [hl]
+	and b
+	ret nz
+	ld a, e
+	rrca
+	rrca
+	scf
+	ret
+
+WildTryGiantFlower::
+; Called when the player presses A. Return carry if there's a giant flower in front of them.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY_JUNGLE
+	jr nz, .no
+	ld a, [wPlayerState]
+	cp PLAYER_FLY
+	jr z, .no
+	call GetFacingTileCoord
+	cp COLL_WALL
+	jr nz, .no
+	call GetBlockLocation
+	ld a, [hl]
+	cp JUNGLE_GIANT_FLOWER
+	jr nz, .no
+	ld a, BANK(.Script)
+	ld hl, .Script
+	call CallScript
+	scf
+	ret
+.no
+	and a
+	ret
+
+.Script:
+	opentext
+	writetext .Text
+	yesorno
+	closetext
+	iffalse .End
+	callasm .Touch
+	playsound SFX_SWEET_SCENT
+	pause 30
+	cry VILEPLUME
+	showemote EMOTE_SHOCK, PLAYER, 20
+	loadwildmon VILEPLUME, SKY_VILEPLUME_LEVEL
+	startbattle
+	reloadmapafterbattle
+.End:
+	end
+
+.Touch:
+	call WildGetGiantFlower
+	ret nc
+	ld a, [hl]
+	or b
+	ld [hl], a
+	ret
+
+.Text:
+	text "It's a giant"
+	line "flower!"
+
+	para "It has a strange"
+	line "smell. Touch it?"
+	done
 
 WildGetSkyRegion:
 ; Return the 64x64 blocks that the current area is in in d, e.

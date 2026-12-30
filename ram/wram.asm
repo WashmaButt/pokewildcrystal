@@ -3588,6 +3588,9 @@ wWildLairPages:: ds NUM_WILD_LAIRS
 wWildLastTryPage:: db
 wWildNavelRockPage:: db
 wWildShrineLastPage:: db
+; giant flowers in the sky (see engine/overworld/wildsky.asm)
+wWildFlowerWeek:: db ; the one of wWildFlowers, plus one
+wWildFlowers:: ds 32 ; a bit for each 2x2 areas: touched this week
 ENDU
 
 ; the generated world (see engine/overworld/wildgen.asm)
