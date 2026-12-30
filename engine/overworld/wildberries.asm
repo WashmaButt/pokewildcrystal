@@ -481,6 +481,10 @@ WildMarkPickedTree:
 	and NUM_WILD_BERRY_PICKS - 1
 	ld [wWildBerryPickIndex], a
 	ld b, 0
+	ld hl, wWildBerryPickPages
+	add hl, bc
+	call WildGetBlockPage
+	ld [hl], a
 	ld hl, wWildBerryPicks
 	add hl, bc
 	add hl, bc
@@ -503,6 +507,15 @@ WildRemovePickedBerries:
 	push hl
 	or d
 	jr z, .next ; none
+	ld a, NUM_WILD_BERRY_PICKS
+	sub b
+	ld c, a
+	ld b, 0
+	ld hl, wWildBerryPickPages
+	add hl, bc
+	ld a, [hl]
+	call WildIsBlockNear
+	jr nz, .next
 	ld a, [wWildOriginX]
 	ld b, a
 	ld a, d

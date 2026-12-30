@@ -977,6 +977,7 @@ wWildMapPlayerX:: db ; block
 wWildMapPlayerY:: db
 wWildMapPlayerSpriteY:: db
 wWildMapWorldView:: db
+wWildMapPlayerPage:: db
 NEXTU
 ; visible wild Pokemon
 wWildMonNewX:: db
@@ -1083,6 +1084,7 @@ wUndergroundBlob2DistanceY:: db
 wUndergroundBlob2Size:: db
 wUndergroundBlob1Y:: db
 wUndergroundBlob2Y:: db
+wUndergroundPage:: db ; of wWildGenX and wWildGenY, for any WRAM bank
 wUndergroundX:: db
 wUndergroundY:: db
 wUndergroundRow:: dw
@@ -1111,7 +1113,7 @@ wUndergroundPrevious:: db
 wUndergroundVariablesEnd::
 ENDU
 ; the next area, while it's being prepared (see engine/overworld/wildnextarea.asm)
-wWildNextPlace:: ds 4 ; wWildOriginX, wWildOriginY, wMapNumber, wMapTileset
+wWildNextPlace:: ds 5 ; wWildOriginX, wWildOriginY, wWildPage, wMapNumber, wMapTileset
 wWildNextVariables:: ds wUnusedMapBufferEnd - wUnusedMapBuffer
 wWildNextUndergroundVariables:: ds wUndergroundVariablesEnd - wUndergroundVariables
 wWildNextStack:: ds 192
@@ -1641,6 +1643,15 @@ wBGMapBuffer::    ds 2 * SCREEN_WIDTH
 wBGMapPalBuffer:: ds 2 * SCREEN_WIDTH
 wBGMapBufferPointers:: ds 20 * 2
 wBGMapBufferEnd::
+
+NEXTU
+; the map of the underground (see engine/overworld/wildundergroundmap.asm)
+wUndergroundMapNextSprite:: db
+wUndergroundMapPlayerAreaX:: db
+wUndergroundMapPlayerAreaY:: db
+wUndergroundMapQuadrant:: db ; area of the world view's tile; bit 0: right, bit 1: bottom
+wUndergroundMapHasLadders:: db ; does the tile have any?
+wUndergroundMapTile:: ds TILE_SIZE ; for the world view
 
 NEXTU
 ; credits
@@ -3526,11 +3537,16 @@ ENDU
 wMobileTradeRoomSceneID::                         db
 wMobileBattleRoomSceneID::                        db
 
-wWildSkyExplored:: flag_array 256 ; like wWildExplored, above the clouds
-wWildSkyExploredEnd::
+; pages of block coordinates (see WILDS_PAGE_MASK)
+wWildPage:: db ; of wWildOriginX and wWildOriginY
+wWildDungeonPage:: db
+wWildCampfirePage:: db
+wWildShrinePage:: db
+wWildHarvestPages:: ds NUM_WILD_HARVESTS
+wWildBerryPickPages:: ds NUM_WILD_BERRY_PICKS
 
 ; the underground (see engine/overworld/wildunderground.asm)
-wWildUndergroundVersion:: db ; the UNDERGROUND_VERSION that the game was saved with, or 0
+wWildVersion:: db ; the WILDS_VERSION that the game was saved with, or 0
 wWildUndergroundLairs:: db ; a bit for each LEGEND_* below the current room
 
 UNION
@@ -3567,7 +3583,11 @@ wParryFightCount::   db
 wErinFightCount::    db
 NEXTU
 ; The generated world has no trainers, so it uses these for more of the underground.
-wWildUndergroundExplored:: flag_array 256 ; like wWildExplored
+; more pages
+wWildLairPages:: ds NUM_WILD_LAIRS
+wWildLastTryPage:: db
+wWildNavelRockPage:: db
+wWildShrineLastPage:: db
 ENDU
 
 ; the generated world (see engine/overworld/wildgen.asm)
@@ -3576,8 +3596,8 @@ wWildSeed:: ds 4
 wWildOriginX:: db
 wWildOriginY:: db
 wWildBiome:: db ; BIOME_* the player was last in
-wWildExplored:: flag_array 256 ; areas the player has been to
-wWildExploredEnd::
+wWildHomeNearPage:: db ; page of the place that WildIsHomeNear compares with
+	ds 31 ; older versions had flags for the explored areas here, which are now in sWildExplored
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none
@@ -3958,6 +3978,7 @@ wWildMapPoints:: db ; per row
 wWildMapCenterElevation:: db
 wWildMapWeightX:: db ; of the right corners, out of 8
 wWildMapWeightY:: db ; of the bottom corners
+wWildMapStep:: db ; between points: 1 for 8 blocks, or 2
 ; above the clouds (see engine/overworld/wildskymap.asm)
 wWildSkyMapElevation:: ds 4 * 4 ; for every other block of an 8x8-block quarter
 wWildSkyMapLakes:: ds 4 * 4
@@ -3965,6 +3986,9 @@ wWildSkyMapCells:: ds 8 * 8 ; colors
 wWildSkyMapX:: db ; of the block, for the noise
 wWildSkyMapY:: db
 wWildSkyMapOpen:: db ; nonzero if the pavilion isn't hidden
+wWildSkyMapPavilion:: db ; nonzero if it's near the quarter
+wWildSkyMapPoints:: ds 5 * 5 * 2 ; for the world view: elevation, lakes
+	assert HIGH(wWildSkyMapPoints + 5 * 5 * 2 - 1) == HIGH(wWildMapElevation)
 NEXTU
 wWildMonGFX:: ds 2 * 12 tiles
 ENDU
@@ -3980,6 +4004,7 @@ wWildGenEndColumn:: db ; where WildPlaceBlocks stops
 ; the search for caves (see WildFindSurfaceCaves)
 wWildGenAreaX:: db
 wWildGenAreaY:: db
+wWildGenPage:: db ; of wWildGenX and wWildGenY
 wWildGenCaveColumns:: ds 2
 wWildGenHasBiomes:: db
 
@@ -3989,18 +4014,18 @@ wUndergroundMapPlayerX:: db
 wUndergroundMapPlayerY:: db
 	ds 1
 wUndergroundMapWorldView:: db
+wUndergroundMapPlayerPage:: db
 wUndergroundMapSavedEnd::
-wUndergroundMapX:: db ; the area being drawn
+wUndergroundMapX:: db ; the area being drawn, or the tile of the world view
 wUndergroundMapY:: db
 wUndergroundMapCallback:: dw
-wUndergroundMapCount:: db ; areas left
+wUndergroundMapCount:: db ; areas left, or tiles of the world view
 wUndergroundMapDirection:: db ; of the spiral: right, down, left, up
 wUndergroundMapLength:: db ; of the spiral's side
 wUndergroundMapSteps:: db ; left on it
 wUndergroundMapPalette:: db
 wUndergroundMapColor:: db
 wUndergroundMapPoolColor:: db
-wUndergroundMapNextSprite:: db
 wUndergroundMapMargin:: db ; corners around the area, if its ladders are known
 
 

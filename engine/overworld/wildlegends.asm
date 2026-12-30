@@ -32,6 +32,14 @@ WildGetLair::
 	ld a, [hli]
 	jr nz, .next
 	cp e
+	jr nz, .next
+	push hl
+	ld b, 0
+	ld hl, wWildLairPages
+	add hl, bc
+	ld a, [wWildDungeonPage]
+	cp [hl]
+	pop hl
 	jr z, .found
 .next
 	inc c
@@ -101,6 +109,10 @@ WildIsNavelRock::
 	jr nz, .no
 	inc hl
 	ld a, [wWildDungeonY]
+	cp [hl]
+	jr nz, .no
+	ld a, [wWildDungeonPage]
+	ld hl, wWildNavelRockPage
 	cp [hl]
 	scf
 	ret z
@@ -184,7 +196,7 @@ WildChooseLair::
 .no_carry
 	ld c, [hl]
 	call .IsFree
-	jr nz, .nothing
+	jp nz, .nothing
 	ld a, c
 	cp LEGEND_MOLTRES ; there are few volcanoes
 	jr z, .take
@@ -237,6 +249,7 @@ WildChooseLair::
 
 .try_navel_rock
 	ld hl, wWildNavelRock
+	ld c, wWildNavelRockPage - wWildLairPages
 	jr .try_place
 
 .try
@@ -270,10 +283,17 @@ WildChooseLair::
 	inc [hl]
 .enough
 	ld hl, wWildLastTry
+	ld c, wWildLastTryPage - wWildLairPages
 .CopyPlace:
+; Copy the dungeon's coordinates to hl, and its page to byte c of wWildLairPages.
 	ld a, [wWildDungeonX]
 	ld [hli], a
 	ld a, [wWildDungeonY]
+	ld [hl], a
+	ld b, 0
+	ld hl, wWildLairPages
+	add hl, bc
+	ld a, [wWildDungeonPage]
 	ld [hl], a
 	ret
 
@@ -293,6 +313,10 @@ WildChooseLair::
 	ret nz
 	inc hl
 	ld a, [wWildDungeonY]
+	cp [hl]
+	ret nz
+	ld a, [wWildDungeonPage]
+	ld hl, wWildLastTryPage
 	cp [hl]
 	ret
 
@@ -333,23 +357,11 @@ WildChooseLair::
 .GetDistance:
 ; Return the blocks from the camp to the dungeon in a, along the longer axis.
 	ld a, [wWildDungeonX]
-	sub WILDS_CAMP_X
-	call .Absolute
-	ld b, a
+	ld d, a
 	ld a, [wWildDungeonY]
-	sub WILDS_CAMP_Y
-	call .Absolute
-	cp b
-	ret nc
-	ld a, b
-	ret
-
-.Absolute:
-	bit 7, a
-	ret z
-	cpl
-	inc a
-	ret
+	ld e, a
+	ld a, [wWildDungeonPage]
+	jp WildGetCampDistance
 
 .GetHash:
 ; Return a hash of the seed and of the dungeon's place in a. Preserves b.
@@ -360,7 +372,7 @@ WildChooseLair::
 	ld a, [wWildDungeonY]
 	xor c
 	call .Mix
-	xor a
+	ld a, [wWildDungeonPage]
 	call .Mix
 	xor a
 .Mix:
@@ -555,19 +567,10 @@ WildTryBeast::
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_WILD_MON
 	ret nz
-	ld a, [wXCoord]
-	ld b, a
-	ld a, [wWildOriginX]
-	sub WILDS_CAMP_X
-	call .IsFar
-	jr c, .far
-	ld a, [wYCoord]
-	ld b, a
-	ld a, [wWildOriginY]
-	sub WILDS_CAMP_Y
-	call .IsFar
+	call WildGetPlayerDistance
+	cp WILD_BEAST_DISTANCE
+	ccf
 	ret nc
-.far
 	call Random
 	and %11
 	cp NUM_WILD_BEASTS
@@ -580,15 +583,6 @@ WildTryBeast::
 	inc a
 	ld [wWildNewBeast], a
 	jp WildSetLegend
-
-.IsFar:
-; Return carry if a + b / 2 is at least WILD_BEAST_DISTANCE blocks away from 0.
-	srl b
-	add b
-	add WILD_BEAST_DISTANCE - 1
-	cp WILD_BEAST_DISTANCE * 2 - 1
-	ccf
-	ret
 
 WildGetBeast:
 ; Return carry if species a is a beast, and point hl to its roam_struct.

@@ -394,6 +394,10 @@ WildShakeTree:
 	jr nz, .next
 	ld a, [hl]
 	cp e
+	jr nz, .next
+	push hl
+	farcall WildIsHarvestHere
+	pop hl
 	ret z
 .next
 	inc hl

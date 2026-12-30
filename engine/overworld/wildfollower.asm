@@ -527,9 +527,17 @@ WildDropMon:
 	ld d, e
 	ld a, [wWildOriginY]
 	call .GetCoord
-	ld [hli], a
+	ld [hld], a
 	sla c
-	ld a, b
+	ld e, a
+	ld d, [hl]
+	inc hl
+	inc hl
+	call WildGetBlockPage
+	assert WILD_HOME_PAGE_F == 2
+	add a
+	add a
+	or b
 	or c
 	or 1 << WILD_HOME_USED_F
 	ld [hli], a
@@ -560,6 +568,19 @@ WildGetHomeCoord:
 	call WildCheckHomeLayer
 	ret nc
 	ld hl, wWildHomeX
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a
+	ld a, [hl]
+	rrca
+	rrca
+	assert WILD_HOME_PAGE_F == 2
+	and WILDS_PAGE_MASK
+	call WildIsBlockNear
+	jr nz, .other_page
+	dec hl
+	dec hl
 	ld a, [wWildOriginX]
 	ld b, a
 	ld a, [hli]
@@ -585,6 +606,10 @@ WildGetHomeCoord:
 	add e
 	ld e, a
 	scf
+	ret
+
+.other_page
+	and a
 	ret
 
 .GetCoord:

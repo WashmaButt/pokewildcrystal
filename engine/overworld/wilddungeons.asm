@@ -241,6 +241,11 @@ WildEnterDungeon:
 	ld a, [wWildOriginY]
 	add b
 	ld [wWildDungeonY], a
+	ld e, a
+	ld a, [wWildDungeonX]
+	ld d, a
+	call WildGetBlockPage
+	ld [wWildDungeonPage], a
 	call WildCheckSeaFloor
 	ld a, DUNGEON_RUINS
 	jr z, .got_type

@@ -513,6 +513,11 @@ INCLUDE "engine/overworld/wildweather.asm"
 INCLUDE "engine/overworld/wildlight.asm"
 
 
+SECTION "Wild World", ROMX
+
+INCLUDE "engine/overworld/wildworld.asm"
+
+
 SECTION "Wild Campfire", ROMX
 
 INCLUDE "engine/overworld/wildcampfire.asm"

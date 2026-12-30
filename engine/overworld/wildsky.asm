@@ -922,7 +922,8 @@ endr
 
 .ClearSky:
 ; Remove the land around the pavilion.
-	call .GetPavilionOffset
+	call .IsPavilionNear
+	ret nz
 	ld hl, wWildGenRows
 	ld c, 0
 .clear_row
@@ -966,14 +967,15 @@ endr
 	jr nz, .clear_row
 	ret
 
-.GetPavilionOffset:
-	ld a, [wWildGenSeed + 1]
-	and $f0
-	ld d, a
-	ld a, [wWildGenSeed + 3]
-	and $f0
+.IsPavilionNear:
+; Return z if the pavilion is near this area, and its offset in d, e.
+	ld a, [wWildGenX]
+	ld b, a
+	ld a, [wWildGenY]
+	ld c, a
+	ld a, [wWildGenPage]
 	ld e, a
-	ret
+	jp WildIsPavilionHere
 
 .PlaceFog:
 ; Hide the place of the pavilion in thick clouds.
@@ -1017,7 +1019,8 @@ endr
 
 .PlacePavilion:
 ; wWildGenX and wWildGenY aren't needed afterwards.
-	call .GetPavilionOffset
+	call .IsPavilionNear
+	ret nz
 	ld hl, wWildGenX
 	ld a, [hl]
 	sub d
@@ -1376,6 +1379,56 @@ endr
 	pop bc
 	ret
 
+WildIsPavilionHere::
+; Return z if the pavilion is less than 128 blocks away from block b, c on page e, and its offset in
+; d, e. Otherwise, it only looks like that from the coordinates' lower bytes. This is called from any
+; WRAM bank. Preserves bc.
+	ld a, e
+	push af
+	ld a, [wWildGenSeed + 1]
+	and $f0
+	ld d, a
+	ld a, [wWildGenSeed + 3]
+	and $f0
+	ld e, a
+	pop af
+	; fallthrough
+
+WildComparePavilionPage:
+; Likewise for page a, if the offset is d, e. Preserves all other registers.
+	push hl
+	ld h, a
+	ld a, SKY_PAVILION_AREA_X
+	add d
+	ld l, a
+	ld a, b
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	call .IsFar
+	jr nz, .done
+	srl h
+	ld a, SKY_PAVILION_AREA_Y
+	add e
+	ld l, a
+	ld a, c
+	call .IsFar
+.done
+	pop hl
+	ret
+
+.IsFar:
+; The pavilion is less than 128 blocks away from the camp, so its page is the highest bit of its first
+; area l.
+	sub l
+	rla
+	adc 0
+	bit 7, l
+	jr z, .got_page
+	inc a
+.got_page
+	xor h
+	and 1
+	ret
+
 ; The thick clouds around the pavilion: first and last column of each row of corners
 WildFogRows:
 	table_width 2
@@ -1470,7 +1523,9 @@ WildIsBelowFog:
 	cpl
 	and 1 << WILD_SKY_OPEN_F
 	ret z
-	call WildGetPavilionOffset
+	call WildIsPavilionNear
+	ld a, 0
+	jr nz, .no_fog
 	ld a, [wXCoord]
 	srl a
 	ld hl, wWildOriginX
@@ -1486,6 +1541,9 @@ WildIsBelowFog:
 	sub SKY_PAVILION_Y
 	ld c, a
 	jp WildGetFogMask
+.no_fog
+	and a
+	ret
 
 WildIsNearPavilion::
 ; Return carry if the player is in one of the areas of the pavilion above the clouds, and it isn't
@@ -1496,7 +1554,11 @@ WildIsNearPavilion::
 	ld a, [wWildShrineFlags]
 	and 1 << WILD_SKY_OPEN_F
 	ret z
-	call WildGetPavilionOffset
+	call WildIsPavilionNear
+	jr z, .near
+	and a
+	ret
+.near
 	ld a, [wWildOriginX]
 	sub SKY_PAVILION_AREA_X
 	sub d
@@ -1558,7 +1620,8 @@ WildCheckLagoon::
 
 WildIsMewArea::
 ; Return z if the player is in the area above the clouds where Mew is.
-	call WildGetPavilionOffset
+	call WildIsPavilionNear
+	ret nz
 	ld a, [wWildOriginX]
 	sub d
 	cp SKY_MEW_AREA_X
@@ -1567,6 +1630,16 @@ WildIsMewArea::
 	sub e
 	cp SKY_MEW_AREA_Y
 	ret
+
+WildIsPavilionNear:
+; Return z if the pavilion is less than 128 blocks away from the current area, and its offset in d, e.
+	ld a, [wWildOriginX]
+	ld b, a
+	ld a, [wWildOriginY]
+	ld c, a
+	call WildGetPavilionOffset
+	ld a, [wWildPage]
+	jp WildComparePavilionPage
 
 WildGetPavilionOffset:
 ; Return how far the pavilion is from SKY_PAVILION_X, SKY_PAVILION_Y in d, e.
@@ -1581,19 +1654,38 @@ WildGetPavilionOffset:
 	ret
 
 WildGetPavilionOnMap::
-; If the player has a map of it, return carry and the place of the pavilion's middle in e, d.
+; If the player has a map of it, return carry and the place of the pavilion's middle in e, d on page c.
 	ld a, [wWildShrineFlags]
 	and 1 << WILD_SKY_MAP_F
 	ret z
 	call WildGetPavilionOffset
-	ld a, e
-	add SKY_PAVILION_Y + SKY_PAVILION_HEIGHT / 2
-	ld e, d
-	ld d, a
-	ld a, e
-	add LOW(SKY_PAVILION_X + SKY_PAVILION_WIDTH / 2)
+	ld a, SKY_PAVILION_AREA_Y
+	add e
+	lb bc, 0, SKY_PAVILION_Y + SKY_PAVILION_HEIGHT / 2 - SKY_PAVILION_AREA_Y
+	call .Add
+	push af
+	ld a, SKY_PAVILION_AREA_X
+	add d
+	ld c, SKY_PAVILION_X + SKY_PAVILION_WIDTH / 2 - SKY_PAVILION_AREA_X
+	call .Add
 	ld e, a
+	pop af
+	ld d, a
+	ld c, b
 	scf
+	ret
+
+.Add:
+; Add c to coordinate a, whose highest bit is the page. That goes to bit 0 of b, whose others move up.
+	bit 7, a
+	jr z, .got_highest
+	add c
+	ccf
+	rl b
+	ret
+.got_highest
+	add c
+	rl b
 	ret
 
 WildSkyInput::
@@ -1962,6 +2054,8 @@ WildSkyFallScript:
 	jr nz, .area
 ; There's only land.
 	pop de
+	call WildGetBlockPage
+	ld [wWildPage], a
 	ld a, d
 	ld [wWildOriginX], a
 	ld a, e
@@ -2013,10 +2107,13 @@ WildSkyFallScript:
 	ld a, [wMapNumber]
 	cp MAP_WILDS_CAMP
 	ret z
-	ld a, d
+	call WildGetBlockPage
+	or d
 	or e
 	ret z
 .got_area
+	call WildGetBlockPage
+	ld [wWildPage], a
 	ld a, e
 	ld [hld], a
 	ld [hl], d

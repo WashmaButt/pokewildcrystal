@@ -157,10 +157,28 @@ WildGetPlayerBlock:
 	ld a, [wWildOriginY]
 	add e
 	ld e, a
+	call WildGetBlockPage
+	ld [wWildHomeNearPage], a
+	ret
+
+WildGetHomeBlock:
+; Return the block of wWildHomeX in d, e.
+	ld hl, wWildHomeX
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a
+	assert wWildHomeFlags == wWildHomeY + 1
+	ld a, [hl]
+	assert WILD_HOME_PAGE_F == 2
+	rrca
+	rrca
+	and WILDS_PAGE_MASK
+	ld [wWildHomeNearPage], a
 	ret
 
 WildIsHomeNear:
-; Return carry if someone lives up to b blocks from d, e. hl points to the coordinates of the home
+; Return carry if someone lives up to b blocks from d, e on page wWildHomeNearPage. hl points to the coordinates of the home
 ; in sWildHomes, c is 2 * b + 1. Preserves bc, de and hl.
 	push hl
 	ld a, [hli]
@@ -173,11 +191,43 @@ WildIsHomeNear:
 	add b
 	cp c
 	jr nc, .done
+; Its coordinates may be past the edge of the page.
+	push bc
+	dec hl
+	ld a, [hld]
+	sub e
+	call .IsPastEdge
+	add a
+	ld b, a
+	ld a, [hli]
+	inc hl
+	sub d
+	call .IsPastEdge
+	or b
+	ld b, a
+	ld a, [wWildHomeNearPage]
+	xor b
+	ld b, a
+	ld a, [hl]
+	assert WILD_HOME_PAGE_F == 2
+	rrca
+	rrca
+	xor b
+	and WILDS_PAGE_MASK
+	pop bc
+	jr nz, .done ; without carry
 	ld a, [hl]
 	assert WILD_HOME_USED_F == 7
 	rla
 .done
 	pop hl
+	ret
+
+.IsPastEdge:
+; like in WildGetBlockPage
+	rla
+	adc 0
+	and 1
 	ret
 
 WildIsHomeShown:
@@ -464,10 +514,7 @@ WildFindMate:
 ; which lives in home [wWildHomeIndex]. Return carry and put them in wBreedMon2 if there is one.
 	ld a, [wWildHomeIndex]
 	push af
-	ld hl, wWildHomeX
-	ld a, [hli]
-	ld d, a
-	ld e, [hl]
+	call WildGetHomeBlock
 	call WildGetFirstHome
 	lb bc, WILD_PAIR_DISTANCE, 2 * WILD_PAIR_DISTANCE + 1
 .loop
@@ -606,10 +653,7 @@ WildTryEgg::
 	jp WildFindMate
 
 .IsEggNear:
-	ld hl, wWildHomeX
-	ld a, [hli]
-	ld d, a
-	ld e, [hl]
+	call WildGetHomeBlock
 	call WildOpenHomes
 	call WildGetFirstHome
 	lb bc, WILD_PAIR_DISTANCE, 2 * WILD_PAIR_DISTANCE + 1

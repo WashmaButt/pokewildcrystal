@@ -180,6 +180,7 @@ SaveGameData:
 	farcall WildSaveHomes
 	farcall WildSaveBuilds
 	farcall WildSaveHouses
+	farcall WildSaveWorld
 	call SaveChecksum
 	call ValidateBackupSave
 	call SaveBackupOptions
@@ -477,6 +478,7 @@ TryLoadSaveFile:
 	farcall WildLoadHomes
 	farcall WildLoadBuilds
 	farcall WildLoadHouses
+	farcall WildLoadWorld
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift
@@ -498,6 +500,7 @@ TryLoadSaveFile:
 	farcall WildLoadHomes
 	farcall WildLoadBuilds
 	farcall WildLoadHouses
+	farcall WildLoadWorld
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift

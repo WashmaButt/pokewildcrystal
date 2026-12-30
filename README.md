@@ -25,7 +25,7 @@ There are no gyms, no badges and no story. You wake up at a camp, a wild Pokémo
 
 ## A new world for every save
 
-Each new game draws a seed and generates a world of 512×512 steps, about four times the size of Kanto and Johto's towns and routes put together. It wraps around at the edges, so you can walk in one direction and come back to your camp.
+Each new game draws a seed and generates a world of 1024×1024 steps, about sixteen times the size of Kanto and Johto's towns and routes put together. It wraps around at the edges, so you can walk in one direction and come back to your camp.
 
 ![The maps of four save files, fully explored](docs/readme/worlds.png)
 
@@ -152,7 +152,7 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 
 ## Good to know
 
-- **Save files:** they have 128 KB, four times as much as in the original game, so the emulator or cartridge has to support MBC5 with 128 KB of RAM. Saving and loading was tested with Gambatte, mGBA and SameBoy. The game says so and stops if there's less room. Save files of older versions still work.
+- **Save files:** they have 128 KB, four times as much as in the original game, so the emulator or cartridge has to support MBC5 with 128 KB of RAM. Saving and loading was tested with Gambatte, mGBA and SameBoy. The game says so and stops if there's less room. Save files of older versions still work, but those from before the world was made larger get a new one: what was built is paid back, and the Pokémon that lived outside wait at the camp.
 - **Time:** the game has its own clock, which doesn't depend on the cartridge or the emulator. A day takes 24 minutes, and the time only goes on while you're playing.
 - **Compatibility:** the data of Pokémon is stored as in the original game. An early version traded with an unmodified Crystal in an emulator; this hasn't been tested again with the current one.
 - **Not tested:** real hardware, and the Time Capsule with the first generation.

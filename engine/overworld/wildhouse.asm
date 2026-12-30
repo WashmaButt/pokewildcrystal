@@ -319,6 +319,7 @@ WildAddBuild:
 	ld a, d
 	ld [hli], a
 	ld [hl], e
+	call WildSetBuildPage
 	scf
 	ret
 
@@ -542,10 +543,14 @@ WildRemoveHouse:
 .Check:
 ; Remove the entry at hl if it belongs to the building.
 	push hl
+	push bc
 	call WildGetBuildGridCell
 	call .IsInBuilding
+	pop bc
 	pop hl
 	ret nc
+	call WildIsBuildEntryHere
+	ret nz
 	ld a, [hl]
 	ld [hl], 0
 	srl a
@@ -556,6 +561,7 @@ WildRemoveHouse:
 .CheckFurniture:
 ; Likewise for furniture. Its first cell is enough.
 	push hl
+	push bc
 	inc hl
 	inc hl
 	assert WILD_FURNITURE_KIND == 2
@@ -576,8 +582,11 @@ WildRemoveHouse:
 	call WildGetGridCell
 	call .IsInBuilding
 .no_furniture
+	pop bc
 	pop hl
 	ret nc
+	call WildIsFurnitureEntryHere
+	ret nz
 	inc hl
 	inc hl
 	jp WildReturnFurnitureEntry
@@ -711,6 +720,12 @@ WildReturnCellFurniture:
 	pop bc
 	pop hl
 	jr nc, .next
+	dec hl
+	dec hl
+	call WildIsFurnitureEntryHere
+	inc hl
+	inc hl
+	jr nz, .next
 	push hl
 	push bc
 	push de
@@ -891,7 +906,22 @@ WildMapBuilding:
 	inc a
 	ld c, a
 	call WildGetBuildGridCell
-	call c, WildSetGridCell
+	jr nc, .not_there
+	ld a, c
+	pop hl
+	pop bc
+	push bc
+	push hl
+	push af
+	call WildIsBuildEntryHere
+	jr nz, .other_page
+	pop af
+	ld c, a
+	call WildSetGridCell
+	jr .not_there
+.other_page
+	pop af
+.not_there
 	pop hl
 	pop bc
 .next_build
@@ -1325,6 +1355,8 @@ WildLeaveHouse::
 	ld a, [wYCoord]
 	ld e, a
 	call WildRoomToWorld
+	call WildGetBlockPage
+	ld [wWildPage], a
 	srl c
 	ld a, c
 	and 1
@@ -1343,6 +1375,11 @@ WildLeaveHouse::
 	jr z, .upper_half
 	dec b
 	inc e
+	jr nz, .upper_half
+	ld hl, wWildPage
+	ld a, [hl]
+	xor 1 << WILDS_PAGE_Y_F
+	ld [hl], a
 .upper_half
 	ld a, e
 	and -WILDS_AREA_SIZE
@@ -1355,6 +1392,8 @@ WildLeaveHouse::
 ; Which map is that?
 	ld a, [wWildOriginX]
 	ld hl, wWildOriginY
+	or [hl]
+	ld hl, wWildPage
 	or [hl]
 	ld a, MAP_WILDS
 	jr nz, .got_map
@@ -1449,6 +1488,15 @@ WildUseBedSpawn::
 	ld d, [hl]
 	inc hl
 	ld e, [hl]
+; This has to be known first, to look for things there. It doesn't matter for the camp.
+	ld a, d
+	and -WILDS_AREA_SIZE
+	ld [wWildOriginX], a
+	ld a, e
+	and -WILDS_AREA_SIZE
+	ld [wWildOriginY], a
+	ld a, [sWildBedPage]
+	ld [wWildPage], a
 	push bc
 	push de
 	ld hl, sWildBed
@@ -1467,12 +1515,6 @@ WildUseBedSpawn::
 	call WildIsRoomDoor
 	ret nc
 
-	ld a, d
-	and -WILDS_AREA_SIZE
-	ld [wWildOriginX], a
-	ld a, e
-	and -WILDS_AREA_SIZE
-	ld [wWildOriginY], a
 	ld a, c
 	and 1
 	ld b, a
@@ -1731,6 +1773,8 @@ WildFindFurnitureEntry:
 	push af
 	xor [hl]
 	and $f
+	jr nz, .next
+	call WildIsFurnitureHere
 	jr z, .found
 .next
 	inc hl
@@ -1781,6 +1825,7 @@ WildAddFurniture:
 	ld a, e
 	ld [hld], a
 	ld [hl], d
+	call WildSetFurniturePage
 	call CloseSRAM
 	scf
 	ret
@@ -1978,6 +2023,8 @@ WildMakeRoomBlocks:
 	jr z, .next_furniture
 	call WildWorldToRoom ; preserves bc and hl
 	jr nc, .next_furniture
+	call WildIsFurnitureEntryHere
+	jr nz, .next_furniture
 	push bc
 	push hl
 	inc hl
@@ -2618,6 +2665,8 @@ WildUseFurniture:
 	ld a, d
 	ld [hli], a
 	ld [hl], e
+	call WildGetBlockPage
+	ld [sWildBedPage], a
 .no_entry
 	call CloseSRAM
 	ld a, BANK(WildBedScript)

@@ -419,6 +419,17 @@ sSavedWildBuildsCheck:: dw ; WILD_BUILDS_CHECK_VALUE xor the player's ID
 sWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
 sSavedWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
 sSavedWildCropsCheck:: dw ; WILD_CROPS_CHECK_VALUE xor the player's ID
+
+; Since the world is larger (see engine/overworld/wildworld.asm)
+sWildBuildPages:: ds WILD_PAGES_SIZE
+; areas the player has been to: on the surface, above the clouds, and underground
+sWildExplored:: flag_array WILDS_WORLD_AREAS
+sWildSkyExplored:: flag_array WILDS_WORLD_AREAS
+sWildUndergroundExplored:: flag_array WILDS_WORLD_AREAS
+sWildExploredEnd::
+; the same, as it was saved
+sSavedWildBuildPages:: ds sWildExploredEnd - sWildBuildPages
+sSavedWildWorldCheck:: dw ; WILD_WORLD_CHECK_VALUE xor the player's ID
 	assert @ <= SRAM_CHECK_ADDRESS
 
 
@@ -447,6 +458,12 @@ sWildBedPlayer:: ds WILD_FURNITURE_LENGTH
 sWildBed:: ds WILD_FURNITURE_LENGTH
 sWildHousesEnd::
 	assert sWildHousesEnd - sWildFurniture == WILD_HOUSES_SIZE
+
+; the pages of all their coordinates
+sWildFurniturePages:: ds WILD_PAGES_SIZE
+sWildBedPage:: db ; only of sWildBedDoor, as the others are close to it
+sWildFurniturePagesEnd::
+sSavedWildFurniturePages:: ds sWildFurniturePagesEnd - sWildFurniturePages
 	assert @ <= SRAM_CHECK_ADDRESS
 
 ENDSECTION

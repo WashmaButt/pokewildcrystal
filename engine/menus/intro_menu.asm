@@ -119,6 +119,7 @@ _ResetWRAM:
 	farcall WildClearHomes
 	farcall WildClearBuilds
 	farcall WildClearHouses
+	farcall WildClearWorld
 
 	ld a, BAG_VERSION
 	ld [wBagVersion], a ; the bag is already empty
