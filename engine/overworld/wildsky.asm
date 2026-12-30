@@ -3633,13 +3633,14 @@ ENDM
 	assert sky_mon_total == 256
 .JungleMons:
 	DEF sky_mon_total = 0
-	sky_mon AIPOM,     40
-	sky_mon EXEGGCUTE, 32
-	sky_mon TANGELA,   28
-	sky_mon YANMA,     30
-	sky_mon BELLSPROUT, 26
-	sky_mon PARAS,     18
-	sky_mon NATU,      24
+	sky_mon BUTTERFREE, 36
+	sky_mon AIPOM,     32
+	sky_mon EXEGGCUTE, 26
+	sky_mon TANGELA,   22
+	sky_mon YANMA,     26
+	sky_mon BELLSPROUT, 20
+	sky_mon PARAS,     16
+	sky_mon NATU,      20
 	sky_mon HERACROSS, 12
 	sky_mon PINSIR,    10
 	sky_mon SCYTHER,   10
