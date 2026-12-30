@@ -3597,7 +3597,8 @@ wWildOriginX:: db
 wWildOriginY:: db
 wWildBiome:: db ; BIOME_* the player was last in
 wWildHomeNearPage:: db ; page of the place that WildIsHomeNear compares with
-	ds 31 ; older versions had flags for the explored areas here, which are now in sWildExplored
+wWildMonsCut:: db ; bit set if slot's sprite has lost what is under water; upper bits: if it hovers
+	ds 30 ; older versions had flags for the explored areas here, which are now in sWildExplored
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none

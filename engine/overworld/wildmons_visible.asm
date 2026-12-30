@@ -207,6 +207,7 @@ WildAddMon:
 	and [hl]
 	ld [hl], a
 
+	farcall WildCheckHovers
 	call WildLoadMonGFX
 	call WildLoadMonPals
 	farcall ApplyWildMonPals
