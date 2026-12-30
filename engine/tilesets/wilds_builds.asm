@@ -147,10 +147,19 @@ WildGetFenceGround::
 
 WildGetPlantGround::
 ; Turn the FENCE_ART_* in d from WildGetFenceGround into the one for the shrubs and trees of a garden.
-; These have the palette of the ground, and that of the deep forest looks like the savanna's.
+; These have the palette of the ground. That of the deep forest looks like the savanna's.
 	ld a, e
 	cp WILD_FENCE_DEEP_FOREST
+	jr z, .deep_forest
+	cp WILD_FENCE_GRASSLAND
+	jr z, .grass
+	cp WILD_FENCE_FOREST
 	ret nz
+.grass
+	ld d, PLANT_ART_GRASS
+	ret
+
+.deep_forest
 	ld d, FENCE_ART_GROUND_1
 	ret
 

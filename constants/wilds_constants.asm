@@ -479,6 +479,8 @@ DEF OLD_WILD_HOUSES_SIZE  EQU NUM_OLD_WILD_HOUSES * OLD_WILD_HOUSE_LENGTH + 3
 	const FENCE_ART_GROUND_1 ; 1
 	const FENCE_ART_GROUND_2 ; 2
 DEF NUM_FENCE_ARTS EQU const_value
+	const PLANT_ART_GRASS    ; 3: only for the plants in gardens
+DEF NUM_PLANT_ARTS EQU const_value
 DEF HOUSE_STYLE_SKINS EQU 3 ; roof, wall, and one for window and door
 ; looks of cells in the keys of WildFindBuildCopy, other than BUILD_*
 ; Pieces without a look of their own have their BUILD_* instead.
@@ -540,7 +542,7 @@ DEF NUM_ROOM_CELLS EQU const_value - 1
 	const_def
 	shift_const FURNITURE_AT_WALL
 
-DEF NUM_BUILD_SKINS EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * (3 + 3) ; more fences and gates, then more lamps, and then more gardens
+DEF NUM_BUILD_SKINS EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 3 + (NUM_PLANT_ARTS - 1) * 3 ; more fences and gates, then more lamps, and then more gardens
 ; pieces of the area in wWildBuildGrid: a byte for each cell, 64 per row
 DEF WILD_BUILD_GRID_WIDTH EQU 64
 DEF WILD_BUILD_GRID_HEIGHT EQU (WILDS_BUFFER_SIZE + 2) * 2 - 1 ; there's no room for the last row, which nothing needs

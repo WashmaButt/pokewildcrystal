@@ -187,14 +187,10 @@ WildHashBerryCell:
 	ld a, [hl]
 	ret
 
-DEF WILD_BERRY_OUTLINE_TILE EQU WILD_WEATHER_TILE + 6
-DEF WILD_BERRY_TILE         EQU WILD_WEATHER_TILE + 7
+; in pixels from the tree, which is the same as in gardens
+DEF WILD_BERRY_X EQU 4
+DEF WILD_BERRY_Y EQU 5
 
-; in pixels from the tree
-DEF WILD_BERRY_X EQU 3
-DEF WILD_BERRY_Y EQU 6
-
-; The tree and the berry are the ones of Polished Crystal (https://github.com/Rangi42/polishedcrystal).
 WildDrawBerry::
 ; Draw the berries on the trees that are ripe.
 	ld c, FALSE
@@ -378,9 +374,7 @@ WildDrawTreeBerry:
 	assert wWildTreeBerry + 1 == wWildTreeBerryChanged
 	ld [hl], TRUE
 .got_color
-	lb bc, WILD_BERRY_OUTLINE_TILE, PAL_OW_EMOTE
-	call WildAddSprite
-	lb bc, WILD_BERRY_TILE, PAL_OW_TREE
+	lb bc, WILD_RIPE_BERRY_TILE + 2, PAL_OW_TREE ; color 3
 	jp WildAddSprite
 
 .GetLastBlock:
