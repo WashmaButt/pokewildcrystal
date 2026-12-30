@@ -223,6 +223,7 @@ WildDrawWeather::
 	ld a, [hl]
 	and 16 - 1
 	jr nz, .check_berry
+	farcall WildUpdateMusic
 	call WildUpdateWeather
 	jr nz, .load_colors
 .check_berry

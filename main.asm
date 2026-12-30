@@ -577,6 +577,12 @@ SECTION "Wild Underground Map", ROMX
 INCLUDE "engine/overworld/wildundergroundmap.asm"
 
 
+SECTION "Wild Music", ROMX
+
+INCLUDE "engine/overworld/wildmusic.asm"
+INCLUDE "data/wild/wild_music.asm"
+
+
 SECTION "Wild Next Area", ROMX
 
 INCLUDE "engine/overworld/wildnextarea.asm"
