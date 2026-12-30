@@ -305,6 +305,7 @@ WildGenerateSurface:
 	call WildCheckSeaFloor
 	jp z, WildMakeSeaFloor
 	farcall WildPlaceShrine
+	farcall WildClearForestEdge
 	call WildRemovePickedBerries
 
 	ld a, [wMapNumber]

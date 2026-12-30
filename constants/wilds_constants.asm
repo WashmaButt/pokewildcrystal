@@ -87,8 +87,8 @@ DEF WILDS_LIGHT_HASH EQU $70
 	const_def
 	const WILDS_ALL_VARIANTS   ; 0
 	const WILDS_NO_VARIANTS    ; 1
-	const WILDS_SHADED_TREES   ; 2: nor light around trees
-	const WILDS_SIMILAR_BLOCKS ; 3: nor any light, and less of what grows there
+	const WILDS_SIMILAR_BLOCKS ; 2: and less of what grows there (see WildGetSimilarBlock)
+	const WILDS_NO_LIGHT       ; 3: nor light in deep forests
 ; what the blocks around a corner say about its light
 	const_def
 	const WILDS_LIGHT_CORNER_F  ; 0

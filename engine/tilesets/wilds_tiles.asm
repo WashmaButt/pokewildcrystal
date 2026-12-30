@@ -80,7 +80,7 @@ WildLoadSkins::
 ; There are too many tiles. Start over with fewer of them.
 	ld hl, wWildPlainSkins
 	ld a, [hl]
-	cp WILDS_SIMILAR_BLOCKS
+	cp WILDS_NO_LIGHT
 	scf
 	jr z, .done
 	inc [hl]
@@ -202,7 +202,7 @@ WildChooseSkins:
 .plain
 	ld a, [wWildPlainSkins]
 	cp WILDS_SIMILAR_BLOCKS
-	call z, WildGetSimilarBlock
+	call nc, WildGetSimilarBlock
 	ld d, HIGH(wWildSkinIndexes)
 .got_skin
 	call WildUseSkin
@@ -250,7 +250,7 @@ WildChooseSkins:
 ; The hash has the mask of the corners with mud if its highest bit is set (see WildPlaceBlocks).
 	ld a, [bc]
 	bit 7, a
-	jr z, .flowers
+	jp z, .flowers
 	and %1111
 	jr z, .tree_part
 	add LOW(WILDS_MUD_SHORE_SKINS) - 1
@@ -281,7 +281,7 @@ WildChooseSkins:
 .deep_forest
 ; The hash has the mask of the corners in the light, if there's any (see WildPlaceForestLight).
 	ld a, [wWildPlainSkins]
-	cp WILDS_SIMILAR_BLOCKS
+	cp WILDS_NO_LIGHT
 	jr z, .got_look
 	ld a, [bc]
 	sub WILDS_LIGHT_HASH
@@ -290,7 +290,7 @@ WildChooseSkins:
 	jr c, .got_light
 	jr nz, .got_look
 	ld e, WILDS_FOREST_GROUND ; it looks the same
-	jr .got_look
+	jp .got_look
 .got_light
 	add LOW(WILDS_LIGHT_SKINS) - 1
 	ld e, a
@@ -304,17 +304,18 @@ WildChooseSkins:
 	bit WILDS_LIT_TREE_HASH_F, a
 	jp z, .got_look
 	ld a, [wWildPlainSkins]
-	cp WILDS_SHADED_TREES
-	jp nc, .got_look
-	and a
+	cp WILDS_NO_LIGHT
+	jp z, .got_look
+	cp WILDS_NO_VARIANTS
+	ld a, [bc]
+	jr c, .got_lit_tree
+	jr nz, .small_tree
+	ld a, e
+	cp WILDS_DEEP_FOREST_LARGE_TREE
 	ld a, [bc]
 	jr z, .got_lit_tree
-; without the variants
+.small_tree
 	assert WILDS_LIT_TREES == 0
-	ld a, e
-	cp WILDS_DEEP_FOREST_TREES
-	ld a, [bc]
-	jr nz, .got_lit_tree
 	and %1111
 .got_lit_tree
 	and %111111
