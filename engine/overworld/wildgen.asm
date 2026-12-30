@@ -116,7 +116,7 @@ WildBiomeScatter:
 	db   0,  34, 214,  84 ; BIOME_HIGHLANDS
 	db  14,  30, 236,  70 ; BIOME_SAVANNA
 	db  72, 100, 236,  78 ; BIOME_DEEP_FOREST
-	db  30,  52, 220,  74 ; BIOME_SWAMP
+	db  15,  26, 255,  74 ; BIOME_SWAMP (its hashes are half as high; see .swamp)
 	db  26,  54, 238,  80 ; BIOME_GRAVEYARD
 	db   8,  30,   0,   0 ; BIOME_VOLCANO (it has lava instead)
 	assert_table_length NUM_BLOCK_BIOMES
@@ -705,8 +705,25 @@ WildPlaceCamp:
 	ld b, 5
 .row
 	ld c, 6
-	ld a, d
 .column
+	ld a, d
+	cp WILDS_SWAMP_GROUND
+	jr nz, .got_ground
+; Where there wasn't a swamp, the hash doesn't say if there's mud.
+	xor [hl]
+	and ~1
+	jr z, .got_ground
+	push hl
+	ld a, l
+	add LOW(wWildBlockSkins - wOverworldMapBlocks)
+	ld l, a
+	ld a, h
+	adc HIGH(wWildBlockSkins - wOverworldMapBlocks)
+	ld h, a
+	res 7, [hl]
+	pop hl
+.got_ground
+	ld a, d
 	ld [hli], a
 	dec c
 	jr nz, .column
@@ -1557,6 +1574,8 @@ WildPlaceBlocks:
 	jp z, .volcano
 	cp BIOME_DESERT
 	jp z, .desert
+	cp BIOME_SWAMP
+	jp z, .swamp
 .no_lava
 	push hl
 	ld a, d
@@ -1729,6 +1748,42 @@ WildPlaceBlocks:
 	pop hl
 	and a
 	jp z, .no_lava
+	jp .got_block
+
+.swamp
+; Mud is where the vegetation is lowest, and it comes before what else may be there. The highest bit of the
+; hash is set if there's any, and then the lowest ones are the mask of the corners that have it.
+	push hl
+	push de
+	ld a, l
+	add WILDS_VEGETATION
+	ld l, a
+	ld d, WILDS_MUD_VEGETATION
+	call .GetCornerMask
+	pop de
+	pop hl
+	ld a, [wWildGenHash]
+	ld b, a
+	ld a, c
+	xor %1111
+	jr nz, .mud
+	srl b
+	ld a, b
+	ld [wWildGenHash], a
+	jp .no_lava
+.mud
+	set 7, a
+	ld [wWildGenHash], a
+	inc a
+	and %1111
+	ld a, WILDS_SWAMP_GROUND
+	jp nz, .got_block
+	ld a, b
+	cp WILDS_MUD_DETAIL_HASH
+	ld a, WILDS_SWAMP_GROUND
+	jp c, .got_block
+	assert WILDS_DETAIL == WILDS_GROUND + 1
+	inc a
 	jp .got_block
 
 .volcano

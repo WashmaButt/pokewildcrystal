@@ -83,6 +83,11 @@ WildCopyLightPals:
 	jr nc, .usual_colors
 	call .CheckVolcano
 	jr nz, .volcano
+	and a
+	jr nz, .usual_colors
+	ld hl, wWildVolcanoColors
+	bit WILD_SWAMP_WATER_F, [hl]
+	jr nz, .swamp
 .usual_colors
 	ld hl, wWildLightBrightness
 	ld c, [hl]
@@ -114,6 +119,12 @@ WildCopyLightPals:
 	cp LOW(wWildLitPalettes) + 8
 	jr nz, .loop
 	ret
+
+.swamp
+	ld a, [wWildLightBrightness]
+	ld hl, WildSwampLightPalettes
+	call .GetPalette
+	jr .got_light
 
 .volcano
 	ld hl, wWildLightBrightness
@@ -188,6 +199,14 @@ WildLightPalettes:
 ; the day and night colors mixed, with a warm tint; three times, from dim to bright
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_light.pal"
+	assert_table_length NUM_WILD_LIGHT_LEVELS
+
+WildSwampLightPalettes:
+; likewise, for the water of swamps
+	table_width 1 palettes
+	RGB 20,16,15, 15,11,12, 17,11,04, 05,03,02
+	RGB 22,17,15, 17,12,12, 19,12,04, 06,03,02
+	RGB 24,18,15, 18,13,12, 20,13,04, 06,04,02
 	assert_table_length NUM_WILD_LIGHT_LEVELS
 
 WildVolcanoLightPalettes:

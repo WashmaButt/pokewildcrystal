@@ -270,9 +270,26 @@ WildLoadVolcanoColors::
 	ldh [rWBK], a
 	bit WILD_VOLCANO_LAVA_F, b
 	jr nz, .lava
+	push bc
 	ld a, b
 	and WILD_FENCE_GROUND_MASK
 	call nz, .LoadFenceGround
+	pop bc
+	bit WILD_SWAMP_WATER_F, b
+	jr z, .done
+	ld a, c
+	add a
+	add a
+	add a
+	assert 1 palettes == 1 << 3
+	add LOW(WildsSwampPalettes)
+	ld l, a
+	adc HIGH(WildsSwampPalettes)
+	sub l
+	ld h, a
+	ld de, wBGPals1 palette PAL_BG_GRAY
+	ld bc, 1 palettes
+	call CopyBytes
 	jr .done
 .lava
 	call .Load
@@ -314,6 +331,11 @@ WildLoadVolcanoColors::
 	ld a, [hl]
 	ld [de], a
 	ret
+
+WildsSwampPalettes:
+	table_width 1 palettes
+INCLUDE "gfx/tilesets/wilds_swamp.pal"
+	assert_table_length NUM_DAYTIMES
 
 WildsVolcanoPalettes:
 	table_width 2 palettes

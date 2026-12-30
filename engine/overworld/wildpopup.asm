@@ -670,6 +670,26 @@ WildBerryTreeScript::
 	callasm WildPopUpNoneLeft
 	end
 
+WildRedrawBrownSwamp::
+; The player walks to an area where the water of swamps has the other palette (see WildColorSwamp), but the
+; screen still has the last one. If the gray one is about to lose the color of the water, this comes first...
+	ld b, 1 << WILD_SWAMP_CHANGED_F
+	jr WildRedrawSwamp
+
+WildRedrawPurpleSwamp::
+; ...and if it just got that, this comes later.
+	ld b, 1 << WILD_SWAMP_CHANGED_F | 1 << WILD_SWAMP_WATER_F
+	; fallthrough
+WildRedrawSwamp:
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	ret nz
+	ld a, [wWildVolcanoColors]
+	and 1 << WILD_SWAMP_CHANGED_F | 1 << WILD_SWAMP_WATER_F
+	cp b
+	ret nz
+	; fallthrough
+
 WildRedrawMap::
 ; Show changes to wOverworldMapBlocks without moving the background map. The player can't be in
 ; the middle of a step.

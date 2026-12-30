@@ -267,6 +267,9 @@ WildPrepareBuilds::
 	push de
 	farcall WildClearHarvestBlock
 	pop de
+	push de
+	farcall WildClearSwampPlants
+	pop de
 	pop bc
 	ld a, c
 	sub BUILD_GARDEN
@@ -309,12 +312,46 @@ WildPrepareBuilds::
 
 .AddFence:
 ; Return in c the skin for fence, gate, lamp or garden c in block d, e of the world, and count what's below it.
+; The lowest two bits of b are the cell.
 	push bc
 	farcall WildGetHarvestBlock
 	pop bc
 	ret nc
 	ld e, [hl]
+	push hl
 	farcall WildGetFenceGround
+	ld a, d
+	cp FENCE_ART_GROUND_1
+	ld a, l
+	pop hl
+	jr nz, .not_swamp
+; It's on mud if the block has any there (see WildPlaceBlocks).
+	push de
+	ld de, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	pop de
+	ld a, [hl]
+	bit 7, a
+	jr z, .water
+	push bc
+	ld h, a
+	ld a, b
+	and %11 ; which corner
+	inc a
+	ld b, a
+	ld a, h
+.corner_loop
+	rrca
+	dec b
+	jr nz, .corner_loop
+	pop bc
+	jr nc, .water
+	inc d
+	assert FENCE_ART_GROUND_2 == FENCE_ART_GROUND_1 + 1
+.water
+	ld a, d
+.not_swamp
+	ld l, a
 	ld a, c
 	cp BUILD_GARDEN
 	jr c, .no_garden
@@ -674,7 +711,10 @@ WildCheckBuildSpot:
 	cp COLL_FLOOR
 	jr z, .free
 	cp COLL_TALL_GRASS
-	jr nz, .no
+	jr z, .free
+	ld c, a
+	farcall WildIsSwampWater
+	jr nc, .no
 .free
 	xor a
 	ldh [hMapObjectIndex], a

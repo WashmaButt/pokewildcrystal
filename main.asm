@@ -621,6 +621,11 @@ SECTION "Wild Craft", ROMX
 INCLUDE "engine/overworld/wildcraft.asm"
 
 
+SECTION "Wilds Colors", ROMX, ALIGN[8]
+
+INCLUDE "engine/tilesets/wilds_colors.asm"
+
+
 SECTION "Wilds Skins", ROMX, ALIGN[8]
 
 INCLUDE "engine/tilesets/wilds_tiles.asm"

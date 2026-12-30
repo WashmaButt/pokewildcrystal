@@ -88,7 +88,7 @@ WildSetFenceGround:
 	jr nz, .loop
 	ld hl, wWildVolcanoColors
 	ld a, [hl]
-	and WILD_VOLCANO_MASK
+	and WILD_VOLCANO_MASK | 1 << WILD_SWAMP_WATER_F | 1 << WILD_SWAMP_CHANGED_F
 	assert WILD_FENCE_GROUND_F == 2
 	sla d
 	sla d
@@ -238,6 +238,19 @@ WildShowBuilds:
 	ld a, l
 	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a ; for gardens
 	pop de
+	ld hl, wOverworldMapBlocks - wWildBlockSkins
+	add hl, de
+	ld a, [hl]
+	and ~1
+	assert WILDS_SWAMP_GROUND & 1 == 0 && WILDS_DETAIL == WILDS_GROUND + 1
+	cp WILDS_SWAMP_GROUND
+	ld a, 0
+	jr nz, .got_mud
+	ld a, [de]
+	call WildGetMudMask
+	set 7, a
+.got_mud
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2], a
 	pop hl
 	ld a, [de]
 	ld de, wWildTileBuffer
@@ -268,6 +281,23 @@ WildShowBuilds:
 
 .GetLook:
 ; Write the look of the cell at hl to de.
+; In swamps, what's behind it depends on the cell, too.
+	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2]
+	add a
+	jr nc, .got_ground
+	rrca
+	srl a
+	ld b, FENCE_ART_GROUND_1
+	jr nc, .water
+	inc b
+	assert FENCE_ART_GROUND_2 == FENCE_ART_GROUND_1 + 1
+.water
+	set 7, a
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 2], a
+	ld a, b
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH], a
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a
+.got_ground
 	ld a, [hl]
 	cp FIRST_BUILD_PART
 	jp nc, .HousePart
@@ -787,7 +817,7 @@ WildAddBuildCopy:
 	cp PAL_BG_WATER ; what grows in a garden
 	jr z, .ground_palette
 	cp PAL_BG_RED
-	jr nz, .got_attribute
+	jr nz, .not_red
 	bit 7, d
 	assert BUILD_LOOK_HOUSE == 1 << 7
 	jr nz, .red_house
@@ -819,11 +849,22 @@ WildAddBuildCopy:
 	pop bc
 	jr .got_attribute
 
+.not_red
+; Gray pieces are brown where that palette has the water of a swamp.
+	and a
+	assert PAL_BG_GRAY == 0
+	jr nz, .got_attribute
+	ld a, [wWildVolcanoColors]
+	bit WILD_SWAMP_WATER_F, a
+	jr z, .got_attribute
+	jr .brown
+
 .red_house
 ; It stays red, but not near lava.
 	ld a, [wWildVolcanoColors]
 	bit WILD_VOLCANO_LAVA_F, a
 	jr z, .got_attribute
+.brown
 	ld a, h
 	and ~BG_PALETTE
 	or PAL_BG_BROWN
@@ -840,7 +881,7 @@ WildAddBuildCopy:
 	inc c
 	ld a, c
 	cp 4
-	jr nz, .tile_loop
+	jp nz, .tile_loop
 	pop bc
 	pop de
 	ret

@@ -123,7 +123,6 @@ WildHarvests:
 	harvest $12e, CUT,   BUSH
 ; swamp
 	harvest $04d, DIG,   MEADOW
-	harvest $137, DIG,   MEADOW
 	harvest $04e, CUT,   MUSHROOMS
 	harvest $131, CUT,   MUSHROOMS
 	harvest $132, CUT,   MUSHROOMS

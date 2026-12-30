@@ -89,9 +89,11 @@ MapSetupScript_Connection:
 	mapsetup SaveScreen
 	mapsetup LoadMapObjects
 	mapsetup FadeToMapMusic
+	mapsetup WildRedrawBrownSwamp
 	mapsetup LoadMapPalettes
 	mapsetup InitMapNameSign
 	mapsetup ApplyMapPalettes
+	mapsetup WildRedrawPurpleSwamp
 	mapsetup LoadWildMonData
 	mapsetup UpdateRoamMons
 	mapsetup ActivateMapAnims

@@ -69,6 +69,9 @@ DEF NUM_WILDS_BIOME_BLOCKS EQU const_value
 ; Deserts have no pairs of trees: there, that block is one full of quicksand.
 DEF WILDS_BLOCK_QUICKSAND EQU WILDS_BIOME_BLOCKS + BIOME_DESERT * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 
+; In swamps, the ground is shallow water. Its skin depends on the mask of the corners with mud (see WildPlaceBlocks).
+DEF WILDS_SWAMP_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+
 ; There are three sets of cliffs: for highlands, snowfield and volcano.
 ; "mask" has a bit set for each corner of the block that has the feature:
 ; bit 0: top left, bit 1: top right, bit 2: bottom left, bit 3: bottom right
@@ -117,6 +120,9 @@ DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
 	const WILD_VOLCANO_GROUND_F ; 1: PAL_BG_GRAY
 DEF WILD_VOLCANO_MASK EQU (1 << WILD_VOLCANO_LAVA_F) | (1 << WILD_VOLCANO_GROUND_F)
 	const WILD_FENCE_GROUND_F   ; 2 and 3: WILD_FENCE_*, the ground that PAL_BG_RED has as its lightest color
+	const_skip
+	const WILD_SWAMP_WATER_F    ; 4: PAL_BG_GRAY, too
+	const WILD_SWAMP_CHANGED_F  ; 5: that was different in the last area
 DEF WILD_FENCE_GROUND_MASK EQU %11 << WILD_FENCE_GROUND_F
 	const_def
 	const WILD_FENCE_OTHER       ; 0: fences have the palette of the ground
@@ -161,6 +167,8 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
 DEF WILDS_HOT  EQU 94 ; from here up is desert
 DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
+DEF WILDS_MUD_VEGETATION EQU 44 ; in swamps, corners with less than this are mud...
+DEF WILDS_MUD_DETAIL_HASH EQU 205 ; ...where a Pokemon can dig if the block hash is this or more
 DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
 DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
 DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...

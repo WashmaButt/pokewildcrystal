@@ -8,7 +8,7 @@ WildBlockVariants:
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $10
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0, 32 ; $20
 	db  1,  0,  4,  5,  0,  8,  6,  7,  0, 11,  0, 10,  0, 14, 12, 13 ; $30
-	db  0,  0, 15, 16,  2, 18, 17, 19,  0, 22, 20, 21, 25, 26, 23, 24 ; $40
+	db  0,  0, 15, 16,  2, 18, 17, 19,  0, 22, 20, 21, 25,  0, 23, 24 ; $40
 	db  3, 29, 27, 28, 31,  0, 30,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $50
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $60
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $70
@@ -50,8 +50,8 @@ WildVariantSkins:
 	db $00, $2f, $30, $00, $2f, $30, $00, $2f
 	db $00, $31, $32, $00, $31, $32, $00, $31
 	db $00, $33, $00, $34, $00, $33, $00, $34
-	db $00, $00, $35, $00, $00, $00, $36, $00
-	db $00, $37, $00, $37, $00, $37, $00, $37
+	db $00, $00, $35, $00, $00, $36, $00, $00
+	db $00, $00, $00, $00, $00, $00, $00, $00 ; not used
 	db $00, $38, $00, $38, $00, $38, $00, $00
 	db $00, $39, $3a, $3b, $00, $39, $3a, $3b
 	db $00, $3c, $3d, $00, $3c, $3d, $00, $3c
@@ -60,34 +60,11 @@ WildVariantSkins:
 	db $00, $40, $41, $00, $40, $41, $00, $40
 	assert @ - WildVariantSkins <= $100
 
-DEF NUM_WILDS_SKINS_USED EQU 379
+DEF NUM_WILDS_SKINS_USED EQU 393
 DEF WILDS_LAVA_SHORE_SKINS EQU $142 ; for each mask of corners, from 1 to 14
+DEF WILDS_MUD_SHORE_SKINS EQU $17b ; in swamps, for each mask of corners with mud, from 1 to 14
+DEF WILDS_SWAMP_SKINS EQU $131 ; and the others for swamps
+DEF NUM_WILDS_SWAMP_SKINS EQU 7
+DEF WILDS_MUD_SKIN EQU $137 ; all mud
 DEF WILDS_BUILD_SKINS EQU 339 ; for each BUILD_* (see engine/tilesets/wilds_builds.asm)
-	assert WILDS_BUILD_SKINS + NUM_BUILD_SKINS == NUM_WILDS_SKINS_USED
-
-; what WildCheckVolcano has to know about a block
-	const_def
-	const WILD_COLORS_VOLCANO_F ; 0
-	const WILD_COLORS_GRAY_F    ; 1: it needs the usual PAL_BG_GRAY
-	const WILD_COLORS_RED_F     ; 2: it needs the usual PAL_BG_RED; flowers don't count
-
-	align 8
-WildBlockColors:
-	table_width 1
-	db 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 2, 4, 1, 2, 2 ; $00
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $10
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $20
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2 ; $30
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $40
-	db 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0 ; $50
-	db 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2 ; $60
-	db 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 ; $70
-	db 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $80
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $90
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2 ; $a0
-	db 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0 ; $b0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $c0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $d0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2 ; $e0
-	db 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 2 ; $f0
-	assert_table_length $100
+	assert WILDS_BUILD_SKINS + NUM_BUILD_SKINS == WILDS_MUD_SHORE_SKINS

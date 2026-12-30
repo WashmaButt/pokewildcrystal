@@ -59,3 +59,5 @@ MapSetupCommands:
 	add_mapsetup EnableTextAcceleration ; 2c
 	add_mapsetup InitMapNameSign ; 2d
 	add_mapsetup LoadConnectedMapTileset ; 2e
+	add_mapsetup WildRedrawBrownSwamp ; 2f
+	add_mapsetup WildRedrawPurpleSwamp ; 30

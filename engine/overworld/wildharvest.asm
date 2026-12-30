@@ -774,6 +774,20 @@ WildClearBlock:
 	ld [hl], a
 	ret
 
+WildClearSwampPlants::
+; Block d, e of the world has a piece. If it's the water of a swamp, clear what floats there.
+	call WildGetHarvestBlock
+	ret nc
+	ld a, [hl]
+	cp WILDS_SWAMP_GROUND
+	ret nz
+	ld de, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	bit 7, [hl]
+	ret nz ; mud
+	ld [hl], 0
+	ret
+
 WildGetHarvestBlock:
 ; Point hl to the block d, e of the world. Return carry if it's in wOverworldMapBlocks.
 	call WildGetHarvestOrigin
