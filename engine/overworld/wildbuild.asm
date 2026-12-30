@@ -24,6 +24,11 @@ WildClearBuilds::
 	ld bc, sWildBuildsEnd - sWildBuilds
 	xor a
 	call ByteFill
+	ld hl, sWildCrops
+	ld bc, NUM_WILD_CROPS * WILD_CROP_LENGTH
+	assert BANK(sWildCrops) == BANK(sWildBuilds)
+	xor a
+	call ByteFill
 	jp CloseSRAM
 
 WildSaveBuilds::
@@ -38,7 +43,9 @@ WildSaveBuilds::
 	ld [sSavedWildBuildsCheck], a
 	ld a, b
 	ld [sSavedWildBuildsCheck + 1], a
-	jp CloseSRAM
+	call CloseSRAM
+	farcall WildSaveCrops
+	ret
 
 WildLoadBuilds::
 ; Saves from older versions don't have any.
@@ -58,7 +65,9 @@ WildLoadBuilds::
 	ld bc, sWildBuildsEnd - sWildBuilds
 	call CopyBytes
 .done
-	jp CloseSRAM
+	call CloseSRAM
+	farcall WildLoadCrops
+	ret
 
 WildReturnOldBuilds:
 ; Called after loading a save from an older version. There was furniture outside, and walls. Take those
@@ -72,7 +81,7 @@ WildReturnOldBuilds:
 	srl a
 	cp BUILD_GATE ; it was a stone wall
 	jr z, .return
-	cp NUM_BUILDS + 1
+	cp OLD_NUM_BUILDS + 1
 	jr c, .next
 .return
 	ld [hl], 0
@@ -81,7 +90,7 @@ WildReturnOldBuilds:
 	ld hl, .Costs
 	sub BUILD_GATE
 	jr z, .got_cost
-	sub NUM_BUILDS - BUILD_GATE
+	sub OLD_NUM_BUILDS - BUILD_GATE
 	add a
 	ld c, a
 	ld b, 0
@@ -207,6 +216,9 @@ WildPrepareBuilds::
 	srl a
 	srl a
 	ld c, a ; BUILD_*
+	cp BUILD_GARDEN
+	call z, .AddCrop
+	ld a, c
 	cp FIRST_BUILD_PART + BUILD_DOOR - BUILD_ROOF
 	call nc, .AddDoor
 	call WildSetGridCell
@@ -262,6 +274,18 @@ WildPrepareBuilds::
 	pop hl
 	pop hl
 	pop bc
+	ret
+
+.AddCrop:
+; Return in c what the garden at hl looks like. Preserves de.
+	push de
+	ld c, [hl]
+	inc hl
+	ld d, [hl]
+	inc hl
+	ld e, [hl]
+	farcall WildGetCropLook
+	pop de
 	ret
 
 .AddFence:
@@ -372,7 +396,7 @@ WildCanBuildHere:
 	and a
 	ret
 
-WildGetFacingCell:
+WildGetFacingCell::
 ; Return the block of the world in front of the player in d, e, and the cell within it in c.
 	call GetFacingTileCoord
 	; fallthrough
@@ -737,7 +761,7 @@ WildRemovePiece:
 	call PlaySFX
 	; fallthrough
 
-WildRedrawBuilds:
+WildRedrawBuilds::
 	farcall WildRedrawMap
 	farcall WildReloadPals
 	; fallthrough
@@ -1024,6 +1048,7 @@ WildBuildMenu:
 	db BUILD_DIRT_PATH
 	db BUILD_STONE_PATH
 	db BUILD_WOOD_FLOOR
+	db BUILD_GARDEN
 .OutsideEnd
 
 .Inside:
@@ -1160,6 +1185,10 @@ WildBuildNames:
 	li "DIRT PATH"
 	li "PAVING"
 	li "WOOD FLOOR"
+	li "GARDEN"
+	li "" ; sprouts
+	li "" ; berries
+	li "LAMP"
 rept FIRST_BUILD_PART - NUM_BUILDS - 1
 	li "" ; unused
 endr
@@ -1190,6 +1219,10 @@ WildBuildCosts:
 	db  0,  0 ; BUILD_DIRT_PATH
 	db  0,  1 ; BUILD_STONE_PATH
 	db  1,  0 ; BUILD_WOOD_FLOOR
+	db  2,  0 ; BUILD_GARDEN
+	db  0,  0 ; BUILD_SPROUTS
+	db  0,  0 ; BUILD_BERRY_BUSH
+	db  1,  4 ; BUILD_LAMP
 	ds (FIRST_BUILD_PART - NUM_BUILDS - 1) * 2, 0 ; unused
 	db  2,  1 ; BUILD_ROOF
 	db  1,  2 ; BUILD_WALL
@@ -1211,8 +1244,23 @@ WildUseBuild::
 ; Called when the player presses A. Return carry if there's something they have built that does
 ; something.
 	call WildIsInHouse
+	jp c, WildUseFurniture
+	call WildCanBuildHere
 	ret nc
-	jp WildUseFurniture
+	call WildGetFacingBuild
+	call CloseSRAM ; preserves af
+	ret nc
+	cp BUILD_GARDEN
+	jr nz, .no
+	ld a, BANK(WildGardenScript)
+	ld hl, WildGardenScript
+	call CallScript
+	scf
+	ret
+
+.no
+	and a
+	ret
 
 WildDrawBuildCursor::
 ; Draw a frame around the place in front of the player.

@@ -684,6 +684,9 @@ WildAddBuildCopy:
 	bit 7, d
 	assert BUILD_LOOK_HOUSE == 1 << 7
 	jr nz, .red_house
+	ld a, d
+	cp BUILD_BERRY_BUSH
+	jr z, .red_house
 ; It has the palette of the ground, so that they have the same background.
 	ld a, [bc]
 	and BG_PALETTE
@@ -707,7 +710,7 @@ WildAddBuildCopy:
 	jr .got_attribute
 
 .red_house
-; It stays red, but not near lava.
+; The same goes for berries. It stays red, but not near lava.
 	ld a, [wWildVolcanoColors]
 	bit WILD_VOLCANO_LAVA_F, a
 	jr z, .got_attribute
@@ -883,6 +886,10 @@ WildBuildIsSolid:
 	db FALSE ; BUILD_DIRT_PATH
 	db FALSE ; BUILD_STONE_PATH
 	db FALSE ; BUILD_WOOD_FLOOR
+	db FALSE ; BUILD_GARDEN
+	db FALSE ; BUILD_SPROUTS
+	db FALSE ; BUILD_BERRY_BUSH
+	db TRUE  ; BUILD_LAMP
 	assert_table_length NUM_BUILDS
 
 WildBuildPalettes:

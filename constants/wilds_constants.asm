@@ -359,10 +359,14 @@ DEF WILD_BERRY_SPOTS_WIDTH EQU 3 ; size of that corner
 	const BUILD_DIRT_PATH    ; 4
 	const BUILD_STONE_PATH   ; 5
 	const BUILD_WOOD_FLOOR   ; 6
+; In the first version, 7 to 10 were furniture (see WildReturnOldBuilds).
+DEF OLD_NUM_BUILDS EQU const_value - 1
+	const BUILD_GARDEN       ; 7
+	const BUILD_SPROUTS      ; 8: what a garden with a berry looks like (see engine/overworld/wildgarden.asm).
+	const BUILD_BERRY_BUSH   ; 9: These two are only in wWildBuildGrid.
+	const BUILD_LAMP         ; 10
 DEF NUM_BUILDS EQU const_value - 1 ; those that sWildBuilds can have
 	assert NUM_BUILDS < 1 << 6
-; In the first version, sWildBuilds could have 7 to 10, which were furniture (see WildReturnOldBuilds).
-	const_skip 4
 ; Parts of houses (see engine/overworld/wildhouse.asm). In sWildBuilds, there are these four for each
 ; HOUSE_* style; elsewhere, the first four stand for all styles.
 DEF FIRST_BUILD_PART EQU const_value
@@ -403,6 +407,19 @@ DEF WILD_BUILD_X    rb ; block coordinates in the world
 DEF WILD_BUILD_Y    rb
 DEF WILD_BUILD_LENGTH EQU _RS
 DEF WILD_BUILDS_CHECK_VALUE EQU $5742
+; berries in the player's gardens
+DEF NUM_WILD_CROPS EQU 64
+rsreset
+DEF WILD_CROP_CELL rb ; bits 0-1: like WILD_BUILD_KIND, 7: there's one here
+DEF WILD_CROP_X    rb ; block coordinates in the world
+DEF WILD_CROP_Y    rb
+DEF WILD_CROP_ITEM rb
+DEF WILD_CROP_DAY  rb ; wCurDay when it was planted, or WILD_CROP_RIPE
+DEF WILD_CROP_LENGTH EQU _RS
+DEF WILD_CROP_RIPE EQU $ff
+DEF WILD_CROP_DAYS EQU 2 ; until it's ripe
+DEF WILD_CROP_MIN_HARVEST EQU 3 ; up to 3 more
+DEF WILD_CROPS_CHECK_VALUE EQU $4743
 DEF MAX_BUILD_MATERIAL EQU 999
 DEF MAX_YARD_SIZE EQU 20 ; wild Pokemon don't appear between fences that are at most this far away
 DEF MAX_WILD_PEN_DAYS EQU 3 ; what Pokemon in a yard gather waits this long

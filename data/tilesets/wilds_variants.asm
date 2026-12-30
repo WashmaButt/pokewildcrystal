@@ -60,7 +60,7 @@ WildVariantSkins:
 	db $00, $40, $41, $00, $40, $41, $00, $40
 	assert @ - WildVariantSkins <= $100
 
-DEF NUM_WILDS_SKINS_USED EQU 358
+DEF NUM_WILDS_SKINS_USED EQU 362
 DEF WILDS_LAVA_SHORE_SKINS EQU $142 ; for each mask of corners, from 1 to 14
 DEF WILDS_BUILD_SKINS EQU 339 ; for each BUILD_* (see engine/tilesets/wilds_builds.asm)
 	assert WILDS_BUILD_SKINS + NUM_BUILD_SKINS == NUM_WILDS_SKINS_USED

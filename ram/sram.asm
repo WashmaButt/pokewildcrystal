@@ -414,6 +414,11 @@ sWildBuildsEnd::
 ; the same, as it was saved
 sSavedWildBuilds:: ds sWildBuildsEnd - sWildBuilds
 sSavedWildBuildsCheck:: dw ; WILD_BUILDS_CHECK_VALUE xor the player's ID
+
+; what grows in the player's gardens (see engine/overworld/wildgarden.asm), and the same as it was saved
+sWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
+sSavedWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
+sSavedWildCropsCheck:: dw ; WILD_CROPS_CHECK_VALUE xor the player's ID
 	assert @ <= SRAM_CHECK_ADDRESS
 
 

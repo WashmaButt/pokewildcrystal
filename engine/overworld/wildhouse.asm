@@ -660,6 +660,12 @@ WildRemoveBuildEntry:
 	pop af
 	pop de
 	pop bc
+	cp BUILD_GARDEN
+	jr nz, .no_garden
+	farcall WildReturnCrop
+	ret
+
+.no_garden
 	sub FIRST_BUILD_PART
 	cp NUM_HOUSE_STYLES * NUM_HOUSE_PARTS
 	ret nc
