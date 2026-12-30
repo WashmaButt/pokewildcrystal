@@ -173,7 +173,7 @@ For the parts that come from the original game, see pret's [documentation](https
 
 - [**pret/pokecrystal**](https://github.com/pret/pokecrystal), the disassembly this is built on, and the tutorials of its wiki. You can find pret on [Discord](https://discord.gg/d5dubZ3).
 - [**PokéWilds**](https://github.com/sheerst/pokewilds) by sheerst and its artists, for the idea, many rules and a large part of the tiles.
-- [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees, Navel Rock and the idea of colors that vary with stats.
+- [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees, Navel Rock, the ground of the volcano and the idea of colors that vary with stats.
 - [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands.
 - [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground, and the flower box for houses.
 - [**Polished Coral**](https://github.com/pkmncoraldev/polishedcoral) by pkmncoraldev, Nuuk and the other artists in its credits, for the other trees, corals, cacti and giant flowers of the underground, and the rugs and potted plants for houses.

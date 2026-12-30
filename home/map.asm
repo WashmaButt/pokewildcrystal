@@ -1816,8 +1816,8 @@ WildIsBuiltUp::
 	ret
 
 WildGetFenceGroundColor::
-; Write the color of the ground a (WILD_FENCE_* << WILD_FENCE_GROUND_F) in the palettes at hl to de. In
-; grassland and forest, that's between the two that the ground is made of.
+; Write the color of the ground a (WILD_FENCE_* << WILD_FENCE_GROUND_F) in the palettes at hl to de. It's
+; between the two that the ground is made of.
 	ld bc, (PAL_BG_GREEN palettes) + 0 colors
 	cp WILD_FENCE_GRASSLAND << WILD_FENCE_GROUND_F
 	jr z, .mix
@@ -1825,14 +1825,6 @@ WildGetFenceGroundColor::
 	cp WILD_FENCE_FOREST << WILD_FENCE_GROUND_F
 	jr z, .mix
 	ld bc, (PAL_BG_ROOF palettes) + 1 colors
-	add hl, bc
-	ld a, [hli]
-	ld [de], a
-	inc de
-	ld a, [hl]
-	ld [de], a
-	ret
-
 .mix
 	add hl, bc
 	call .GetHalf

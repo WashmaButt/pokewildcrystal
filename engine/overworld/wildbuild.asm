@@ -320,7 +320,7 @@ WildPrepareBuilds::
 	jr c, .no_garden
 	cp BUILD_LAMP
 	jr z, .no_garden
-	farcall WildGetPlantGround
+	ld d, l
 	jr .got_ground
 .no_garden
 	ld a, e

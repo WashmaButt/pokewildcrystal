@@ -45,7 +45,7 @@ DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
 DEF WILDS_BLOCK_WATER         EQU $01
-DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05
+DEF WILDS_BLOCK_POKECENTER    EQU $02 ; to $05; not used anymore, and their tiles are gone
 DEF WILDS_BLOCK_BERRY_TREE    EQU $06 ; to $08; $09 to $0b look the same but were picked
 DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c

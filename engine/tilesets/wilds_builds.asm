@@ -97,12 +97,13 @@ WildSetFenceGround:
 	ret
 
 WildGetFenceGround::
-; For a fence on block e, return its FENCE_ART_* in d and WILD_FENCE_* in e. Preserves bc.
+; For a piece on block e, return its FENCE_ART_* in d, WILD_FENCE_* in e, and the FENCE_ART_* or PLANT_ART_*
+; of a garden in l. What isn't soil or a berry has the palette of the ground there. Preserves bc.
 	ld a, e
 	ld hl, .BerryTreeGrounds
 	sub WILDS_BLOCK_BERRY_TREE
 	cp 6 ; the picked ones too
-	jr c, .berry_tree
+	jr c, .got_row
 	ld a, e
 	ld hl, .Grounds
 	sub WILDS_BIOME_BLOCKS
@@ -113,75 +114,57 @@ WildGetFenceGround::
 	jr c, .other
 	cp WILDS_LARGE_TREE_BLOCKS - WILDS_GRASS_BLOCKS
 	jr nc, .other
+	ld d, -1
 .grass_loop
+	inc d
 	sub NUM_WILDS_GRASS_BLOCKS
-	jr c, .got_biome
-	inc hl
-	inc hl
-	jr .grass_loop
-
-.berry_tree
-	add a
-	ld e, a
-	ld d, 0
-	add hl, de
-	jr .got_biome
+	jr nc, .grass_loop
+	ld a, d
+	jr .got_row
 
 .biome_block
 	assert NUM_WILDS_BIOME_BLOCKS == 4
-	and ~%11
 	srl a
+	srl a
+.got_row
+	ld e, a
+	add a
+	add e
 	ld e, a
 	ld d, 0
 	add hl, de
-.got_biome
 	ld a, [hli]
-	ld e, [hl]
 	ld d, a
+	ld a, [hli]
+	ld e, a
+	ld l, [hl]
 	ret
 
 .other
 	lb de, FENCE_ART_GROUND_0, WILD_FENCE_OTHER
+	ld l, FENCE_ART_GROUND_0
 	ret
 
 .Grounds:
-	table_width 2
-	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND   ; BIOME_GRASSLAND
-	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST      ; BIOME_FOREST
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_DESERT
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_SNOWFIELD
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_HIGHLANDS
-	db FENCE_ART_GROUND_1, WILD_FENCE_OTHER       ; BIOME_SAVANNA
-	db FENCE_ART_GROUND_0, WILD_FENCE_DEEP_FOREST ; BIOME_DEEP_FOREST
-	db FENCE_ART_GROUND_1, WILD_FENCE_OTHER       ; BIOME_SWAMP
-	db FENCE_ART_GROUND_2, WILD_FENCE_OTHER       ; BIOME_GRAVEYARD
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_VOLCANO
+	table_width 3
+	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND,   PLANT_ART_GRASS       ; BIOME_GRASSLAND
+	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST,      PLANT_ART_GRASS       ; BIOME_FOREST
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_DESERT
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_SNOWFIELD
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_HIGHLANDS
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       PLANT_ART_GRASS       ; BIOME_SAVANNA
+	db FENCE_ART_GROUND_0, WILD_FENCE_DEEP_FOREST, PLANT_ART_DEEP_FOREST ; BIOME_DEEP_FOREST
+	db FENCE_ART_GROUND_1, WILD_FENCE_OTHER,       FENCE_ART_GROUND_1    ; BIOME_SWAMP
+	db FENCE_ART_GROUND_2, WILD_FENCE_OTHER,       FENCE_ART_GROUND_2    ; BIOME_GRAVEYARD
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0    ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
 
 .BerryTreeGrounds:
 rept 2
-	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND
-	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST
-	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER ; snowfield
+	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND,   PLANT_ART_GRASS
+	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST,      PLANT_ART_GRASS
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0 ; snowfield
 endr
-
-WildGetPlantGround::
-; Turn the FENCE_ART_* in d from WildGetFenceGround into the one for a garden. What isn't soil or a berry
-; has the palette of the ground.
-	ld a, e
-	cp WILD_FENCE_DEEP_FOREST
-	jr z, .deep_forest
-	cp WILD_FENCE_GRASSLAND
-	jr z, .grass
-	cp WILD_FENCE_FOREST
-	ret nz
-.grass
-	ld d, PLANT_ART_GRASS
-	ret
-
-.deep_forest
-	ld d, PLANT_ART_DEEP_FOREST
-	ret
 
 WildShowBuilds:
 ; Make the skins for the blocks with pieces. The other skins and all tiles have been loaded.
@@ -252,8 +235,7 @@ WildShowBuilds:
 	ld a, GREEN_FENCE_ART
 .not_green
 	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH], a ; for .GetLook
-	call WildGetPlantGround
-	ld a, d
+	ld a, l
 	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a ; for gardens
 	pop de
 	pop hl
