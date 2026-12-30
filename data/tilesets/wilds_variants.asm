@@ -60,11 +60,13 @@ WildVariantSkins:
 	db $00, $40, $41, $00, $40, $41, $00, $40
 	assert @ - WildVariantSkins <= $100
 
-DEF NUM_WILDS_SKINS_USED EQU 393
+DEF NUM_WILDS_SKINS_USED EQU 398
 DEF WILDS_LAVA_SHORE_SKINS EQU $142 ; for each mask of corners, from 1 to 14
 DEF WILDS_MUD_SHORE_SKINS EQU $17b ; in swamps, for each mask of corners with mud, from 1 to 14
 DEF WILDS_SWAMP_SKINS EQU $131 ; and the others for swamps
 DEF NUM_WILDS_SWAMP_SKINS EQU 7
+DEF WILDS_TREE_PART_SKINS EQU $189 ; water next to a tree: the top of cypresses, then the top, left and corner of a large tree
+DEF WILDS_CYPRESS_SKIN EQU $18d
 DEF WILDS_MUD_SKIN EQU $137 ; all mud
 DEF WILDS_BUILD_SKINS EQU 339 ; for each BUILD_* (see engine/tilesets/wilds_builds.asm)
 	assert WILDS_BUILD_SKINS + NUM_BUILD_SKINS == WILDS_MUD_SHORE_SKINS

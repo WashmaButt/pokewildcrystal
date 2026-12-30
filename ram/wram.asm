@@ -2084,7 +2084,7 @@ wJoypadDisable::
 ; bit 7: ongoing sgb data transfer
 	db
 
-	ds 1
+wWildSwampPalette:: db ; the plants of swamps have this one while there's text, or 0 if there's none left
 
 wInBattleTowerBattle:: db
 
@@ -3891,6 +3891,12 @@ wWildNextBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 
 SECTION UNION "Pic Animations", WRAMX
 
+; when the blocks have been copied to wOverworldMapBlocks
+wWildSlotMarks:: ds $100 ; slots that the current area needs
+
+
+SECTION UNION "Pic Animations", WRAMX
+
 wTempTilemap::
 ; 20x18 grid of 8x8 tiles
 	ds SCREEN_AREA
@@ -4003,7 +4009,7 @@ SECTION UNION "Battle Tower RAM", WRAMX
 ; tiles of the wilds; every entry is in both this bank and the next one
 wWildSkinAttributes:: ds NUM_WILDS_LOADED_SKINS * WILDS_SKIN_SIZE / 2
 wWildTileSlots:: ds NUM_WILDS_TILES ; the slot of every tile, or 0
-wWildSlotMarks:: ds $100 ; slots that the current area needs
+	ds $400 - NUM_WILDS_TILES
 wWildSkinList:: ds 2 * $100 ; IDs of the loaded skins: low bytes, then high bytes
 
 

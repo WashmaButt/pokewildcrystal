@@ -1817,6 +1817,27 @@ WildIsBuiltUp::
 	and a
 	ret
 
+WildGetSwampPalette::
+; Likewise, but all four colors: the bright and dark green, too.
+	push hl
+	ld bc, PAL_BG_GREEN palettes + 1 * COLOR_SIZE
+	call .Copy
+	pop hl
+	push hl
+	call WildGetSwampColors
+	inc de
+	pop hl
+	ld bc, PAL_BG_GREEN palettes + 3 * COLOR_SIZE
+.Copy:
+	add hl, bc
+	ld a, [hli]
+	ld [de], a
+	inc de
+	ld a, [hl]
+	ld [de], a
+	inc de
+	ret
+
 WildGetSwampColors::
 ; Copy the colors of the water and the plants of swamps, from the palettes at hl, to de. Both are in the
 ; other ones, too, but no other palette has them together.

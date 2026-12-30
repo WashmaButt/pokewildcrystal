@@ -122,18 +122,7 @@ LoadOW_BGPal7::
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
 	ret nz
-	ld a, [wWildVolcanoColors]
-	bit WILD_SWAMP_PLANTS_F, a
-	ret z
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wBGPals1)
-	ldh [rWBK], a
-	ld hl, wBGPals1
-	ld de, wBGPals1 palette PAL_BG_TEXT color 1
-	call WildGetSwampColors
-	pop af
-	ldh [rWBK], a
+	farcall WildLoadSwampPalette
 	ret
 
 Palette_TextBG7:

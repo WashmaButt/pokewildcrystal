@@ -126,6 +126,7 @@ WildHarvests:
 	harvest $04e, CUT,   MUSHROOMS
 	harvest $131, CUT,   MUSHROOMS
 	harvest $132, CUT,   MUSHROOMS
+	harvest $18d, CUT,   DARK_TREE
 	harvest $0fe, CUT,   LARGE_PNK_TREE
 	harvest $04f, CUT,   MUSHROOMS
 	harvest $133, CUT,   MUSHROOMS

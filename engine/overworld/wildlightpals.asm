@@ -171,7 +171,7 @@ WildCopyLightPals:
 	push bc
 	push de
 	ld a, [de]
-	ld hl, wBGPals1 color 1
+	ld hl, wBGPals1
 	call .GetPalette
 	ld d, h
 	ld e, l
@@ -183,7 +183,7 @@ WildCopyLightPals:
 	ld b, 0
 	ld hl, WildLightPalettes
 	add hl, bc
-	call WildGetSwampColors
+	call WildGetSwampPalette
 	pop de
 	pop bc
 	ret

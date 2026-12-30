@@ -118,7 +118,7 @@ WildSetFenceGround:
 	jr nz, .loop
 	ld hl, wWildVolcanoColors
 	ld a, [hl]
-	and WILD_VOLCANO_MASK | 1 << WILD_SWAMP_PLANTS_F
+	and WILD_VOLCANO_MASK | 1 << WILD_SWAMP_PLANTS_F | 1 << WILD_SWAMP_TEXT_F
 	assert WILD_FENCE_GROUND_F == 2
 	sla d
 	sla d

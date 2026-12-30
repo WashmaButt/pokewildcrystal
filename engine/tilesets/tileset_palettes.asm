@@ -268,12 +268,6 @@ WildLoadVolcanoColors::
 	ld c, a
 	ld a, BANK(wBGPals1)
 	ldh [rWBK], a
-	bit WILD_SWAMP_PLANTS_F, b
-	push bc
-	ld hl, wBGPals1
-	ld de, wBGPals1 palette PAL_BG_TEXT color 1
-	call nz, WildGetSwampColors
-	pop bc
 	bit WILD_VOLCANO_LAVA_F, b
 	jr nz, .lava
 	push bc
@@ -285,6 +279,7 @@ WildLoadVolcanoColors::
 .lava
 	call .Load
 .done
+	farcall WildLoadSwampPalette
 	pop af
 	ldh [rWBK], a
 	ret

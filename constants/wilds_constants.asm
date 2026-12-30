@@ -71,6 +71,7 @@ DEF WILDS_BLOCK_QUICKSAND EQU WILDS_BIOME_BLOCKS + BIOME_DESERT * NUM_WILDS_BIOM
 
 ; In swamps, the ground is shallow water. Its skin depends on the mask of the corners with mud (see WildPlaceBlocks).
 DEF WILDS_SWAMP_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+DEF WILDS_SWAMP_TREES  EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 
 ; There are three sets of cliffs: for highlands, snowfield and volcano.
 ; "mask" has a bit set for each corner of the block that has the feature:
@@ -89,13 +90,14 @@ DEF NUM_WILDS_GRASS_BLOCKS    EQU 13
 ; large trees (see WildBiomeLargeTrees)
 DEF WILDS_LARGE_TREE_BLOCKS   EQU WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WILDS_GRASS_BLOCKS
 DEF NUM_WILDS_LARGE_TREES     EQU 6
+DEF WILDS_SWAMP_LARGE_TREE    EQU WILDS_LARGE_TREE_BLOCKS + 4
 	assert WILDS_LARGE_TREE_BLOCKS + NUM_WILDS_LARGE_TREES <= $100
 
 ; tiles of the wilds (see engine/tilesets/wilds_tiles.asm)
 DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
 DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
 DEF NUM_WILDS_SKINS           EQU $200 ; at most
-DEF NUM_WILDS_TILES           EQU $300 ; likewise
+DEF NUM_WILDS_TILES           EQU $320 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSkinMarks
@@ -122,6 +124,7 @@ DEF WILD_VOLCANO_MASK EQU (1 << WILD_VOLCANO_LAVA_F) | (1 << WILD_VOLCANO_GROUND
 	const WILD_FENCE_GROUND_F   ; 2 and 3: WILD_FENCE_*, the ground that PAL_BG_RED has as its lightest color
 	const_skip
 	const WILD_SWAMP_PLANTS_F   ; 4: PAL_BG_TEXT, for green plants in brown water
+	const WILD_SWAMP_TEXT_F     ; 5: not now, because there's text; see wWildSwampPalette
 DEF WILD_FENCE_GROUND_MASK EQU %11 << WILD_FENCE_GROUND_F
 	const_def
 	const WILD_FENCE_OTHER       ; 0: fences have the palette of the ground

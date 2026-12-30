@@ -66,7 +66,7 @@ WildFindHarvest:
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr z, .no
-	call GetFacingTileCoord
+	call WildGetHarvestTileCoord
 	push af
 	call GetBlockLocation
 	call WildGetHarvestID
@@ -99,6 +99,41 @@ WildFindHarvest:
 	scf
 	ret z
 	jr .no
+
+WildGetHarvestTileCoord:
+; GetFacingTileCoord, but if there's a part of a tree from another block, return a place in that one.
+	call GetFacingTileCoord
+	push af
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .done
+	call GetBlockLocation
+	ld a, [hl]
+	cp WILDS_SWAMP_GROUND
+	jr nz, .done
+	pop af
+	cp COLL_WALL
+	push af
+	jr nz, .done ; the water next to it
+	push de
+	call WildGetHarvestID
+	ld a, e
+	pop de
+	sub LOW(WILDS_TREE_PART_SKINS)
+	cp 4
+	jr nc, .done
+	cp 2
+	jr z, .left
+	inc e
+	inc e
+	cp 3
+	jr nz, .done
+.left
+	inc d
+	inc d
+.done
+	pop af
+	ret
 
 WildLookUpHarvest:
 ; Point hl to the tool and loot for ID de. Return carry if there are any.
@@ -618,7 +653,7 @@ WildRemoveHarvest:
 
 WildGetFacingHarvest:
 ; Return the block in front of the player in d, e.
-	call GetFacingTileCoord
+	call WildGetHarvestTileCoord
 	ld a, d
 	sub 4
 	sra a
@@ -780,12 +815,16 @@ WildClearSwampPlants::
 	ret nc
 	ld a, [hl]
 	cp WILDS_SWAMP_GROUND
-	ret nz
+	jr z, .swamp
+	sub WILDS_GRASS_BLOCKS + BIOME_SWAMP * NUM_WILDS_GRASS_BLOCKS
+	cp NUM_WILDS_GRASS_BLOCKS
+	ret nc
+.swamp
 	ld de, wWildBlockSkins - wOverworldMapBlocks
 	add hl, de
 	bit 7, [hl]
 	ret nz ; mud
-	ld [hl], 0
+	ld [hl], $f0 ; no tree can reach into it, either (see WildPlaceSwampTrees)
 	ret
 
 WildGetHarvestBlock:

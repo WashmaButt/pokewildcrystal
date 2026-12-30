@@ -185,6 +185,7 @@ WildUpdateCropCard:
 
 WildUpdatePopUp::
 ; Called on every overworld update. Return carry if there's something on the screen.
+	call WildTakeTextPalette
 	call WildUpdateCropCard
 	ld hl, wWildPopUpTimer
 	ld a, [hl]
@@ -227,6 +228,43 @@ WildUpdatePopUp::
 ; The rest of this frame still needs LCD.
 	call WildRemovePopUp
 	scf
+	ret
+
+WildTakeTextPalette:
+; After text, the plants of swamps get its palette back.
+	ld hl, wWildVolcanoColors
+	bit WILD_SWAMP_TEXT_F, [hl]
+	ret z
+	ld a, [wScriptRunning]
+	and a
+	ret nz
+	ld a, [wStateFlags]
+	bit TEXT_STATE_F, a
+	ret nz
+	ld a, [wPlayerStepFlags]
+	and a
+	ret nz
+	res WILD_SWAMP_TEXT_F, [hl]
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	ret nz
+; For a moment, two palettes have their colors, so that nothing flashes.
+	farcall WildLoadSwampPalette
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wBGPals1)
+	ldh [rWBK], a
+	ld hl, wBGPals1 palette PAL_BG_TEXT
+	ld de, wBGPals2 palette PAL_BG_TEXT
+	ld bc, 1 palettes
+	call CopyBytes
+	pop af
+	ldh [rWBK], a
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+	call DelayFrame
+	call WildRedrawMap
+	farcall WildReloadPals
 	ret
 
 WildHidePopUp::
