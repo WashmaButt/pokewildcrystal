@@ -151,7 +151,6 @@ DEF WILDS_LAVA_MAX_LEVEL  EQU 130 ; not from here up...
 DEF WILDS_LAVA_HIGH_LEVEL EQU 142 ; ...but from here up again, on top of cliffs
 DEF WILDS_LAVA_VEGETATION EQU 78  ; it takes the place of tall grass
 DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
-DEF WILDS_SWAMP_LEVEL    EQU 88  ; below this, forests are swamps
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
 DEF WILDS_HIGHLAND_LEVEL EQU 132 ; from here up is highlands, unless cold or hot
 DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
@@ -182,7 +181,9 @@ DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this
 DEF WILDS_DRY  EQU 44 ; below this is savanna
 DEF WILDS_WET  EQU 69 ; from here up is forest
 DEF WILDS_MOIST EQU 74 ; from here up graveyards are possible
-DEF WILDS_VERY_WET EQU 82 ; from here up is deep forest
+DEF WILDS_SOAKED EQU 76 ; from here up is swamp instead...
+DEF WILDS_WARM EQU 64 ; ...if it's at least this warm
+DEF WILDS_VERY_WET EQU 82 ; from here up is deep forest, elsewhere
 
 ; a new world is rejected if fewer blocks than this can be walked to around the camp
 DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400

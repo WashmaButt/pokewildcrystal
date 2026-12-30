@@ -1443,10 +1443,13 @@ WildPlaceBlocks:
 	ld d, BIOME_GRASSLAND
 	cp WILDS_WET + BORDER
 	jr c, .got_biome
+	cp WILDS_SOAKED + BORDER
+	jr c, .no_swamp
+	ld a, [wWildGenBlockBiome]
+	cp WILDS_WARM + BORDER
 	ld d, BIOME_SWAMP
-	ld a, e
-	cp WILDS_SWAMP_LEVEL
-	jr c, .got_biome
+	jr nc, .got_biome
+.no_swamp
 	ld d, BIOME_FOREST
 	ld a, c
 	cp WILDS_VERY_WET + BORDER

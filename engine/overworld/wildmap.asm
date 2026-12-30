@@ -932,12 +932,15 @@ WildMapGetBiomeAtPoint:
 	cp WILDS_WET
 	ld b, BIOME_GRASSLAND
 	jr c, .done
+	cp WILDS_SOAKED
+	jr c, .no_swamp
 	ld l, a
-	ld a, h
-	cp WILDS_SWAMP_LEVEL
-	ld b, BIOME_SWAMP
-	jr c, .done
+	ld a, c
+	cp WILDS_WARM
 	ld a, l
+	ld b, BIOME_SWAMP
+	jr nc, .done
+.no_swamp
 	cp WILDS_VERY_WET
 	ld b, BIOME_FOREST
 	jr c, .done

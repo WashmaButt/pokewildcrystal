@@ -4,7 +4,7 @@
 ; Which areas the player has been to is in sWildExplored and so on. Like sWildBuilds, those and the pages
 ; of the player's buildings are working copies.
 
-DEF WILDS_VERSION EQU 5 ; increase this when the terrain changes
+DEF WILDS_VERSION EQU 5 ; increase this when older worlds can't be kept: their players get new ones
 DEF WILDS_EXPLORED_SIZE EQU WILDS_WORLD_AREAS / 8
 
 WildInitWorld::
