@@ -841,8 +841,47 @@ WildClearHarvestBlock::
 WildClearBlock:
 	call WildGetBareGround
 	ret z
+	ld d, a
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY_JUNGLE
+	ld a, d
+	jr z, .jungle
 	ld [hl], a
 	ret
+
+.jungle
+; The upper half of a tree is in the block above. There can be other trees in both blocks.
+	ld a, [hl]
+	cp JUNGLE_TREES
+	jr z, .trees
+	cp JUNGLE_TREE + 1
+	jr z, .tree
+	cp JUNGLE_PALM + 1
+	jr z, .tree
+	ld [hl], d
+	ret
+.trees
+	ld d, JUNGLE_TREE
+.tree
+	ld [hl], d
+	ld de, -WILDS_BUFFER_SIZE
+	add hl, de
+	ld a, h
+	cp HIGH(wOverworldMapBlocks)
+	ret c
+	ld d, SKY_GROUND
+	ld a, [hl]
+	cp JUNGLE_TREE
+	jr z, .got_upper_half
+	cp JUNGLE_PALM
+	jr z, .got_upper_half
+	cp JUNGLE_TREES
+	ret nz
+	ld d, JUNGLE_TREE + 1
+.got_upper_half
+	ld [hl], d
+	ret
+	assert LOW(wOverworldMapBlocks) == 0
 
 WildClearSwampPlants::
 ; Block d, e of the world has a piece. If it's the water of a swamp, clear what floats there.
@@ -944,7 +983,7 @@ WildGetBareGround:
 	assert GROTTO_CRYSTALS == GROTTO_BOULDER + 1
 	cp 4
 	jr c, .sea_floor
-	jr .no
+	jp .no
 
 .other_sky
 ; Everything that WildHarvests has can be harvested.

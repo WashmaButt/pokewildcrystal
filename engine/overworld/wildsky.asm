@@ -14,6 +14,14 @@ DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
 DEF SKY_FLOWER_START EQU 2 * MAP_CONNECTION_PADDING_WIDTH
 DEF SKY_FLOWER_SIZE  EQU WILDS_AREA_SIZE - 2 * MAP_CONNECTION_PADDING_WIDTH
 
+; themes of the jungle: below this, there are few trees; from here up, there are paths where the lower
+; four bits are below the other one
+DEF SKY_JUNGLE_FIELD EQU 32
+DEF SKY_JUNGLE_PATH  EQU 3
+; There are no trees in this row of an area and in the first one of the buffer, which is that of the area
+; above: it's visible, but trees there would depend on what's further up.
+DEF SKY_JUNGLE_THICKET EQU WILDS_AREA_SIZE
+
 DEF SKY_VILEPLUME_LEVEL EQU 45
 
 DEF SKY_SEED EQU $5b ; the seed of the sky is that of the surface xor this
@@ -68,7 +76,7 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const JUNGLE_BIG_BUSH    ; 84
 	const JUNGLE_TALL_GRASS  ; 85
 	const JUNGLE_GIANT_FLOWER ; 86 at the upper left; it's a VILEPLUME
-	const JUNGLE_LOG         ; 87
+	const_skip
 	const JUNGLE_FLOWERS     ; 88 two kinds
 	const_skip
 	const JUNGLE_BOULDER     ; 8a on mud
@@ -78,6 +86,8 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const JUNGLE_STONES      ; 8e on mud
 	const JUNGLE_BUSHES      ; 8f
 	const JUNGLE_GIANT_FERN  ; 90 2x2 blocks
+	const_skip 3
+	const JUNGLE_TREES       ; 94 the top of a tree in front of the bottom of another
 
 	const_def $a0
 	const MAGNET_CRYSTALS    ; a0
@@ -509,6 +519,11 @@ WildMakeSky::
 	call .AddIslets
 	lb de, LOW(wWildGenRows) + SKY_CORNERS, LOW(wWildGenRows) + SKY_INNER
 	ld b, SKY_INNER_LEVEL
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_JUNGLE
+	jr nz, .got_inner_level
+	ld b, 0 ; up to the coasts
+.got_inner_level
 	call .Compare
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE, LOW(wWildGenRows) + SKY_LAKE
 	ld b, SKY_LAKE_LEVEL
@@ -1327,7 +1342,7 @@ endr
 
 .other_grass
 	cp SKY_KIND_JUNGLE
-	jr z, .jungle_grass
+	jp z, .jungle_grass
 	ld de, .MagnetCrystals
 	call .Hash2x2
 	cp 50
@@ -1338,14 +1353,13 @@ endr
 .jungle_grass
 ; The largest plants have two rows of blocks, and always the same place compared to the areas.
 	push bc
+	call .IsFernPlace
+	jr nc, .no_giant_fern
 	res 0, b
 	res 0, c
 	ld e, 3
 	call .IsAllGrass
 	jr nz, .no_giant_fern
-	call .Hash
-	cp 40
-	jr nc, .no_giant_fern
 	pop bc
 	ld a, c
 	and 1
@@ -1358,58 +1372,181 @@ endr
 	ret
 .no_giant_fern
 	pop bc
-	push bc
-	res 0, c
-	ld e, 2
-	call .IsAllGrass
-	jr nz, .no_tree
-; the chances for the theme of the upper block
-	ld a, c
-	call .GetCorner
-	ld a, l
-	add SKY_THEME
-	ld l, a
-	ld a, [hl]
-	lb de, 96, 165
-	cp SKY_FOREST
-	jr nc, .got_chances
-	lb de, 40, 95
-	cp SKY_MEADOW
-	jr nc, .got_chances
-	lb de, 8, 40
-.got_chances
-	call .Hash
-	cp d
-	ld d, JUNGLE_TREE
-	jr c, .tree
-	cp e
-	ld d, JUNGLE_PALM
+; Trees have two rows as well, and can hide the lower half of those behind them. A tree without others
+; above and below can be a palm.
+	call .IsTree
+	jr c, .has_tree
+	dec c
+	call .IsTree
 	jr nc, .no_tree
-.tree
-	pop bc
-	ld a, c
-	and 1
-	add d
+; the lower half
+	dec c
+	call .IsTree
+	inc c
+	jr c, .lower_half
+	call .IsPalm
+	ld a, JUNGLE_PALM + 1
+	ret c
+.lower_half
+	ld a, JUNGLE_TREE + 1
+	ret
+.has_tree
+	dec c
+	call .IsTree
+	inc c
+	ld a, JUNGLE_TREES
+	ret c
+	inc c
+	call .IsTree
+	dec c
+	jr c, .upper_half
+	call .IsPalm
+	ld a, JUNGLE_PALM
+	ret c
+.upper_half
+	ld a, JUNGLE_TREE
 	ret
 .no_tree
-	pop bc
 	call .GetPlace
 	ld a, c
 	add 128 ; another hash than that for the trees
 	ld c, a
+	and WILDS_AREA_SIZE - 1
+	jr nz, .no_thicket
+	ld de, .JungleThicket
+	jp .Find
+.no_thicket
 	ld a, d
 	ld de, .JungleField
-	cp SKY_FIELD
+	cp SKY_JUNGLE_FIELD
 	jp c, .Find
-	ld de, .JungleMeadow
-	cp SKY_MEADOW
-	jp c, .Find
-	ld de, .JungleReeds
-	call .Hash2x2
-	cp 64
+	ld de, .JunglePath
+	call .IsPath
 	jp c, .Find
 	ld de, .JungleForest
 	jp .Find
+
+.IsPath:
+; Return carry if there's a path where the theme is a.
+	and %1111
+	cp SKY_JUNGLE_PATH
+	ret
+
+.IsUncertain:
+; Return z if the corners of block a can look different from the next area, because those at the edge of
+; the buffer don't know what's next to them. This is at the same places in all areas. Preserves all
+; other registers.
+	cp 8
+	jr z, .is_certain
+	cp 12
+	jr z, .is_certain
+	and %11
+	assert WILDS_AREA_SIZE == 16 && WILDS_BUFFER_SIZE - 2 == 20
+	ret
+.is_certain
+	and a
+	ret
+
+.IsFernPlace:
+; Return carry if a giant fern can be at column b, row c. Preserves bc.
+	push bc
+	res 0, b
+	res 0, c
+	ld a, b
+	call .IsUncertain
+	jr z, .no_fern_place
+	ld a, c
+	call .IsUncertain
+	jr z, .no_fern_place
+	call .Hash
+	pop bc
+	cp 30
+	ret
+.no_fern_place
+	pop bc
+	and a
+	ret
+
+.IsPalm:
+; Return carry if the tree with its upper half at column b, row c is a palm. Preserves bc.
+	push bc
+	ld a, c
+	add 64
+	ld c, a
+	call .Hash
+	pop bc
+	cp 150
+	ret
+
+.IsTree:
+; Return carry if there's a tree with its upper half at column b, row c. Preserves bc.
+	bit 7, c
+	jr nz, .is_no_tree
+	ld a, c
+	call .IsUncertain
+	jr z, .is_no_tree
+	ld a, c
+	cp SKY_JUNGLE_THICKET - 1
+	jr z, .is_no_tree
+	call .IsFernPlace
+	jr c, .is_no_tree
+	inc c
+	call .IsFernPlace
+	dec c
+	jr c, .is_no_tree
+	ld a, c
+	call .GetCorner
+	ld e, 1 << SKY_GRASS_F
+	call .and_corners
+	push hl
+	sky_next_row
+	call .and_corners
+; what's below the last row isn't known, and not visible
+	ld a, c
+	cp WILDS_BUFFER_SIZE - 1
+	jr z, .got_tree_corners
+	push hl
+	sky_next_row
+	call .and_corners
+	pop hl
+.got_tree_corners
+	pop hl
+	bit SKY_GRASS_F, e
+	jr z, .is_no_tree
+; not on a path
+	ld a, l
+	add SKY_THEME
+	ld l, a
+	ld a, [hl]
+	ld e, 165
+	cp SKY_JUNGLE_FIELD
+	jr c, .got_tree_chance
+	call .IsPath
+	jr c, .is_no_tree
+	ld e, 236
+.got_tree_chance
+	sky_next_row
+	ld a, [hl]
+	cp SKY_JUNGLE_FIELD
+	jr c, .not_on_path
+	call .IsPath
+	jr c, .is_no_tree
+.not_on_path
+	call .Hash
+	cp e
+	ret
+.is_no_tree
+	and a
+	ret
+
+.and_corners:
+; Preserves hl.
+	ld a, [hli]
+	and [hl]
+	dec hl
+	and e
+	ld e, a
+	ret
 
 .IsAllGrass:
 ; Return z if there's grass at the corners from b, c on, for e columns and 3 rows. Preserves bc.
@@ -1438,31 +1575,31 @@ endr
 
 .JungleMud:
 	db 12, JUNGLE_BOULDER
-	db 46, JUNGLE_MUD_BUSHES
-	db 66, JUNGLE_STONES
+	db 100, JUNGLE_MUD_BUSHES
+	db 118, JUNGLE_STONES
 	db 255, SKY_SAND
+.JungleThicket:
+	db 110, JUNGLE_BIG_BUSH
+	db 165, JUNGLE_SMALL_PALM
+	db 205, JUNGLE_BUSHES
+	db 230, JUNGLE_TALL_GRASS
+	db 255, SKY_GROUND
 .JungleField:
-	db 215, JUNGLE_TALL_GRASS
+	db 160, JUNGLE_TALL_GRASS
+	db 175, JUNGLE_FLOWERS
+	db 190, JUNGLE_SPROUTS
 	db 255, SKY_GROUND
-.JungleReeds:
-	db 200, JUNGLE_TALL_GRASS
-	db 255, SKY_GROUND
-.JungleMeadow:
-	db 40, JUNGLE_FLOWERS
-	db 80, JUNGLE_FLOWERS + 1
-	db 100, JUNGLE_TALL_GRASS
-	db 120, JUNGLE_SPROUTS
-	db 130, JUNGLE_SMALL_PALM
+.JunglePath:
+	db 14, JUNGLE_FLOWERS
+	db 28, JUNGLE_FLOWERS + 1
+	db 70, JUNGLE_TALL_GRASS
 	db 255, SKY_GROUND
 .JungleForest:
-	db 26, JUNGLE_BIG_BUSH
-	db 50, JUNGLE_TALL_GRASS
-	db 76, JUNGLE_BUSHES
-	db 104, JUNGLE_SMALL_PALM
-	db 128, JUNGLE_SPROUTS
-	db 140, JUNGLE_LOG
-	db 152, JUNGLE_FLOWERS
-	db 172, JUNGLE_FLOWERS + 1
+	db 60, JUNGLE_BIG_BUSH
+	db 100, JUNGLE_BUSHES
+	db 135, JUNGLE_SMALL_PALM
+	db 165, JUNGLE_SPROUTS
+	db 225, JUNGLE_TALL_GRASS
 	db 255, SKY_GROUND
 .MagnetGround:
 	db 14, MAGNET_BOULDER

@@ -1,10 +1,10 @@
 ; tiles of $60-$7f
-	db $cf
+	db $cd
+	db $d4
+	db $d3
+	db $d7
 	db $d6
-	db $d5
 	db $d9
-	db $d8
-	db $db
 	db $00
 	db $00
 	db $00

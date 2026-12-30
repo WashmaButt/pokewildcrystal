@@ -401,7 +401,13 @@ WildLoadMonPals::
 	ld bc, COLOR_SIZE
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
+; The campfire and some berries need these colors. Otherwise, they are those of the grass, for what the
+; player shakes.
+	farcall WildNeedsCampfireColors
 	ld hl, .CampfireColors
+	jr c, .got_campfire_colors
+	ld hl, wBGPals1 palette PAL_BG_GREEN
+.got_campfire_colors
 	ld de, wOBPals1 palette PAL_OW_TREE color 1
 	ld bc, 2 * COLOR_SIZE
 	ld a, BANK(wOBPals1)
