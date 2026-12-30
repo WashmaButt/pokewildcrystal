@@ -1,12 +1,12 @@
 ; tiles of $60-$7f
-	db $19
-	db $1b
 	db $13
+	db $1a
+	db $19
+	db $1f
+	db $1c
 	db $1b
-	db $1b
-	db $1a
-	db $1a
-	db $1a
+	db $1d
+	db $1e
 	db $00
 	db $00
 	db $00

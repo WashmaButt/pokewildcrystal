@@ -11,7 +11,6 @@ DEF NUM_WILDS_SHALLOWS_TILES EQU 11
 DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
 DEF NUM_WILDS_SWAMP_TILES EQU 4 ; and as many for the shores of its mud
 DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
-DEF NUM_WILDS_NEW_SKY_SHORE_TILES EQU 4 ; of the jungle and magnetic islands
 DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
 
 DEF NUM_WILDS_ANIM_FRAMES EQU 20
@@ -159,17 +158,18 @@ endr
 TilesetWildsSkyJungleAnim:
 ; likewise
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
-	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames1
-	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames2
-	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames3
-	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames4
-for n, NUM_WILDS_NEW_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames1
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames2
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames3
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleWaterFrames4
+for n, 4
 	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleShores + n * WILDS_SKY_SHORE_LENGTH
 endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
-rept 5
-	tileframe WaitTileAnimation
+for n, 4, NUM_WILDS_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleShores + n * WILDS_SKY_SHORE_LENGTH
 endr
+	tileframe WaitTileAnimation
 	tileframe ScrollTileDown,          wTileAnimBuffer
 	tileframe WaitTileAnimation
 	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
@@ -179,17 +179,18 @@ endr
 TilesetWildsSkyMagnetAnim:
 ; likewise
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
-	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames1
-	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames2
-	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames3
-	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames4
-for n, NUM_WILDS_NEW_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames1
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames2
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames3
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames4
+for n, 4
 	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
 endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
-rept 5
-	tileframe WaitTileAnimation
+for n, 4, NUM_WILDS_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
 endr
+	tileframe WaitTileAnimation
 	tileframe ScrollTileDown,          wTileAnimBuffer
 	tileframe WaitTileAnimation
 	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18

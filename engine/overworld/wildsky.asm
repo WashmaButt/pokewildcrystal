@@ -236,6 +236,7 @@ WildMakeSky::
 	and a
 	call nz, .FindGrotto
 	call .PlaceFalls
+	call .RoundLakes
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld de, wWildNextBlocks
 	ld c, 0 ; row
@@ -1851,6 +1852,147 @@ endr
 	jr nz, .next_place
 	pop bc
 	inc e ; nz
+	ret
+
+.RoundLakes:
+; The lakes of the jungle and magnetic islands are large, so cut their corners. This only looks at
+; the corners next to each one, so the areas around agree.
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+; First find all of them: put masks for the flags where the noise for the lakes was.
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld c, 0 ; row
+.find_corner_row
+	push hl
+	ld b, 0 ; column
+.find_corner
+	ld d, $ff
+	bit SKY_WATER_F, [hl]
+	jr z, .got_corner_mask
+	dec l ; not hld or hli, because l can be 0
+	ld a, [hl]
+	inc l
+	inc l
+	and [hl]
+	dec l
+	bit SKY_WATER_F, a
+	jr nz, .got_corner_mask
+	call .IsLakeCorner
+	ld d, $ff
+	jr nc, .got_corner_mask
+	ld d, ~(1 << SKY_WATER_F)
+.got_corner_mask
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld l, a
+	ld [hl], d
+	sub SKY_LAKE_NOISE - SKY_CORNERS - 1
+	ld l, a
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .find_corner
+	pop hl
+	sky_next_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE + 1
+	jr nz, .find_corner_row
+
+	ld hl, wWildGenRows + SKY_CORNERS
+	ld c, WILDS_BUFFER_SIZE + 1
+.cut_corner_row
+	push hl
+	ld d, h
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld e, a
+	ld b, WILDS_BUFFER_SIZE + 1
+.cut_corner
+	ld a, [de]
+	inc e
+	and [hl]
+	ld [hli], a
+	dec b
+	jr nz, .cut_corner
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .cut_corner_row
+	ret
+
+.IsLakeCorner:
+; Return carry if the water at column b, row c, which hl points to, ends here both horizontally and
+; vertically, and goes on in the opposite directions. Not where it flows into a waterfall.
+	push hl
+	dec l
+	dec l
+	ld a, [hl]
+rept 3
+	inc l
+	or [hl]
+endr
+	pop hl
+	and $f0
+	ret nz
+	lb de, 1, 0
+	call .IsLakeEnd
+	jr c, .check_rows
+	lb de, -1, 0
+	call .IsLakeEnd
+	ret nc
+.check_rows
+	lb de, 0, 1
+	call .IsLakeEnd
+	ret c
+	lb de, 0, -1
+.IsLakeEnd:
+; Return carry if there's water in direction d, e, and none on the other side.
+	push bc
+	ld a, b
+	sub d
+	ld b, a
+	ld a, c
+	sub e
+	ld c, a
+	call .IsWater
+	pop bc
+	jr nz, .no_lake_end
+	push bc
+	ld a, b
+	add d
+	ld b, a
+	ld a, c
+	add e
+	ld c, a
+	call .IsWater
+	pop bc
+	jr z, .no_lake_end
+	scf
+	ret
+.no_lake_end
+	and a
+	ret
+
+.IsWater:
+; Return nz if there's water at column b, row c, or if that isn't known, at the edge.
+	ld a, b
+	cp WILDS_BUFFER_SIZE + 1
+	jr nc, .outside
+	ld a, c
+	dec a
+	cp WILDS_BUFFER_SIZE - 1
+	jr nc, .outside
+	inc a
+	push hl
+	call .GetCorner
+	bit SKY_WATER_F, [hl]
+	pop hl
+	ret
+.outside
+	or 1
 	ret
 
 .PlaceFalls:

@@ -297,15 +297,15 @@ WildsSkyWaterFrames2: dw vTiles2 tile $15, WildsSkyWaterTiles + 1 * 8 tiles
 WildsSkyWaterFrames3: dw vTiles2 tile $16, WildsSkyWaterTiles + 2 * 8 tiles
 WildsSkyWaterFrames4: dw vTiles2 tile $17, WildsSkyWaterTiles + 3 * 8 tiles
 
-WildsSkyJungleWaterFrames1: dw vTiles2 tile $14, WildsSkyJungleWaterTiles + 0 * 8 tiles
-WildsSkyJungleWaterFrames2: dw vTiles2 tile $15, WildsSkyJungleWaterTiles + 1 * 8 tiles
-WildsSkyJungleWaterFrames3: dw vTiles2 tile $16, WildsSkyJungleWaterTiles + 2 * 8 tiles
-WildsSkyJungleWaterFrames4: dw vTiles2 tile $17, WildsSkyJungleWaterTiles + 3 * 8 tiles
-
-WildsSkyMagnetWaterFrames1: dw vTiles2 tile $14, WildsSkyMagnetWaterTiles + 0 * 8 tiles
-WildsSkyMagnetWaterFrames2: dw vTiles2 tile $15, WildsSkyMagnetWaterTiles + 1 * 8 tiles
-WildsSkyMagnetWaterFrames3: dw vTiles2 tile $16, WildsSkyMagnetWaterTiles + 2 * 8 tiles
-WildsSkyMagnetWaterFrames4: dw vTiles2 tile $17, WildsSkyMagnetWaterTiles + 3 * 8 tiles
+; Theirs are one tile that changes less often: see AnimateWildsSkyShoreTile.
+WildsSkyJungleWaterFrames1: dw vTiles2 tile $14, WildsSkyJungleWaterTiles + 0 tiles, WildsSkyJungleWaterTiles + 1 tiles, WildsSkyJungleWaterTiles + 2 tiles, WildsSkyJungleWaterTiles + 3 tiles
+WildsSkyJungleWaterFrames2: dw vTiles2 tile $15, WildsSkyJungleWaterTiles + 0 tiles, WildsSkyJungleWaterTiles + 1 tiles, WildsSkyJungleWaterTiles + 2 tiles, WildsSkyJungleWaterTiles + 3 tiles
+WildsSkyJungleWaterFrames3: dw vTiles2 tile $16, WildsSkyJungleWaterTiles + 0 tiles, WildsSkyJungleWaterTiles + 1 tiles, WildsSkyJungleWaterTiles + 2 tiles, WildsSkyJungleWaterTiles + 3 tiles
+WildsSkyJungleWaterFrames4: dw vTiles2 tile $17, WildsSkyJungleWaterTiles + 0 tiles, WildsSkyJungleWaterTiles + 1 tiles, WildsSkyJungleWaterTiles + 2 tiles, WildsSkyJungleWaterTiles + 3 tiles
+WildsSkyMagnetWaterFrames1: dw vTiles2 tile $14, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 1 tiles, WildsSkyMagnetWaterTiles + 1 tiles
+WildsSkyMagnetWaterFrames2: dw vTiles2 tile $15, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 1 tiles, WildsSkyMagnetWaterTiles + 1 tiles
+WildsSkyMagnetWaterFrames3: dw vTiles2 tile $16, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 1 tiles, WildsSkyMagnetWaterTiles + 1 tiles
+WildsSkyMagnetWaterFrames4: dw vTiles2 tile $17, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 0 tiles, WildsSkyMagnetWaterTiles + 1 tiles, WildsSkyMagnetWaterTiles + 1 tiles
 
 WildsSkyJungleWaterTiles: INCBIN "gfx/tilesets/wilds/sky_jungle_water.2bpp" ; from PokeWilds
 WildsSkyMagnetWaterTiles: INCBIN "gfx/tilesets/wilds/sky_magnet_water.2bpp" ; from PokeWilds
@@ -564,16 +564,24 @@ WildsSkyShores:
 ; The shores of the other islands: the water is above, at the left, on both sides, and only at the
 ; corner. The blocks flip these for the other directions.
 WildsSkyJungleShores:
-	shore_frames vTiles2 tile $13, WildsSkyJungleShoreTiles, 0, NUM_WILDS_NEW_SKY_SHORE_TILES
-	shore_frames vTiles2 tile $19, WildsSkyJungleShoreTiles, 1, NUM_WILDS_NEW_SKY_SHORE_TILES
-	shore_frames vTiles2 tile $1a, WildsSkyJungleShoreTiles, 2, NUM_WILDS_NEW_SKY_SHORE_TILES
-	shore_frames vTiles2 tile $1b, WildsSkyJungleShoreTiles, 3, NUM_WILDS_NEW_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $13, WildsSkyJungleShoreTiles, 0, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $19, WildsSkyJungleShoreTiles, 1, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1a, WildsSkyJungleShoreTiles, 2, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1b, WildsSkyJungleShoreTiles, 3, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1c, WildsSkyJungleShoreTiles, 4, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1d, WildsSkyJungleShoreTiles, 5, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1e, WildsSkyJungleShoreTiles, 6, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1f, WildsSkyJungleShoreTiles, 7, NUM_WILDS_SKY_SHORE_TILES
 WildsSkyMagnetShores:
-	shore_frames vTiles2 tile $13, WildsSkyMagnetShoreTiles, 0, NUM_WILDS_NEW_SKY_SHORE_TILES
-	shore_frames vTiles2 tile $19, WildsSkyMagnetShoreTiles, 1, NUM_WILDS_NEW_SKY_SHORE_TILES
-	shore_frames vTiles2 tile $1a, WildsSkyMagnetShoreTiles, 2, NUM_WILDS_NEW_SKY_SHORE_TILES
-	shore_frames vTiles2 tile $1b, WildsSkyMagnetShoreTiles, 3, NUM_WILDS_NEW_SKY_SHORE_TILES
-	assert @ - WildsSkyJungleShores == 2 * NUM_WILDS_NEW_SKY_SHORE_TILES * WILDS_SKY_SHORE_LENGTH
+	shore_frames vTiles2 tile $13, WildsSkyMagnetShoreTiles, 0, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $19, WildsSkyMagnetShoreTiles, 1, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1a, WildsSkyMagnetShoreTiles, 2, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1b, WildsSkyMagnetShoreTiles, 3, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1c, WildsSkyMagnetShoreTiles, 4, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1d, WildsSkyMagnetShoreTiles, 5, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1e, WildsSkyMagnetShoreTiles, 6, NUM_WILDS_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1f, WildsSkyMagnetShoreTiles, 7, NUM_WILDS_SKY_SHORE_TILES
+	assert @ - WildsSkyJungleShores == 2 * NUM_WILDS_SKY_SHORE_TILES * WILDS_SKY_SHORE_LENGTH
 
 WildsSkyJungleShoreTiles: INCBIN "gfx/tilesets/wilds/sky_jungle_shore.2bpp"
 WildsSkyMagnetShoreTiles: INCBIN "gfx/tilesets/wilds/sky_magnet_shore.2bpp"

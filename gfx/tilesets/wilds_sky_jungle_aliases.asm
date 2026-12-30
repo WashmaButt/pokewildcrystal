@@ -1,18 +1,18 @@
 ; tiles of $60-$7f
-	db $19
-	db $1b
 	db $13
+	db $1a
+	db $19
+	db $1f
+	db $1c
 	db $1b
-	db $1b
-	db $1a
-	db $1a
-	db $1a
-	db $ce
-	db $d5
-	db $d4
-	db $d8
+	db $1d
+	db $1e
+	db $d0
 	db $d7
+	db $d6
 	db $da
+	db $d9
+	db $dc
 	db $00
 	db $00
 	db $00
