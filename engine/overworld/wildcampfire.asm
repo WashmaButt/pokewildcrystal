@@ -93,6 +93,8 @@ WildGetCampfireLayer::
 	jr z, .sky
 	cp TILESET_WILDS_PAVILION
 	jr z, .sky
+	cp TILESET_WILDS_SKY_JUNGLE
+	jr nc, .sky
 ; Everything else but caves is under water, or can only be reached from there.
 	assert TILESET_WILDS_CAVE < TILESET_WILDS_ICE_CAVE && TILESET_WILDS_ICE_CAVE < TILESET_WILDS_LAVA_CAVE
 	assert TILESET_WILDS_LAVA_CAVE + 1 == TILESET_WILDS_RUINS
@@ -159,6 +161,8 @@ WildLightCampfire:
 	ld e, a
 	call WildGetBlockPage
 	ld [wWildCampfirePage], a
+	farcall WildLoadMonPals
+	farcall ApplyWildMonPals
 	ret
 
 .GetBlock:
@@ -173,6 +177,25 @@ WildLightCampfire:
 WildPutOutCampfire:
 	xor a
 	ld [wWildCampfireFlags], a
+	inc a ; TRUE
+	ld [wWildTreeBerryChanged], a
+	ret
+
+WildNeedsCampfireColors::
+; Return carry if the campfire or ripe crops are on the map.
+	call WildGetCampfire
+	ret c
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildRipeCropCount)
+	ldh [rWBK], a
+	ld a, [wWildRipeCropCount]
+	ld b, a
+	pop af
+	ldh [rWBK], a
+	ld a, b
+	cp 1
+	ccf
 	ret
 
 WildIsCampfireInLayer::
@@ -722,6 +745,8 @@ WildTryCampfire::
 	farcall WildUseBuild
 	ret c
 	farcall WildTryShrine
+	ret c
+	farcall WildTryGiantFlower
 	ret c
 	farcall WildTryHarvest
 	ret

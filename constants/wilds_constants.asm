@@ -79,6 +79,31 @@ DEF WILDS_BLOCK_QUICKSAND EQU WILDS_BIOME_BLOCKS + BIOME_DESERT * NUM_WILDS_BIOM
 DEF WILDS_SWAMP_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
 DEF WILDS_SWAMP_TREES  EQU WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 
+; In deep forests, light falls on some corners of the ground (see WildPlaceForestLight). It looks like the
+; ground of forests there. WildPlaceBlocks puts this plus the mask of these corners in the block's hash.
+DEF WILDS_FOREST_GROUND      EQU WILDS_BIOME_BLOCKS + BIOME_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+DEF WILDS_DEEP_FOREST_GROUND EQU WILDS_BIOME_BLOCKS + BIOME_DEEP_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+DEF WILDS_LIGHT_HASH EQU $80 ; not one of WILDS_FIRST_MIX
+; values of wWildPlainSkins, for areas with too many tiles
+	const_def
+	const WILDS_ALL_VARIANTS   ; 0
+	const WILDS_NO_VARIANTS    ; 1
+	const WILDS_SIMILAR_BLOCKS ; 2: and less of what grows there (see WildGetSimilarBlock)
+	const WILDS_NO_LIGHT       ; 3: nor light in deep forests
+; what the blocks around a corner say about its light
+	const_def
+	const WILDS_LIGHT_CORNER_F  ; 0
+	const WILDS_SHADE_CORNER_F  ; 1
+	const WILDS_FOREST_CORNER_F ; 2
+; Trees with light around them have this instead, plus their look in bits 4 and 5, and the mask.
+DEF WILDS_LIT_TREE_HASH_F EQU 7
+	const_def
+	const WILDS_LIT_TREES       ; 0: skin $04a
+	const WILDS_LIT_BUSHES      ; 1: $12b
+	const WILDS_LIT_TREE_BUSHES ; 2: $12c
+	const WILDS_LIT_LARGE_TREE  ; 3: $0fc
+DEF NUM_WILDS_LIT_LOOKS EQU const_value
+
 ; There are three sets of cliffs: for highlands, snowfield and volcano.
 ; "mask" has a bit set for each corner of the block that has the feature:
 ; bit 0: top left, bit 1: top right, bit 2: bottom left, bit 3: bottom right
@@ -98,6 +123,8 @@ DEF WILDS_LARGE_TREE_BLOCKS   EQU WILDS_GRASS_BLOCKS + NUM_GRASS_BIOMES * NUM_WI
 DEF NUM_WILDS_LARGE_TREES     EQU 6
 DEF WILDS_SWAMP_LARGE_TREE    EQU WILDS_LARGE_TREE_BLOCKS + 4
 	assert WILDS_LARGE_TREE_BLOCKS + NUM_WILDS_LARGE_TREES <= $100
+DEF WILDS_DEEP_FOREST_TREES      EQU WILDS_BIOME_BLOCKS + BIOME_DEEP_FOREST * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+DEF WILDS_DEEP_FOREST_LARGE_TREE EQU WILDS_LARGE_TREE_BLOCKS + 2
 
 ; Gradients between biomes (see engine/overworld/wildborders.asm). The kinds of ground are the BIOME_*
 ; of NUM_BLOCK_BIOMES; beaches look like the desert, and swamps end in mud.
@@ -128,7 +155,7 @@ DEF WILD_SWAMP_PALETTE        EQU NUM_WILD_EXTRA_PALETTES ; in wWildExtraPalette
 DEF WILDS_SKIN_SIZE           EQU 2 * METATILE_WIDTH * METATILE_WIDTH
 DEF WILDS_TILE_HIGH_MASK      EQU %11 << 3 ; in the second byte of a skin's tile
 DEF NUM_WILDS_SKINS           EQU $200 ; at most
-DEF NUM_WILDS_TILES           EQU $330 ; likewise, up to $400 (see wWildTileSlots)
+DEF NUM_WILDS_TILES           EQU $370 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 ; wWildSkinMarks
@@ -204,6 +231,7 @@ DEF WILDS_SNOW_CLIFF_COLD EQU WILDS_COLD - 2 ; below this is always snowfield, w
 DEF WILDS_HOT  EQU 94 ; from here up is desert
 DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
 DEF WILDS_MUD_VEGETATION EQU 44 ; in swamps, corners with less than this are mud...
+DEF WILDS_LIGHT_VEGETATION EQU 60 ; in deep forests, light can fall on corners with less than this
 DEF WILDS_MUD_DETAIL_HASH EQU 205 ; ...where a Pokemon can dig if the block hash is this or more
 DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
 DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
@@ -720,6 +748,9 @@ DEF UNDERGROUND_NUM_PROPS    EQU 5   ; four and the boulder
 DEF UNDERGROUND_DETAIL       EQU $3b
 DEF UNDERGROUND_POOL_BLOCKS  EQU $40 ; plus a mask of the corners
 DEF UNDERGROUND_GRASS_BLOCKS EQU $50 ; likewise
+DEF UNDERGROUND_LIGHT_BLOCKS EQU $60 ; likewise, for bare ground in the light from above
+DEF UNDERGROUND_LIT_SPECIAL  EQU $70 ; UNDERGROUND_BIOME_BLOCKS + DUNGEON_SPECIAL and
+DEF UNDERGROUND_LIT_DETAIL   EQU $71 ; UNDERGROUND_DETAIL, all in the light
 
 ; legendary Pokemon (see engine/overworld/wildlegends.asm)
 	const_def

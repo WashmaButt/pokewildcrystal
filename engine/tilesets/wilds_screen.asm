@@ -1,8 +1,67 @@
-; The tiles on the screen in the generated world and their attributes (see engine/tilesets/wilds_tiles.asm)
+; The tiles and attributes of the screen, and the tilesets of the other generated places
+; (see engine/tilesets/wilds_tiles.asm)
+
+_LoadTilesetGFX::
+; Copy all tiles of wMapTileset to VRAM. The LCD is off.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .not_wilds
+	farcall WildReloadTiles
+	ret
+
+.not_wilds
+	ld hl, wTilesetAddress
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, [wTilesetBank]
+	ld e, a
+
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wDecompressScratch)
+	ldh [rWBK], a
+
+	ld a, e
+	ld de, wDecompressScratch
+	call FarDecompress
+
+	ld hl, wDecompressScratch
+	ld de, vTiles2
+	ld bc, $60 tiles
+	call CopyBytes
+
+	ldh a, [rVBK]
+	push af
+	ld a, BANK(vTiles5)
+	ldh [rVBK], a
+
+	ld hl, wDecompressScratch + $60 tiles
+	ld de, vTiles5
+	ld bc, $80 tiles ; few tilesets have more than $60 here
+	call CopyBytes
+
+	pop af
+	ldh [rVBK], a
+
+	pop af
+	ldh [rWBK], a
+
+; These tilesets support dynamic per-mapgroup roof tiles.
+	ld a, [wMapTileset]
+	cp TILESET_JOHTO
+	jr z, .load_roof
+	cp TILESET_JOHTO_MODERN
+	jr z, .load_roof
+	cp TILESET_BATTLE_TOWER_OUTSIDE
+	ret nz
+.load_roof
+	farcall LoadMapGroupRoof
+	ret
 
 LoadConnectedMapTileset::
-; When the player goes from the sky to the pavilion of Mew or back, or from one biome of the
-; underground to another, replace the tiles while the LCD is on. Only tiles that are the same in both
+; When the player goes from the sky to the pavilion of Mew or back, to another kind of islands, or
+; from one biome of the underground to another, replace the tiles while the LCD is on. Only tiles that are the same in both
 ; are visible then.
 	ld hl, wTilesetAddress
 	ld a, [hli]
@@ -29,7 +88,10 @@ LoadConnectedMapTileset::
 	ld a, [wMapTileset]
 	cp TILESET_WILDS_SKY
 	jr z, .replace
-	cp TILESET_WILDS_UG_ROCK
+	assert TILESET_WILDS_SKY_MAGNET == TILESET_WILDS_SKY_JUNGLE + 1
+	assert TILESET_WILDS_SKY_FOG == TILESET_WILDS_SKY_MAGNET + 1
+	assert TILESET_WILDS_UG_ROCK == TILESET_WILDS_SKY_FOG + 1
+	cp TILESET_WILDS_SKY_JUNGLE
 	jr nc, .replace
 	cp TILESET_WILDS_PAVILION
 	ret nz
@@ -456,62 +518,3 @@ rept 2
 	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST,      PLANT_ART_GRASS
 	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER,       FENCE_ART_GROUND_0 ; snowfield
 endr
-
-_LoadTilesetGFX::
-; Copy all tiles of wMapTileset to VRAM. The LCD is off.
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
-	jr nz, .not_wilds
-	farcall WildReloadTiles
-	ret
-
-.not_wilds
-
-	ld hl, wTilesetAddress
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ld a, [wTilesetBank]
-	ld e, a
-
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wDecompressScratch)
-	ldh [rWBK], a
-
-	ld a, e
-	ld de, wDecompressScratch
-	call FarDecompress
-
-	ld hl, wDecompressScratch
-	ld de, vTiles2
-	ld bc, $60 tiles
-	call CopyBytes
-
-	ldh a, [rVBK]
-	push af
-	ld a, BANK(vTiles5)
-	ldh [rVBK], a
-
-	ld hl, wDecompressScratch + $60 tiles
-	ld de, vTiles5
-	ld bc, $80 tiles ; few tilesets have more than $60 here
-	call CopyBytes
-
-	pop af
-	ldh [rVBK], a
-
-	pop af
-	ldh [rWBK], a
-
-; These tilesets support dynamic per-mapgroup roof tiles.
-	ld a, [wMapTileset]
-	cp TILESET_JOHTO
-	jr z, .load_roof
-	cp TILESET_JOHTO_MODERN
-	jr z, .load_roof
-	cp TILESET_BATTLE_TOWER_OUTSIDE
-	ret nz
-.load_roof
-	farcall LoadMapGroupRoof
-	ret

@@ -616,6 +616,11 @@ INCLUDE "engine/overworld/wildlamp.asm"
 INCLUDE "engine/overworld/wildcropsigns.asm"
 
 
+SECTION "Wild Shade", ROMX
+
+INCLUDE "engine/overworld/wildshade.asm"
+
+
 SECTION "Wild Light Palettes", ROMX
 
 INCLUDE "engine/overworld/wildlightpals.asm"
@@ -629,7 +634,6 @@ INCLUDE "engine/overworld/wildcraft.asm"
 SECTION "Wilds Colors", ROMX, ALIGN[8]
 
 INCLUDE "engine/tilesets/wilds_colors.asm"
-INCLUDE "engine/tilesets/wilds_attributes.asm"
 
 
 SECTION "Wilds Skins", ROMX, ALIGN[8]
@@ -641,6 +645,23 @@ SECTION "Wild Borders", ROMX, ALIGN[8]
 
 INCLUDE "engine/overworld/wildborders.asm"
 INCLUDE "engine/tilesets/wilds_mixes.asm"
+
+
+SECTION "Wilds More Skins", ROMX
+
+WildMoreSkins:
+; like WildSkins, from WILDS_MORE_SKINS
+	table_width WILDS_SKIN_SIZE
+INCBIN "data/tilesets/wilds_metatiles.bin", WILDS_MORE_SKINS * WILDS_SKIN_SIZE
+	assert_table_length NUM_WILDS_SKINS_USED - WILDS_MORE_SKINS
+	assert WILDS_LIT_TREE_SKINS == NUM_WILDS_SKINS_USED
+INCBIN "data/tilesets/wilds_lit_trees.bin"
+	assert_table_length NUM_WILDS_SKINS_USED - WILDS_MORE_SKINS + NUM_WILDS_LIT_TREE_SKINS
+
+
+SECTION "Wilds Screen", ROMX
+
+INCLUDE "engine/tilesets/wilds_screen.asm"
 
 
 SECTION "Vary Colors", ROMX

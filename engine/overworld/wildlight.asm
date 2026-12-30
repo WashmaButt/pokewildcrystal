@@ -1,6 +1,7 @@
 ; Some Pokemon glow at night: the tiles around them get a copy of their palette in warm colors.
 ; Those copies go in whatever background palettes the screen doesn't need. Everyone who isn't
-; near a light is darker at night.
+; near a light is darker at night. In the underground and in deep forests, that's whoever isn't in the
+; light from above (see engine/overworld/wildshade.asm).
 
 	assert BANK(wWildLitTiles) == BANK(wWildNaturalAttributes)
 	assert BANK(wWildLitTiles) == BANK(wWildLights)
@@ -94,6 +95,8 @@ WildUpdateLight:
 	ld a, [wStateFlags]
 	bit TEXT_STATE_F, a
 	ret nz
+	call WildCheckUnderground
+	jp c, .shade
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
 	ret nz
@@ -105,7 +108,7 @@ WildUpdateLight:
 	ld a, TRUE
 	jr z, .got_time
 	bit WILD_LIGHT_ON_F, b
-	ret z
+	jp z, .shade
 	xor a
 .got_time
 	push af
@@ -196,7 +199,11 @@ WildUpdateLight:
 	call WildGetLitObjects
 	pop af
 	ldh [rWBK], a
+	jr .got_objects
 
+.shade
+	farcall WildGetObjectsInLight
+.got_objects
 	ld a, [wWildLitObjects]
 	cp b
 	ret z
@@ -204,6 +211,13 @@ WildUpdateLight:
 	ld [wWildLitObjects], a
 	call WildLoadMonPals
 	farcall ApplyWildMonPals
+	ret
+
+WildCheckUnderground:
+; Return carry in the rooms and tunnels of the underground.
+	ld a, [wMapTileset]
+	sub TILESET_WILDS_UG_ROCK
+	cp NUM_UNDERGROUND_BIOMES
 	ret
 
 WildCheckIfDark:
@@ -1500,18 +1514,30 @@ WildGetLitObjects:
 	ret
 
 WildDarkenObjects:
-; At night, darken the palettes of the player and the visible Pokemon that aren't in
-; wWildLitObjects. Only the palettes of the Pokemon have been loaded.
-	call WildCheckIfDark
+; Darken the palettes of the player and the visible Pokemon that aren't in wWildLitObjects. Only the
+; palettes of the Pokemon have been loaded.
+	call WildCheckUnderground
+	jr c, .dark
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
 	ret nz
+.dark
 	ldh a, [rWBK]
 	push af
 	call .GetPlayerPalette
 	push af
 	ld c, a
 	ld b, 0
-	ld hl, MapObjectPals palette (NITE_F * 8)
+	ld hl, MapObjectPals
 	add hl, bc
+	ld a, [wTimeOfDayPal]
+	maskbits NUM_DAYTIMES
+	ld bc, 8 palettes
+	call AddNTimes
+	pop af
+	push af
+	ld c, a
+	ld b, 0
 	ld de, wOBPals1
 	call .AddPalette
 	ld bc, 1 palettes
@@ -1575,50 +1601,6 @@ WildDarkenObjects:
 	ret
 
 .Darken:
-; Halve the red and green of colors 1 and 2 in the palette at wOBPals1 + a, and some of the blue.
 	ld c, a
-	ld b, 0
-	ld hl, wOBPals1 + COLOR_SIZE
-	add hl, bc
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wOBPals1)
-	ldh [rWBK], a
-	ld b, 2
-.color_loop
-	ld a, [hli]
-	ld e, a
-	ld d, [hl]
-	ld a, d
-	rrca
-	rrca
-	and %11111
-	ld c, a ; blue
-	srl d
-	rr e
-	ld a, d
-	and %1
-	ld d, a
-	ld a, e
-	and %11101111
-	ld e, a
-; blue * 5 / 8 + 4
-	ld a, c
-	srl a
-	srl c
-	srl c
-	srl c
-	add c
-	add 4
-	add a
-	add a
-	or d
-	ld [hld], a
-	ld a, e
-	ld [hli], a
-	inc hl
-	dec b
-	jr nz, .color_loop
-	pop af
-	ldh [rWBK], a
+	farcall WildDarkenPalette
 	ret

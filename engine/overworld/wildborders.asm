@@ -331,12 +331,84 @@ WildFindGrounds::
 	pop hl
 	ret
 
+WildMatchForests:
+; Between forests and deep forests, the light makes the border (see WildPlaceForestLight): corners that touch a
+; forest are in the light, so their ground is that of a forest. The others have the ground of deep forests.
+	ld b, BIOME_DEEP_FOREST << 4
+	ld c, BIOME_FOREST << 4
+	call .Match
+	ld b, BIOME_FOREST << 4
+	ld c, BIOME_DEEP_FOREST << 4
+.Match:
+; The corners of all blocks with ground b that have ground c get ground b, too.
+	ld hl, wWildGenRows + WILDS_ROW_STRIDE + 1 + WILDS_MOISTURE
+	ld de, wWildNextBlocks
+.row
+	push hl
+.column
+	ld a, [de]
+	cp WILDS_BLOCK_BERRY_TREE + 1
+	jr z, .forest_block
+	push hl
+	ld l, a
+	ld h, HIGH(WildBlockGrounds)
+	ld a, [hl]
+	pop hl
+	cp b
+	call z, .Block
+.next
+	inc de
+	inc l
+	ld a, l
+	and WILDS_ROW_STRIDE - 1
+	cp 1 + WILDS_MOISTURE + WILDS_BUFFER_SIZE
+	jr nz, .column
+	pop hl
+	next_wild_row 0
+	ld a, e
+	cp LOW(wWildNextBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
+	jr nz, .row
+	ld a, d
+	cp HIGH(wWildNextBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
+	jr nz, .row
+	ret
+
+.forest_block
+	ld a, b
+	cp BIOME_FOREST << 4
+	call z, .Block
+	jr .next
+
+.Block:
+	push hl
+	call .Corner
+	inc l
+	call .Corner
+	next_wild_row 0
+	call .Corner
+	dec l
+	call .Corner
+	pop hl
+	ret
+
+.Corner:
+	ld a, [hl]
+	and %1111 << 4
+	cp c
+	ret nz
+	ld a, [hl]
+	and %1111
+	or b
+	ld [hl], a
+	ret
+
 WildMixBorders::
 ; Clear the mixed blocks in wWildNextBlocks, and fill wWildNextHashes. For mixed blocks that's
 ; WILDS_FIRST_MIX plus the number of the kind of mixed block. For the others it's less than WILDS_FIRST_MIX, or
 ; at least WILDS_MIX_HASHES_END for the mud of swamps.
 	xor a
 	ld [wWildNumMixes], a
+	call WildMatchForests
 	ld hl, wWildGenRows + WILDS_ROW_STRIDE + 1
 	ld de, wWildNextBlocks
 	ld b, WILDS_BUFFER_SIZE
@@ -445,7 +517,12 @@ WildMixBorders::
 	and %1111
 	or d
 	ld d, a
+	call .IsForestEdge
+	jr nz, .has_gradient
+	pop hl
+	jp .not_mixed
 
+.has_gradient
 ; Find them in the list. Until this is done, the upper halves are in the first row, which isn't
 ; needed anymore.
 	push bc
@@ -497,6 +574,22 @@ WildMixBorders::
 .full
 	xor a
 	jr .got_mix
+
+.IsForestEdge:
+; Return z if d and e only have the grounds of forests and deep forests.
+	ld a, d
+	call .IsForestPair
+	ret nz
+	ld a, e
+.IsForestPair:
+	cp BIOME_FOREST << 4 | BIOME_FOREST
+	ret z
+	cp BIOME_FOREST << 4 | BIOME_DEEP_FOREST
+	ret z
+	cp BIOME_DEEP_FOREST << 4 | BIOME_FOREST
+	ret z
+	cp BIOME_DEEP_FOREST << 4 | BIOME_DEEP_FOREST
+	ret
 
 .check_other
 	push hl

@@ -986,7 +986,7 @@ wWildMonNewMovement:: db
 wWildNextMount:: db ; species
 NEXTU
 ; tiles of the wilds, once the blocks are done (see engine/tilesets/wilds_tiles.asm)
-wWildPlainSkins:: db ; without variants?
+wWildPlainSkins:: db ; WILDS_* constant
 wWildNextSkin:: db
 wWildSkinsRemoved:: db
 wWildSkin:: db
@@ -1074,6 +1074,7 @@ wUndergroundCellX:: db
 wUndergroundCellY:: db
 wUndergroundPoolLevel:: db
 wUndergroundGrassLevel:: db
+wUndergroundLightLevel:: db
 wUndergroundFlipped:: db
 ; two blobs: x, distance of the current row, size
 wUndergroundBlob1X:: db
@@ -1138,7 +1139,8 @@ wWildLateSlots:: ds NUM_WILDS_LATE_SLOTS ; what's on the screen there may only c
 	ds 192 - (@ - wWildMixSlots)
 ENDU
 wWildNextStackBottom::
-	assert wWildNextStackBottom <= wOverworldMapBlocksEnd
+wWildSkinBuffer:: ds WILDS_SKIN_SIZE ; a skin from another bank (see WildGetSkinAddress)
+	assert @ <= wOverworldMapBlocksEnd
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -3608,6 +3610,9 @@ wWildLairPages:: ds NUM_WILD_LAIRS
 wWildLastTryPage:: db
 wWildNavelRockPage:: db
 wWildShrineLastPage:: db
+; giant flowers in the sky (see engine/overworld/wildsky.asm)
+wWildFlowerWeek:: db ; the one of wWildFlowers, plus one
+wWildFlowers:: ds 32 ; a bit for each 2x2 areas: touched this week
 ENDU
 
 ; the generated world (see engine/overworld/wildgen.asm)
@@ -4034,6 +4039,8 @@ wWildSkyMapOpen:: db ; nonzero if the pavilion isn't hidden
 wWildSkyMapPavilion:: db ; nonzero if it's near the quarter
 wWildSkyMapPoints:: ds 5 * 5 * 2 ; for the world view: elevation, lakes
 	assert HIGH(wWildSkyMapPoints + 5 * 5 * 2 - 1) == HIGH(wWildMapElevation)
+wWildSkyMapKind:: db ; SKY_KIND_* of the islands
+wWildSkyMapGaps:: db ; where there are other kinds (see WildGetSkyMapKind)
 NEXTU
 wWildMonGFX:: ds 2 * 12 tiles
 ENDU

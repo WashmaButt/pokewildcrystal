@@ -79,12 +79,6 @@ INCLUDE "data/tilesets/wilds_lava_cave_collision.asm"
 TilesetWildsSkyGFX::
 INCBIN "gfx/tilesets/wilds_sky.2bpp.lz"
 
-TilesetWildsSkyMeta::
-INCBIN "data/tilesets/wilds_sky_metatiles.bin"
-
-TilesetWildsSkyColl::
-INCLUDE "data/tilesets/wilds_sky_collision.asm"
-
 TilesetWildsPavilionColl::
 INCLUDE "data/tilesets/wilds_pavilion_collision.asm"
 
@@ -163,15 +157,6 @@ INCBIN "data/tilesets/wilds_ug_lava_metatiles.bin"
 TilesetWildsUgLavaColl::
 INCLUDE "data/tilesets/wilds_ug_lava_collision.asm"
 
-TilesetWildsUgJungleGFX::
-INCBIN "gfx/tilesets/wilds_ug_jungle.2bpp.lz"
-
-TilesetWildsUgJungleMeta::
-INCBIN "data/tilesets/wilds_ug_jungle_metatiles.bin"
-
-TilesetWildsUgJungleColl::
-INCLUDE "data/tilesets/wilds_ug_jungle_collision.asm"
-
 
 SECTION "Tileset Data 12", ROMX
 
@@ -202,6 +187,18 @@ INCBIN "data/tilesets/wilds_ug_crystal_metatiles.bin"
 TilesetWildsUgCrystalColl::
 INCLUDE "data/tilesets/wilds_ug_crystal_collision.asm"
 
+
+SECTION "Tileset Data 13", ROMX
+
+TilesetWildsUgJungleGFX::
+INCBIN "gfx/tilesets/wilds_ug_jungle.2bpp.lz"
+
+TilesetWildsUgJungleMeta::
+INCBIN "data/tilesets/wilds_ug_jungle_metatiles.bin"
+
+TilesetWildsUgJungleColl::
+INCLUDE "data/tilesets/wilds_ug_jungle_collision.asm"
+
 TilesetWildsUgSwampGFX::
 INCBIN "gfx/tilesets/wilds_ug_swamp.2bpp.lz"
 
@@ -211,9 +208,6 @@ INCBIN "data/tilesets/wilds_ug_swamp_metatiles.bin"
 TilesetWildsUgSwampColl::
 INCLUDE "data/tilesets/wilds_ug_swamp_collision.asm"
 
-
-SECTION "Tileset Data 13", ROMX
-
 TilesetWildsUgPrimalGFX::
 INCBIN "gfx/tilesets/wilds_ug_primal.2bpp.lz"
 
@@ -222,3 +216,43 @@ INCBIN "data/tilesets/wilds_ug_primal_metatiles.bin"
 
 TilesetWildsUgPrimalColl::
 INCLUDE "data/tilesets/wilds_ug_primal_collision.asm"
+
+
+SECTION "Tileset Data Sky Kinds", ROMX
+; the jungle islands and magnetic islands of PokeWilds
+
+TilesetWildsSkyJungleGFX::
+INCBIN "gfx/tilesets/wilds_sky_jungle.2bpp.lz"
+
+TilesetWildsSkyJungleMeta::
+INCBIN "data/tilesets/wilds_sky_jungle_metatiles.bin"
+
+TilesetWildsSkyJungleColl::
+INCLUDE "data/tilesets/wilds_sky_jungle_collision.asm"
+
+TilesetWildsSkyMagnetGFX::
+INCBIN "gfx/tilesets/wilds_sky_magnet.2bpp.lz"
+
+TilesetWildsSkyMagnetMeta::
+INCBIN "data/tilesets/wilds_sky_magnet_metatiles.bin"
+
+TilesetWildsSkyMagnetColl::
+INCLUDE "data/tilesets/wilds_sky_magnet_collision.asm"
+
+
+SECTION "Tileset Data Sky", ROMX
+; the thick clouds around the pavilion of Mew
+TilesetWildsSkyFogGFX::
+INCBIN "gfx/tilesets/wilds_sky_fog.2bpp.lz"
+
+TilesetWildsSkyFogMeta::
+INCBIN "data/tilesets/wilds_sky_fog_metatiles.bin"
+
+TilesetWildsSkyFogColl::
+INCLUDE "data/tilesets/wilds_sky_fog_collision.asm"
+
+TilesetWildsSkyMeta::
+INCBIN "data/tilesets/wilds_sky_metatiles.bin"
+
+TilesetWildsSkyColl::
+INCLUDE "data/tilesets/wilds_sky_collision.asm"

@@ -21,12 +21,15 @@ WildSpecialBlocks:
 	table_width 1
 FOR n, $100
 	db n == WILDS_BLOCK_LAVA_SHORE || n == WILDS_SWAMP_GROUND || n == WILDS_SWAMP_TREES || \
-		n == WILDS_SWAMP_LARGE_TREE || \
+		n == WILDS_SWAMP_LARGE_TREE || n == WILDS_DEEP_FOREST_GROUND || \
+		n == WILDS_DEEP_FOREST_TREES || n == WILDS_DEEP_FOREST_LARGE_TREE || \
 		n == WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
 ENDR
 	assert_table_length $100
 
 INCLUDE "data/tilesets/wilds_variants.asm"
+
+DEF WILDS_MORE_SKINS EQU WILDS_BUILD_SKINS
 
 WildGetMudMask:
 ; Return the mask of the corners with mud of the loaded skin at index a, which belongs to the ground or a
@@ -69,24 +72,29 @@ WildLoadSkins::
 	farcall WildCheckColors
 	farcall WildPlaceSwampTrees
 	call .Load
+.check
 	jr nc, .done
-; There are too many tiles. Start over without the variants.
+; There are too many tiles. Start over with fewer of them.
+	ld hl, wWildPlainSkins
+	ld a, [hl]
+	cp WILDS_NO_LIGHT
+	scf
+	jr z, .done
+	inc [hl]
 	farcall WildCopyQueuedTiles
-	ld a, 1
-	call .TryAgain
-	jr nc, .done
-; It's an area with a lot of biomes and pieces. Leave out more of what grows there, and some gradients.
-	farcall WildCopyQueuedTiles
-	ld a, 32
+; It may be an area with a lot of biomes and pieces, so leave out some gradients, too.
+	ld a, [wWildPlainSkins]
+	cp WILDS_SIMILAR_BLOCKS
+	jr c, .mixes_done
+	ld b, 32
+	jr z, .limit_mixes
+	ld b, 0
+.limit_mixes
 	call .LimitMixes
-	ld a, 2
+.mixes_done
 	call .TryAgain
-	jr nc, .done
-	farcall WildCopyQueuedTiles
-	xor a
-	call .LimitMixes
-	ld a, 2
-	call .TryAgain
+	jr .check
+
 .done
 	push af
 	farcall WildCopyQueuedTiles
@@ -99,8 +107,7 @@ WildLoadSkins::
 	ret
 
 .LimitMixes:
-; The mixed blocks from this one up just get the ground of their biome.
-	ld b, a
+; The mixed blocks from number b up just get the ground of their biome.
 	ld a, BANK(wWildNumMixes)
 	ldh [rWBK], a
 	ld hl, wWildNumMixes
@@ -111,7 +118,6 @@ WildLoadSkins::
 	ret
 
 .TryAgain:
-	ld [wWildPlainSkins], a
 	xor a
 	ld [wWildSlotQueueLength], a
 	farcall WildRestoreHashes
@@ -250,8 +256,8 @@ WildChooseSkins:
 
 .plain
 	ld a, [wWildPlainSkins]
-	cp 2
-	call z, WildGetSimilarBlock
+	cp WILDS_SIMILAR_BLOCKS
+	call nc, WildGetSimilarBlock
 .own_skin
 	ld d, HIGH(wWildSkinIndexes)
 .got_skin
@@ -293,6 +299,12 @@ WildChooseSkins:
 	jp z, .swamp_tree
 	cp WILDS_SWAMP_LARGE_TREE
 	jp z, .swamp_tree
+	cp WILDS_DEEP_FOREST_GROUND
+	jp z, .deep_forest
+	cp WILDS_DEEP_FOREST_TREES
+	jp z, .deep_forest_tree
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	jp z, .deep_forest_tree
 	jp .flowers
 
 .blocks_done
@@ -373,7 +385,7 @@ WildChooseSkins:
 ; The hash has the mask of the corners with mud if its highest bit is set (see WildPlaceBlocks).
 	ld a, [bc]
 	bit 7, a
-	jr z, .flowers
+	jp z, .flowers
 	and %1111
 	jr z, .tree_part
 	add LOW(WILDS_MUD_SHORE_SKINS) - 1
@@ -398,6 +410,59 @@ WildChooseSkins:
 .got_tree
 	ld e, a
 	assert HIGH(WILDS_TREE_PART_SKINS) == 1 && HIGH(WILDS_CYPRESS_SKIN) == 1
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jp .got_skin
+
+.deep_forest
+; The hash has the mask of the corners in the light, if there's any (see WildPlaceForestLight).
+	ld a, [wWildPlainSkins]
+	cp WILDS_NO_LIGHT
+	jp z, .got_look
+	ld a, [bc]
+	sub WILDS_LIGHT_HASH
+	jp z, .got_look
+	cp %1111
+	jr c, .got_light
+	jp nz, .got_look
+	ld e, WILDS_FOREST_GROUND ; it looks the same
+	jp .got_look
+.got_light
+	add LOW(WILDS_LIGHT_SKINS) - 1
+	ld e, a
+	assert HIGH(WILDS_LIGHT_SKINS) == HIGH(WILDS_LIGHT_SKINS + 13) && HIGH(WILDS_LIGHT_SKINS) == 1
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jp .got_skin
+
+.deep_forest_tree
+; There may be light around it.
+	ld a, [bc]
+	bit WILDS_LIT_TREE_HASH_F, a
+	jp z, .got_look
+	ld a, [wWildPlainSkins]
+	cp WILDS_NO_LIGHT
+	jp z, .got_look
+	cp WILDS_NO_VARIANTS
+	ld a, [bc]
+	jr c, .got_lit_tree
+	jr nz, .small_tree
+	ld a, e
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	ld a, [bc]
+	jr z, .got_lit_tree
+.small_tree
+	assert WILDS_LIT_TREES == 0
+	and %1111
+.got_lit_tree
+	and %111111
+	ld e, a
+	swap a
+	and %11
+	cpl
+	inc a
+	add e ; look * 15 + mask
+	add LOW(WILDS_LIT_TREE_SKINS) - 1
+	ld e, a
+	assert HIGH(WILDS_LIT_TREE_SKINS) == HIGH(WILDS_LIT_TREE_SKINS + NUM_WILDS_LIT_TREE_SKINS - 1) && HIGH(WILDS_LIT_TREE_SKINS) == 1
 	ld d, HIGH(wWildSkinIndexes + $100)
 	jp .got_skin
 
@@ -642,6 +707,7 @@ WildHasBuilds:
 
 WildGetSkinAddress:
 ; Return the address of the skin at index c in hl. This leaves the list's WRAM bank on.
+; Those from WILDS_MORE_SKINS up are copied to wWildSkinBuffer.
 	ld a, BANK(wWildSkinList)
 	ldh [rWBK], a
 	ld b, HIGH(wWildSkinList)
@@ -650,14 +716,29 @@ WildGetSkinAddress:
 	inc b
 	ld a, [bc]
 	ld h, a
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	add hl, hl
-	assert WILDS_SKIN_SIZE == 1 << 5
-	ld de, WildSkins
+	ld de, -WILDS_MORE_SKINS
 	add hl, de
+	jr c, .other_bank
+	ld de, WILDS_MORE_SKINS
+	add hl, de
+	ld de, WildSkins
+.get_address
+rept 5
+	add hl, hl
+endr
+	assert WILDS_SKIN_SIZE == 1 << 5
+	add hl, de
+	ret
+
+.other_bank
+	ld de, WildMoreSkins
+	call .get_address
+	ld de, wWildSkinBuffer
+	push de
+	ld bc, WILDS_SKIN_SIZE
+	ld a, BANK(WildMoreSkins)
+	call FarCopyBytes
+	pop hl
 	ret
 
 MACRO wild_tile_slot
@@ -1011,11 +1092,11 @@ endr
 
 WildSkins:
 ; 16 tiles: the low byte of the tile, then its attribute with the other two bits of the tile
-; in WILDS_TILE_HIGH_MASK
+; in WILDS_TILE_HIGH_MASK. Those from WILDS_MORE_SKINS up are in another bank.
 	table_width WILDS_SKIN_SIZE
 TilesetWildsMeta::
-INCBIN "data/tilesets/wilds_metatiles.bin"
-	assert_table_length NUM_WILDS_SKINS_USED
+INCBIN "data/tilesets/wilds_metatiles.bin", 0, WILDS_MORE_SKINS * WILDS_SKIN_SIZE
+	assert_table_length WILDS_MORE_SKINS
 	assert NUM_WILDS_SKINS_USED <= NUM_WILDS_SKINS
 
 WildBlockedTiles:

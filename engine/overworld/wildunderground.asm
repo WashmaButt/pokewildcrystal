@@ -17,6 +17,8 @@
 ; - A contour line of another layer makes more tunnels, which may go anywhere.
 ; - Each entrance of a cave in the area above has a ladder, and a tunnel to the paths of its cell.
 ; The corners of all paths between ladders and rooms are UNDERGROUND_PATH: nothing blocks these.
+; - Everything is in the shade, but light falls through the ceiling of the rooms here and there. It
+;   only reaches bare ground, whose PAL_BG_RED has the colors in the light and those in the shade.
 ;
 ; The plants of the primeval cave are from PokeWilds (https://github.com/sheerst/pokewilds).
 ;
@@ -39,6 +41,8 @@ DEF UNDERGROUND_CELLS_IN_REACH EQU 3 ; tunnels start this far away
 	const UNDERGROUND_POOL_F  ; 3
 	const UNDERGROUND_GRASS_F ; 4
 	const UNDERGROUND_KEEP_F  ; 5: this part of a pool isn't too thin
+	const UNDERGROUND_LIGHT_F ; 6: light falls on it from above
+	const UNDERGROUND_SMOOTH_F ; 7: the light before UndergroundSmoothLight
 
 DEF UNDERGROUND_TUNNEL       EQU 61 ; tunnels are where the noise is from this value
 DEF UNDERGROUND_TUNNEL_WIDTH EQU 7  ; to this much above it
@@ -46,11 +50,14 @@ DEF UNDERGROUND_ROOM_EDGE    EQU 54
 DEF UNDERGROUND_BIOME_EDGE   EQU 68
 DEF UNDERGROUND_POOL_EDGE    EQU 61
 DEF UNDERGROUND_PILLAR       EQU 104
+DEF UNDERGROUND_LIGHT_PLANTS EQU 56 ; light is where UNDERGROUND_PLANTS isn't below this
 DEF UNDERGROUND_VEIN_HASH    EQU 110
 DEF UNDERGROUND_NO_EDGE_HASH EQU 5 << 4
 DEF UNDERGROUND_BOULDER_HASH EQU 14 ; between the rooms
 DEF UNDERGROUND_ROUGH_HASH   EQU 60
 DEF UNDERGROUND_SPECIAL_HASH EQU 90
+DEF UNDERGROUND_LIT_SPECIAL_HASH EQU 45
+DEF UNDERGROUND_LIT_DETAIL_HASH  EQU 90
 
 ; coordinates in a cell
 DEF UNDERGROUND_ROOM_X      EQU 12 ; or up to seven more
@@ -155,6 +162,9 @@ WildPrepareUnderground::
 	ld a, UNDERGROUND_CORNERS
 	ld [wWildGenSize], a
 	call UndergroundMakeCorners
+; The light has to look at the pools before they're trimmed, because the outer ones never are.
+	call UndergroundSmoothLight
+	call UndergroundTrimLight
 	call UndergroundTrimPools
 	call UndergroundDigLadders
 	call UndergroundPlaceBlocks
@@ -1079,6 +1089,10 @@ UndergroundDigCell:
 	add hl, bc
 	ld a, [hl]
 	ld [wUndergroundGrassLevel], a
+	ld hl, .LightLevels
+	add hl, bc
+	ld a, [hl]
+	ld [wUndergroundLightLevel], a
 
 ; the first blob
 	ld c, UNDERGROUND_HASH_ROOM
@@ -1358,6 +1372,21 @@ UndergroundDigCell:
 	db 46 ; UNDERGROUND_PRIMAL
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
+.LightLevels:
+; Light falls on corners with a shape below this value. More of them if there's much grass and water,
+; because it only reaches bare ground.
+	table_width 1
+	db  70 ; UNDERGROUND_ROCK
+	db  70 ; UNDERGROUND_ICE
+	db  70 ; UNDERGROUND_LAVA
+	db 100 ; UNDERGROUND_JUNGLE
+	db  84 ; UNDERGROUND_SPRING
+	db  66 ; UNDERGROUND_DESERT
+	db  70 ; UNDERGROUND_CRYSTAL
+	db  80 ; UNDERGROUND_SWAMP
+	db  76 ; UNDERGROUND_PRIMAL
+	assert_table_length NUM_UNDERGROUND_BIOMES
+
 .Sizes:
 	db UNDERGROUND_BLOB_SIZE 5
 	db UNDERGROUND_BLOB_SIZE 6
@@ -1445,7 +1474,7 @@ UndergroundDigCell:
 	assert UNDERGROUND_ROOM_EDGE <= UNDERGROUND_BIOME_EDGE
 	ld a, d
 	cp UNDERGROUND_BIOME_EDGE
-	jr nc, .next_column
+	jp nc, .next_column
 	ld e, 0 ; new features
 ; The rooms keep one more block of distance from the edges at the left and the top.
 	ld a, c
@@ -1497,6 +1526,22 @@ UndergroundDigCell:
 	jr c, .no_grass
 	set UNDERGROUND_GRASS_F, e
 .no_grass
+	ld a, b
+	cp UNDERGROUND_LIGHT_PLANTS
+	jr c, .no_light
+	ld a, l
+	sub UNDERGROUND_PLANTS - UNDERGROUND_SHAPE
+	ld l, a
+	ld a, [wUndergroundLightLevel]
+	dec a
+	cp [hl]
+	jr c, .no_light_here
+	set UNDERGROUND_SMOOTH_F, e
+.no_light_here
+	ld a, l
+	add UNDERGROUND_PLANTS - UNDERGROUND_SHAPE
+	ld l, a
+.no_light
 	ld a, l
 	add UNDERGROUND_WETNESS - UNDERGROUND_PLANTS
 	ld l, a
@@ -2171,6 +2216,122 @@ UndergroundDigLadders:
 	pop bc
 	ret
 
+UndergroundSmoothLight:
+; Round off the edges of the light, and leave out tiny spots and holes: at a corner next to three or
+; more others with light there is some, and next to one or none there isn't. Set UNDERGROUND_LIGHT_F
+; from UNDERGROUND_SMOOTH_F, except for the outer corners, which aren't part of any block.
+	ld e, 1
+.row
+	ld a, e
+	call UndergroundGetRow
+	ld a, l
+	add UNDERGROUND_FEATURES + 1
+	ld l, a
+	ld d, UNDERGROUND_CORNERS - 2
+.column
+	bit UNDERGROUND_BIOME_F, [hl]
+	call nz, .Check
+	inc l
+	dec d
+	jr nz, .column
+	inc e
+	ld a, e
+	cp UNDERGROUND_CORNERS - 1
+	jr nz, .row
+	ret
+
+.Check:
+; Preserves de and hl.
+	assert UNDERGROUND_SMOOTH_F == 7
+	push hl
+	ld b, 0
+	dec l
+	ld a, [hli]
+	add a
+	rl b
+	inc l
+	ld a, [hld]
+	add a
+	ld a, 0
+	adc b
+	ld b, a
+	push de
+	ld de, -WILDS_ROW_STRIDE
+	add hl, de
+	ld a, [hl]
+	add a
+	ld a, 0
+	adc b
+	ld b, a
+	ld de, 2 * WILDS_ROW_STRIDE
+	add hl, de
+	pop de
+	ld a, [hl]
+	add a
+	ld a, 0
+	adc b
+	pop hl
+	cp 2
+	ret c
+	jr nz, .light
+	bit UNDERGROUND_SMOOTH_F, [hl]
+	ret z
+.light
+	set UNDERGROUND_LIGHT_F, [hl]
+	ret
+
+UndergroundTrimLight:
+; Light only stays at corners with nothing but bare ground around them. This depends on the corners
+; right next to each other, like UndergroundTrimPools. The outer ones aren't part of any block.
+	ld e, 1
+.row
+	ld a, e
+	call UndergroundGetRow
+	ld a, l
+	add UNDERGROUND_FEATURES + 1
+	ld l, a
+	ld d, UNDERGROUND_CORNERS - 2
+.column
+	bit UNDERGROUND_LIGHT_F, [hl]
+	call nz, .Check
+	inc l
+	dec d
+	jr nz, .column
+	inc e
+	ld a, e
+	cp UNDERGROUND_CORNERS - 1
+	jr nz, .row
+	ret
+
+.Check:
+; Preserves de and hl.
+	push de
+	push hl
+	ld bc, -WILDS_ROW_STRIDE - 1
+	add hl, bc
+	ld bc, WILDS_ROW_STRIDE - 2
+	ld e, 3
+.check_loop
+rept 3
+	ld a, [hli]
+	and 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_BIOME_F | 1 << UNDERGROUND_POOL_F | 1 << UNDERGROUND_GRASS_F
+	cp 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_BIOME_F
+	jr nz, .remove
+endr
+	dec hl
+	add hl, bc
+	dec e
+	jr nz, .check_loop
+	pop hl
+	pop de
+	ret
+
+.remove
+	pop hl
+	pop de
+	res UNDERGROUND_LIGHT_F, [hl]
+	ret
+
 UndergroundPlaceBlocks:
 ; Turn the corners into blocks.
 ; any cell that's far away
@@ -2254,7 +2415,7 @@ UndergroundPlaceBlocks:
 	or e
 	ld h, a
 	bit UNDERGROUND_BIOME_F, d
-	jr z, .rock
+	jp z, .rock
 	bit UNDERGROUND_POOL_F, h
 	jr z, .no_pool
 	call .ShiftThree
@@ -2274,6 +2435,8 @@ UndergroundPlaceBlocks:
 	ret
 
 .no_grass
+	bit UNDERGROUND_LIGHT_F, h
+	jr nz, .light
 	push hl
 	call .GetHash
 	ld b, a
@@ -2306,6 +2469,34 @@ UndergroundPlaceBlocks:
 .floor
 	ld a, UNDERGROUND_BIOME_BLOCKS + DUNGEON_FLOOR
 	ret
+
+.light
+	swap b
+	swap c
+	swap d
+	swap e
+	assert UNDERGROUND_LIGHT_F == 6
+	srl b
+	srl b
+	srl c
+	srl c
+	srl d
+	srl d
+	srl e
+	srl e
+	call .GetMask
+	add UNDERGROUND_LIGHT_BLOCKS
+	cp UNDERGROUND_LIGHT_BLOCKS + %1111
+	ret nz
+	call .GetHash
+	cp UNDERGROUND_LIT_SPECIAL_HASH
+	ld c, UNDERGROUND_LIT_SPECIAL
+	jr c, .got_rock
+	cp UNDERGROUND_LIT_DETAIL_HASH
+	ld c, UNDERGROUND_LIT_DETAIL
+	jr c, .got_rock
+	ld c, UNDERGROUND_LIGHT_BLOCKS + %1111
+	jr .got_rock
 
 .got_scatter
 	bit UNDERGROUND_PATH_F, d
@@ -2475,7 +2666,72 @@ UndergroundPlaceFeature:
 	; fallthrough
 
 UndergroundPlaceBlock:
-; Put block b below corner d, e into wOverworldMapBlocks, if that's in it.
+; Put block b below corner d, e into wOverworldMapBlocks, if that's in it, and keep it in the shade.
+	push bc
+	push de
+	ld hl, .Neighbors
+.neighbor_loop
+	ld a, [hli]
+	and a
+	jr z, .got_neighbors
+	ld b, a
+	pop de
+	push de
+	ld a, d
+	add [hl]
+	inc hl
+	ld d, a
+	ld a, e
+	add [hl]
+	inc hl
+	ld e, a
+	push hl
+	call .RemoveLight
+	pop hl
+	jr .neighbor_loop
+
+.got_neighbors
+	pop de
+	pop bc
+	call .GetPointer
+	ret nc
+	ld [hl], b
+	ret
+
+.Neighbors:
+; corners that they share with the block, x, y
+	db %1000, -1, -1
+	db %1100,  0, -1
+	db %0100,  1, -1
+	db %1010, -1,  0
+	db %0101,  1,  0
+	db %0010, -1,  1
+	db %0011,  0,  1
+	db %0001,  1,  1
+	db 0
+
+.RemoveLight:
+; Turn off the light at corners b of the block below corner d, e.
+	call .GetPointer
+	ret nc
+	ld a, [hl]
+	sub UNDERGROUND_LIGHT_BLOCKS
+	ret c
+	cp %1111
+	jr c, .got_mask
+	ld a, %1111 ; UNDERGROUND_LIT_*
+.got_mask
+	ld c, a
+	ld a, b
+	cpl
+	and c
+	add UNDERGROUND_LIGHT_BLOCKS
+	ld [hl], a
+	ret
+
+.GetPointer:
+; Return carry if there is a block below corner d, e in wOverworldMapBlocks, and point hl to it.
+; Preserves b.
 	dec d
 	ld a, d
 	cp WILDS_BUFFER_SIZE
@@ -2492,7 +2748,7 @@ UndergroundPlaceBlock:
 	ld b, 0
 	add hl, bc
 	pop bc
-	ld [hl], b
+	scf
 	ret
 
 UndergroundFeatures:
@@ -2916,6 +3172,11 @@ WildCheckPlayerStuck::
 	ret z
 	cp COLL_CAVE_74
 	ret z
+; the edges of a plateau in the sky
+	and -8
+	cp COLL_RIGHT_WALL
+	ret z
+	ld a, b
 	farcall WildClearPlayerSpot
 	ret
 
@@ -2942,6 +3203,9 @@ WildCheckPlayerStuck::
 	dba TilesetWildsSkyColl
 	dba TilesetWildsPavilionColl
 	dba TilesetWildsGrottoColl
+	dba TilesetWildsSkyJungleColl
+	dba TilesetWildsSkyMagnetColl
+	dba TilesetWildsSkyFogColl
 	dba TilesetWildsUgRockColl
 	dba TilesetWildsUgIceColl
 	dba TilesetWildsUgLavaColl
