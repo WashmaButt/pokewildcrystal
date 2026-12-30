@@ -561,6 +561,23 @@ WildsSkyShores:
 	shore_frames vTiles2 tile $4d, WildsSkyShoreTiles, 7, NUM_WILDS_SKY_SHORE_TILES
 	assert @ - WildsSkyShores == NUM_WILDS_SKY_SHORE_TILES * WILDS_SKY_SHORE_LENGTH
 
+; The shores of the other islands: the water is above, at the left, on both sides, and only at the
+; corner. The blocks flip these for the other directions.
+WildsSkyJungleShores:
+	shore_frames vTiles2 tile $13, WildsSkyJungleShoreTiles, 0, NUM_WILDS_NEW_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $19, WildsSkyJungleShoreTiles, 1, NUM_WILDS_NEW_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1a, WildsSkyJungleShoreTiles, 2, NUM_WILDS_NEW_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1b, WildsSkyJungleShoreTiles, 3, NUM_WILDS_NEW_SKY_SHORE_TILES
+WildsSkyMagnetShores:
+	shore_frames vTiles2 tile $13, WildsSkyMagnetShoreTiles, 0, NUM_WILDS_NEW_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $19, WildsSkyMagnetShoreTiles, 1, NUM_WILDS_NEW_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1a, WildsSkyMagnetShoreTiles, 2, NUM_WILDS_NEW_SKY_SHORE_TILES
+	shore_frames vTiles2 tile $1b, WildsSkyMagnetShoreTiles, 3, NUM_WILDS_NEW_SKY_SHORE_TILES
+	assert @ - WildsSkyJungleShores == 2 * NUM_WILDS_NEW_SKY_SHORE_TILES * WILDS_SKY_SHORE_LENGTH
+
+WildsSkyJungleShoreTiles: INCBIN "gfx/tilesets/wilds/sky_jungle_shore.2bpp"
+WildsSkyMagnetShoreTiles: INCBIN "gfx/tilesets/wilds/sky_magnet_shore.2bpp"
+
 WildsSkyShoreTiles:
 	INCBIN "gfx/tilesets/wilds/sky_shore.2bpp"
 

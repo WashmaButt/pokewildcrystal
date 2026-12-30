@@ -11,6 +11,7 @@ DEF NUM_WILDS_SHALLOWS_TILES EQU 11
 DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
 DEF NUM_WILDS_SWAMP_TILES EQU 4 ; and as many for the shores of its mud
 DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
+DEF NUM_WILDS_NEW_SKY_SHORE_TILES EQU 4 ; of the jungle and magnetic islands
 DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
 
 DEF NUM_WILDS_ANIM_FRAMES EQU 20
@@ -162,8 +163,8 @@ TilesetWildsSkyJungleAnim:
 	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames2
 	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames3
 	tileframe AnimateWildsSkyWaterTile, WildsSkyJungleWaterFrames4
-rept 4
-	tileframe WaitTileAnimation
+for n, NUM_WILDS_NEW_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyJungleShores + n * WILDS_SKY_SHORE_LENGTH
 endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
 rept 5
@@ -182,8 +183,8 @@ TilesetWildsSkyMagnetAnim:
 	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames2
 	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames3
 	tileframe AnimateWildsSkyWaterTile, WildsSkyMagnetWaterFrames4
-rept 4
-	tileframe WaitTileAnimation
+for n, NUM_WILDS_NEW_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
 endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
 rept 5
