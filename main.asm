@@ -647,6 +647,11 @@ INCLUDE "engine/overworld/wildborders.asm"
 INCLUDE "engine/tilesets/wilds_mixes.asm"
 
 
+SECTION "Wild Next Area Tiles", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildnextload.asm"
+
+
 SECTION "Wilds More Skins", ROMX
 
 WildMoreSkins:

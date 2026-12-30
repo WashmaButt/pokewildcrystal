@@ -493,7 +493,7 @@ WildMarkPickedTree:
 	ld [hl], e
 	ret
 
-WildRemovePickedBerries:
+WildRemovePickedBerries::
 ; Replace the remembered trees in wOverworldMapBlocks, and everything that was harvested.
 	farcall WildRemoveHarvested
 	ld hl, wWildBerryPicks

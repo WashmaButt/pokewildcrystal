@@ -241,6 +241,11 @@ wWildEffectObject:: dw ; object struct
 wWildEffectEnd::
 
 NEXTU
+	ds $80
+	assert @ >= wWildParticlesEnd && @ >= wWildEffectEnd
+wWildLoadStack:: ; for WildLoadNextArea, as it needs wWildMixSlots. It goes up to wWildLoadStackBottom.
+
+NEXTU
 ; mobile data
 wMobileWRAM::
 wMobileErrorCodeBuffer:: ds 3
@@ -320,6 +325,7 @@ wc3fb:: ds 1
 wc3fc:: ds 1
 	ds 3
 wMobileWRAMEnd::
+wWildLoadStackBottom::
 
 
 SECTION "Sprites", WRAM0
@@ -1116,7 +1122,13 @@ ENDU
 ; the next area, while it's being prepared (see engine/overworld/wildnextarea.asm)
 wWildNextPlace:: ds 5 ; wWildOriginX, wWildOriginY, wWildPage, wMapNumber, wMapTileset
 wWildNextVariables:: ds wUnusedMapBufferEnd - wUnusedMapBuffer
+UNION
 wWildNextUndergroundVariables:: ds wUndergroundVariablesEnd - wUndergroundVariables
+NEXTU
+; only for the surface (see engine/overworld/wildnextload.asm)
+wWildNextColors:: db ; for wWildVolcanoColors
+wWildNextExtraPalettes:: ds 8
+ENDU
 UNION
 wWildNextStack:: ds 192
 NEXTU
@@ -1133,10 +1145,14 @@ wWildMixMissing:: db
 wWildMixBest:: dw
 wWildMixBestPalette:: db
 wWildMixTile:: dw
-wWildMixKeepScreen:: db ; whether the slots of the gradients on the screen aren't free yet
+wWildMixKeepScreen:: db ; whether the slots of the gradients on the screen aren't free yet; WILD_KEEP_EDGE if some are
 wWildNumLateSlots:: db
 wWildLateSlots:: ds NUM_WILDS_LATE_SLOTS ; what's on the screen there may only change in WildShowChanges
 	ds 192 - (@ - wWildMixSlots)
+NEXTU
+	ds 160
+wWildLoadRowPointer:: dw ; where the row comes from
+wWildLoadRow:: ds WILDS_BUFFER_SIZE ; its place matters (see WildChooseBlockSkins)
 ENDU
 wWildNextStackBottom::
 wWildSkinBuffer:: ds WILDS_SKIN_SIZE ; a skin from another bank (see WildGetSkinAddress)
@@ -4399,9 +4415,26 @@ w6_d000:: ds $1000
 ENDU
 
 
-SECTION "Stack RAM", WRAMX
+SECTION UNION "Stack RAM", WRAMX
 
 wWindowStack:: ds $1000 - 1
 wWindowStackBottom:: ds 1
+
+
+SECTION UNION "Stack RAM", WRAMX
+
+; Menus cancel the next area, so it can use this (see engine/overworld/wildnextload.asm).
+wWildSavedSlotTiles:: ds 2 * $100 ; wWildSlotTiles for the area where the player is
+wWildSlotFlags:: ds $100 ; WILD_SLOT_*_F
+wWildLoadBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; what goes to wOverworldMapBlocks...
+wWildLoadHashes:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; ...and to wWildBlockSkins
+wWildSavedNextBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; a copy of wWildNextBlocks
+UNION
+wWildSavedMapBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; and one of wOverworldMapBlocks
+NEXTU
+wWildEdgeSkins:: ds NUM_WILDS_LOADED_SKINS ; whether a skin has the slots with WILD_SLOT_EDGE_F
+	ds $a00 - (@ - wWildSavedSlotTiles)
+wWildSavedTileSlots:: ds NUM_WILDS_TILES ; at the same place as wWildTileSlots in its bank
+ENDU
 
 ENDSECTION

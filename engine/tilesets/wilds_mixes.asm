@@ -15,6 +15,7 @@
 	assert wWildMixKeyAttributes == wWildMixKeyTiles + $100
 
 DEF NUM_WILDS_MIX_TIERS EQU 3
+DEF WILD_KEEP_EDGE EQU 2 ; in wWildMixKeepScreen, for the next area: only the slots with WILD_SLOT_EDGE_F
 
 INCLUDE "data/tilesets/wilds_mixes.asm"
 
@@ -121,9 +122,8 @@ WildChooseMixPalettes::
 	ld h, HIGH(wWildSkinMarks)
 	ld l, c
 	ld a, [hl]
-	and a
-	jr z, .next_skin
-	bit WILD_SKIN_MIXED_F, a
+	and 1 << WILD_SKIN_USED_F | 1 << WILD_SKIN_MIXED_F
+	cp 1 << WILD_SKIN_USED_F
 	jr nz, .next_skin
 	ld a, BANK(wWildSkinList)
 	ldh [rWBK], a
@@ -747,6 +747,9 @@ WildKeepScreenSlots:
 	ld a, [wWildMixKeepScreen]
 	and a
 	ret z
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr nz, .keep_area
 	ld a, BANK(wWildSlotMarks)
 	ldh [rWBK], a
 ; First set the highest bit of the marks for all tile IDs.
@@ -815,6 +818,40 @@ endr
 	ld [hl], WILD_SLOT_SHOWN
 	ret
 
+.keep_area
+; This is for the next area, so everything here has to stay for now.
+	ld a, [wWildMixKeepScreen]
+	cp WILD_KEEP_EDGE
+	ld b, 1 << WILD_SLOT_EDGE_F
+	jr z, .got_flag
+	ld b, 1 << WILD_SLOT_NEEDED_F
+.got_flag
+	ld hl, wWildSlotFlags
+	assert LOW(wWildSlotFlags) == 0 && LOW(wWildSlotMarks) == 0
+	ld d, HIGH(wWildSlotMarks)
+.area_loop
+	ld a, BANK(wWildSlotFlags)
+	ldh [rWBK], a
+.area_next
+	inc l
+	jr z, .area_done
+	ld a, [hl]
+	and b
+	jr z, .area_next
+	ld e, l
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld a, [de]
+	and a
+	jr nz, .area_loop
+	ld a, WILD_SLOT_SHOWN
+	ld [de], a
+	jr .area_loop
+.area_done
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ret
+
 WildStopKeepingScreen::
 ; There isn't enough room without the slots that have WILD_SLOT_SHOWN. Make them free, but put them in
 ; wWildLateSlots. Return carry if that has been done already. Preserves bc.
@@ -822,11 +859,14 @@ WildStopKeepingScreen::
 	and a
 	scf
 	ret z
-	xor a
-	ld [wWildMixKeepScreen], a
 	ldh a, [rWBK]
 	push af
 	push bc
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr nz, .release_area
+	xor a
+	ld [wWildMixKeepScreen], a
 	ld a, BANK(wWildSlotMarks)
 	ldh [rWBK], a
 	ld a, [wWildNumLateSlots]
@@ -856,11 +896,51 @@ WildStopKeepingScreen::
 	jr nz, .loop
 	ld a, c
 	ld [wWildNumLateSlots], a
+.released
 	pop bc
 	pop af
 	ldh [rWBK], a
 	and a
 	ret
+
+.release_area
+; This is for the next area. What gets one of these slots goes there when the player enters it. There's little
+; time then, so first only take those that won't be on the screen.
+	ld a, [wWildMixKeepScreen]
+	cp WILD_KEEP_EDGE
+	ld a, 0
+	jr z, .got_step
+	ld a, WILD_KEEP_EDGE
+.got_step
+	ld [wWildMixKeepScreen], a
+	ld b, a
+	ld hl, wWildSlotMarks
+	ld d, HIGH(wWildSlotFlags)
+.release_loop
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+.release_next
+	inc l
+	jr z, .released
+	ld a, [hl]
+	cp WILD_SLOT_SHOWN
+	jr nz, .release_next
+	ld e, l
+	ld a, BANK(wWildSlotFlags)
+	ldh [rWBK], a
+	ld a, [de]
+	bit WILD_SLOT_EDGE_F, a
+	jr z, .release
+	inc b
+	dec b
+	jr nz, .release_loop
+.release
+	set WILD_SLOT_LATE_F, a
+	ld [de], a
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld [hl], 0
+	jr .release_loop
 
 WildDrawLateTiles::
 ; Draw the tiles for wWildLateSlots, and where they go in VRAM, to wWildLateTiles and wWildLateAddresses.
@@ -1134,6 +1214,13 @@ WildDrawMixes::
 	and a
 	jr nz, .granted
 	farcall WildAssignSlotFar
+	jr nc, .granted
+	call WildStopKeepingScreen
+	jr c, .granted
+	ld a, 1
+	ld [wWildNextLowSlot], a
+	inc c
+	jr .grant_loop
 .granted
 	inc c
 	dec c

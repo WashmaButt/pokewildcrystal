@@ -99,13 +99,59 @@ WildLeaveNextArea:
 	ret
 
 WildRestartNextArea::
-; Something else needs wWildGenRows. That's no problem if the area is done.
+; Something else needs wWildGenRows. That's no problem if the area's blocks are done. Only changes a.
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_LOADING_F, a
+	ret nz
 	ld a, [wWildNextState]
 	cp WILD_NEXT_PAUSED
 	ret nz
-	; fallthrough
+	xor a ; WILD_NEXT_NONE
+	ld [wWildNextState], a
+	ret
 
 WildCancelNextArea::
 	xor a ; WILD_NEXT_NONE
 	ld [wWildNextState], a
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr z, .done
+	farcall WildForgetLoadedArea
+.done
+	ld a, [wWildNextDirection]
+	and WILD_NEXT_DIRECTION_MASK
+	ld [wWildNextDirection], a
 	ret
+
+WildStartAtomic::
+; From here to WildEndAtomic, the overworld has to wait for the generator.
+	ld a, [wWildNextState]
+	cp WILD_NEXT_WORKING
+	ret nz
+	ld a, WILD_NEXT_ATOMIC
+	ld [wWildNextState], a
+	ret
+
+WildEndAtomic::
+	ld a, [wWildNextState]
+	cp WILD_NEXT_ATOMIC
+	ret nz
+	ld a, WILD_NEXT_WORKING
+	ld [wWildNextState], a
+	ld a, [wOverworldDelay]
+	and a
+	ret nz
+	; fallthrough
+
+WildYield::
+; Let the overworld go on, and continue here in its next idle time.
+	ld a, [wWildNextState]
+	cp WILD_NEXT_WORKING
+	ret nz
+; as if VBlank had interrupted it
+	di
+	push af
+	push bc
+	push de
+	push hl
+	jp WildPauseNextArea

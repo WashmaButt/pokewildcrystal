@@ -8,7 +8,7 @@
 ;
 ; Scripts, and so also menus and battles, cancel everything (see ScriptEvents).
 
-DEF WILD_NEXT_DISTANCE EQU 14 ; steps from the edge of the area
+DEF WILD_NEXT_DISTANCE EQU 20 ; steps from the edge of the area
 DEF WILD_NEXT_AHEAD    EQU 4  ; the edge in front of the player counts as this much closer
 DEF WILD_NEXT_BEHIND   EQU 6  ; the one behind them as this much farther
 DEF WILD_NEXT_CHOSEN   EQU 2  ; and the last choice as this much closer
@@ -73,6 +73,7 @@ WildPlanNextArea::
 	and a
 	jr z, .not_chosen
 	ld a, [wWildNextDirection]
+	and WILD_NEXT_DIRECTION_MASK
 	cp b
 	jr nz, .not_chosen
 	dec e
@@ -99,9 +100,14 @@ WildPlanNextArea::
 	and a
 	jr z, .start
 	ld a, [hl]
+	and WILD_NEXT_DIRECTION_MASK
 	cp c
 	ret z
 .start
+	push bc
+	call WildCancelNextArea
+	pop bc
+	ld hl, wWildNextDirection
 	ld [hl], c
 
 ; Where it is
@@ -203,6 +209,7 @@ WildMakeNextArea:
 	and a
 	jr nz, .underground
 	farcall WildPrepareSurface
+	farcall WildLoadNextArea
 	ret
 
 .underground
@@ -260,6 +267,7 @@ WildSwapNextArea::
 	ld hl, wMapTileset
 	ld c, 1
 	call WildSwapBytes
+	call WildSwapNextPalettes
 	; fallthrough
 
 WildSwapNextVariables::
@@ -274,7 +282,28 @@ WildSwapNextVariables::
 	ld hl, wUndergroundVariables
 	assert wWildNextVariables + (wUnusedMapBufferEnd - wUnusedMapBuffer) == wWildNextUndergroundVariables
 	ld c, wUndergroundVariablesEnd - wUndergroundVariables
-	; fallthrough
+	jr WildSwapBytes
+
+WildSwapNextPalettes::
+; Once both areas share the tables, what the palettes are for is different, too.
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	ret z
+	ld hl, wWildVolcanoColors
+	ld de, wWildNextColors
+	ld c, 1
+	call WildSwapBytes
+	assert wWildNextColors + 1 == wWildNextExtraPalettes
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildExtraPalettes)
+	ldh [rWBK], a
+	ld hl, wWildExtraPalettes
+	ld c, 8
+	call WildSwapBytes
+	pop af
+	ldh [rWBK], a
+	ret
 
 WildSwapBytes:
 ; Exchange c bytes of hl and de. Return their ends.

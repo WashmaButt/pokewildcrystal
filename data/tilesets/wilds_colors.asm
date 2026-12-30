@@ -1,14 +1,16 @@
 ; Which blocks need which palettes (see engine/tilesets/wilds_colors.asm)
 
 ; what WildCheckColors has to know about a block
+IF !DEF(WILD_COLORS_VOLCANO_F)
 	const_def
 	const WILD_COLORS_VOLCANO_F ; 0
 	const WILD_COLORS_GRAY_F    ; 1: it needs the usual PAL_BG_GRAY
 	const WILD_COLORS_RED_F     ; 2: it needs the usual PAL_BG_RED; flowers don't count
 	const WILD_COLORS_SWAMP_F   ; 3
+ENDC
 
 	assert LOW(@) == 0
-WildBlockColors:
+{WILDS_PREFIX}BlockColors:
 	table_width 1
 	db 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 2, 4, 1, 2, 2 ; $00
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ; $10

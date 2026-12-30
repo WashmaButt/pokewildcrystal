@@ -29,7 +29,7 @@ ENDR
 
 INCLUDE "data/tilesets/wilds_variants.asm"
 
-DEF WILDS_MORE_SKINS EQU WILDS_BUILD_SKINS
+DEF WILDS_MORE_SKINS EQU WILDS_LAVA_SHORE_SKINS
 
 WildGetMudMask:
 ; Return the mask of the corners with mud of the loaded skin at index a, which belongs to the ground or a
@@ -210,6 +210,9 @@ WildChooseSkins:
 
 	ld hl, wOverworldMapBlocks
 	ld bc, wWildBlockSkins
+WildChooseBlockSkins:
+; Replace the hashes at bc with the skins of the blocks at hl, up to the end of wOverworldMapBlocks or of
+; wWildLoadRow. This jumps to WildChooseNextSkins.row_done after the latter.
 .loop
 	ld e, [hl]
 	ld a, [bc]
@@ -279,8 +282,12 @@ WildChooseSkins:
 	jp nz, .loop
 	ld a, h
 	cp HIGH(wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
+	jr z, .blocks_done
+	cp HIGH(wWildLoadRow)
 	jp nz, .loop
-	jr .blocks_done
+	jp WildChooseNextSkins.row_done
+	assert LOW(wWildLoadRow + WILDS_BUFFER_SIZE) == LOW(wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
+	assert HIGH(wWildLoadRow) != HIGH(wOverworldMapBlocks) && HIGH(wWildLoadRow) != HIGH(wOverworldMapBlocks) + 1
 
 .new_skin
 	call WildUseSkin
@@ -523,6 +530,65 @@ WildGetSimilarBlock:
 	db WILDS_BIOME_BLOCKS + BIOME_SAVANNA * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 	db WILDS_BIOME_BLOCKS + BIOME_SWAMP * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
 	db WILDS_BIOME_BLOCKS + BIOME_GRAVEYARD * NUM_WILDS_BIOME_BLOCKS + WILDS_TREES
+
+WildChooseNextSkins::
+; Like WildChooseSkins, for wWildLoadBlocks and wWildLoadHashes. The skins that this area doesn't share with
+; the one where the player is get other places.
+	xor a
+	ld [wWildSkinsRemoved], a
+	inc a
+	ld [wWildNextSkin], a
+	call WildReserveMixes
+	ret c
+	ld hl, wWildLoadBlocks
+.row_loop
+	ld a, BANK(wWildLoadBlocks)
+	ldh [rWBK], a
+; WildChooseBlockSkins can return, so this isn't on the stack.
+	ld a, l
+	ld [wWildLoadRowPointer], a
+	ld a, h
+	ld [wWildLoadRowPointer + 1], a
+	ld de, wWildLoadRow
+	ld bc, WILDS_BUFFER_SIZE
+	call CopyBytes
+	ld bc, wWildLoadHashes - wWildLoadBlocks - WILDS_BUFFER_SIZE
+	add hl, bc
+	ld de, wWildMixSlots
+	ld bc, WILDS_BUFFER_SIZE
+	call CopyBytes
+	ld a, BANK(wWildSkinMarks)
+	ldh [rWBK], a
+	ld hl, wWildLoadRow
+	ld bc, wWildMixSlots
+	jp WildChooseBlockSkins
+.row_done
+	ld hl, wWildLoadRowPointer
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	push hl
+	ld bc, wWildLoadHashes - wWildLoadBlocks
+	add hl, bc
+	ld d, h
+	ld e, l
+	ld a, BANK(wWildLoadHashes)
+	ldh [rWBK], a
+	ld hl, wWildMixSlots
+	ld bc, WILDS_BUFFER_SIZE
+	call CopyBytes
+	pop hl
+	ld bc, WILDS_BUFFER_SIZE
+	add hl, bc
+	ld a, l
+	cp LOW(wWildLoadHashes)
+	jr nz, .row_loop
+	ld a, h
+	cp HIGH(wWildLoadHashes)
+	jr nz, .row_loop
+	ld a, BANK(wWildSkinMarks)
+	ldh [rWBK], a
+	jp WildChooseBlockSkins.blocks_done
 
 WildUseSkin:
 ; Mark the skin whose entry in wWildSkinIndexes is de, and load it if it isn't.
@@ -833,15 +899,14 @@ WildKeepSlots:
 .skin_loop
 	ld b, HIGH(wWildSkinMarks)
 	ld a, [bc]
-	and a
-	jp z, .next_skin
-	bit WILD_SKIN_MIXED_F, a
+	and 1 << WILD_SKIN_USED_F | 1 << WILD_SKIN_MIXED_F
+	cp 1 << WILD_SKIN_USED_F
 	jp nz, .next_skin
 	push bc
 	call WildGetSkinAddress
 	ld a, BANK(wWildTileSlots)
 	ldh [rWBK], a
-	ld bc, wWildTileBuffer
+	ld bc, wWildMixSlots
 .tile_loop
 rept WILDS_SKIN_SIZE / 2 / 4
 	ld a, [hli]
@@ -860,11 +925,12 @@ rept WILDS_SKIN_SIZE / 2 / 4
 	inc c
 endr
 	ld a, c
-	cp LOW(wWildTileBuffer + WILDS_SKIN_SIZE / 2)
+	cp LOW(wWildMixSlots + WILDS_SKIN_SIZE / 2)
 	jr nz, .tile_loop
 	ld a, BANK(wWildSlotMarks)
 	ldh [rWBK], a
-	ld de, wWildTileBuffer
+	ld de, wWildMixSlots
+	assert HIGH(wWildMixSlots) == HIGH(wWildMixSlots + WILDS_SKIN_SIZE / 2)
 	ld h, HIGH(wWildSlotMarks)
 	assert LOW(wWildSlotMarks) == 0
 	ld b, 1
@@ -1036,6 +1102,12 @@ endr
 	and a
 	ret
 
+WildKeepSlotsFar::
+	jp WildKeepSlots
+
+WildAssignSlotsFar::
+	jp WildAssignSlots
+
 WildAssignSlotFar::
 	jp WildAssignSlot
 
@@ -1130,9 +1202,25 @@ WildCopyQueuedTiles:
 	ld a, [de]
 	ld e, a
 	call WildIsLateSlot
-	jp c, .next
+	jr c, .next
+	call WildCopySlotTile
+.next
+	pop de
+	pop bc
+	inc e
+	dec c
+	jr nz, .loop
+	wait_for_tile
+	pop af
+	ldh [rWBK], a
+	pop af
+	ldh [rVBK], a
+	ret
+
+WildCopySlotTile:
+; Start to copy the tile of slot e to VRAM.
 	call WildFindSlotTile
-	jp z, .next ; nothing there
+	ret z ; nothing there
 
 ; Find the slot's place in VRAM.
 	ld a, e
@@ -1175,7 +1263,7 @@ WildCopyQueuedTiles:
 	ldh [rVDMA_SRC_LOW], a
 	xor a ; right now
 	ldh [rVDMA_LEN], a
-	jr .next
+	ret
 
 .lcd_on
 ; An interrupt could change the ROM bank before the copy starts, so it's from WRAM0.
@@ -1194,18 +1282,54 @@ endr
 	ldh [rVDMA_SRC_LOW], a
 	ld a, VDMA_LEN_MODE_HBLANK
 	ldh [rVDMA_LEN], a
+	ret
 
-.next
+WildCopyNextTiles::
+; Like WildCopyQueuedTiles, but for the next area: leave those in the queue that have to wait for it.
+	ld a, [wWildSlotQueueLength]
+	and a
+	ret z
+	ld c, a
+	ld hl, wWildSlotQueue
+	ld d, h
+	ld e, l
+.loop
+	ld a, BANK(wWildSlotQueue)
+	ldh [rWBK], a
+	ld a, [hli]
+	push hl
+	ld l, a
+	ld h, HIGH(wWildSlotFlags)
+	assert LOW(wWildSlotFlags) == 0
+	ld a, BANK(wWildSlotFlags)
+	ldh [rWBK], a
+	bit WILD_SLOT_LATE_F, [hl]
+	jr z, .now
+	ld a, BANK(wWildSlotQueue)
+	ldh [rWBK], a
+	ld a, l
+	ld [de], a
+	inc e
+	jr .next
+.now
+	push bc
+	push de
+	ld e, l
+	call WildStartAtomic
+	call WildCopySlotTile
+	wait_for_tile
+	xor a
+	ldh [rVBK], a
+	call WildEndAtomic
 	pop de
 	pop bc
-	inc e
+.next
+	pop hl
 	dec c
-	jp nz, .loop
-	wait_for_tile
-	pop af
-	ldh [rWBK], a
-	pop af
-	ldh [rVBK], a
+	jr nz, .loop
+	ld a, e
+	assert LOW(wWildSlotQueue) == 0
+	ld [wWildSlotQueueLength], a
 	ret
 
 WildFindSlotTile:

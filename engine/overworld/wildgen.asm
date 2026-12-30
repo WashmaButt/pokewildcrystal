@@ -274,6 +274,16 @@ WildGenerateMap::
 .got_origin
 	farcall WildMarkExplored
 	call WildSetWeatherFront
+	ld a, [wWildNextState]
+	cp WILD_NEXT_TAKEN
+	jr nz, .not_loaded
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_LOADED_F, a
+	jr z, .not_loaded
+	farcall WildTakeLoadedArea
+	ret
+
+.not_loaded
 	call WildGenerateSurface
 	ld a, [wWildSky]
 	and a
@@ -1636,7 +1646,7 @@ WildPlaceBlocks:
 	assert WILDS_GROUND == 0
 	inc b
 	dec b
-	ret nz
+	jr nz, .no_ground
 	push hl
 	push de
 	ld a, l
@@ -1648,6 +1658,12 @@ WildPlaceBlocks:
 	pop hl
 	ld a, c
 	xor WILDS_LIGHT_HASH | %1111
+	ld [wWildGenHash], a
+	ret
+.no_ground
+; If the player clears it, the ground shouldn't have one of these.
+	ld a, [wWildGenHash]
+	and WILDS_LIGHT_HASH - 1
 	ld [wWildGenHash], a
 	ret
 

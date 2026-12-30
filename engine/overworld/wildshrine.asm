@@ -89,8 +89,8 @@ WildPlaceShrine::
 	pop af
 	ret
 
-.Choose:
-; Return carry if the shrine is in the current area from now on.
+.IsNewArea:
+; Return carry if WildPlaceShrine would look for a spot. d = the area, unless it's too close to the camp.
 	ld a, [wWildOriginX]
 	add WILDS_CAMP_X
 	ld d, a
@@ -117,6 +117,13 @@ WildPlaceShrine::
 	cp [hl]
 	ret z ; without carry
 .new_area
+	scf
+	ret
+
+.Choose:
+; Return carry if the shrine is in the current area from now on.
+	call .IsNewArea
+	ret nc
 	push de
 	call .FindSpot
 	pop de
@@ -269,11 +276,59 @@ WildPlaceShrine::
 	db WILDS_LARGE_TREE_BLOCKS + 1, 2, TRUE ; of both
 	db -1 ; end
 
+WildCheckNextShrine::
+; Return carry if the shrine is in the area that's being prepared, or if it may be there when the player gets
+; there.
+	ld a, 1
+	ldh [rWBK], a
+	ld hl, wWildShrineX
+	ld a, [hli]
+	or [hl]
+	jr z, .not_chosen
+	ld a, [wWildOriginX]
+	sub MAP_CONNECTION_PADDING_WIDTH + 1
+	ld b, a
+	ld a, [wWildShrineX]
+	ld d, a
+	sub b
+	cp WILDS_BUFFER_SIZE + 2
+	ret nc
+	ld a, [wWildOriginY]
+	sub MAP_CONNECTION_PADDING_WIDTH + 1
+	ld b, a
+	ld a, [wWildShrineY]
+	ld e, a
+	sub b
+	cp WILDS_BUFFER_SIZE + 2
+	ret nc
+	ld a, [wWildShrinePage]
+	call WildIsBlockNear
+	scf
+	ret z
+	and a
+	ret
+
+.not_chosen
+	call WildPlaceShrine.IsNewArea
+	ret nc
+	ld a, BANK(wWildLoadBlocks)
+	ldh [rWBK], a
+	call WildPlaceShrine.FindSpot
+	ld a, 1
+	ldh [rWBK], a
+	ret
+
 WildGetShrineBlock:
 ; Point hl to the block at b, c of the buffer.
 	push bc
-	ld a, c
 	ld hl, wOverworldMapBlocks
+	ldh a, [rWBK]
+	and %111
+	cp BANK(wWildLoadBlocks)
+	jr nz, .got_area
+	ld hl, wWildLoadBlocks
+.got_area
+	ld a, c
 	ld bc, WILDS_BUFFER_SIZE
 	call AddNTimes
 	pop bc

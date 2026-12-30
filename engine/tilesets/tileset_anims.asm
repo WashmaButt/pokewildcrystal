@@ -344,7 +344,7 @@ AnimateWildsShallowsTile:
 	ld a, [hli]
 	ld d, a
 	call GetWildsShoreFrame
-	ld a, BANK(wWildTileSlots)
+	call GetWildsTileSlotsBank
 	ldh [rWBK], a ; AnimateTileset restores this and the VRAM bank
 	ld a, [de]
 	and a
@@ -424,7 +424,7 @@ AnimateWildsSwampTile:
 	jr nc, .no_carry
 	inc h
 .no_carry
-	ld a, BANK(wWildTileSlots)
+	call GetWildsTileSlotsBank
 	ldh [rWBK], a
 	ld a, [de]
 	and a
@@ -461,7 +461,7 @@ AnimateWildsLavaTile:
 	ld b, h
 	ld c, l
 	ld d, 0
-	ld a, BANK(wWildTileSlots)
+	call GetWildsTileSlotsBank
 	ldh [rWBK], a
 	ld hl, wWildTileSlots + WILDS_LAVA_TILES
 	add hl, de
@@ -526,6 +526,16 @@ endr
 	dw 2 * NUM_UNDERGROUND_LAVA_SHORE_TILES
 	dw 5 * NUM_UNDERGROUND_LAVA_SHORE_TILES
 	dw 4 * NUM_UNDERGROUND_LAVA_SHORE_TILES
+
+GetWildsTileSlotsBank:
+; Return the bank of the slots for what's on the screen in a.
+	assert wWildSavedTileSlots == wWildTileSlots
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	ld a, BANK(wWildTileSlots)
+	ret z
+	ld a, BANK(wWildSavedTileSlots)
+	ret
 
 GetWildsShoreFrame:
 ; Point hl to the current one of the frames at hl. Preserves bc and de.

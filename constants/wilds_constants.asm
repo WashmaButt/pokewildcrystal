@@ -163,6 +163,12 @@ DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
 	const WILD_SKIN_USED_F ; 0
 	const WILD_SKIN_NEW_F  ; 1
 	const WILD_SKIN_MIXED_F ; 2: it's made for this area
+	const WILD_SKIN_SHOWN_F ; 3: while the next area is being loaded, this one still needs it
+; wWildSlotFlags
+	const_def
+	const WILD_SLOT_NEEDED_F ; 0: the area where the player is needs it
+	const WILD_SLOT_LATE_F   ; 1: and the next one has something else there
+	const WILD_SLOT_EDGE_F   ; 2: a gradient where the player will leave the area has it
 ; slots for tiles in VRAM: $00-$5f are the tiles with that ID in bank 0, then there are $00-$7f
 ; in bank 1, and some more after the walking sprites
 DEF WILDS_BANK_1_SLOTS        EQU $60
@@ -737,6 +743,14 @@ DEF MAX_UNDERGROUND_ENTRANCES EQU 8 ; per area
 	const WILD_NEXT_FINISHING ; 3: like that, but without pauses
 	const WILD_NEXT_READY     ; 4
 	const WILD_NEXT_TAKEN     ; 5: the player has just entered it
+	const WILD_NEXT_ATOMIC    ; 6: like WILD_NEXT_WORKING, but it can't be interrupted right now
+
+; wWildNextDirection: the upper bits are for engine/overworld/wildnextload.asm
+DEF WILD_NEXT_DIRECTION_MASK EQU %11
+	const_def 5
+	const WILD_NEXT_LOADING_F ; 5: the blocks are done
+	const WILD_NEXT_LOADED_F  ; 6: everything is done
+	const WILD_NEXT_SHARED_F  ; 7: the loaded tiles and skins are for both areas
 DEF UNDERGROUND_CAVERN_LEVELS EQU 3 ; how much stronger Pokemon are in giant caverns
 
 ; block IDs of all underground tilesets

@@ -132,6 +132,51 @@ WildGetBuildsCheck:
 	ld b, a
 	ret
 
+WildHasNextBuilds::
+; Return carry if there may be any pieces in the area that's being prepared, or next to it. This doesn't check
+; their pages.
+	ld a, 1
+	ldh [rWBK], a
+	ld a, [wWildOriginX]
+	sub MAP_CONNECTION_PADDING_WIDTH + 1
+	ld d, a
+	ld a, [wWildOriginY]
+	sub MAP_CONNECTION_PADDING_WIDTH + 1
+	ld e, a
+	call WildOpenBuilds
+	ld hl, sWildBuilds
+	ld bc, NUM_WILD_BUILDS
+	jr .check
+
+.next
+	inc hl
+	inc hl
+	dec bc
+	ld a, b
+	or c
+	jr z, .none
+.check
+	ld a, [hli]
+	and a
+	jr z, .next
+	ld a, [hl]
+	sub d
+	cp WILDS_BUFFER_SIZE + 2
+	jr nc, .next
+	inc hl
+	ld a, [hld]
+	sub e
+	cp WILDS_BUFFER_SIZE + 2
+	jr nc, .next
+	call CloseSRAM
+	scf
+	ret
+
+.none
+	call CloseSRAM
+	and a
+	ret
+
 WildPrepareBuilds::
 ; Put the pieces of the area and its border in wWildBuildGrid, and clear the ground there. The grid also
 ; has the blocks around those, as fences depend on their neighbors.
