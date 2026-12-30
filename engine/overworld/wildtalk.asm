@@ -55,6 +55,7 @@ WildFollowerTalkScript:
 
 WildHomeTalkScript:
 	scall WildMoodScript
+	farscall WildPenScript
 	callasm WildCheckGift
 	iffalse .NoGift
 	scall WildGiftScript

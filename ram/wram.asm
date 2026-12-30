@@ -351,6 +351,13 @@ wSurroundingTiles:: ds SURROUNDING_WIDTH * SURROUNDING_HEIGHT
 
 SECTION UNION "Miscellaneous", WRAM0
 
+; SELECT menu (see engine/overworld/select_menu.asm)
+wReadyBubble:: ds 4 * 3 tiles
+wReadyIcon:: ds 4 tiles
+
+
+SECTION UNION "Miscellaneous", WRAM0
+
 ; one tile for VRAM DMA (see engine/tilesets/wilds_tiles.asm)
 	align 4, 8
 	ds 8
@@ -902,7 +909,6 @@ SECTION "Wild Light Objects", WRAM0
 
 ; the visible Pokemon and the player (see engine/overworld/wildlight.asm)
 wWildLightObjects:: ds NUM_WILD_LIGHTS * WILD_LIGHT_OBJECT_LENGTH
-wWildLitObjects:: db ; a bit for each if they're in the light
 wWildLightPlace:: dw ; coordinates of the player
 wWildLightAnchor:: dw ; copy of wBGMapAnchor
 wWildLightScreenX:: db ; its column and row
@@ -915,13 +921,33 @@ SECTION "Wild Homes", WRAM0
 wWildHomeSlots:: ds NUM_WILD_MONS - 1 ; their places in sWildHomes, if they're on the map
 wWildHomeIndex:: db ; the one that's being worked with
 wWildHomeCount:: db
+wWildHomeFirst:: db ; the first one of the part of the world that's being worked with
 ; copied from sWildHomes
 wWildHomeX:: db
 wWildHomeY:: db
 wWildHomeFlags:: db
 wWildHomeDay:: db
 
+; the building mode (see engine/overworld/wildbuild.asm)
+wWildBuildPiece:: db ; BUILD_* that the player is placing, or 0
+wWildBuildFlags:: db ; WILD_BUILD_*_F
+
+
+; single bytes, for the gaps between other sections
+
+SECTION "Wild Lit Objects", WRAM0
+
+wWildLitObjects:: db ; a bit for each if they're in the light
+
+
+SECTION "Wild New Beast", WRAM0
+
 wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
+
+
+SECTION "Wild Build Copies", WRAM0
+
+wWildBuildNumCopies:: db ; skins made for pieces
 
 
 SECTION "Unused Map Buffer", WRAM0
@@ -951,6 +977,7 @@ wWildMapPlayerX:: db ; block
 wWildMapPlayerY:: db
 wWildMapPlayerSpriteY:: db
 wWildMapWorldView:: db
+wWildMapPlayerPage:: db
 NEXTU
 ; visible wild Pokemon
 wWildMonNewX:: db
@@ -1002,11 +1029,29 @@ wWildNextSP:: dw ; while it's paused
 wWildNextMainSP:: dw ; while it's working
 
 
+SECTION "Varied Mon Colors", WRAM0
+
+wVariedMonColors:: ds 2 * COLOR_SIZE ; see engine/gfx/vary_colors.asm
+wLastRepel:: db ; the kind of Repel that was used last, or 0
+
+
 SECTION UNION "Overworld Map", WRAM0
 
 ; overworld map blocks
 wOverworldMapBlocks:: ds 1300
 wOverworldMapBlocksEnd::
+
+
+SECTION UNION "Overworld Map", WRAM0
+
+; inside of a house (see engine/overworld/wildhouse.asm)
+	ds (WILDS_HOUSE_WIDTH + 2 * MAP_CONNECTION_PADDING_WIDTH) * (WILDS_HOUSE_HEIGHT + 2 * MAP_CONNECTION_PADDING_WIDTH) ; wOverworldMapBlocks
+wHouseMetatiles:: ds NUM_HOUSE_BLOCKS * METATILE_WIDTH * METATILE_WIDTH
+wHouseCollision:: ds NUM_HOUSE_BLOCKS * 4
+wHouseCells:: ds NUM_HOUSE_BLOCKS * 4 ; ROOM_* of the blocks' cells
+wHouseWarps:: ds MAX_HOUSE_DOORS * 2 * WARP_EVENT_SIZE
+wHouseNumBlocks:: db
+	assert @ <= wOverworldMapBlocksEnd
 
 
 SECTION UNION "Overworld Map", WRAM0
@@ -1039,6 +1084,7 @@ wUndergroundBlob2DistanceY:: db
 wUndergroundBlob2Size:: db
 wUndergroundBlob1Y:: db
 wUndergroundBlob2Y:: db
+wUndergroundPage:: db ; of wWildGenX and wWildGenY, for any WRAM bank
 wUndergroundX:: db
 wUndergroundY:: db
 wUndergroundRow:: dw
@@ -1067,10 +1113,30 @@ wUndergroundPrevious:: db
 wUndergroundVariablesEnd::
 ENDU
 ; the next area, while it's being prepared (see engine/overworld/wildnextarea.asm)
-wWildNextPlace:: ds 4 ; wWildOriginX, wWildOriginY, wMapNumber, wMapTileset
+wWildNextPlace:: ds 5 ; wWildOriginX, wWildOriginY, wWildPage, wMapNumber, wMapTileset
 wWildNextVariables:: ds wUnusedMapBufferEnd - wUnusedMapBuffer
 wWildNextUndergroundVariables:: ds wUndergroundVariablesEnd - wUndergroundVariables
+UNION
 wWildNextStack:: ds 192
+NEXTU
+; for the gradients of the current area (see engine/tilesets/wilds_mixes.asm)
+wWildMixSlots:: ds NUM_WILDS_MIX_SHAPES ; the slot for each shape with the current pair
+wWildMixLooks:: ds NUM_WILDS_AREA_PAIRS * 4 ; for each pair: entry in WildMixTextures, attributes of the two kinds of tiles
+wWildMixPairIDs:: ds NUM_WILDS_AREA_PAIRS
+wWildMixErrors:: ds NUM_WILDS_AREA_PAIRS
+wWildMixOldPalettes:: ds 8
+wWildMixUsedPalettes:: db ; a bit for each
+wWildMixPair:: db
+wWildMixTier:: db
+wWildMixMissing:: db
+wWildMixBest:: dw
+wWildMixBestPalette:: db
+wWildMixTile:: dw
+wWildMixKeepScreen:: db ; whether the slots of the gradients on the screen aren't free yet
+wWildNumLateSlots:: db
+wWildLateSlots:: ds NUM_WILDS_LATE_SLOTS ; what's on the screen there may only change in WildShowChanges
+	ds 192 - (@ - wWildMixSlots)
+ENDU
 wWildNextStackBottom::
 	assert wWildNextStackBottom <= wOverworldMapBlocksEnd
 
@@ -1599,6 +1665,15 @@ wBGMapBufferPointers:: ds 20 * 2
 wBGMapBufferEnd::
 
 NEXTU
+; the map of the underground (see engine/overworld/wildundergroundmap.asm)
+wUndergroundMapNextSprite:: db
+wUndergroundMapPlayerAreaX:: db
+wUndergroundMapPlayerAreaY:: db
+wUndergroundMapQuadrant:: db ; area of the world view's tile; bit 0: right, bit 1: bottom
+wUndergroundMapHasLadders:: db ; does the tile have any?
+wUndergroundMapTile:: ds TILE_SIZE ; for the world view
+
+NEXTU
 ; credits
 wCreditsPos:: dw
 wCreditsTimer:: db
@@ -1841,7 +1916,7 @@ wUnusedPokegearByte:: db
 
 NEXTU
 ; pack
-wPackJumptableIndex:: db
+	ds 1
 wCurPocket:: db
 wPackUsedItem:: db
 
@@ -2040,7 +2115,7 @@ wJoypadDisable::
 ; bit 7: ongoing sgb data transfer
 	db
 
-	ds 1
+wWildSwampPalette:: db ; the plants of swamps have this one while there's text, or 0 if there's none left
 
 wInBattleTowerBattle:: db
 
@@ -2060,7 +2135,7 @@ wOBP1:: db
 
 wBattleAfterAnim:: db
 
-wWildColors:: db ; WILD_VOLCANO_*_F and what follows
+wWildVolcanoColors:: db ; WILD_VOLCANO_*_F
 
 wOptions::
 ; bit 0-2: number of frames to delay when printing text
@@ -2088,7 +2163,8 @@ wGBPrinterBrightness::
 ;   darkest:  $7F
 	db
 wOptions2::
-; bit 1: menu account off/on
+; bit 0: menu account off/on
+; bit 1: fast field moves off/on
 	db
 	ds 2
 wOptionsEnd::
@@ -2180,9 +2256,24 @@ wWildCraftCursor:: db
 wWildCraftScroll:: db
 wWildCraftedItem:: db
 wWildCraftNumber:: db
-; a copy of wNumItems and wItems
-wWildCraftOldItems:: ds 1 + MAX_ITEMS * 2 + 1
-wWildCraftOldItemsEnd::
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
+; SELECT menu
+wReadyMode:: db ; READY_MODE_*
+wReadySlot:: db ; READY_*
+wReadyIconSpecies:: db
+wReadyListCount:: db
+; an item or a Pokemon and its READY_LIST_*, or only a field move
+wReadyList:: ds (PARTY_LENGTH + NUM_SELECTABLE_ITEMS + 1) * 2 + 1
+
+
+SECTION UNION "Miscellaneous WRAM 1", WRAMX
+
+; the items in the current pocket of the bag (see engine/items/bag.asm)
+wBagListCount:: db
+wBagList:: ds MAX_POCKET_ITEMS + 1
 
 
 SECTION UNION "Miscellaneous WRAM 1", WRAMX
@@ -2549,8 +2640,6 @@ wStringBuffer5:: ds STRING_BUFFER_LENGTH
 
 wBattleMenuCursorPosition:: db
 
-	ds 1
-
 wCurBattleMon::
 ; index of the player's mon currently in battle (0-5)
 	db
@@ -2559,19 +2648,9 @@ wCurMoveNum:: db
 
 wLastPocket:: db
 
-wPCItemsCursor::        db
-wPartyMenuCursor::      db
-wItemsPocketCursor::    db
-wKeyItemsPocketCursor:: db
-wBallsPocketCursor::    db
-wTMHMPocketCursor::     db
-
-wPCItemsScrollPosition::        db
-	ds 1
-wItemsPocketScrollPosition::    db
-wKeyItemsPocketScrollPosition:: db
-wBallsPocketScrollPosition::    db
-wTMHMPocketScrollPosition::     db
+wPartyMenuCursor:: db
+wPocketCursors:: ds NUM_POCKETS
+wPocketScrollPositions:: ds NUM_POCKETS
 
 wSwitchMon::
 wSwitchItem::
@@ -2888,15 +2967,6 @@ wTreeMonCoordScore:: db
 wTreeMonOTIDScore::  db
 
 NEXTU
-; restart clock
-wRestartClockCurDivision::   db
-wRestartClockPrevDivision::  db
-wRestartClockUpArrowYCoord:: db
-wRestartClockDay::  db
-wRestartClockHour:: db
-wRestartClockMin::  db
-
-NEXTU
 ; link
 	ds 9
 wLinkBattleRNPreamble:: ds SERIAL_RN_PREAMBLE_LENGTH
@@ -3047,6 +3117,15 @@ wTimeOfDay:: db
 	ds 1
 
 
+SECTION "Wild Popups", WRAMX, BANK[1]
+
+wWildPopUpTimer:: db ; overworld updates left, 0 if there's none on the screen
+wWildPopUpX:: db ; for hWX
+wWildPopUpWidth:: db ; tiles
+wWildPopUpCount:: db ; with the one on the screen
+wWildPopUps:: ds NUM_WILD_POPUPS * 2 ; item, quantity
+
+
 SECTION "Enemy Party", WRAMX
 
 ; This union spans 451 bytes.
@@ -3113,16 +3192,6 @@ wOTPartyMon{d:n}Nickname:: ds MON_NAME_LENGTH
 endr
 wOTPartyDataEnd::
 
-NEXTU
-; catch tutorial dude pack
-wDudeNumItems:: db
-wDudeItems:: ds 2 * 4 + 1
-
-wDudeNumKeyItems:: db
-wDudeKeyItems:: ds 18 + 1
-
-wDudeNumBalls:: db
-wDudeBalls:: ds 2 * 4 + 1
 ENDU
 
 ENDU
@@ -3231,13 +3300,14 @@ wGreensName:: ds NAME_LENGTH
 wSavedAtLeastOnce:: db
 wSpawnAfterChampion:: db
 
-; init time set at newgame
-wStartDay::    db
-wStartHour::   db
-wStartMinute:: db
-wStartSecond:: db
+	ds 4 ; older versions had a real clock, and this was the time when it started
 
-wRTC:: ds 4
+; the time of the game (see home/time.asm). In saves from older versions, it's when the game was saved.
+wClock::
+wClockDay::     db ; less than CLOCK_DAY_CYCLE
+wClockHours::   db
+wClockMinutes:: db
+wClockSeconds:: db
 
 	ds 4
 
@@ -3273,7 +3343,25 @@ endr
 
 wCmdQueue:: ds CMDQUEUE_CAPACITY * CMDQUEUE_ENTRY_SIZE
 
-	ds 40
+; what the player builds (see engine/overworld/wildbuild.asm and wildhouse.asm)
+wWildHouseLeft:: db ; first cell of a house or piece of furniture
+wWildHouseTop:: db
+wWildHouseWidth:: db
+wWildHouseHeight:: db
+wWildHouseDoorX:: db
+wWildHouseDoorY:: db
+wWildHousePart:: dw
+wWildBuildStyle:: db ; HOUSE_* that the player has chosen, plus one, or 0 for that of the biome
+; the part of the world that the room shows, in blocks, and 1 if it starts at the block's second cell
+wWildRoomX:: db
+wWildRoomHalfX:: db
+wWildRoomY:: db
+wWildRoomHalfY:: db
+; doors in the current area: their number, or more than MAX_WILD_DOORS if there are others, and coordinates
+wWildDoorCount:: db
+wWildDoors:: ds MAX_WILD_DOORS * 2
+
+	ds 6
 
 wMapObjects::
 wPlayerObject:: map_object wPlayer ; player is map object 0
@@ -3335,19 +3423,11 @@ wBadges::
 wJohtoBadges:: flag_array NUM_JOHTO_BADGES
 wKantoBadges:: flag_array NUM_KANTO_BADGES
 
+; the bag (see engine/items/items.asm)
+wBagQuantities:: ds NUM_ITEMS ; of every item, from item 1
 wTMsHMs:: ds NUM_TMS + NUM_HMS
-
-wNumItems:: db
-wItems:: ds MAX_ITEMS * 2 + 1
-
-wNumKeyItems:: db
-wKeyItems:: ds MAX_KEY_ITEMS + 1
-
-wNumBalls:: db
-wBalls:: ds MAX_BALLS * 2 + 1
-
-wNumPCItems:: db
-wPCItems:: ds MAX_PC_ITEMS * 2 + 1
+	ds OLD_BAG_LENGTH - (NUM_ITEMS + NUM_TMS + NUM_HMS)
+	assert @ - wBagQuantities == OLD_BAG_LENGTH
 
 wPokegearFlags::
 ; bit 0: map
@@ -3358,9 +3438,8 @@ wPokegearFlags::
 	db
 wRadioTuningKnob:: db
 wLastDexMode:: db
-	ds 1
-wWhichRegisteredItem:: db
-wRegisteredItem:: db
+wBagVersion:: db ; BAG_VERSION, or 0 in older saves
+	ds 2
 
 wPlayerState:: db
 
@@ -3372,7 +3451,8 @@ wMooMooBerries:: db
 wUndergroundSwitchPositions:: db
 wFarfetchdPosition:: db
 
-	ds 13
+wReadySlots:: ds NUM_READY_SLOTS * 2 ; see engine/overworld/select_menu.asm
+	ds 5
 
 ; map scene ids
 wPokecenter2FSceneID::                            db
@@ -3477,11 +3557,16 @@ ENDU
 wMobileTradeRoomSceneID::                         db
 wMobileBattleRoomSceneID::                        db
 
-wWildSkyExplored:: flag_array 256 ; like wWildExplored, above the clouds
-wWildSkyExploredEnd::
+; pages of block coordinates (see WILDS_PAGE_MASK)
+wWildPage:: db ; of wWildOriginX and wWildOriginY
+wWildDungeonPage:: db
+wWildCampfirePage:: db
+wWildShrinePage:: db
+wWildHarvestPages:: ds NUM_WILD_HARVESTS
+wWildBerryPickPages:: ds NUM_WILD_BERRY_PICKS
 
 ; the underground (see engine/overworld/wildunderground.asm)
-wWildUndergroundVersion:: db ; the UNDERGROUND_VERSION that the game was saved with, or 0
+wWildVersion:: db ; the WILDS_VERSION that the game was saved with, or 0
 wWildUndergroundLairs:: db ; a bit for each LEGEND_* below the current room
 
 UNION
@@ -3518,7 +3603,11 @@ wParryFightCount::   db
 wErinFightCount::    db
 NEXTU
 ; The generated world has no trainers, so it uses these for more of the underground.
-wWildUndergroundExplored:: flag_array 256 ; like wWildExplored
+; more pages
+wWildLairPages:: ds NUM_WILD_LAIRS
+wWildLastTryPage:: db
+wWildNavelRockPage:: db
+wWildShrineLastPage:: db
 ENDU
 
 ; the generated world (see engine/overworld/wildgen.asm)
@@ -3527,8 +3616,9 @@ wWildSeed:: ds 4
 wWildOriginX:: db
 wWildOriginY:: db
 wWildBiome:: db ; BIOME_* the player was last in
-wWildExplored:: flag_array 256 ; areas the player has been to
-wWildExploredEnd::
+wWildHomeNearPage:: db ; page of the place that WildIsHomeNear compares with
+wWildMonsCut:: db ; bit set if slot's sprite has lost what is under water; upper bits: if it hovers
+	ds 30 ; older versions had flags for the explored areas here, which are now in sWildExplored
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none
@@ -3543,7 +3633,7 @@ wWildMonMovements:: ds NUM_WILD_MONS
 wWildMonFriendly:: db ; bit set if it wants to join the player; upper bits: WILD_BATTLE_*
 
 ; field moves (see engine/overworld/wildfieldmoves.asm)
-wWildMount:: db ; species the player rides or flies on
+wWildMount:: db ; species the player rides, flies, surfs or dives on
 wWildFlyHeight:: db ; in pixels
 wWildRepel:: db ; WILD_USING_* while a Pokemon uses REPEL or another field move like that
 
@@ -3568,7 +3658,7 @@ wWildDungeonY:: db
 ; campfire (see engine/overworld/wildcampfire.asm)
 wWildCampfireX:: db ; block coordinates in the world
 wWildCampfireY:: db
-wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WILD_CAMPFIRE_LIT_F
+wWildCampfireFlags:: db ; bit 0: right half of the block, bit 1: lower half, WILD_CAMPFIRE_*
 
 wWildHarvestIndex:: db ; next entry of wWildHarvests
 
@@ -3597,7 +3687,8 @@ ENDU
 
 wCurBox:: db
 
-	ds 2
+wWildSurfing:: db ; TRUE if wWildMount is the one that the player surfs on
+wWildCharmer:: db ; species that uses CHARM
 
 wBoxNames:: ds BOX_NAME_LENGTH * NUM_BOXES
 
@@ -3841,6 +3932,12 @@ wWildNextBlocks:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
 
 SECTION UNION "Pic Animations", WRAMX
 
+; when the blocks have been copied to wOverworldMapBlocks
+wWildSlotMarks:: ds $100 ; slots that the current area needs
+
+
+SECTION UNION "Pic Animations", WRAMX
+
 wTempTilemap::
 ; 20x18 grid of 8x8 tiles
 	ds SCREEN_AREA
@@ -3879,6 +3976,16 @@ wPokeAnimBitmaskBuffer:: ds 7
 wPokeAnimStructEnd::
 
 
+SECTION "Wild Gradients", WRAMX
+
+wWildNumMixes:: db
+wWildNumMixPairs:: db
+wWildNumMixKeys:: db
+wWildMixesShown:: db ; wWildNumMixes of the last area
+wWildMixesChanged:: db ; the screen has to be drawn again
+wWildExtraPalettes:: ds 8 ; for each palette: the one of WildExtraPalettes that it has now plus 1, or 0
+
+
 SECTION "Wild Generator RAM", WRAMX, ALIGN[8]
 
 ; one row per block corner, WILDS_ROW_STRIDE bytes apart (see engine/overworld/wildgen.asm)
@@ -3889,12 +3996,18 @@ NEXTU
 wWildNextHashes:: ds WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE ; for wWildNextBlocks
 NEXTU
 ; the mixed blocks at the borders of biomes (see engine/overworld/wildborders.asm), once the rows aren't needed
-	ds 2 * 12 tiles ; wWildMonGFX
+wWildMixHashTable:: ds $100 ; only while the keys are chosen; this is part of wWildMonGFX
+wWildMixUpperHalves:: ds $80 ; likewise: the grounds of the upper corners of mixed blocks
+	assert @ - wWildMixHashTable == 2 * 12 tiles ; wWildMonGFX
+wWildMixLowerHalves:: ; at first
 wWildMixSkins:: ds NUM_WILDS_MIXES ; the place of each kind of mixed block among the loaded skins
-	ds $80 - NUM_WILDS_MIXES
-wWildMixCodeTiles:: ds $100 ; tile IDs for each WILD_MIX_CODE, or nonzero if it's needed
-wWildMixCodeAttributes:: ds $100
-wWildMixCodes:: ds NUM_WILDS_MIXES * METATILE_WIDTH * METATILE_WIDTH ; the tiles of the mixed blocks
+wWildMixPairs:: ds NUM_WILDS_AREA_PAIRS ; the grounds of each pair in the area
+	ds $80 - NUM_WILDS_MIXES - NUM_WILDS_AREA_PAIRS
+; what each tile of the mixed blocks needs, and then its tile ID and attributes
+wWildMixKeyTiles:: ds $100
+wWildMixKeyAttributes:: ds $100
+wWildMixCodes:: ds NUM_WILDS_MIXES * METATILE_WIDTH * METATILE_WIDTH ; the keys of the tiles of each mixed block
+	assert @ <= wWildNextHashes
 NEXTU
 ; the world map (see engine/overworld/wildmap.asm); all in one page
 wWildMapElevation:: ds 3 * 3 * 2 ; at each corner of the 8x8-block quarters of an area
@@ -3910,6 +4023,7 @@ wWildMapPoints:: db ; per row
 wWildMapCenterElevation:: db
 wWildMapWeightX:: db ; of the right corners, out of 8
 wWildMapWeightY:: db ; of the bottom corners
+wWildMapStep:: db ; between points: 1 for 8 blocks, or 2
 ; above the clouds (see engine/overworld/wildskymap.asm)
 wWildSkyMapElevation:: ds 4 * 4 ; for every other block of an 8x8-block quarter
 wWildSkyMapLakes:: ds 4 * 4
@@ -3917,6 +4031,9 @@ wWildSkyMapCells:: ds 8 * 8 ; colors
 wWildSkyMapX:: db ; of the block, for the noise
 wWildSkyMapY:: db
 wWildSkyMapOpen:: db ; nonzero if the pavilion isn't hidden
+wWildSkyMapPavilion:: db ; nonzero if it's near the quarter
+wWildSkyMapPoints:: ds 5 * 5 * 2 ; for the world view: elevation, lakes
+	assert HIGH(wWildSkyMapPoints + 5 * 5 * 2 - 1) == HIGH(wWildMapElevation)
 NEXTU
 wWildMonGFX:: ds 2 * 12 tiles
 ENDU
@@ -3924,14 +4041,7 @@ ENDU
 ; - address in WildDrawNoiseRow that draws it
 ; - value at the left edge, its change per row
 ; - change per block, its change per row
-UNION
 wWildGenCellState:: ds WILDS_CELL_STATE_SIZE * 7 + 2
-NEXTU
-wWildMixLowerHalves:: ds NUM_WILDS_MIXES ; the grounds of the lower corners of mixed blocks
-ENDU
-wWildNumMixes:: db
-wWildMixColors:: db ; WILD_COLORS_*_F of their grounds
-wWildOldColors:: db ; wWildColors of the last area
 wWildGenStatePointer:: db
 wWildGenLastColumn:: db
 wWildGenSize:: db ; corners in a row or column
@@ -3939,6 +4049,7 @@ wWildGenEndColumn:: db ; where WildPlaceBlocks stops
 ; the search for caves (see WildFindSurfaceCaves)
 wWildGenAreaX:: db
 wWildGenAreaY:: db
+wWildGenPage:: db ; of wWildGenX and wWildGenY
 wWildGenCaveColumns:: ds 2
 wWildGenHasBiomes:: db
 
@@ -3948,18 +4059,18 @@ wUndergroundMapPlayerX:: db
 wUndergroundMapPlayerY:: db
 	ds 1
 wUndergroundMapWorldView:: db
+wUndergroundMapPlayerPage:: db
 wUndergroundMapSavedEnd::
-wUndergroundMapX:: db ; the area being drawn
+wUndergroundMapX:: db ; the area being drawn, or the tile of the world view
 wUndergroundMapY:: db
 wUndergroundMapCallback:: dw
-wUndergroundMapCount:: db ; areas left
+wUndergroundMapCount:: db ; areas left, or tiles of the world view
 wUndergroundMapDirection:: db ; of the spiral: right, down, left, up
 wUndergroundMapLength:: db ; of the spiral's side
 wUndergroundMapSteps:: db ; left on it
 wUndergroundMapPalette:: db
 wUndergroundMapColor:: db
 wUndergroundMapPoolColor:: db
-wUndergroundMapNextSprite:: db
 wUndergroundMapMargin:: db ; corners around the area, if its ladders are known
 
 
@@ -3968,7 +4079,7 @@ SECTION UNION "Battle Tower RAM", WRAMX
 ; tiles of the wilds; every entry is in both this bank and the next one
 wWildSkinAttributes:: ds NUM_WILDS_LOADED_SKINS * WILDS_SKIN_SIZE / 2
 wWildTileSlots:: ds NUM_WILDS_TILES ; the slot of every tile, or 0
-wWildSlotMarks:: ds $100 ; slots that the current area needs
+	ds $400 - NUM_WILDS_TILES
 wWildSkinList:: ds 2 * $100 ; IDs of the loaded skins: low bytes, then high bytes
 
 
@@ -4173,8 +4284,40 @@ wWildNaturalAttributes:: ds TILEMAP_AREA ; without any light
 
 SECTION UNION "Mobile RAM", WRAMX
 
-	ds $400
+; for gradients (see engine/tilesets/wilds_mixes.asm)
+UNION
+wWildMixTable:: ds NUM_WILDS_AREA_PAIRS * $40 ; the slots that have the shapes of each pair
+NEXTU
+wWildLateTiles:: ds NUM_WILDS_LATE_SLOTS tiles ; the tiles for wWildLateSlots
+	ds $200 - NUM_WILDS_LATE_SLOTS tiles
+wWildLateAddresses:: ds NUM_WILDS_LATE_SLOTS * 4 ; for each: VRAM bank, address, and one that isn't used
+ENDU
 wWildLitTiles:: ds TILEMAP_AREA ; how many lights shine on it
+
+
+SECTION "Wild Ripe Berries", WRAMX ; in the gap before the next section
+
+; for WildDrawRipeCrops
+wWildRipeOffsetX:: db ; from wWildBuildGrid to the screen, in cells
+wWildRipeOffsetY:: db
+wWildRipeOriginX:: db ; OAM coordinates of the first cell on the screen
+wWildRipeOriginY:: db
+wWildRipeDistance:: db ; of the nearest one so far
+wWildRipeNearest:: db ; its item
+wWildRipeColor:: db ; item that has WILD_BERRY_COLOR
+wWildTreeNearby:: db ; whether a berry tree of the world on the screen needs that color
+wWildTreeNearbyItem:: db ; what that one bears
+
+
+SECTION "Wild Ripe Crops", WRAMX ; likewise, at the end of the bank
+
+wWildRipeCropCount:: db
+wWildRipeCrops:: ds NUM_WILD_RIPE_CROPS * 2 ; column in wWildBuildGrid, row; the upper two bits of both are the kind of berry
+
+
+SECTION "Wild Lamps", WRAMX ; in the gap before the next section
+
+wWildLamps:: ds MAX_WILD_LAMPS * 2 ; column and row of the cell in the area
 
 
 SECTION "Wild Light", WRAMX, ALIGN[5]
@@ -4195,6 +4338,8 @@ wWildNextLight:: db ; index of the last one that moved
 wWildLightLastScreenX:: db ; wWildLightScreenX and Y before the player's last step
 wWildLightLastScreenY:: db
 wWildLightStateEnd::
+wWildLampCount:: db
+wWildNearLamps:: ds 2 * 2 ; place in wWildLamps and distance of the nearest two lamps
 
 
 SECTION UNION "Mobile RAM", WRAMX
@@ -4219,6 +4364,27 @@ wScratchAttrmap:: ds TILEMAP_AREA
 NEXTU
 wDecompressScratch:: ds $80 tiles
 wDecompressEnemyFrontpic:: ds $80 tiles
+
+NEXTU
+; what the player has built, while an area is being loaded (see engine/overworld/wildbuild.asm)
+wWildBuildGrid:: ds WILD_BUILD_GRID_SIZE ; a BUILD_* for each cell
+wWildBuildSkins:: ds 1 + NUM_BUILD_SKINS ; whether a piece is in the area, and then the index of its skin
+wWildFenceGrounds:: ds NUM_WILD_FENCE_GROUNDS ; how many fences there are on each WILD_FENCE_*
+wWildBuildCopies:: ds NUM_WILDS_LOADED_SKINS * 6
+
+NEXTU
+; the building that a room is made for (see engine/overworld/wildhouse.asm)
+	ds WILD_BUILD_GRID_SIZE ; wWildBuildGrid
+wWildBuildingLeft:: db ; in the grid
+wWildBuildingRight:: db
+wWildBuildingTop:: db
+wWildBuildingBottom:: db
+UNION
+wWildHouseStack:: ds $1000 - WILD_BUILD_GRID_SIZE - 4 ; cells whose neighbors haven't been looked at
+wWildHouseStackEnd::
+NEXTU
+wWildRoomCells:: ds HOUSE_ROOM_WIDTH * HOUSE_ROOM_HEIGHT ; ROOM_* of all
+ENDU
 
 NEXTU
 ; unidentified uses

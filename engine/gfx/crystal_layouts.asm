@@ -118,6 +118,11 @@ LoadOW_BGPal7::
 	ld bc, 1 palettes
 	ld a, BANK(wBGPals1)
 	call FarCopyWRAM
+; Behind a text box, the plants of swamps still need theirs.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	ret nz
+	farcall WildLoadSwampPalette
 	ret
 
 Palette_TextBG7:

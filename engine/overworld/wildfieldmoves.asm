@@ -37,9 +37,10 @@ WildGetFieldMoves::
 	ld [wCurSpecies], a
 	call GetBaseData
 	pop de
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
-	jr nz, .no_campfire
+	push de
+	farcall WildGetCampfireLayer
+	pop de
+	jr nc, .no_campfire
 	ld a, [wBaseType1]
 	cp FIRE
 	jr z, .campfire
@@ -123,8 +124,11 @@ WildFieldMoveFailed:
 WildRideScript:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	writetext WildRideText
 	waitbutton
+.Fast:
 	closetext
 	callasm WildJumpUp
 	loadvar VAR_MOVEMENT, PLAYER_RIDE
@@ -134,8 +138,11 @@ WildRideScript:
 WildFlyScript:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	writetext WildFlyText
 	waitbutton
+.Fast:
 	closetext
 	callasm WildJumpUp
 	loadvar VAR_MOVEMENT, PLAYER_FLY
@@ -236,6 +243,8 @@ WildGetOffScript:
 	cp COLL_FLOOR
 	jr z, .CheckFree
 	cp COLL_TALL_GRASS
+	jr z, .CheckFree
+	cp COLL_QUICKSAND
 	jr z, .CheckFree
 	cp COLL_SHALLOW_WATER
 	jr z, .CheckFree

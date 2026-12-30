@@ -21,6 +21,9 @@ EnterMapSpawnPoint:
 	ld [wXCoord], a
 	ld a, [hli]
 	ld [wYCoord], a
+	push bc
+	farcall WildUseBedSpawn
+	pop bc
 .spawn_n_a
 	pop de
 	pop hl

@@ -6,7 +6,7 @@ CollisionPermissionTable::
 	db LAND_TILE         ; 02
 	db LAND_TILE         ; COLL_SHALLOW_WATER
 	db LAND_TILE         ; COLL_04
-	db LAND_TILE         ; 05
+	db LAND_TILE         ; COLL_QUICKSAND
 	db LAND_TILE         ; 06
 	db WALL_TILE         ; COLL_WALL
 	db LAND_TILE         ; COLL_CUT_08
@@ -139,7 +139,7 @@ CollisionPermissionTable::
 	db LAND_TILE         ; 87
 	db WALL_TILE         ; 88
 	db WALL_TILE         ; 89
-	db WALL_TILE         ; 8a
+	db WALL_TILE         ; COLL_GATE
 	db WALL_TILE         ; 8b
 	db WALL_TILE         ; 8c
 	db LAND_TILE         ; 8d

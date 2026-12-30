@@ -78,9 +78,9 @@ WildAuraFunction::
 	ld a, c
 	cp WILD_USING_CHARM
 	jr nz, .queue
-; Remember who it is, because its level matters. It's not needed for riding now.
+; Remember who it is, because its level matters.
 	ld a, [wCurPartySpecies]
-	ld [wWildMount], a
+	ld [wWildCharmer], a
 .queue
 	ld a, c
 	ld [wWildNextMount], a
@@ -114,6 +114,9 @@ WildAuraScript:
 	refreshmap
 	special UpdateTimePals
 	callasm .Switch
+	callasm WildCheckFastMoves
+	iftrue .Fast
+	readmem wWildRepel
 	iffalse .Stopped
 	writetext WildUsingText
 	playsound SFX_SQUEAK
@@ -123,6 +126,15 @@ WildAuraScript:
 .Done:
 	waitbutton
 	closetext
+	end
+
+.Fast:
+	closetext
+	readmem wWildRepel
+	iffalse .FastStopped
+	playsound SFX_SQUEAK
+.FastStopped:
+	callasm WildPopUpAura
 	end
 
 .Switch:
@@ -180,12 +192,19 @@ WildIsCharmed::
 	ld a, [wWildRepel]
 	cp WILD_USING_CHARM
 	jr nz, .no
+	ld a, [wWildCharmer]
+	and a
+	jr nz, .got_charmer
+; It was in this variable in an older version.
+	ld a, [wWildMount]
+	ld [wWildCharmer], a
+.got_charmer
 	push de
 	ld a, [wPartyCount]
 	ld d, a
 	ld hl, wPartyMon1Species
 .loop
-	ld a, [wWildMount]
+	ld a, [wWildCharmer]
 	cp [hl]
 	jr nz, .next
 	push hl
@@ -292,16 +311,22 @@ WildHeadbuttFromMenu::
 WildHeadbuttScript:
 	refreshmap
 	special UpdateTimePals
+	callasm WildCheckFastMoves
+	iftrue .Shake
 	callasm .GetNickname
 	writetext .UsedText
+.Shake:
 	closetext
 	playsound SFX_HEADBUTT
 	earthquake 16
 	waitsfx
 	callasm WildShakeTree
 	ifequal WILD_TREE_MON, .Pokemon
-	opentext
 	iffalse .Nothing
+	callasm WildCheckFastMoves
+	iftrue .FastItem
+	opentext
+	readmem wCurItem
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	writetext .ItemText
 	playsound SFX_ITEM
@@ -310,10 +335,21 @@ WildHeadbuttScript:
 	closetext
 	end
 
+.FastItem:
+	callasm WildPopUpItem
+	end
+
 .Nothing:
+	callasm WildCheckFastMoves
+	iftrue .FastNothing
+	opentext
 	writetext .NothingText
 	waitbutton
 	closetext
+	end
+
+.FastNothing:
+	callasm WildPopUpNothing
 	end
 
 .Pokemon:
@@ -358,6 +394,10 @@ WildShakeTree:
 	jr nz, .next
 	ld a, [hl]
 	cp e
+	jr nz, .next
+	push hl
+	farcall WildIsHarvestHere
+	pop hl
 	ret z
 .next
 	inc hl
@@ -376,7 +416,6 @@ WildShakeTree:
 	ld [wCurItem], a
 	ld a, 1
 	ld [wItemQuantityChange], a
-	ld hl, wNumItems
 	call ReceiveItem
 	ret nc
 	ld a, [wCurItem]

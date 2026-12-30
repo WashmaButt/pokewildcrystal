@@ -139,9 +139,6 @@ PackNotebook_UpdateStrip::
 PackNotebook_GetSlotItem:
 ; Return the item in slot d (0 is before the selected one, 1 selected, 2 after) in a.
 ; Return nc if there is none.
-	ld a, [wCurPocket]
-	cp TM_HM_POCKET
-	jr z, .tmhm
 	ld a, [wMenuScrollPosition]
 	ld hl, wMenuCursorY
 	add [hl]
@@ -170,56 +167,15 @@ PackNotebook_GetSlotItem:
 	ld a, [hl]
 	cp NUM_BAG_ICONS
 	ret c
+	cp TM01
+	ccf
+	ret c
 	xor a
 	scf
 	ret
 
-.tmhm
-; wCurItem is the selected TM or HM, or higher for CANCEL
-	ld a, [wCurItem]
-	cp NUM_TMS + NUM_HMS + 1
-	jr c, .got_tmhm
-	ld a, NUM_TMS + NUM_HMS + 1
-.got_tmhm
-	ld c, a
-	dec d
-	jr z, .selected
-	bit 7, d
-	jr z, .next
-.previous
-	dec c
-	ret z
-	call .CheckTMHM
-	jr z, .previous
-	jr .found
-
-.next
-	inc c
-	ld a, c
-	cp NUM_TMS + NUM_HMS + 1
-	ret nc
-	call .CheckTMHM
-	jr z, .next
-.found
-	ld a, c
-	scf
-	ret
-
-.selected
-	ld a, c
-	cp NUM_TMS + NUM_HMS + 1
-	ret
-
-.CheckTMHM:
-	ld hl, wTMsHMs - 1
-	ld b, 0
-	add hl, bc
-	ld a, [hl]
-	and a
-	ret
-
 PackNotebook_PlaceIcon:
-; Load item or TM a in slot d, with set and palette e. Place blank tiles if nc.
+; Load item a in slot d, with set and palette e. Place blank tiles if nc.
 	push de
 	jr c, .load
 	ld b, ' '
@@ -348,13 +304,10 @@ PackNotebook_PlaceIcon:
 	jp FarCopyWRAM
 
 PackNotebook_GetIcon:
-; Return the icon of item or TM a in a, and its colors in hl.
+; Return the icon of item a in a, and its colors in hl.
 	push de
-	ld c, a
-	ld a, [wCurPocket]
-	cp TM_HM_POCKET
-	ld a, c
-	jr z, .tmhm
+	cp TM01
+	jr nc, .tmhm
 	ld hl, ItemIcons
 	ld bc, ITEM_ICON_LENGTH
 	call AddNTimes
@@ -363,6 +316,9 @@ PackNotebook_GetIcon:
 	ret
 
 .tmhm
+	ld c, a
+	callfar GetTMHMNumber
+	ld a, c
 	ld [wTempTMHM], a
 	predef GetTMHMMove
 	ld a, [wTempTMHM]
@@ -382,6 +338,7 @@ PackNotebook_GetIcon:
 INCLUDE "data/items/icons.asm"
 
 PackNotebookPages:
+; entries correspond to *_POCKET constants
 INCBIN "gfx/notebook/bag_1.tilemap"
 INCBIN "gfx/notebook/bag_1.attrmap"
 INCBIN "gfx/notebook/bag_2.tilemap"
@@ -390,8 +347,12 @@ INCBIN "gfx/notebook/bag_3.tilemap"
 INCBIN "gfx/notebook/bag_3.attrmap"
 INCBIN "gfx/notebook/bag_4.tilemap"
 INCBIN "gfx/notebook/bag_4.attrmap"
-INCBIN "gfx/notebook/bag_5.tilemap" ; shop
+INCBIN "gfx/notebook/bag_5.tilemap"
 INCBIN "gfx/notebook/bag_5.attrmap"
+INCBIN "gfx/notebook/bag_6.tilemap"
+INCBIN "gfx/notebook/bag_6.attrmap"
+INCBIN "gfx/notebook/bag_7.tilemap" ; shop
+INCBIN "gfx/notebook/bag_7.attrmap"
 
 PackNotebookPals:
 INCLUDE "gfx/notebook/bag.pal"
@@ -402,6 +363,8 @@ PackNotebookBlankGFX:
 PackNotebookGFX:
 INCBIN "gfx/notebook/bag.2bpp"
 .End
+
+INCLUDE "engine/overworld/wildpopup.asm" ; uses the icons
 
 
 ; Item icons from Polished Crystal (https://github.com/Rangi42/polishedcrystal)

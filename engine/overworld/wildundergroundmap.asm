@@ -4,6 +4,8 @@
 ; so the map shows where one can walk. That takes a few frames each, so it starts at the player and
 ; goes around in a spiral. After that, it looks for the ladders in the same order, and draws the
 ; areas that have some again with the tunnels that lead there.
+;
+; The world view does that for a tile at a time, which has 2x2 areas.
 
 DEF UNDERGROUND_MAP_NEAR_AREAS EQU 9 * 9 ; as many as may be on the screen
 
@@ -55,11 +57,34 @@ WildDrawUndergroundMap::
 	xor a
 	ld [wUndergroundMapMargin], a
 
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	ld a, [wUndergroundMapPlayerPage]
+	rrca
+	ld a, [wUndergroundMapPlayerX]
+	call .GetArea
+	ld [wUndergroundMapPlayerAreaX], a
+	ld a, [wUndergroundMapPlayerPage]
+	rrca
+	rrca
+	ld a, [wUndergroundMapPlayerY]
+	call .GetArea
+	ld [wUndergroundMapPlayerAreaY], a
+
 	call .PlaceLairs
+	ld a, [wUndergroundMapWorldView]
+	and a
 	ld hl, .DrawArea
+	jr z, .got_draw
+	ld hl, .DrawTile
+.got_draw
 	call .ForEachArea
 	jr c, .done
+	ld a, [wUndergroundMapWorldView]
+	and a
 	ld hl, .FindLadders
+	jr z, .got_find
+	ld hl, .FindTileLadders
+.got_find
 	call .ForEachArea
 .done
 	push af
@@ -73,27 +98,37 @@ WildDrawUndergroundMap::
 	ldh [rWBK], a
 	ret
 
+.GetArea:
+; Return the area of block a. Carry is its highest bit.
+	rra
+	srl a
+	srl a
+	srl a
+	ret
+
 .ForEachArea:
-; Call hl for every explored area, in a spiral from the player's. Return carry if a button was pressed.
+; Call hl for every explored area (or tile) d, e, in a spiral from the player's. Return carry if a button was pressed.
 	ld a, l
 	ld [wUndergroundMapCallback], a
 	ld a, h
 	ld [wUndergroundMapCallback + 1], a
-	ld a, [wUndergroundMapPlayerX]
-	swap a
-	and $f
-	ld [wUndergroundMapX], a
-	ld a, [wUndergroundMapPlayerY]
-	swap a
-	and $f
-	ld [wUndergroundMapY], a
+	ld a, [wUndergroundMapPlayerAreaX]
+	ld d, a
+	ld a, [wUndergroundMapPlayerAreaY]
+	ld e, a
 	ld a, [wUndergroundMapWorldView]
 	and a
 	ld a, UNDERGROUND_MAP_NEAR_AREAS
 	jr z, .got_count
+	srl d
+	srl e
 	xor a ; 256
 .got_count
 	ld [wUndergroundMapCount], a
+	ld a, d
+	ld [wUndergroundMapX], a
+	ld a, e
+	ld [wUndergroundMapY], a
 	xor a
 	ld [wUndergroundMapDirection], a
 	inc a
@@ -104,8 +139,16 @@ WildDrawUndergroundMap::
 	ld d, a
 	ld a, [wUndergroundMapY]
 	ld e, a
-	call .IsExplored
+	ld a, [wUndergroundMapWorldView]
+	and a
+	jr nz, .tile
+	farcall WildIsAreaExplored
 	jr z, .next_area
+	jr .call
+.tile
+	farcall WildIsMapTileExplored
+	jr z, .next_area
+.call
 	ld hl, wUndergroundMapCallback
 	ld a, [hli]
 	ld h, [hl]
@@ -140,7 +183,14 @@ WildDrawUndergroundMap::
 .back
 	dec a
 .moved
-	and $f
+	ld c, a
+	ld a, [wUndergroundMapWorldView]
+	and a
+	ld a, 32 - 1
+	jr z, .got_mask
+	ld a, 16 - 1
+.got_mask
+	and c
 	ld [hl], a
 
 	ld hl, wUndergroundMapSteps
@@ -164,49 +214,38 @@ WildDrawUndergroundMap::
 	and a
 	ret
 
-.IsExplored:
-; Return nz if the player has been in area d, e. Preserves de.
+.GetAreaBlock:
+; Turn area d, e into its first block, on page c.
 	ld a, e
+	swap a
+	and WILDS_PAGE_MASK
 	add a
 	ld c, a
 	ld a, d
-	rrca
-	rrca
-	rrca
+	swap a
 	and 1
 	or c
+	and WILDS_PAGE_MASK
 	ld c, a
-	ld b, 0
-	ld hl, wWildUndergroundExplored
-	add hl, bc
-	ld a, d
-	and %111
-	ld b, a
-	inc b
-	ld a, 1
-	jr .bit
-.bit_loop
-	add a
-.bit
-	dec b
-	jr nz, .bit_loop
-	ld c, a
-	ld a, BANK(wWildUndergroundExplored)
-	ldh [rWBK], a
-	ld b, [hl]
-	ld a, BANK(wUndergroundMapX)
-	ldh [rWBK], a
-	ld a, b
-	and c
-	ret
-
-.DrawArea:
 	ld a, d
 	swap a
-	ld [wWildGenX], a
+	and $f0
+	ld d, a
 	ld a, e
 	swap a
+	and $f0
+	ld e, a
+	ret
+
+.MakeArea:
+; Fill wWildGenRows with the colors of area d, e's blocks.
+	call .GetAreaBlock
+	ld a, d
+	ld [wWildGenX], a
+	ld a, e
 	ld [wWildGenY], a
+	ld a, c
+	ld [wUndergroundPage], a
 	farcall WildMakeUndergroundMapArea ; c = biome
 	ld b, 0
 	ld hl, .BiomeColors
@@ -298,15 +337,16 @@ WildDrawUndergroundMap::
 	pop bc
 	dec b
 	jr nz, .color_row
+	ret
 
-	ld a, [wUndergroundMapWorldView]
-	and a
-	jr nz, .world
-
-; near: a tile for each quarter, if that's on the screen
+.DrawArea:
+	call .MakeArea
+; a tile for each quarter, if that's on the screen
 	ld b, 0 ; bit 0: right, bit 1: bottom
 .quarter_loop
 	push bc
+	ld a, [wUndergroundMapPlayerAreaX]
+	ld l, a
 	ld a, [wUndergroundMapPlayerX]
 	ld d, a
 	ld a, b
@@ -316,6 +356,8 @@ WildDrawUndergroundMap::
 	call .GetTileCoord
 	jr nc, .next_quarter
 	ld c, a
+	ld a, [wUndergroundMapPlayerAreaY]
+	ld l, a
 	ld a, [wUndergroundMapPlayerY]
 	ld d, a
 	ld e, b
@@ -371,8 +413,48 @@ WildDrawUndergroundMap::
 	jr z, .quarter_loop
 	ret
 
-.world
-; A pixel is as open as the best of its four blocks, or the tunnels would have gaps.
+.DrawTile:
+	xor a
+	ld [wUndergroundMapHasLadders], a
+.DrawTileWithLadders:
+	ld hl, wUndergroundMapTile
+	ld bc, TILE_SIZE
+	xor a
+	ld [wUndergroundMapQuadrant], a
+	call ByteFill
+.quadrant_loop
+	call .GetQuadrant
+	jr z, .next_quadrant
+	ld a, [wUndergroundMapHasLadders]
+	and a
+	jr z, .no_ladders
+	push de
+	call .FindEntrances
+	pop de
+	jr z, .no_ladders
+	ld a, UNDERGROUND_MARGIN
+	ld [wUndergroundMapMargin], a
+	push de
+	call .MakeArea
+	call .ShrinkArea
+	pop de
+	xor a
+	ld [wUndergroundMapMargin], a
+	call .PlaceLadders
+	jr .next_quadrant
+.no_ladders
+	call .MakeArea
+	call .ShrinkArea
+.next_quadrant
+	ld hl, wUndergroundMapQuadrant
+	inc [hl]
+	bit 2, [hl]
+	jr z, .quadrant_loop
+
+	ld hl, wUndergroundMapTile
+	ld de, wWildMapTile
+	ld bc, TILE_SIZE
+	call CopyBytes
 	ld a, [wUndergroundMapY]
 	swap a
 	ld c, a
@@ -380,46 +462,98 @@ WildDrawUndergroundMap::
 	or c
 	xor $88 ; the camp is in the middle
 	ld [wWildGenCount], a
+	jp .ShowTile
+
+.GetQuadrant:
+; Return the area of wUndergroundMapQuadrant in d, e, and nz if it's explored.
+	ld a, [wUndergroundMapQuadrant]
+	rrca
+	ld b, a
+	ld a, [wUndergroundMapX]
+	adc a
+	ld d, a
+	srl b
+	ld a, [wUndergroundMapY]
+	adc a
+	ld e, a
+	farcall WildIsAreaExplored
+	ret
+
+.ShrinkArea:
+; Draw the area to its quarter of wUndergroundMapTile. A pixel is as open as the best of its 4x4 blocks,
+; or the tunnels would have gaps.
 	call .GetFirstCorner
-	ld de, wWildMapTile
-	ld b, 8
-.world_row
+	ld de, wUndergroundMapTile
+	ld a, [wUndergroundMapQuadrant]
+	bit 1, a
+	jr z, .got_half
+	ld de, wUndergroundMapTile + TILE_SIZE / 2
+.got_half
+	ld b, 4
+.shrink_row
 	push bc
 	push hl
-	ld b, 8
-.world_pixel
-	push bc
-	ld a, [hli]
-	ld b, a
-	ld a, [hld]
-	call .GetHigher
+	xor a
+	ldh [hMathBuffer], a ; the pixels' upper bits
+	ldh [hMathBuffer + 1], a ; and their lower bits
+	ld b, 4
+.shrink_pixel
+	push hl
+	ld c, 0
+rept 4
+	rept 4
+		ld a, [hli]
+		cp c
+		jr c, :+
+		ld c, a
+	:
+	endr
 	ld a, l
-	add WILDS_ROW_STRIDE
-	assert UNDERGROUND_FEATURES + UNDERGROUND_MARGIN + WILDS_AREA_SIZE <= WILDS_ROW_STRIDE
+	add WILDS_ROW_STRIDE - 4
 	ld l, a
-	ld a, [hli]
-	call .GetHigher
-	ld a, [hli]
-	call .GetHigher
-	ld a, l
-	sub WILDS_ROW_STRIDE
-	ld l, a
-	ld a, b
-	pop bc
-	rra
-	rl c
-	rra
+	adc h
+	sub l
+	ld h, a
+endr
+	srl c
+	ldh a, [hMathBuffer + 1]
+	rla
+	ldh [hMathBuffer + 1], a
+	srl c
 	ldh a, [hMathBuffer]
 	rla
 	ldh [hMathBuffer], a
-	dec b
-	jr nz, .world_pixel
-	call .FinishRow
 	pop hl
-	inc h ; two rows
+	ld a, l
+	add 4
+	ld l, a
+	dec b
+	jp nz, .shrink_pixel
+	ldh a, [hMathBuffer + 1]
+	call .MergePixels
+	ldh a, [hMathBuffer]
+	call .MergePixels
+	pop hl
+	ld bc, 4 * WILDS_ROW_STRIDE
+	add hl, bc
 	pop bc
 	dec b
-	jr nz, .world_row
+	jp nz, .shrink_row
+	ret
+
+.MergePixels:
+; Add the four bits in a to the byte at de.
+	ld b, a
+	ld a, [wUndergroundMapQuadrant]
+	rrca
+	jr c, .right_half
+	swap b
+.right_half
+	ld a, [de]
+	or b
+	ld [de], a
+	inc de
+	ret
 
 .ShowTile:
 	ld a, [wUndergroundMapPalette]
@@ -436,12 +570,6 @@ WildDrawUndergroundMap::
 	ld hl, wWildGenRows + UNDERGROUND_MARGIN * WILDS_ROW_STRIDE + UNDERGROUND_MARGIN + UNDERGROUND_FEATURES
 	ret
 
-.GetHigher:
-	cp b
-	ret c
-	ld b, a
-	ret
-
 .FinishRow:
 	ld a, c
 	ld [de], a
@@ -452,21 +580,17 @@ WildDrawUndergroundMap::
 	ret
 
 .GetTileCoord:
-; Return the column of half e of area a if the player is at block d, and carry if it's on the
+; Return the column of half e of area a if the player is at block d in area l, and carry if it's on the
 ; screen. It works for rows, too.
+	sub l
 	add a
 	add e
-	ld e, a
-	ld a, d
-	rrca
-	rrca
-	rrca
-	and 32 - 1
-	ld d, a
-	ld a, e
-	sub d
+	bit 3, d
+	jr z, .got_player_half
+	dec a
+.got_player_half
 	add 8
-	and 32 - 1
+	and 64 - 1
 	cp 16
 	ret
 
@@ -484,42 +608,40 @@ WildDrawUndergroundMap::
 	db 6, 3 ; UNDERGROUND_PRIMAL
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
-.FindLadders:
-	push de
-	ld a, d
-	swap a
-	ld d, a
-	ld a, e
-	swap a
-	ld e, a
+.FindEntrances:
+; Return nz if area d, e has ladders.
+	call .GetAreaBlock
 	farcall WildFindUndergroundEntrances
-	pop de
 	ld a, [wUndergroundNumEntrances]
 	and a
+	ret
+
+.FindLadders:
+	push de
+	call .FindEntrances
+	pop de
 	ret z
 	ld a, UNDERGROUND_MARGIN
 	ld [wUndergroundMapMargin], a
+	push de
 	call .DrawArea
+	pop de
 	xor a
 	ld [wUndergroundMapMargin], a
+.PlaceLadders:
+; Show those of area d, e.
 	ld a, [wUndergroundNumEntrances]
 	ld b, a
 	ld hl, wUndergroundEntrances
 .ladder_loop
 	push bc
-	ld a, [wUndergroundMapX]
-	swap a
-	add [hl]
-	ld d, a
+	ld b, [hl]
 	inc hl
-	ld a, [wUndergroundMapY]
-	swap a
-	add [hl]
-	ld e, a
+	ld c, [hl]
 	inc hl
 	inc hl
 	push hl
-	ld c, UNDERGROUND_MAP_LADDER
+	ld a, UNDERGROUND_MAP_LADDER
 	call .PlaceSprite
 	pop hl
 	pop bc
@@ -527,57 +649,73 @@ WildDrawUndergroundMap::
 	jr nz, .ladder_loop
 	ret
 
+.FindTileLadders:
+	xor a
+	ld [wUndergroundMapQuadrant], a
+.find_loop
+	call .GetQuadrant
+	call nz, .FindEntrances
+	jr nz, .found_ladders
+	ld hl, wUndergroundMapQuadrant
+	inc [hl]
+	bit 2, [hl]
+	jr z, .find_loop
+	ret
+.found_ladders
+	ld a, TRUE
+	ld [wUndergroundMapHasLadders], a
+	jp .DrawTileWithLadders
+
 .PlaceLairs:
 ; Show the stairs to the lairs that are in explored areas.
-	ld b, 0
+	ld c, 0
 .lair_loop
-	ld c, b
 	ld b, 0
 	ld hl, wUndergroundLairCells
 	add hl, bc
 	ld a, [hl]
 	cp -1
 	jr z, .next_lair
-	ld b, a
-	ld hl, .LairFeatures
-	ld a, c
-	add a
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a
-	ld a, b
-	and $70 ; cell * 16
-	add a
-	add [hl]
-	ld d, a
-	inc hl
-	ld a, b
-	swap a
-	and $70
-	add a
-	add [hl]
-	ld e, a
+	ld d, a ; cell
 	push bc
-	push de
+	ld hl, .LairFeatures
+	add hl, bc
+	add hl, bc
+	ld a, [hli]
+	ld c, [hl]
+	ld b, a
+	ld a, d
+	and $f
+	ld e, a
 	ld a, d
 	swap a
 	and $f
 	ld d, a
-	ld a, e
-	swap a
+; Cells have 2x2 areas.
+	assert UNDERGROUND_CELL_SIZE == 2 * WILDS_AREA_SIZE
+	ld a, b
+	and $10
+	add $f0
+	rl d
+	ld a, b
 	and $f
-	ld e, a
-	call .IsExplored
-	pop de
-	ld c, UNDERGROUND_MAP_LAIR
+	ld b, a
+	ld a, c
+	and $10
+	add $f0
+	rl e
+	ld a, c
+	and $f
+	ld c, a
+	push bc
+	farcall WildIsAreaExplored
+	pop bc
+	ld a, UNDERGROUND_MAP_LAIR
 	call nz, .PlaceSprite
 	pop bc
 .next_lair
-	ld b, c
-	inc b
-	ld a, b
+	inc c
+	ld a, c
 	cp NUM_UNDERGROUND_LAIRS
 	jr nz, .lair_loop
 	ret
@@ -592,21 +730,28 @@ WildDrawUndergroundMap::
 	assert_table_length NUM_UNDERGROUND_LAIRS
 
 .PlaceSprite:
-; Place tile c at block d, e, if that's on the map and there's a sprite left.
+; Place tile a at block b, c of area d, e, if that's on the map and there's a sprite left. Preserves de.
+	push de
+	push af
 	ld a, [wUndergroundMapNextSprite]
 	cp OAM_COUNT
-	ret nc
+	jr nc, .no_sprite
+	ld a, [wUndergroundMapPlayerAreaX]
+	ld h, a
 	ld a, [wUndergroundMapPlayerX]
-	ld b, a
+	ld l, a
 	ld a, d
 	call .GetPixel
-	ret nc
+	jr nc, .no_sprite
 	ld d, a
+	ld a, [wUndergroundMapPlayerAreaY]
+	ld h, a
 	ld a, [wUndergroundMapPlayerY]
-	ld b, a
+	ld l, a
 	ld a, e
+	ld b, c
 	call .GetPixel
-	ret nc
+	jr nc, .no_sprite
 	ld e, a
 	ld hl, wUndergroundMapNextSprite
 	ld a, [hl]
@@ -624,34 +769,49 @@ WildDrawUndergroundMap::
 	ld a, d
 	add OAM_X_OFS + 2 * TILE_WIDTH - 4 ; and column 2
 	ld [hli], a
-	ld a, c
+	pop af
 	ld [hli], a
 	ld [hl], 0
+	pop de
+	ret
+.no_sprite
+	pop af
+	pop de
 	ret
 
 .GetPixel:
-; Return the pixel of block a if the player is at block b, and carry if it's on the map.
-	push hl
-	ld l, a
+; Return the pixel of block b in area a, and carry if it's on the map. The player is at block l in area h.
+	push de
+	ld d, a
 	ld a, [wUndergroundMapWorldView]
 	and a
-	ld a, l
-	pop hl
+	ld a, d
+	pop de
 	jr nz, .world_pixel_coord
-	push bc
-	ld c, a
-	ld a, b
-	and ~%111
+	sub h
+	add 8
+	and 32 - 1
+	cp 16
+	ret nc
+	swap a
+	add b
 	ld b, a
-	ld a, c
-	sub b
-	add 64
-	pop bc
+	ld a, l
+	and 8
+	add 128 - 64
+	ld l, a
+	ld a, b
+	sub l
 	cp 128
 	ret
 
 .world_pixel_coord
-	xor $80
-	srl a
+	add a
+	add a
+	sra b
+	sra b
+	add b
+	xor 128 / 2
+	and 128 - 1
 	scf
 	ret

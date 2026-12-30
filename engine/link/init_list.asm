@@ -28,7 +28,7 @@ InitList:
 .check_item_name
 	cp INIT_BAG_ITEM_LIST
 	jr nz, .check_ob_item_name
-	ld hl, wNumItems
+	ld hl, wBagListCount
 	ld de, ItemNames
 	ld a, ITEM_NAME
 	jr .done

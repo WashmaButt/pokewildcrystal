@@ -241,6 +241,11 @@ WildEnterDungeon:
 	ld a, [wWildOriginY]
 	add b
 	ld [wWildDungeonY], a
+	ld e, a
+	ld a, [wWildDungeonX]
+	ld d, a
+	call WildGetBlockPage
+	ld [wWildDungeonPage], a
 	call WildCheckSeaFloor
 	ld a, DUNGEON_RUINS
 	jr z, .got_type
@@ -260,11 +265,8 @@ WildEnterDungeon:
 .got_biome
 	pop hl
 	ld a, [hl]
-	ld b, DUNGEON_ICE_CAVE
-	cp WILDS_BLOCK_SNOWY_CAVE
-	jr z, .got_type_in_b
 	assert DUNGEON_CAVE == 0 && DUNGEON_ICE_CAVE == 1 && DUNGEON_LAVA_CAVE == 2 ; the order of the cliffs
-	dec b
+	ld b, DUNGEON_CAVE
 	cp WILDS_CLIFF_BLOCKS + NUM_WILDS_CLIFF_BLOCKS
 	jr c, .got_type_in_b
 	inc b

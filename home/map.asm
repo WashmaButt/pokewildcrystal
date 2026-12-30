@@ -659,14 +659,9 @@ ClearObjectStructs::
 	ret
 
 GetWarpDestCoords::
-; WILDS has no warps. WildLeaveNavelRock has set the coordinates.
-	ld a, [wMapGroup]
-	cp GROUP_WILDS
-	jr nz, .has_warps
-	ld a, [wMapNumber]
-	cp MAP_WILDS
-	jr z, .skip
-.has_warps
+; WILDS has no warps. WildLeaveNavelRock or WildLeaveCableClub has set the coordinates.
+	farcall WildHasWarpCoords
+	jr c, .skip
 	call GetMapScriptsBank
 	rst Bankswitch
 
@@ -720,6 +715,7 @@ LoadBlockData::
 	call ByteFill
 	call ChangeMap
 	call FillMapConnections
+	farcall WildMakeRoom
 .done
 	ld a, MAPCALLBACK_TILES
 	call RunMapCallback
@@ -1703,8 +1699,13 @@ GetCoordTileCollision::
 	ld a, [hl]
 	and a
 	jr z, .nope
+	call WildIsBuiltUp
+	ret c
+	ld a, [hl]
 	cp WILDS_BLOCK_LAVA_SHORE
-	jr z, .lava
+	jr z, .shore
+	cp WILDS_SWAMP_GROUND
+	jr z, .shore
 .got_block
 	ld l, a
 	ld h, 0
@@ -1730,17 +1731,138 @@ GetCoordTileCollision::
 	call GetFarByte
 	ret
 
-.lava
+.shore
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
-	ld a, WILDS_BLOCK_LAVA_SHORE
+	ld a, [hl]
 	jr nz, .got_block
-	farcall WildGetLavaCollision
+	farcall WildGetShoreCollision
 	ld a, c
 	ret
 
 .nope
 	ld a, -1
+	ret
+
+WildIsBuiltUp::
+; Return carry and its collision in a if the player has built something solid at d, e, which is in the
+; block at hl. Preserves de and hl. See engine/tilesets/wilds_builds.asm.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .no
+	push hl
+	ld bc, wWildBlockSkins - wOverworldMapBlocks
+	add hl, bc
+	ld l, [hl]
+	ld h, HIGH(wWildSkinMarks)
+	assert LOW(wWildSkinMarks) == 0
+	ldh a, [rWBK]
+	ld c, a
+	ld a, BANK(wWildSkinMarks)
+	ldh [rWBK], a
+	ld b, [hl]
+	ld a, c
+	ldh [rWBK], a
+	pop hl
+	bit 0, e
+	jr nz, .lower
+	sla b
+	sla b
+.lower
+	bit 0, d
+	jr nz, .right
+	sla b
+.right
+	sla b
+	ret nc
+
+; Only the player can use gates and doors.
+	push hl
+	ld bc, wWildBlockSkins - wOverworldMapBlocks
+	add hl, bc
+	ld a, [hl]
+	swap a
+	ld h, a
+	and $f0
+	assert LOW(wWildSkinAttributes) == 0
+	bit 0, d
+	jr z, .got_x
+	or 2
+.got_x
+	bit 0, e
+	jr z, .got_y
+	or 2 * METATILE_WIDTH
+.got_y
+	ld l, a
+	ld a, h
+	and $f
+	add HIGH(wWildSkinAttributes)
+	ld h, a
+	ldh a, [rWBK]
+	ld c, a
+	ld a, BANK(wWildSkinAttributes)
+	ldh [rWBK], a
+	bit BUILD_GATE_F, [hl]
+	ld a, c
+	ldh [rWBK], a
+	pop hl
+	ld a, COLL_GATE
+	jr nz, .got_collision
+	ld a, COLL_WALL
+.got_collision
+	scf
+	ret
+
+.no
+	and a
+	ret
+
+WildsGetScreenSkins::
+; Point hl to the skin of the block at the top left of the screen.
+	ld hl, wOverworldMapAnchor
+	ld a, [hli]
+	ld h, [hl]
+	add LOW(wWildBlockSkins - wOverworldMapBlocks)
+	ld l, a
+	ld a, h
+	adc HIGH(wWildBlockSkins - wOverworldMapBlocks)
+	ld h, a
+	ret
+
+WildGetFenceGroundColor::
+; Write the color of the ground a (WILD_FENCE_* << WILD_FENCE_GROUND_F) in the palettes at hl to de. It's
+; between the two that the ground is made of.
+	ld bc, (PAL_BG_GREEN palettes) + 0 colors
+	cp WILD_FENCE_GRASSLAND << WILD_FENCE_GROUND_F
+	jr z, .mix
+	ld bc, (PAL_BG_ROOF palettes) + 0 colors
+	cp WILD_FENCE_FOREST << WILD_FENCE_GROUND_F
+	jr z, .mix
+	ld bc, (PAL_BG_ROOF palettes) + 1 colors
+.mix
+	add hl, bc
+	call .GetHalf
+	push bc
+	call .GetHalf
+	pop hl
+	add hl, bc
+	ld a, l
+	ld [de], a
+	inc de
+	ld a, h
+	ld [de], a
+	ret
+
+.GetHalf:
+; Return half of the color at hl in bc, and point hl to the next one.
+	ld a, [hli]
+	and %11011110
+	ld c, a
+	ld a, [hli]
+	and %01111011
+	ld b, a
+	srl b
+	rr c
 	ret
 
 GetBlockLocation::

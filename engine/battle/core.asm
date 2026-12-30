@@ -4927,7 +4927,6 @@ BattleMenu_Pack:
 	jr .got_item
 
 .tutorial
-	farcall TutorialPack
 	ld a, POKE_BALL
 	ld [wCurItem], a
 	call DoItemEffect
@@ -4968,11 +4967,14 @@ BattleMenu_Pack:
 	cp BALL
 	jr z, .ball
 	call ClearBGPalettes
-
-.ball
 	xor a
 	ldh [hBGMapMode], a
 	call _LoadBattleFontsHPBar
+
+.ball
+; _ReturnToBattle_UseBall has already loaded the tiles of the HUDs, and they are on the screen.
+	xor a
+	ldh [hBGMapMode], a
 	call ClearSprites
 	ld a, [wBattleType]
 	cp BATTLETYPE_TUTORIAL
@@ -8174,16 +8176,17 @@ CleanUpBattleRAM:
 	ld [wNumFleeAttempts], a
 	ld [wForcedSwitch], a
 	ld [wPartyMenuCursor], a
-	ld [wKeyItemsPocketCursor], a
-	ld [wItemsPocketCursor], a
 	ld [wBattleMenuCursorPosition], a
 	ld [wCurMoveNum], a
-	ld [wBallsPocketCursor], a
 	ld [wLastPocket], a
 	ld [wMenuScrollPosition], a
-	ld [wKeyItemsPocketScrollPosition], a
-	ld [wItemsPocketScrollPosition], a
-	ld [wBallsPocketScrollPosition], a
+	assert wPocketScrollPositions == wPocketCursors + NUM_POCKETS
+	ld hl, wPocketCursors
+	ld b, 2 * NUM_POCKETS
+.pocket_loop
+	ld [hli], a
+	dec b
+	jr nz, .pocket_loop
 	ld hl, wPlayerSubStatus1
 	ld b, wEnemyFuryCutterCount - wPlayerSubStatus1
 .loop

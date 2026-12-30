@@ -5,10 +5,15 @@
 ; itself is mixed. Nothing grows on it, so it becomes bare ground of its biome, and it gets a
 ; skin of its own (see engine/tilesets/wilds_mixes.asm).
 ;
-; Skins are drawn from codes, one for each combination of a tile and its attributes. WildMixBorders already
-; chooses them, because that takes a while.
+; Between two grounds, each pixel is that of one ground or the other: that's a dither pattern, which has one
+; of NUM_WILDS_MIX_SHAPES in each tile. WildMixBorders already finds out what the tiles of the mixed blocks
+; are, because that takes a while.
+;
+; Swamps are flooded, so they have a bank of mud towards other biomes.
 ;
 ; WildFindGrounds and WildMixBorders run before and after WildPlaceBlocks, with BANK(wWildGenRows) on.
+
+DEF WILD_MIX_LOWER_ROW EQUS "(wWildGenRows + (WILDS_CORNERS - 1) * WILDS_ROW_STRIDE)"
 
 ; WILDS_MOISTURE isn't needed anymore once the biome of a corner is known. Then it has the BIOME_*
 ; in the lower four bits and, in the end, the ground in the upper ones. Meanwhile, those are:
@@ -57,6 +62,7 @@ FOR n, $100
 		DEF ground = WILDS_GROUND_SAND
 	ELIF n == WILDS_BIOME_BLOCKS + BIOME_VOLCANO * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
 		; lava
+	ELIF n == WILDS_BLOCK_QUICKSAND
 	ELIF n >= WILDS_BIOME_BLOCKS && n < WILDS_CLIFF_BLOCKS
 		DEF ground = (n - WILDS_BIOME_BLOCKS) / NUM_WILDS_BIOME_BLOCKS
 	ELIF n >= WILDS_GRASS_BLOCKS && n < WILDS_LARGE_TREE_BLOCKS
@@ -83,7 +89,7 @@ ENDR
 	assert_table_length $100
 
 	assert LOW(@) == 0
-INCLUDE "data/tilesets/wilds_mixes.asm"
+INCLUDE "data/tilesets/wilds_mix_shapes.asm"
 
 WildFindCornerBiomeDE::
 ; Put the biome of the corner at de in its WILDS_MOISTURE.
@@ -136,10 +142,7 @@ WildFindCornerBiome:
 	ld d, BIOME_HIGHLANDS
 	ld a, e
 	cp WILDS_HIGHLAND_LEVEL
-	jr c, .not_highlands
-	cp WILDS_PLATEAU_LEVEL
-	jr c, .got_biome
-.not_highlands
+	jr nc, .got_biome
 	ld a, c
 	cp WILDS_MOIST + BORDER
 	jr c, .no_graveyard
@@ -155,10 +158,13 @@ WildFindCornerBiome:
 	ld d, BIOME_GRASSLAND
 	cp WILDS_WET + BORDER
 	jr c, .got_biome
+	cp WILDS_SOAKED + BORDER
+	jr c, .no_swamp
+	ld a, b
+	cp WILDS_WARM + BORDER
 	ld d, BIOME_SWAMP
-	ld a, e
-	cp WILDS_SWAMP_LEVEL
-	jr c, .got_biome
+	jr nc, .got_biome
+.no_swamp
 	ld d, BIOME_FOREST
 	ld a, c
 	cp WILDS_VERY_WET + BORDER
@@ -235,6 +241,39 @@ WildFindGrounds::
 	next_wild_row WILDS_CORNERS
 	dec b
 	jr nz, .ground_row
+
+; Where a swamp touches something else, its corners get so little vegetation that WildPlaceBlocks puts mud there.
+	ld hl, wWildGenRows + WILDS_MOISTURE
+	ld b, WILDS_CORNERS - 1
+.swamp_row
+	ld c, WILDS_CORNERS - 1
+.swamp_loop
+	ld a, [hl]
+	and %1111 << 4
+	ld d, a
+; Do the other corners have the same ground?
+	push hl
+	inc l
+	ld a, [hl]
+	xor d
+	ld e, a
+	next_wild_row 0
+	ld a, [hld]
+	xor d
+	or e
+	ld e, a
+	ld a, [hl]
+	xor d
+	or e
+	and %1111 << 4
+	pop hl
+	call nz, .MakeBank
+	inc l
+	dec c
+	jr nz, .swamp_loop
+	next_wild_row WILDS_CORNERS - 1
+	dec b
+	jr nz, .swamp_row
 	ret
 
 .has_features
@@ -265,9 +304,37 @@ WildFindGrounds::
 	pop hl
 	jr .next_block
 
+.MakeBank:
+; Clear the vegetation of the corners of a swamp around block hl. That's not so little that there would be quicksand.
+	push hl
+	call .Corner
+	inc l
+	call .Corner
+	next_wild_row 0
+	call .Corner
+	dec l
+	call .Corner
+	pop hl
+	ret
+
+.Corner:
+	ld a, [hl]
+	and %1111 << 4
+	cp WILDS_GROUND_MUD << 4
+	ret nz
+	push hl
+	ld a, l
+	sub WILDS_MOISTURE - WILDS_VEGETATION
+	ld l, a
+	assert WILDS_QUICKSAND_VEGETATION <= WILDS_MUD_VEGETATION - 1
+	ld [hl], WILDS_MUD_VEGETATION - 1
+	pop hl
+	ret
+
 WildMixBorders::
 ; Clear the mixed blocks in wWildNextBlocks, and fill wWildNextHashes. For mixed blocks that's
-; WILDS_FIRST_MIX plus the number of the kind of mixed block. For the others it's less than WILDS_FIRST_MIX.
+; WILDS_FIRST_MIX plus the number of the kind of mixed block. For the others it's less than WILDS_FIRST_MIX, or
+; at least WILDS_MIX_HASHES_END for the mud of swamps.
 	xor a
 	ld [wWildNumMixes], a
 	ld hl, wWildGenRows + WILDS_ROW_STRIDE + 1
@@ -310,7 +377,7 @@ WildMixBorders::
 	pop hl
 .not_mixed
 	ld a, [hl]
-	and WILDS_FIRST_MIX - 1
+	and WILDS_MIX_HASHES_END | (WILDS_FIRST_MIX - 1)
 .got_hash
 	ld [hli], a
 	pop de
@@ -327,6 +394,8 @@ WildMixBorders::
 	assert wWildNextHashes >= wWildGenRows + WILDS_ROW_STRIDE * (WILDS_BUFFER_SIZE + 1)
 	ld a, WILDS_BUFFER_SIZE
 .copy_loop
+	cp WILDS_BUFFER_SIZE - 5
+	call z, .MoveLowerHalves
 	push af
 	ld bc, WILDS_BUFFER_SIZE
 	call CopyBytes
@@ -335,6 +404,22 @@ WildMixBorders::
 	dec a
 	jr nz, .copy_loop
 	jp WildMakeMixCodes
+
+.MoveLowerHalves:
+; They're in the last row, which nothing else needs, but which the hashes are about to reach.
+	assert wWildNextHashes + 5 * WILDS_BUFFER_SIZE <= WILD_MIX_LOWER_ROW
+	assert wWildMixLowerHalves + NUM_WILDS_MIXES <= wWildGenRows + 6 * WILDS_ROW_STRIDE
+	push af
+	push hl
+	push de
+	ld hl, WILD_MIX_LOWER_ROW
+	ld de, wWildMixLowerHalves
+	ld bc, NUM_WILDS_MIXES
+	call CopyBytes
+	pop de
+	pop hl
+	pop af
+	ret
 
 .mixed
 ; d, e = grounds of the corners at the top and at the bottom
@@ -385,9 +470,9 @@ WildMixBorders::
 	ld [wWildNumMixes], a
 	ld [hl], d
 	ld a, l
-	add LOW(wWildMixLowerHalves)
 	ld c, a
-	ld b, HIGH(wWildMixLowerHalves)
+	ld b, HIGH(WILD_MIX_LOWER_ROW)
+	assert LOW(WILD_MIX_LOWER_ROW) == 0 && LOW(wWildGenRows) == 0
 	ld a, e
 	ld [bc], a
 .found
@@ -415,10 +500,7 @@ WildMixBorders::
 
 .check_other
 	push hl
-	ld a, l
-	add LOW(wWildMixLowerHalves)
-	ld l, a
-	ld h, HIGH(wWildMixLowerHalves)
+	ld h, HIGH(WILD_MIX_LOWER_ROW)
 	ld a, [hl]
 	pop hl
 	cp e
@@ -440,33 +522,51 @@ WildMixBorders::
 	add WILDS_BIOME_BLOCKS + WILDS_GROUND
 	ret
 
-; The first row has the grounds of the upper corners of all kinds of mixed blocks. This is behind them.
+; This is behind the grounds of the upper corners of all kinds of mixed blocks, in the same page.
 	rsset (NUM_WILDS_MIXES + 3) & ~%11
-DEF WILD_MIX_CORNERS rb 4
+DEF WILD_MIX_CORNERS rb 4 ; the grounds of the block's corners
+DEF WILD_MIX_TILE_CORNERS rb 4 ; and those that a tile uses
 DEF WILD_MIX_INDEX   rb 1
-	assert _RS <= WILDS_ROW_STRIDE
+	assert _RS <= $80 && LOW(wWildMixUpperHalves) == 0 && WILD_MIX_CORNERS & %111 == 0
 
 WildMakeMixCodes:
-; Fill wWildMixCodes and wWildMixColors.
+; Fill wWildMixPairs, wWildMixKeyTiles, wWildMixKeyAttributes and wWildMixCodes.
 	xor a
-	ld [wWildMixColors], a
+	ld [wWildNumMixPairs], a
+	ld [wWildNumMixKeys], a
+	ld a, [wWildNumMixes]
+	and a
+	ret z
+	ld hl, wWildGenRows
+	ld de, wWildMixUpperHalves
 	ld c, a
+	ld b, 0
+	call CopyBytes
+	ld hl, wWildMixHashTable
+	assert LOW(wWildMixHashTable) == 0
+	xor a
+.clear_loop
+	ld [hli], a
+	inc l
+	dec l
+	jr nz, .clear_loop
+	ld c, 0
 .loop
 	ld a, [wWildNumMixes]
 	cp c
 	ret z
 	ld a, c
-	ld [wWildGenRows + WILD_MIX_INDEX], a
-	ld hl, wWildGenRows + WILD_MIX_CORNERS
-	ld d, HIGH(wWildGenRows)
-	assert LOW(wWildGenRows) == 0
+	ld [wWildMixUpperHalves + WILD_MIX_INDEX], a
+	ld hl, wWildMixUpperHalves + WILD_MIX_CORNERS
+	ld d, HIGH(wWildMixUpperHalves)
 	ld e, c
 	call .TwoCorners
 	ld a, c
 	add LOW(wWildMixLowerHalves)
 	ld e, a
-	ld d, HIGH(wWildMixLowerHalves)
-	assert HIGH(wWildMixLowerHalves) == HIGH(wWildMixLowerHalves + NUM_WILDS_MIXES - 1)
+	adc HIGH(wWildMixLowerHalves)
+	sub e
+	ld d, a
 	call .TwoCorners
 
 	assert LOW(wWildMixCodes) == 0
@@ -480,16 +580,48 @@ WildMakeMixCodes:
 	add HIGH(wWildMixCodes)
 	ld d, a
 
-; the four quarters, with their first tile and corner
-	lb bc, 0, LOW(wWildGenRows + WILD_MIX_CORNERS)
-	call .Quarter
-	lb bc, 2, LOW(wWildGenRows + WILD_MIX_CORNERS + 1)
-	call .Quarter
-	lb bc, 8, LOW(wWildGenRows + WILD_MIX_CORNERS + 2)
-	call .Quarter
-	lb bc, 10, LOW(wWildGenRows + WILD_MIX_CORNERS + 3)
-	call .Quarter
-	ld a, [wWildGenRows + WILD_MIX_INDEX]
+; Are there more than two grounds? Then the tiles at the sides only depend on the corners there.
+	ld hl, wWildMixUpperHalves + WILD_MIX_CORNERS
+	ld a, [hli]
+	ld b, a
+	ld c, a ; the first other one
+rept 3
+	ld a, [hli]
+	call .CheckGround
+endr
+	inc b
+	ld hl, WildMixTileCorners.Two
+	jr nz, .got_corners
+	ld hl, WildMixTileCorners.More
+.got_corners
+
+.tile_loop
+; Get the corners that count for this tile.
+	push de
+	ld b, HIGH(wWildMixUpperHalves)
+	ld de, wWildMixUpperHalves + WILD_MIX_TILE_CORNERS
+rept 4
+	ld a, [hli]
+	ld c, a
+	ld a, [bc]
+	ld [de], a
+	inc e
+endr
+	pop de
+	push hl
+	push de
+	ld a, e
+	and $f
+	ld b, a
+	call .GetKey
+	pop de
+	pop hl
+	ld [de], a
+	inc e
+	ld a, e
+	and $f
+	jr nz, .tile_loop
+	ld a, [wWildMixUpperHalves + WILD_MIX_INDEX]
 	inc a
 	ld c, a
 	jr .loop
@@ -505,19 +637,45 @@ WildMakeMixCodes:
 	ld [hli], a
 	ret
 
-.Quarter:
-; b = first tile, c = low byte of the quarter's own corner, de = codes of the block (preserved)
-	push de
-	ld a, e
-	or b
-	ld e, a
-	push de
-	ld h, HIGH(wWildGenRows)
-	ld l, c
+.CheckGround:
+; b and c are the grounds so far. If a is a third one, set b to -1, and keep it like that.
+	cp c
+	ret z
+	cp b
+	ret z
+	inc b
+	jr z, .third
+	dec b
+	push af
+	ld a, b
+	cp c
+	jr nz, .third_ground
+	pop af
+	ld c, a
+	ret
+.third_ground
+	pop af
+.third
+	ld b, -1
+	ret
+
+.GetKey:
+; Return the key of tile b with the corners in WILD_MIX_TILE_CORNERS in a.
+; d = the tile's own corner, e = the other ground: that of the corner beside it, above or below it, or else
+; across from it
+	ld a, b
+	and %1010
+	assert METATILE_WIDTH == 4 ; %1000: lower half, %0010: right half
+	rrca
+	bit 2, a
+	jr z, .got_quarter
+	xor %110
+.got_quarter
+	ld c, a
+	ld h, HIGH(wWildMixUpperHalves)
+	add WILD_MIX_TILE_CORNERS
+	ld l, a
 	ld d, [hl]
-; The other ground is that of the corner beside it, above or below it, or else across from it.
-	assert WILD_MIX_CORNERS & %11 == 0
-	ld a, c
 	xor 1
 	ld l, a
 	ld a, [hl]
@@ -533,114 +691,209 @@ WildMakeMixCodes:
 	xor 1
 	ld l, a
 	ld a, [hl]
-.got_other
-	ld e, a
 	cp d
+	jr z, .only_ground
+.got_other
+; Always have the lower ground first.
+	cp d
+	jr c, .got_order
+	ld e, d
+	ld d, a
+	ld a, e
+.got_order
+	ld e, a ; the lower one
+; c = which corners have ground d, times 16. A third ground counts as that of the tile's own corner.
+	push bc
+	ld a, c
+	add WILD_MIX_TILE_CORNERS
+	ld l, a
 	ld c, 0
-	jr z, .got_mask
-; which corners have it, times 16
-	ld l, LOW(wWildGenRows + WILD_MIX_CORNERS)
+	ld a, [hl]
+	cp d
+	ld b, 0
+	jr nz, .own_is_first
+	inc b
+.own_is_first
+	ld l, WILD_MIX_TILE_CORNERS
 FOR n, 4
 	ld a, [hli]
+	cp d
+	jr z, .second_{d:n}
 	cp e
-	jr nz, .not_other_{d:n}
+	jr z, .first_{d:n}
+	bit 0, b
+	jr z, .first_{d:n}
+.second_{d:n}
 	set 4 + n, c
-.not_other_{d:n}
+.first_{d:n}
 ENDR
-.got_mask
-
-; What do they need the palettes for?
-	ld h, 0
-	ld l, d
-	push de
-	ld de, .GroundColors
-	add hl, de
-	pop de
-	ld a, [wWildMixColors]
-	or [hl]
-	ld [wWildMixColors], a
-
-	push bc
-; bc = WildMixPairs + (d * NUM_WILDS_GROUNDS + e) * NUM_WILDS_MIX_LEVELS
-	ld a, d
-	assert NUM_WILDS_GROUNDS == 10
-	add a
-	ld b, a
-	add a
-	add a
-	add b
-	add e
+	ld a, c
+	pop bc
+	or b
 	ld l, a
-	ld h, 0
-	add hl, hl
-	ld b, h
-	ld c, l
-	add hl, hl
-	add hl, bc
-	assert NUM_WILDS_MIX_LEVELS == 6
-	ld bc, WildMixPairs
-	add hl, bc
-	ld b, h
-	ld c, l
-	pop hl
-	pop de
-	ld a, e
-	and $f
-	or l
-	ld l, a
-	ld h, HIGH(WildMixLevels)
-	assert LOW(WildMixLevels) == 0
-	call .Tile
-	inc l
-	inc e
-	call .Tile
-	inc l
-	inc l
-	inc l
-	inc e
-	inc e
-	inc e
-	call .Tile
-	inc l
-	inc e
-	call .Tile
-	pop de
-	ret
-
-.Tile:
-	push hl
-	ld l, [hl]
-	ld h, 0
-	add hl, bc
+	ld h, HIGH(WildMixShapes)
+	assert LOW(WildMixShapes) == 0
 	ld a, [hl]
-	ld [de], a
-	pop hl
+	cp WILDS_MIX_SECOND
+	jr z, .only_ground
+	cp WILDS_MIX_FIRST
+	jr nz, .mixed
+	ld d, e
+.only_ground
+; Some have four different tiles.
+	ld a, d
+	add WILDS_GROUND_KEY
+	ld c, a
+	ld a, d
+	cp WILDS_GROUND_MUD
+	jr z, .four_tiles
+	cp BIOME_VOLCANO
+	ld a, 0
+	jr nz, .find_key
+.four_tiles
+	ld a, b
+	and %101
+	bit 2, a
+	jr z, .find_key
+	xor %110
+.find_key
+	ld b, a
+	jr .FindKey
+
+.mixed
+; Find the pair in the list, or add it.
+	ld b, a
+	ld a, e
+	swap a
+	or d
+	ld e, a
+	ld hl, wWildMixPairs
+	ld a, [wWildNumMixPairs]
+	ld d, a
+	ld c, WILDS_MIX_KEY
+	and a
+	jr z, .new_pair
+.pair_loop
+	ld a, [hli]
+	cp e
+	jr z, .FindKey
+	inc c
+	dec d
+	jr nz, .pair_loop
+.new_pair
+	ld a, [wWildNumMixPairs]
+	cp NUM_WILDS_AREA_PAIRS
+	jr z, .no_pair
+	inc a
+	ld [wWildNumMixPairs], a
+	ld [hl], e
+	jr .FindKey
+
+.no_pair
+; It never comes to that. Use the ground that there's more of.
+	ld a, b
+	cp FIRST_DENSE_MIX_SHAPE
+	ld a, e
+	jr nc, .dense
+	swap a
+.dense
+	and %1111
+	add WILDS_GROUND_KEY
+	ld c, a
+	ld b, 0
+	; fallthrough
+
+.FindKey:
+; Return the number of the key with bytes b and c in a.
+	ld a, c
+	swap a
+	ld l, a
+	add a
+	add l
+	add b
+	ld l, a
+.find_loop
+	ld h, HIGH(wWildMixHashTable)
+	ld a, [hl]
+	and a
+	jr z, .new_key
+	ld e, a
+	dec e
+	ld d, HIGH(wWildMixKeyTiles)
+	ld a, [de]
+	cp b
+	jr nz, .next_key
+	inc d
+	assert HIGH(wWildMixKeyTiles) + 1 == HIGH(wWildMixKeyAttributes)
+	ld a, [de]
+	cp c
+	ld a, e
+	ret z
+.next_key
+	inc l
+	jr .find_loop
+
+.new_key
+	ld a, [wWildNumMixKeys]
+	cp $ff
+	jr z, .no_key
+	ld e, a
+	inc a
+	ld [wWildNumMixKeys], a
+	ld [hl], a
+	ld h, HIGH(wWildMixKeyTiles)
+	ld l, e
+	ld [hl], b
+	inc h
+	ld [hl], c
+	ld a, e
 	ret
 
-.GroundColors:
-	table_width 1
-	db 1 << WILD_COLORS_GREEN_F   ; BIOME_GRASSLAND
-	db 1 << WILD_COLORS_ROOF_F    ; BIOME_FOREST
-	db 1 << WILD_COLORS_YELLOW_F  ; BIOME_DESERT
-	db 1 << WILD_COLORS_GRAY_F    ; BIOME_SNOWFIELD
-	db 1 << WILD_COLORS_BROWN_F   ; BIOME_HIGHLANDS
-	db 1 << WILD_COLORS_YELLOW_F  ; BIOME_SAVANNA
-	db 1 << WILD_COLORS_ROOF_F    ; BIOME_DEEP_FOREST
-	db 1 << WILD_COLORS_BROWN_F   ; BIOME_SWAMP
-	db 1 << WILD_COLORS_GRAY_F    ; BIOME_GRAVEYARD
-	db 1 << WILD_COLORS_VOLCANO_F ; BIOME_VOLCANO
-	assert_table_length NUM_WILDS_GROUNDS
+.no_key
+	dec a
+	ret
+
+MACRO wild_mix_corners
+; for each tile: which corners of the block it uses as its upper left, upper right, lower left and lower right corners
+	rept _NARG
+	for n, 4
+		db WILD_MIX_CORNERS + (((\1) >> ((3 - n) * 4)) & $f)
+	endr
+	shift
+	endr
+ENDM
+
+WildMixTileCorners:
+.Two:
+	wild_mix_corners $0123, $0123, $0123, $0123
+	wild_mix_corners $0123, $0123, $0123, $0123
+	wild_mix_corners $0123, $0123, $0123, $0123
+	wild_mix_corners $0123, $0123, $0123, $0123
+.More:
+	wild_mix_corners $0000, $0101, $0101, $1111
+	wild_mix_corners $0022, $0123, $0123, $1133
+	wild_mix_corners $0022, $0123, $0123, $1133
+	wild_mix_corners $2222, $2323, $2323, $3333
 
 WildShowChanges::
-; The player has walked into another area. If WildLoadSkins has changed the look of
-; blocks that are on the screen, draw it again.
+; The player has walked into another area. If there are gradients, their tiles and palettes may have changed,
+; so draw the screen again.
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
 	ret nz
-	ld hl, wWildColors
-	bit WILD_COLORS_CHANGED_F, [hl]
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildMixesChanged)
+	ldh [rWBK], a
+	ld hl, wWildMixesChanged
+	ld a, [hl]
+	ld [hl], 0
+	ld h, a
+	pop af
+	ldh [rWBK], a
+	ld a, h
+	and a
 	ret z
-	res WILD_COLORS_CHANGED_F, [hl]
 	call LoadOverworldTilemapAndAttrmapPals
 
 	ldh a, [rWBK]
@@ -664,6 +917,7 @@ WildShowChanges::
 	hlcoord 0, 0, wAttrmap
 	ld b, HIGH(wDecompressScratch + TILEMAP_AREA)
 	call .CopyScreen
+	call WildDrawLateTiles
 
 ; Change the palettes and the tilemap in the same VBlank. Until then, wBGPals2 has to wait.
 .wait_early_line
@@ -693,6 +947,7 @@ WildShowChanges::
 	ld b, HIGH(wDecompressScratch)
 	call .Transfer
 	call ForceUpdateCGBPals
+	call .TransferLateTiles
 	ei
 	pop af
 	ldh [rVBK], a
@@ -745,6 +1000,61 @@ WildShowChanges::
 	dec a
 	ldh [rHDMA5], a ; right now
 	ret
+
+.TransferLateTiles:
+; There's only enough time for a few of them now. The others come in the next frame.
+	ld a, [wWildNumLateSlots]
+	and a
+	ret z
+	ld c, a
+	xor a
+	ld [wWildNumLateSlots], a
+	ld a, BANK(wWildLateTiles)
+	ldh [rWBK], a
+	ld hl, wWildLateAddresses
+	ld de, wWildLateTiles
+.late_loop
+	ldh a, [rLY]
+	cp LY_VBLANK
+	jr c, .wait_for_late
+	cp LY_VBLANK + 9
+	jr nc, .wait_for_late
+	ld a, [hli]
+	ldh [rVBK], a
+	ld a, d
+	ldh [rHDMA1], a
+	ld a, e
+	ldh [rHDMA2], a
+	ld a, [hli]
+	ldh [rHDMA3], a
+	ld a, [hli]
+	ldh [rHDMA4], a
+	inc l
+	xor a ; right now
+	ldh [rHDMA5], a
+	ld a, e
+	add TILE_SIZE
+	ld e, a
+	jr nc, .no_late_carry
+	inc d
+.no_late_carry
+	dec c
+	jr nz, .late_loop
+	ret
+
+.wait_for_late
+; Let the other things that happen in each frame happen.
+	ei
+.wait_late_line
+	ldh a, [rLY]
+	cp LY_VBLANK - 1
+	jr nz, .wait_late_line
+	di
+.wait_late_vblank
+	ldh a, [rLY]
+	cp LY_VBLANK
+	jr nz, .wait_late_vblank
+	jr .late_loop
 
 .CopyScreen:
 ; Copy the screen at hl to the tilemap in page b, which wraps around, with its top left corner

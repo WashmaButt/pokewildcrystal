@@ -9,6 +9,11 @@ SECTION "Tileset Data 2", ROMX
 TilesetPokecenterGFX::
 INCBIN "gfx/tilesets/pokecenter.2bpp.lz"
 
+; The blocks of this one are made while the game runs (see engine/overworld/wildhouse.asm). The last
+; tiles are the link machine.
+TilesetPlayersHouseGFX::
+INCBIN "gfx/tilesets/players_house.2bpp.lz"
+
 TilesetPokecenterMeta::
 INCBIN "data/tilesets/pokecenter_metatiles.bin"
 
@@ -128,6 +133,8 @@ INCLUDE "data/wild/sky_pavilion.asm"
 SECTION "Tileset Data 11", ROMX
 
 ; the underground, made from the tiles of the other wilds tilesets
+; Trees and other props are from Polished Coral, https://github.com/pkmncoraldev/polishedcoral, and
+; from Black and White 3: Genesis, https://github.com/AzureKeys/PolishedBW3G
 
 TilesetWildsUgRockGFX::
 INCBIN "gfx/tilesets/wilds_ug_rock.2bpp.lz"

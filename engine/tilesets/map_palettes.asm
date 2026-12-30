@@ -7,6 +7,7 @@ _LoadOverworldAttrmapPals::
 	jr nz, .not_wilds
 	farcall _LoadWildsAttrmap
 	farcall WildLightAttrmap
+	farcall WildMoveSwampPalette
 	ret
 
 .not_wilds

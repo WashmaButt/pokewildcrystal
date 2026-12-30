@@ -125,6 +125,8 @@ WildSpawnMon:
 	dec a
 	jr nz, .object_loop
 
+	farcall WildIsFencedIn
+	ret c
 	push de
 	call GetCoordTileCollision
 	pop de
@@ -205,6 +207,7 @@ WildAddMon:
 	and [hl]
 	ld [hl], a
 
+	farcall WildCheckHovers
 	call WildLoadMonGFX
 	call WildLoadMonPals
 	farcall ApplyWildMonPals
@@ -229,6 +232,7 @@ WildAddMon:
 	ld a, e
 	call GetMapObject
 	farcall CopyObjectStruct
+	farcall WildAlignNewSprite
 	ret
 
 WildGetSpawnPoint:
@@ -408,7 +412,7 @@ WildLoadMonPals::
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
 	ld a, [wPlayerState]
-	cp PLAYER_RIDE
+	cp PLAYER_SURF
 	jr c, .got_mount
 	ld a, [wWildMount]
 	ld de, wOBPals1 palette PAL_OW_ROCK + COLOR_SIZE

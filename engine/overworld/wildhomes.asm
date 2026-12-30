@@ -1,7 +1,11 @@
-; Pokemon of the player that live in the world, and their eggs. Up to NUM_WILD_HOMES of them are in
-; a box of their own, sWildHomes, with the data the original game keeps for a Pokemon in the
-; Day-Care, plus where they live. Like the current box, it's a working copy: sSavedWildHomes is
-; what the save file has.
+; Pokemon of the player that live in the world, and their eggs. The surface, the sky and the
+; underground have a box of their own for up to NUM_WILD_HOMES of them. All three are in sWildHomes,
+; with the data the original game keeps for a Pokemon in the Day-Care, plus where they live. Like
+; the current box, that's a working copy: sSavedWildHomes and sSavedOtherWildHomes are what the save
+; file has.
+;
+; Homes have numbers from 0 to NUM_ALL_WILD_HOMES - 1. wWildHomeFirst is the first one of the box
+; that's being worked with (see WildCheckHomeLayer).
 ;
 ; The variables of the Day-Care, which this game doesn't have otherwise, are only used to work
 ; with one or two of them.
@@ -58,20 +62,35 @@ WildLoadHome:
 	call CopyBytes
 	jp CloseSRAM
 
+WildGetFirstHome:
+; Start a loop with WildNextHome: set wWildHomeIndex to wWildHomeFirst, and point hl to the
+; coordinates of that home in sWildHomes. Preserves bc and de.
+	ld a, [wWildHomeFirst]
+	ld [wWildHomeIndex], a
+	call WildGetHomePointer
+	push bc
+	ld bc, WILD_HOME_X
+	add hl, bc
+	pop bc
+	ret
+
 WildFindFreeHome:
-; Return carry and the first free home in a if there is one.
+; Return carry and the first free home of the box at wWildHomeFirst in a if there is one.
+	ld a, [wWildHomeFirst]
+	ld e, a
 	call WildOpenHomes
-	ld hl, sWildHomes + WILD_HOME_FLAGS
+	call WildGetHomePointer
+	ld bc, WILD_HOME_FLAGS
+	add hl, bc
 	ld bc, WILD_HOME_LENGTH
-	ld e, 0
+	ld d, NUM_WILD_HOMES
 .loop
 	bit WILD_HOME_USED_F, [hl]
 	jr z, .found
 	add hl, bc
 	inc e
-	ld a, e
-	cp NUM_WILD_HOMES
-	jr c, .loop
+	dec d
+	jr nz, .loop
 	call CloseSRAM
 	and a
 	ret
@@ -82,7 +101,8 @@ WildFindFreeHome:
 	ret
 
 WildAddHome:
-; Put the Pokemon at hl in a free home at wWildHomeX. Return carry if there was one.
+; Put the Pokemon at hl in a free home of the box at wWildHomeFirst, at wWildHomeX. Return carry if
+; there was one.
 	push hl
 	call WildFindFreeHome
 	pop de
@@ -112,7 +132,7 @@ WildDeleteHome:
 	ld [hl], 0
 	jp CloseSRAM
 
-WildSetHomeDay:
+WildSetHomeDay::
 ; Remember that home [wWildHomeIndex] had a gift today.
 	ld a, [wWildHomeIndex]
 	call WildOpenHomes
@@ -137,10 +157,28 @@ WildGetPlayerBlock:
 	ld a, [wWildOriginY]
 	add e
 	ld e, a
+	call WildGetBlockPage
+	ld [wWildHomeNearPage], a
+	ret
+
+WildGetHomeBlock:
+; Return the block of wWildHomeX in d, e.
+	ld hl, wWildHomeX
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a
+	assert wWildHomeFlags == wWildHomeY + 1
+	ld a, [hl]
+	assert WILD_HOME_PAGE_F == 2
+	rrca
+	rrca
+	and WILDS_PAGE_MASK
+	ld [wWildHomeNearPage], a
 	ret
 
 WildIsHomeNear:
-; Return carry if someone lives up to b blocks from d, e. hl points to the coordinates of the home
+; Return carry if someone lives up to b blocks from d, e on page wWildHomeNearPage. hl points to the coordinates of the home
 ; in sWildHomes, c is 2 * b + 1. Preserves bc, de and hl.
 	push hl
 	ld a, [hli]
@@ -153,11 +191,43 @@ WildIsHomeNear:
 	add b
 	cp c
 	jr nc, .done
+; Its coordinates may be past the edge of the page.
+	push bc
+	dec hl
+	ld a, [hld]
+	sub e
+	call .IsPastEdge
+	add a
+	ld b, a
+	ld a, [hli]
+	inc hl
+	sub d
+	call .IsPastEdge
+	or b
+	ld b, a
+	ld a, [wWildHomeNearPage]
+	xor b
+	ld b, a
+	ld a, [hl]
+	assert WILD_HOME_PAGE_F == 2
+	rrca
+	rrca
+	xor b
+	and WILDS_PAGE_MASK
+	pop bc
+	jr nz, .done ; without carry
 	ld a, [hl]
 	assert WILD_HOME_USED_F == 7
 	rla
 .done
 	pop hl
+	ret
+
+.IsPastEdge:
+; like in WildGetBlockPage
+	rla
+	adc 0
+	and 1
 	ret
 
 WildIsHomeShown:
@@ -194,14 +264,13 @@ WildIsHomeShown:
 WildCheckHomeSlots:
 ; Return carry if the free slots should be kept for those who live nearby. Preserves bc.
 	push bc
-	call WildCheckOutdoors
+	call WildCheckHomeLayer
 	jr nc, .done
 	call WildGetPlayerBlock
 	call WildOpenHomes
 	xor a
-	ld [wWildHomeIndex], a
 	ld [wWildHomeCount], a
-	ld hl, sWildHomes + WILD_HOME_X
+	call WildGetFirstHome
 	lb bc, WILD_HOME_KEEP_DISTANCE, 2 * WILD_HOME_KEEP_DISTANCE + 1
 .loop
 	call WildIsHomeNear
@@ -248,17 +317,19 @@ WildNextHome:
 	ld a, [wWildHomeIndex]
 	inc a
 	ld [wWildHomeIndex], a
+	push hl
+	ld hl, wWildHomeFirst
+	sub [hl]
+	pop hl
 	cp NUM_WILD_HOMES
 	ret
 
 WildUpdateHomes:
 ; Put those who live on the screen on the map. They leave it like wild Pokemon.
-	call WildCheckOutdoors
+	call WildCheckHomeLayer
 	ret nc
 	call WildGetPlayerBlock
-	xor a
-	ld [wWildHomeIndex], a
-	ld hl, sWildHomes + WILD_HOME_X
+	call WildGetFirstHome
 	lb bc, 4, 2 * 4 + 1
 .loop
 	call WildOpenHomes
@@ -443,13 +514,8 @@ WildFindMate:
 ; which lives in home [wWildHomeIndex]. Return carry and put them in wBreedMon2 if there is one.
 	ld a, [wWildHomeIndex]
 	push af
-	ld hl, wWildHomeX
-	ld a, [hli]
-	ld d, a
-	ld e, [hl]
-	xor a
-	ld [wWildHomeIndex], a
-	ld hl, sWildHomes + WILD_HOME_X
+	call WildGetHomeBlock
+	call WildGetFirstHome
 	lb bc, WILD_PAIR_DISTANCE, 2 * WILD_PAIR_DISTANCE + 1
 .loop
 	call WildOpenHomes
@@ -506,9 +572,9 @@ WildFindMate:
 
 WildTryEgg::
 ; Every 256 steps, some pair in the world may have an egg. The odds are those of the Day-Care.
-	ld a, NUM_WILD_HOMES
+	ld a, NUM_ALL_WILD_HOMES
 	call RandomRange
-	ld b, NUM_WILD_HOMES
+	ld b, NUM_ALL_WILD_HOMES
 .loop
 	push bc
 	push af
@@ -517,7 +583,7 @@ WildTryEgg::
 	pop af
 	pop bc
 	inc a
-	cp NUM_WILD_HOMES
+	cp NUM_ALL_WILD_HOMES
 	jr c, .got_next
 	xor a
 .got_next
@@ -564,7 +630,7 @@ WildTryEgg::
 	jp WildAddHome
 
 .IsParent:
-; Return carry if the one in home a has a mate.
+; Return carry if the one in home a has a mate. Set wWildHomeFirst to their box.
 	call WildReadHome
 	ret z
 	bit WILD_HOME_EGG_F, a
@@ -572,17 +638,24 @@ WildTryEgg::
 	ld a, [wWildHomeIndex]
 	ld de, wBreedMon1Nickname
 	call WildLoadHome
+	ld a, [wWildHomeIndex]
+	ld b, -NUM_WILD_HOMES
+.box_loop
+	ld c, a
+	ld a, b
+	add NUM_WILD_HOMES
+	ld b, a ; the first home of the next box
+	ld a, c
+	sub NUM_WILD_HOMES
+	jr nc, .box_loop
+	ld a, b
+	ld [wWildHomeFirst], a
 	jp WildFindMate
 
 .IsEggNear:
-	ld hl, wWildHomeX
-	ld a, [hli]
-	ld d, a
-	ld e, [hl]
-	xor a
-	ld [wWildHomeIndex], a
+	call WildGetHomeBlock
 	call WildOpenHomes
-	ld hl, sWildHomes + WILD_HOME_X
+	call WildGetFirstHome
 	lb bc, WILD_PAIR_DISTANCE, 2 * WILD_PAIR_DISTANCE + 1
 .egg_loop
 	call WildIsHomeNear
@@ -608,16 +681,19 @@ WildClearHomes::
 ; for a new game
 	call WildOpenHomes
 	ld hl, sWildHomes
-	ld bc, sWildHomesEnd - sWildHomes
+	ld bc, NUM_ALL_WILD_HOMES * WILD_HOME_LENGTH
 	xor a
 	call ByteFill
 	jp CloseSRAM
 
+	assert WILD_HOMES_SURFACE == 0
+DEF sOtherWildHomes EQUS "sWildHomes + NUM_WILD_HOMES * WILD_HOME_LENGTH"
+
 WildSaveHomes::
 	ld hl, sWildHomes
 	ld de, sSavedWildHomes
-	ld a, BANK(sWildHomes)
-	ld c, BANK(sSavedWildHomes)
+	lb bc, BANK(sWildHomes), BANK(sSavedWildHomes)
+	ld a, NUM_WILD_HOMES
 	call WildCopyHomes
 	ld a, BANK(sSavedWildHomes)
 	call OpenSRAM
@@ -625,10 +701,36 @@ WildSaveHomes::
 	ld a, LOW(WILD_HOMES_CHECK_VALUE)
 	ld [hli], a
 	ld [hl], HIGH(WILD_HOMES_CHECK_VALUE)
+	call CloseSRAM
+
+	ld hl, sOtherWildHomes
+	ld de, sSavedOtherWildHomes
+	lb bc, BANK(sWildHomes), BANK(sSavedOtherWildHomes)
+	ld a, NUM_ALL_WILD_HOMES - NUM_WILD_HOMES
+	call WildCopyHomes
+	call WildGetOtherHomesCheck
+	ld a, BANK(sSavedOtherWildHomes)
+	call OpenSRAM
+	ld a, c
+	ld [sSavedOtherWildHomesCheck], a
+	ld a, b
+	ld [sSavedOtherWildHomesCheck + 1], a
 	jp CloseSRAM
 
+WildGetOtherHomesCheck:
+; Return in bc what should be in sSavedOtherWildHomesCheck. A version that only knows the surface may
+; have started another game in this save file, so this depends on the player.
+	ld a, [wPlayerID]
+	xor LOW(WILD_HOMES_CHECK_VALUE)
+	ld c, a
+	ld a, [wPlayerID + 1]
+	xor HIGH(WILD_HOMES_CHECK_VALUE)
+	ld b, a
+	ret
+
 WildLoadHomes::
-; Saves from older versions don't have any.
+; Saves from older versions don't have any, or only those on the surface.
+	call WildClearHomes
 	ld a, BANK(sSavedWildHomes)
 	call OpenSRAM
 	ld hl, sSavedWildHomesCheck
@@ -638,19 +740,54 @@ WildLoadHomes::
 	call CloseSRAM
 	ld a, l
 	cp LOW(WILD_HOMES_CHECK_VALUE)
-	jr nz, .none
+	jr nz, .no_surface
 	ld a, h
 	cp HIGH(WILD_HOMES_CHECK_VALUE)
-	jr nz, .none
+	jr nz, .no_surface
 	ld hl, sSavedWildHomes
 	ld de, sWildHomes
-	ld a, BANK(sSavedWildHomes)
-	ld c, BANK(sWildHomes)
+	lb bc, BANK(sSavedWildHomes), BANK(sWildHomes)
+	ld a, NUM_WILD_HOMES
 	call WildCopyHomes
-	jr .got_homes
-.none
-	call WildClearHomes
-.got_homes
+.no_surface
+
+	call WildGetOtherHomesCheck
+	ld a, BANK(sSavedOtherWildHomes)
+	call OpenSRAM
+	ld hl, sSavedOtherWildHomesCheck
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	call CloseSRAM
+	ld a, l
+	cp c
+	jr nz, .no_others
+	ld a, h
+	cp b
+	jr nz, .no_others
+	ld hl, sSavedOtherWildHomes
+	ld de, sOtherWildHomes
+	lb bc, BANK(sSavedOtherWildHomes), BANK(sWildHomes)
+	ld a, NUM_ALL_WILD_HOMES - NUM_WILD_HOMES
+	call WildCopyHomes
+.no_others
+
+; wWildHomeSlots isn't saved, so nobody knows who those on the map were. WildUpdateHomes puts them
+; back.
+	ld c, 0
+.slot_loop
+	call WildIsResident
+	jr nc, .next_slot
+	call WildSetNotShown
+	farcall WildRemoveMon
+.next_slot
+	inc c
+	ld a, c
+	cp NUM_HOME_SLOTS
+	jr nz, .slot_loop
+
+	ld a, WILD_HOMES_SURFACE * NUM_WILD_HOMES
+	ld [wWildHomeFirst], a
 
 ; The version before this one kept up to two Pokemon and an egg in the variables of the Day-Care.
 	ld a, [wDayCareMan]
@@ -692,9 +829,7 @@ WildLoadHomes::
 	jp WildAddHome
 
 WildCopyHomes:
-; Copy all homes from a:hl to c:de. They are in different banks.
-	ld b, a
-	ld a, NUM_WILD_HOMES
+; Copy a homes from b:hl to c:de. The banks may be different.
 .loop
 	push af
 	push bc

@@ -1,0 +1,199 @@
+; The pockets of the bag, in the order in which it shows the items. TMs and HMs come after the
+; key items (see BagLoadList).
+
+BagPockets:
+; entries correspond to *_POCKET constants
+	table_width 2
+	dw .Medicine
+	dw .Balls
+	dw .Berries
+	dw .Materials
+	dw .Other
+	dw .KeyItems
+	assert_table_length NUM_POCKETS
+
+.Medicine:
+	db POTION
+	db SUPER_POTION
+	db HYPER_POTION
+	db MAX_POTION
+	db FULL_RESTORE
+	db FRESH_WATER
+	db SODA_POP
+	db LEMONADE
+	db MOOMOO_MILK
+	db BERRY_JUICE
+	db RAGECANDYBAR
+	db ENERGYPOWDER
+	db ENERGY_ROOT
+	db HEAL_POWDER
+	db REVIVAL_HERB
+	db REVIVE
+	db MAX_REVIVE
+	db SACRED_ASH
+	db ANTIDOTE
+	db PARLYZ_HEAL
+	db BURN_HEAL
+	db ICE_HEAL
+	db AWAKENING
+	db FULL_HEAL
+	db ETHER
+	db MAX_ETHER
+	db ELIXER
+	db MAX_ELIXER
+	db RARE_CANDY
+	db HP_UP
+	db PROTEIN
+	db IRON
+	db CARBOS
+	db CALCIUM
+	db PP_UP
+	db -1 ; end
+
+.Balls:
+	db POKE_BALL
+	db GREAT_BALL
+	db ULTRA_BALL
+	db MASTER_BALL
+	db HEAVY_BALL
+	db LEVEL_BALL
+	db LURE_BALL
+	db FAST_BALL
+	db FRIEND_BALL
+	db MOON_BALL
+	db LOVE_BALL
+	db PARK_BALL
+	db -1 ; end
+
+.Berries:
+	db BERRY
+	db GOLD_BERRY
+	db MYSTERYBERRY
+	db MIRACLEBERRY
+	db PSNCUREBERRY
+	db PRZCUREBERRY
+	db ICE_BERRY
+	db BURNT_BERRY
+	db MINT_BERRY
+	db BITTER_BERRY
+	db -1 ; end
+
+.Materials:
+	db RED_APRICORN
+	db BLU_APRICORN
+	db YLW_APRICORN
+	db GRN_APRICORN
+	db WHT_APRICORN
+	db BLK_APRICORN
+	db PNK_APRICORN
+	db STICK
+	db WOOD
+	db HARD_STONE
+	db METAL_POWDER
+	db MIRACLE_SEED
+	db TINYMUSHROOM
+	db SILVERPOWDER
+	db SOFT_SAND
+	db NEVERMELTICE
+	db EVERSTONE
+	db POISON_BARB
+	db SHARP_BEAK
+	db SILVER_LEAF
+	db GOLD_LEAF
+	db STARDUST
+	db STAR_PIECE
+	db PEARL
+	db BIG_PEARL
+	db BIG_MUSHROOM
+	db NUGGET
+	db BRICK_PIECE
+	db SLOWPOKETAIL
+	db -1 ; end
+
+.Other:
+	db REPEL
+	db SUPER_REPEL
+	db MAX_REPEL
+	db ESCAPE_ROPE
+	db POKE_DOLL
+	db X_ATTACK
+	db X_DEFEND
+	db X_SPEED
+	db X_SPECIAL
+	db X_ACCURACY
+	db GUARD_SPEC
+	db DIRE_HIT
+	db FIRE_STONE
+	db WATER_STONE
+	db THUNDERSTONE
+	db LEAF_STONE
+	db MOON_STONE
+	db SUN_STONE
+	db KINGS_ROCK
+	db METAL_COAT
+	db DRAGON_SCALE
+	db UP_GRADE
+	db LEFTOVERS
+	db EXP_SHARE
+	db LUCKY_EGG
+	db AMULET_COIN
+	db QUICK_CLAW
+	db SCOPE_LENS
+	db BRIGHTPOWDER
+	db FOCUS_BAND
+	db SMOKE_BALL
+	db CLEANSE_TAG
+	db BERSERK_GENE
+	db CHARCOAL
+	db MYSTIC_WATER
+	db MAGNET
+	db BLACKBELT_I
+	db TWISTEDSPOON
+	db SPELL_TAG
+	db DRAGON_FANG
+	db BLACKGLASSES
+	db PINK_BOW
+	db POLKADOT_BOW
+	db LIGHT_BALL
+	db THICK_CLUB
+	db LUCKY_PUNCH
+	db POKE_FLUTE
+	db NORMAL_BOX
+	db GORGEOUS_BOX
+	db FLOWER_MAIL
+	db SURF_MAIL
+	db LITEBLUEMAIL
+	db PORTRAITMAIL
+	db LOVELY_MAIL
+	db EON_MAIL
+	db MORPH_MAIL
+	db BLUESKY_MAIL
+	db MUSIC_MAIL
+	db MIRAGE_MAIL
+	db -1 ; end
+
+.KeyItems:
+	db TOWN_MAP
+	db GOOD_ROD
+	db OLD_ROD
+	db SUPER_ROD
+	db GS_BALL
+	db BICYCLE
+	db ITEMFINDER
+	db COIN_CASE
+	db BLUE_CARD
+	db SQUIRTBOTTLE
+	db RAINBOW_WING
+	db SILVER_WING
+	db CLEAR_BELL
+	db RED_SCALE
+	db SECRETPOTION
+	db S_S_TICKET
+	db MYSTERY_EGG
+	db CARD_KEY
+	db MACHINE_PART
+	db EGG_TICKET
+	db LOST_ITEM
+	db BASEMENT_KEY
+	db PASS
+	db -1 ; end

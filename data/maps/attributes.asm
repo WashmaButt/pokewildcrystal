@@ -123,6 +123,7 @@ ENDM
 SECTION "Maps 2", ROMX
 
 	map_attributes WildsPokecenter1F, WILDS_POKECENTER_1F, $00
+	map_attributes WildsHouse, WILDS_HOUSE, $00
 
 ; Every area of the generated world connects to another one.
 ; EnterMapConnection picks WILDS_CAMP or WILDS as the area to enter.

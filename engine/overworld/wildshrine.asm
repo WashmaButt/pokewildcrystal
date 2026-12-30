@@ -14,6 +14,13 @@ WildPlaceShrine::
 	call .Choose
 	ret nc
 .chosen
+	ld a, [wWildShrineX]
+	ld d, a
+	ld a, [wWildShrineY]
+	ld e, a
+	ld a, [wWildShrinePage]
+	call WildIsBlockNear
+	ret nz
 	ld hl, .Glade
 .loop
 	ld a, [hli]
@@ -85,14 +92,13 @@ WildPlaceShrine::
 .Choose:
 ; Return carry if the shrine is in the current area from now on.
 	ld a, [wWildOriginX]
-	call .GetDistance
-	ld b, a
+	add WILDS_CAMP_X
+	ld d, a
 	ld a, [wWildOriginY]
-	call .GetDistance
-	cp b
-	jr nc, .got_distance
-	ld a, b
-.got_distance
+	add WILDS_CAMP_Y
+	ld e, a
+	ld a, [wWildPage]
+	call WildGetCampDistance
 	cp WILD_SHRINE_DISTANCE
 	ccf
 	ret nc
@@ -102,16 +108,22 @@ WildPlaceShrine::
 	ld b, a
 	ld a, [wWildOriginY]
 	or b
+	ld d, a
 	ld hl, wWildShrineLastArea
 	cp [hl]
+	jr nz, .new_area
+	ld a, [wWildPage]
+	ld hl, wWildShrineLastPage
+	cp [hl]
 	ret z ; without carry
-	ld d, a
+.new_area
 	push de
 	call .FindSpot
 	pop de
 	ret nc
 	ld hl, wWildSeed
-	ld a, d
+	ld a, [wWildPage]
+	add d
 	ld e, 4
 .hash_loop
 	add [hl]
@@ -132,6 +144,8 @@ WildPlaceShrine::
 	inc [hl]
 	ld a, d
 	ld [wWildShrineLastArea], a
+	ld a, [wWildPage]
+	ld [wWildShrineLastPage], a
 	and a
 	ret
 
@@ -141,20 +155,16 @@ WildPlaceShrine::
 	sub MAP_CONNECTION_PADDING_WIDTH
 	add [hl]
 	ld [wWildShrineX], a
+	ld d, a
 	inc hl
 	ld a, [wWildOriginY]
 	sub MAP_CONNECTION_PADDING_WIDTH
 	add [hl]
 	ld [wWildShrineY], a
+	ld e, a
+	call WildGetBlockPage
+	ld [wWildShrinePage], a
 	scf
-	ret
-
-.GetDistance:
-; Return how far a is from 0, both ways around the world.
-	bit 7, a
-	ret z
-	cpl
-	inc a
 	ret
 
 .FindSpot:
@@ -322,7 +332,6 @@ WildCanMakeGSBall::
 WildHasGSBall:
 	ld a, GS_BALL
 	ld [wCurItem], a
-	ld hl, wNumItems
 	jp CheckItem
 
 WildShrineScript:

@@ -7,13 +7,14 @@
 
 **Pokémon Crystal, turned into an open world that is different in every save file.**
 
-<img src="docs/readme/fly.gif" width="480" alt="Flying over a graveyard, a beach, a snowfield, highlands, a forest and a volcano">
+<img src="docs/readme/fly.gif" width="480" alt="Flying over a deep forest, a graveyard, grassland, the cliffs of a snowfield and a savanna">
 
 A Game Boy Color take on [PokéWilds](https://github.com/sheerst/pokewilds), built on the [pret disassembly of Pokémon Crystal](https://github.com/pret/pokecrystal).
 
 [The world](#a-new-world-for-every-save) ·
 [Above and below](#three-layers-to-explore) ·
 [Living in it](#living-in-the-wild) ·
+[Building](#build-a-home) ·
 [Legendary Pokémon](#legendary-pokémon) ·
 [Interface](#a-new-interface) ·
 [Build it](#building-the-rom) ·
@@ -21,11 +22,11 @@ A Game Boy Color take on [PokéWilds](https://github.com/sheerst/pokewilds), bui
 
 </div>
 
-There are no gyms, no badges and no story. You wake up at a camp, a wild Pokémon joins you, and the rest is up to you: explore, harvest, craft, and look for 250 of the 251 Pokémon (Unown doesn't live here yet).
+There are no gyms, no badges and no story. You wake up at a camp, a wild Pokémon joins you, and the rest is up to you: explore, harvest, craft, build a home, and look for 250 of the 251 Pokémon (Unown doesn't live here yet).
 
 ## A new world for every save
 
-Each new game draws a seed and generates a world of 512×512 steps, about four times the size of Kanto and Johto's towns and routes put together. It wraps around at the edges, so you can walk in one direction and come back to your camp.
+Each new game draws a seed and generates a world of 1024×1024 steps, about sixteen times the size of Kanto and Johto's towns and routes put together. It wraps around at the edges, so you can walk in one direction and come back to your camp.
 
 ![The maps of four save files, fully explored](docs/readme/worlds.png)
 
@@ -35,8 +36,12 @@ It has eleven biomes and the sea, each with its own trees, Pokémon and material
 
 - **Wild Pokémon are visible.** Some are calm, some run away, and some chase you. A few are friendly and join you when you talk to them.
 - **What lives where** depends on the biome, the time of day and the distance from your camp. Levels rise as you go farther.
+- **The ground matters.** Swamps are flooded with shallow water, quicksand slows you down until only your head sticks out, and cliffs hide the entrances of caves. Shallow water can be crossed on foot.
+- **A day takes 24 minutes.** The colors change with the time, and so do the Pokémon you meet.
 - **Weather** comes and goes: rain, snow, sandstorms and strong sun.
 - **Shiny Pokémon** already have their other colors in the world, before the battle.
+- **No two look quite the same.** The colors of each Pokémon vary a little with its stats, in battle, in your party and when it follows you.
+- **Repels** ask if you want to use another one when they wear off.
 
 ## Three layers to explore
 
@@ -44,18 +49,18 @@ It has eleven biomes and the sea, each with its own trees, Pokémon and material
 
 ### Above the clouds
 
-Fly over the shadow of a cloud and press SELECT to go up. The sky has floating islands with lagoons, grottoes and waterfalls, and somewhere among them, a pavilion hidden in thick clouds where Mew lives.
+Fly over the shadow of a cloud and press A to go up. The sky has floating islands with palm trees, lagoons, grottoes and waterfalls, and somewhere among them, a pavilion hidden in thick clouds where Mew lives.
 
 <table>
 <tr>
-<td align="center"><img src="docs/readme/sky.gif" width="320" alt="Flying up through an opening in the clouds, to the sky islands"><br>The way up</td>
+<td align="center"><img src="docs/readme/sky.gif" width="320" alt="Flying up through an opening in the clouds, and over a sky island"><br>The way up</td>
 <td align="center"><img src="docs/readme/mew.gif" width="320" alt="Flying over the Sky Pavilion to Mew"><br>The Sky Pavilion</td>
 </tr>
 </table>
 
 ### Under the ground
 
-All caves lead to one giant underground of rooms and tunnels. It has nine biomes of its own, including a primeval cave where fossil Pokémon survived.
+All caves lead to one giant underground of rooms and tunnels. It has nine biomes of its own, each with its water, trees and plants, including a primeval cave where fossil Pokémon survived.
 
 <table>
 <tr>
@@ -64,11 +69,16 @@ All caves lead to one giant underground of rooms and tunnels. It has nine biomes
 </tr>
 </table>
 
-### Under the sea
+### On and under the sea
 
-DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and sunken ruins.
+You surf on your own Pokémon, and in the water everyone is only seen from the waterline up. Where it's deep, DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and sunken ruins.
 
-<img src="docs/readme/dive.gif" width="320" alt="Diving to the sea floor">
+<table>
+<tr>
+<td align="center"><img src="docs/readme/surf.gif" width="320" alt="Wading into the sea, then surfing on Lapras"><br>Out to sea on Lapras</td>
+<td align="center"><img src="docs/readme/dive.gif" width="320" alt="Diving to the sea floor"><br>The sea floor</td>
+</tr>
+</table>
 
 ## Living in the wild
 
@@ -79,19 +89,43 @@ DIVE takes you to the sea floor, with its own Pokémon, clams with treasure, and
 </tr>
 <tr>
 <td valign="top"><b>Harvest and craft.</b> Press A in front of a tree, a rock or loose ground to gather materials, then make balls, medicine and tools anywhere. There are more than 50 recipes, most of them based on Pokémon Legends: Arceus.</td>
-<td valign="top"><b>Bring a friend.</b> Any Pokémon of your party can follow you. Talk to it to see how it feels, or let it live in a place it likes, where it finds gifts for you and may have eggs.</td>
+<td valign="top"><b>Bring a friend.</b> Any Pokémon of your party that can walk can follow you. Talk to it to see how it feels, or let it live in a place it likes, where it finds gifts for you and may have eggs. The surface, the sky and the underground have room for 20 each.</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/readme/campfire.gif" width="320" alt="Lighting a campfire at night and sleeping until the morning"></td>
-<td align="center"><img src="docs/readme/battle.gif" width="320" alt="A battle between Charizard and Scyther"></td>
+<td align="center"><img src="docs/readme/campfire.gif" width="320" alt="Cyndaquil lights a campfire at night, and the player sleeps until the morning"></td>
+<td align="center"><img src="docs/readme/battle.gif" width="320" alt="A battle between Charizard and Pinsir"></td>
 </tr>
 <tr>
-<td valign="top"><b>Camp at night.</b> Fire Pokémon can light a campfire. Sleep next to it to heal your party and wait for the morning. Fire, Electric and Ghost Pokémon also glow in the dark.</td>
+<td valign="top"><b>Camp at night.</b> Fire Pokémon can light a campfire, also in caves, underground and in the sky. Sleep next to it to heal your party and wait for the morning. Fire, Electric and Ghost Pokémon also glow in the dark.</td>
 <td valign="top"><b>See more in battle.</b> The move menu shows the category, type, effectiveness, power and accuracy of each move. Battles also start faster than in the original game.</td>
 </tr>
 </table>
 
+The bag has room for every item, up to 255 of each. It sorts them by itself into medicine, balls, berries, materials, other items and key items.
+
+To play faster, set FIELD MOVES to FAST in the options. Your Pokémon then use their moves right away, without questions or text, and what you get is shown for a moment at the top right while you keep walking.
+
 Your Pokémon help you get around, whatever moves they know: depending on their species and type, they can let you ride, fly, surf or dive, light up the night, or keep wild Pokémon away.
+
+## Build a home
+
+Trees give wood and rocks give stone. Choose BUILD in the START menu to use them anywhere on the surface. Taking something back returns all of what it cost.
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="docs/readme/build.gif" width="320" alt="Building an L-shaped house piece by piece, furnishing its L-shaped room, and houses in two other styles"></td>
+<td align="center" width="50%"><img src="docs/readme/home.gif" width="320" alt="Two Pokémon in a fenced yard, picking a berry in a garden, and the lamps of a house at night"></td>
+</tr>
+<tr>
+<td valign="top"><b>Houses of any shape.</b> Put roofs, walls, windows and doors one by one. They look like the biome, or like the one of three styles you choose. Walk in through a door: the room has the shape of the building.</td>
+<td valign="top"><b>And what goes around them.</b> Fences, hedges, paths, gates that only you can go through, gardens and lamps that light up the night.</td>
+</tr>
+</table>
+
+- **Furniture:** a bed heals your party and is where you wake up after losing, a PC opens your boxes, and a link machine leads to the Cable Club. There are also tables, shelves, rugs, plants and more.
+- **Gardens:** plant a berry, and pick 3 to 6 of them two days later (48 minutes). A card tells what grows there and how long it takes.
+- **Yards:** wild Pokémon don't appear behind a closed fence. Those of yours that live there gather wood and stone for you.
+- **Houses are on the map,** so you find your way back.
 
 ## Legendary Pokémon
 
@@ -106,9 +140,13 @@ Each world hides one of each. Some wait at the bottom of a dungeon, some roam th
 
 ## A new interface
 
-The menus are pages of a notebook, like in PokéWilds: the Pokédex tells where each species lives in your world, and the PC shows the box and your party as small sprites on one page.
+The menus are pages of a notebook, like in PokéWilds: the Pokédex tells where each species lives in your world, the bag sorts itself into six pockets, and the PC shows the box and your party as small sprites on one page.
 
-![The START menu, the Pokédex, the page of a species, the party, the stats of a Pokémon and crafting](docs/readme/menus.png)
+![The START menu, the Pokédex, the page of a species, where it lives, the party, the stats of a Pokémon, the bag and crafting](docs/readme/menus.png)
+
+SELECT has four shortcuts, one for each direction of the D-pad, like the registered items of Omega Ruby and Alpha Sapphire. Each one uses an item, such as the map, or an ability of a Pokémon in your party, such as FLY or RIDE. They are small bubbles around your character: the Pokémon, with a symbol for its ability.
+
+<img src="docs/readme/select.png" width="320" alt="The SELECT menu, with the map, FLY, DIVE and CAMPFIRE in small bubbles around the player">
 
 ## Controls
 
@@ -117,8 +155,11 @@ The menus are pages of a notebook, like in PokéWilds: the Pokédex tells where 
 | Hold B | Run |
 | A | Talk, harvest, surf, dive, pick berries, sleep at a campfire |
 | A or B while flying | Land, or go back down from the sky |
-| SELECT while flying over the shadow of a cloud | Go up to the sky |
-| START | Pokédex, party, pack, crafting, map and saving |
+| A while flying over the shadow of a cloud | Go up to the sky (B still lands) |
+| SELECT, then a direction | Use a shortcut, or choose one if it's empty. The map is on UP |
+| SELECT twice, then a direction | Change a shortcut |
+| START | Pokédex, party, pack, crafting, building and saving |
+| While building: A, START, SELECT | Place a piece (or take one back with REMOVE), choose another, stop |
 | A Pokémon in the party menu | FLY, RIDE, CAMPFIRE, FOLLOW and its other abilities |
 
 ## Building the ROM
@@ -131,10 +172,12 @@ cd pokewildcrystal
 make
 ```
 
-This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy Color. `make compare` is of no use here, since the game no longer matches the original.
+This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy Color and MBC5 with 128 KB of save data (see below). `make compare` is of no use here, since the game no longer matches the original.
 
 ## Good to know
 
+- **Save files:** they have 128 KB, four times as much as in the original game, so the emulator or cartridge has to support MBC5 with 128 KB of RAM. Saving and loading was tested with Gambatte, mGBA and SameBoy. The game says so and stops if there's less room. Save files of older versions still work, but those from before the world was made larger get a new one: what was built is paid back, and the Pokémon that lived outside wait at the camp.
+- **Time:** the game has its own clock, which doesn't depend on the cartridge or the emulator. A day takes 24 minutes, and the time only goes on while you're playing.
 - **Compatibility:** the data of Pokémon is stored as in the original game. An early version traded with an unmodified Crystal in an emulator; this hasn't been tested again with the current one.
 - **Not tested:** real hardware, and the Time Capsule with the first generation.
 - **Removed:** the maps, story and trainers of Johto and Kanto can't be played anymore.
@@ -144,6 +187,9 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 | Files | Contents |
 |---|---|
 | [`engine/overworld/wild*.asm`](engine/overworld) | World generation, sky, underground, sea, weather, harvesting, crafting, followers, legendary Pokémon |
+| [`wildbuild.asm`](engine/overworld/wildbuild.asm), [`wildhouse.asm`](engine/overworld/wildhouse.asm), [`wildgarden.asm`](engine/overworld/wildgarden.asm), [`wildpen.asm`](engine/overworld/wildpen.asm) | Building, houses, gardens and yards |
+| [`home/wild_page.asm`](home/wild_page.asm) | Coordinates in the 1024×1024 world |
+| [`engine/overworld/select_menu.asm`](engine/overworld/select_menu.asm) | The shortcuts of SELECT |
 | [`data/wild/`](data/wild) | Which Pokémon live where, harvests, recipes, lines and gifts |
 | [`engine/pokedex/notebook.asm`](engine/pokedex/notebook.asm) | The notebook style of the Pokédex |
 | [`engine/battle/battle_ui.asm`](engine/battle/battle_ui.asm) | The battle interface |
@@ -154,8 +200,10 @@ For the parts that come from the original game, see pret's [documentation](https
 
 - [**pret/pokecrystal**](https://github.com/pret/pokecrystal), the disassembly this is built on, and the tutorials of its wiki. You can find pret on [Discord](https://discord.gg/d5dubZ3).
 - [**PokéWilds**](https://github.com/sheerst/pokewilds) by sheerst and its artists, for the idea, many rules and a large part of the tiles.
-- [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees and Navel Rock.
+- [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees, Navel Rock, the ground of the volcano and the idea of colors that vary with stats.
 - [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands.
+- [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground, and the flower box for houses.
+- [**Polished Coral**](https://github.com/pkmncoraldev/polishedcoral) by pkmncoraldev, Nuuk and the other artists in its credits, for the other trees, corals, cacti and giant flowers of the underground, and the lamps, rugs and potted plants for houses.
 - The artists of the overworld sprites, listed in [`gfx/wild_mons.asm`](gfx/wild_mons.asm), and of the party icons, listed in [`gfx/icons.asm`](gfx/icons.asm).
 
 This project isn't affiliated with Nintendo, Creatures, GAME FREAK or The Pokémon Company, who own Pokémon.

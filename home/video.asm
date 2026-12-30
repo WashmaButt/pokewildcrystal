@@ -125,6 +125,18 @@ UpdateBGMap::
 	and a ; 0
 	ret z
 
+; This may interrupt something that uses VRAM bank 1.
+	ldh a, [rVBK]
+	push af
+	xor a
+	ldh [rVBK], a
+	call .Update
+	pop af
+	ldh [rVBK], a
+	ret
+
+.Update:
+	ldh a, [hBGMapMode]
 ; BG Map 0
 	dec a ; 1
 	jr z, .Tiles
@@ -458,5 +470,15 @@ AnimateTileset::
 	pop af
 	ldh [rWBK], a
 	pop af
+	rst Bankswitch
+	ret
+
+AnimateUndergroundWaterTiles::
+; A function of the tileset animations, with its tiles in another bank. It runs in VBlank, where a
+; farcall could spoil one that was interrupted.
+	ld a, BANK(_AnimateUndergroundWaterTiles)
+	rst Bankswitch
+	call _AnimateUndergroundWaterTiles
+	ld a, BANK(_AnimateTileset)
 	rst Bankswitch
 	ret

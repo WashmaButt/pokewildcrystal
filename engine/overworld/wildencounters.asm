@@ -13,10 +13,11 @@ WildChooseHabitatMon::
 	ld a, BIOME_PRIMAL_WATER
 .got_habitat
 	push af
-	call .GetDistance
+	call WildGetPlayerDistance
+	srl a
 	ld d, a
 
-; level = minimum + 3/8 of the distance + 0 to 3, plus some for each floor of a dungeon
+; level = minimum + 3/8 of the pairs of blocks from the camp + 0 to 3, plus some for each floor of a dungeon
 	srl a
 	srl a
 	ld b, a
@@ -148,33 +149,5 @@ endr
 .friendly
 	pop af
 	jr .got_slot
-
-.GetDistance:
-; Return the blocks between the player and the camp in a, along the longer axis.
-	ld a, [wXCoord]
-	srl a
-	ld hl, wWildOriginX
-	add [hl]
-	sub WILDS_CAMP_X
-	call .Absolute
-	ld b, a
-	ld a, [wYCoord]
-	srl a
-	ld hl, wWildOriginY
-	add [hl]
-	sub WILDS_CAMP_Y
-	call .Absolute
-	cp b
-	ret nc
-	ld a, b
-	ret
-
-.Absolute:
-; The world wraps around, so nothing is more than 128 blocks away.
-	bit 7, a
-	ret z
-	cpl
-	inc a
-	ret
 
 INCLUDE "data/wild/wilds.asm"

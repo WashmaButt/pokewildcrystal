@@ -9,6 +9,7 @@ ENDM
 
 DEF NUM_WILDS_SHALLOWS_TILES EQU 11
 DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
+DEF NUM_WILDS_SWAMP_TILES EQU 4 ; and as many for the shores of its mud
 DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
 DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
 
@@ -21,9 +22,14 @@ for n, 0, 16, 4
 endr
 	tileframe AnimateWildsWaterTile
 	tileframe AnimateFlowerTile
-for n, NUM_WILDS_SHALLOWS_TILES
-	tileframe AnimateWildsShallowsTile, WildsShallows + n * WILDS_SHALLOWS_LENGTH
+for n, 0, NUM_WILDS_SHALLOWS_TILES - 1, 2
+	tileframe AnimateTwoWildsShallowsTiles, WildsShallows + n * WILDS_SHALLOWS_LENGTH
 endr
+	tileframe AnimateWildsShallowsTile, WildsShallows + (NUM_WILDS_SHALLOWS_TILES - 1) * WILDS_SHALLOWS_LENGTH
+for n, NUM_WILDS_SWAMP_TILES
+	tileframe AnimateTwoWildsSwampTiles, WildsSwampFrames + n * 8
+endr
+	tileframe WaitTileAnimation
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 	assert @ - TilesetWildsAnim == NUM_WILDS_ANIM_FRAMES * 4
@@ -74,9 +80,11 @@ endr
 DEF UNDERGROUND_SHORE_TILE EQU $0e
 DEF UNDERGROUND_SHORE_BANK_1_TILE EQU $0f
 DEF NUM_UNDERGROUND_WATER_SHORE_TILES EQU 44
+DEF NUM_UNDERGROUND_WATER_TILES EQU 4 + NUM_UNDERGROUND_WATER_SHORE_TILES
+DEF NUM_UNDERGROUND_WATER_FRAMES EQU 10
 DEF NUM_UNDERGROUND_LAVA_SHORE_TILES EQU 56
 DEF NUM_UNDERGROUND_LAVA_SHORE_LOW_TILES EQU 12
-DEF UNDERGROUND_SHORE_LENGTH EQU 3 + 8 * 2 ; of an entry in UndergroundWaterShores
+DEF UNDERGROUND_SHORE_LENGTH EQU 3 + 8 * 2 ; of an entry in UndergroundLavaShores
 
 TilesetWildsUgRockAnim:
 TilesetWildsUgJungleAnim:
@@ -85,16 +93,11 @@ TilesetWildsUgDesertAnim:
 TilesetWildsUgCrystalAnim:
 TilesetWildsUgSwampAnim:
 TilesetWildsUgPrimalAnim:
-; the pools
-	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames1
-	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames2
-	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames3
-	tileframe AnimateWildsSkyWaterTile, WildsUndergroundWaterFrames4
-for n, NUM_UNDERGROUND_WATER_SHORE_TILES / 4
-	tileframe AnimateUndergroundShoreTiles, UndergroundWaterShores + n * UNDERGROUND_SHORE_LENGTH
+; the pools, then their shores
+for n, NUM_UNDERGROUND_WATER_TILES / 4
+	tileframe AnimateUndergroundWaterTiles, n
 endr
-	tileframe WaitTileAnimation
-	tileframe StandingTileFrame8
+	tileframe StandingTileFrameUndergroundWater
 	tileframe DoneTileAnimation
 
 TilesetWildsUgLavaAnim:

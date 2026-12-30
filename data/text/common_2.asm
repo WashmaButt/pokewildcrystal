@@ -606,7 +606,7 @@ _AskThrowAwayText::
 
 _AskQuantityThrowAwayText::
 	text "Throw away @"
-	text_decimal wItemQuantityChange, 1, 2
+	text_decimal wItemQuantityChange, 1, 3
 	text_start
 	line "@"
 	text_ram wStringBuffer2
@@ -1075,7 +1075,7 @@ _PlayersPCHowManyWithdrawText::
 
 _PlayersPCWithdrewItemsText::
 	text "Withdrew @"
-	text_decimal wItemQuantityChange, 1, 2
+	text_decimal wItemQuantityChange, 1, 3
 	text_start
 	line "@"
 	text_ram wStringBuffer2
@@ -1098,7 +1098,7 @@ _PlayersPCHowManyDepositText::
 
 _PlayersPCDepositItemsText::
 	text "Deposited @"
-	text_decimal wItemQuantityChange, 1, 2
+	text_decimal wItemQuantityChange, 1, 3
 	text_start
 	line "@"
 	text_ram wStringBuffer2
@@ -1355,7 +1355,7 @@ _ItemsTossOutHowManyText::
 
 _ItemsThrowAwayText::
 	text "Throw away @"
-	text_decimal wItemQuantityChange, 1, 2
+	text_decimal wItemQuantityChange, 1, 3
 	text_start
 	line "@"
 	text_ram wStringBuffer2
@@ -1479,14 +1479,6 @@ _MailSentToPCText::
 _PokemonNotEnoughHPText::
 	text "Not enough HP!"
 	prompt
-
-_MayRegisterItemText::
-	text "An item in your"
-	line "PACK may be"
-
-	para "registered for use"
-	line "on SELECT Button."
-	done
 
 _OakText1::
 	text "Hello! Sorry to"

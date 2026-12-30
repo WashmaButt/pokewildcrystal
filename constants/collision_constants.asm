@@ -11,6 +11,7 @@ DEF COLL_01                EQU $01 ; garbage
 DEF COLL_SHALLOW_WATER     EQU $03 ; can be walked through
 DEF COLL_03                EQU $03 ; the same (unused block)
 DEF COLL_04                EQU $04 ; garbage
+DEF COLL_QUICKSAND         EQU $05 ; slows down whoever walks through it, and hides all but their head
 DEF COLL_WALL              EQU $07
 DEF COLL_BERRY_TREE        EQU $0e
 DEF COLL_CLIFF             EQU $0f ; can be climbed while riding a Pokemon
@@ -82,6 +83,7 @@ DEF COLL_WARP_PANEL        EQU $7c
 DEF COLL_DOOR_7D           EQU $7d ; unused
 DEF COLL_WARP_CARPET_RIGHT EQU $7e
 DEF COLL_WARP_7F           EQU $7f ; unused
+DEF COLL_GATE              EQU $8a ; only for the player (see WildIsBuiltUp)
 DEF COLL_COUNTER           EQU $90
 DEF COLL_BOOKSHELF         EQU $91
 DEF COLL_PC                EQU $93

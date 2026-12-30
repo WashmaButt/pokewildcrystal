@@ -25,14 +25,13 @@ SaveMenu:
 
 SaveAfterLinkTrade:
 	call PauseGameLogic
-	farcall StageRTCTimeForSave
+	call UpdateTime
 	farcall BackupMysteryGift
 	call SavePokemonData
 	call SaveChecksum
 	call SaveBackupPokemonData
 	call SaveBackupChecksum
 	farcall BackupPartyMonMail
-	farcall SaveRTC
 	call ResumeGameLogic
 	ret
 
@@ -171,7 +170,7 @@ SavedTheGame:
 SaveGameData:
 	ld a, TRUE
 	ld [wSaveFileExists], a
-	farcall StageRTCTimeForSave
+	call UpdateTime
 	farcall BackupMysteryGift
 	call ValidateSave
 	call SaveOptions
@@ -179,6 +178,9 @@ SaveGameData:
 	call SavePokemonData
 	call SaveBox
 	farcall WildSaveHomes
+	farcall WildSaveBuilds
+	farcall WildSaveHouses
+	farcall WildSaveWorld
 	call SaveChecksum
 	call ValidateBackupSave
 	call SaveBackupOptions
@@ -188,7 +190,6 @@ SaveGameData:
 	call UpdateStackTop
 	farcall BackupPartyMonMail
 	farcall BackupGSBallFlag
-	farcall SaveRTC
 	ld a, BANK(sBattleTowerChallengeState)
 	call OpenSRAM
 	ld a, [sBattleTowerChallengeState]
@@ -341,14 +342,6 @@ Function14d83: ; unreferenced
 	call CloseSRAM
 	ret
 
-DisableMobileStadium: ; unreferenced
-	ld a, BANK(sMobileStadiumFlag)
-	call OpenSRAM
-	xor a
-	ld [sMobileStadiumFlag], a
-	call CloseSRAM
-	ret
-
 HallOfFame_InitSaveIfNeeded:
 	ld a, [wSavedAtLeastOnce]
 	and a
@@ -479,9 +472,13 @@ TryLoadSaveFile:
 	call VerifyChecksum
 	jr nz, .backup
 	call LoadPlayerData
+	farcall BagUpdateOldSave
 	call LoadPokemonData
 	call LoadBox
 	farcall WildLoadHomes
+	farcall WildLoadBuilds
+	farcall WildLoadHouses
+	farcall WildLoadWorld
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift
@@ -497,9 +494,13 @@ TryLoadSaveFile:
 	call VerifyBackupChecksum
 	jr nz, .corrupt
 	call LoadBackupPlayerData
+	farcall BagUpdateOldSave
 	call LoadBackupPokemonData
 	call LoadBox
 	farcall WildLoadHomes
+	farcall WildLoadBuilds
+	farcall WildLoadHouses
+	farcall WildLoadWorld
 	farcall RestorePartyMonMail
 	farcall RestoreGSBallFlag
 	farcall RestoreMysteryGift
@@ -533,9 +534,9 @@ TryLoadSaveData:
 
 	ld a, BANK(sPlayerData)
 	call OpenSRAM
-	ld hl, sPlayerData + wStartDay - wPlayerData
-	ld de, wStartDay
-	ld bc, 8
+	ld hl, sPlayerData + wClock - wPlayerData
+	ld de, wClock
+	ld bc, 4
 	call CopyBytes
 	ld hl, sPlayerData + wStatusFlags - wPlayerData
 	ld de, wStatusFlags
@@ -552,9 +553,9 @@ TryLoadSaveData:
 
 	ld a, BANK(sBackupPlayerData)
 	call OpenSRAM
-	ld hl, sBackupPlayerData + wStartDay - wPlayerData
-	ld de, wStartDay
-	ld bc, 8
+	ld hl, sBackupPlayerData + wClock - wPlayerData
+	ld de, wClock
+	ld bc, 4
 	call CopyBytes
 	ld hl, sBackupPlayerData + wStatusFlags - wPlayerData
 	ld de, wStatusFlags

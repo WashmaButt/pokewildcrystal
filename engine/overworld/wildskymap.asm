@@ -1,7 +1,7 @@
 ; The world map above the clouds (see engine/overworld/wildmap.asm).
 ;
-; WildMakeSky uses the same noise for 2x2 blocks, so that's one pixel of the world view and 2x2 of
-; the near one. This works out the same noise, but tells the lakes and beaches by it alone.
+; WildMakeSky uses the same noise for 2x2 blocks, so that's 2x2 pixels of the near view. The world
+; view has every other one. This works out the same noise, but tells the lakes and beaches by it alone.
 
 ; colors of the pixels
 	const_def
@@ -17,6 +17,8 @@ DEF SKY_MAP_FOREST  EQU 1
 DEF SKY_MAP_MEADOW  EQU 3
 DEF SKY_MAP_ONLY_AIR EQU 5 ; the color of lakes is white
 DEF SKY_MAP_FIELD   EQU 6
+
+DEF WILDS_SKY_MAP_POINTS EQU 5 * 5
 
 WildSkyMapPermutation:
 	assert LOW(WildSkyMapPermutation) == 0
@@ -59,7 +61,7 @@ MACRO sky_map_field
 ENDM
 
 WildDrawSkyMapTile::
-; Draw area or quarter wWildGenX, wWildGenY to wWildMapTile, and return its palette in c.
+; Draw pair of areas or quarter wWildGenX, wWildGenY to wWildMapTile, and return its palette in c.
 ; b = wWildShrineFlags
 	ld a, b
 	and 1 << WILD_SKY_OPEN_F
@@ -115,24 +117,119 @@ WildDrawSkyMapTile::
 	ld l, a
 	dec c
 	jr nz, .large_row
-	jr .got_cells
+	jp .got_cells
 
 .world
+; Every other point is enough for the colors of 4x4 blocks, so there are 5x5 of them.
 	sla d
-	dec d
+	sla d
+	sla e
 	sla e
 	push de
-	ld hl, wWildSkyMapCells
-	call .DrawQuarter
-	inc d
-	ld hl, wWildSkyMapCells + 4
-	call .DrawQuarter
-	inc e
-	ld hl, wWildSkyMapCells + 4 * 8 + 4
-	call .DrawQuarter
 	dec d
-	ld hl, wWildSkyMapCells + 4 * 8
-	call .DrawQuarter
+	call .PrepareQuarter
+	ld bc, wWildSkyMapPoints
+.world_point
+	push bc
+	call .GetElevation
+	pop bc
+	ld a, h
+	ld [bc], a
+	push bc
+	call .GetLakes
+	pop bc
+	ld a, c
+	add WILDS_SKY_MAP_POINTS
+	ld c, a
+	ld a, h
+	ld [bc], a
+	ld a, c
+	sub WILDS_SKY_MAP_POINTS - 1
+	ld c, a
+	inc d
+	ld a, d
+	and 4 - 1
+	cp 4 - 1
+	jr nz, .world_point
+; that was the fourth; add the fifth
+	push bc
+	call .GetElevation
+	pop bc
+	ld a, h
+	ld [bc], a
+	push bc
+	call .GetLakes
+	pop bc
+	ld a, c
+	add WILDS_SKY_MAP_POINTS
+	ld c, a
+	ld a, h
+	ld [bc], a
+	ld a, c
+	sub WILDS_SKY_MAP_POINTS - 1
+	ld c, a
+	ld a, d
+	sub 4
+	ld d, a
+	inc e
+	ld a, c
+	cp LOW(wWildSkyMapPoints) + WILDS_SKY_MAP_POINTS
+	jr nz, .world_point
+
+	ld hl, wWildSkyMapCells
+	ld b, 0 ; row
+.world_row
+	ld c, 0 ; column
+.world_pixel
+	push hl
+	push bc
+; the point above and to the left: 5 * (b / 2) + c / 2
+	ld a, b
+	srl a
+	ld l, a
+	add a
+	add a
+	add l
+	srl c
+	add c
+	add LOW(wWildSkyMapPoints)
+	ld l, a
+	ld h, HIGH(wWildSkyMapPoints)
+	pop bc
+	push bc
+	call .GetAverage
+	ld [wWildSkyMapElevation], a
+	ld a, l
+	add WILDS_SKY_MAP_POINTS
+	ld l, a
+	call .GetAverage
+	ld [wWildSkyMapLakes], a
+	ld bc, wWildSkyMapElevation
+	call .GetColor
+	pop bc
+	pop hl
+	ld [hli], a
+	ld a, [wWildSkyMapX]
+	add 4
+	ld [wWildSkyMapX], a
+	inc c
+	bit 3, c
+	jr z, .world_pixel
+	ld a, [wWildSkyMapX]
+	sub 8 * 4
+	ld [wWildSkyMapX], a
+	ld a, [wWildSkyMapY]
+	add 4
+	ld [wWildSkyMapY], a
+	inc b
+	bit 3, b
+	jr z, .world_row
+
+; .GetTheme should start next to the middle.
+	pop de
+	inc d
+	inc e
+	push de
 .got_cells
 
 
@@ -277,22 +374,43 @@ WildDrawSkyMapTile::
 	db %00000000
 	db %00000000
 
+.GetAverage:
+; Return the value at column c / 2 and row b / 2, if hl is the point above and to the left. Preserves
+; the other registers.
+	push de
+	call .GetRowAverage
+	bit 0, b
+	jr z, .got_average
+	ld e, a
+	push hl
+	ld a, l
+	add 5
+	ld l, a
+	call .GetRowAverage
+	pop hl
+	add e
+	rra
+.got_average
+	pop de
+	ret
+
+.GetRowAverage:
+	ld a, [hl]
+	bit 0, c
+	ret z
+	inc l
+	add [hl]
+	rra
+	dec l
+	ret
+
 .DrawQuarter:
 ; Save the colors of 4x4 pixels to hl and the rows below, for the 8x8 blocks from point d, e.
 	push hl
 	sky_map_field .GetElevation, wWildSkyMapElevation
 	sky_map_field .GetLakes, wWildSkyMapLakes
+	call .PrepareQuarter
 	pop hl
-	ld a, d
-	add a
-	add a
-	add a
-	ld [wWildSkyMapX], a
-	ld a, e
-	add a
-	add a
-	add a
-	ld [wWildSkyMapY], a
 	ld bc, wWildSkyMapElevation
 .pixel_loop
 	push de
@@ -322,8 +440,49 @@ WildDrawSkyMapTile::
 	jr nz, .pixel_loop
 	ret
 
+.PrepareQuarter:
+; Set the first block for .GetColor, and see if the pavilion is near. Preserves de.
+	ld a, d
+	add a
+	add a
+	add a
+	ld [wWildSkyMapX], a
+	ld c, a
+	ld a, e
+	add a
+	add a
+	add a
+	ld [wWildSkyMapY], a
+	push de
+; the page
+	ld a, d
+	and 32
+	ld b, a
+	ld a, e
+	and 32
+	add a
+	or b
+	swap a
+	rrca
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	ld b, c
+	ld e, a
+	ld a, [wWildSkyMapY]
+	ld c, a
+	farcall WildIsPavilionHere
+	ld a, 0
+	jr nz, .got_pavilion
+	inc a
+.got_pavilion
+	ld [wWildSkyMapPavilion], a
+	pop de
+	ret
+
 .GetColor:
 ; Return the SKY_MAP_* of block wWildSkyMapX, wWildSkyMapY in a. Its elevation is at bc.
+	ld a, [wWildSkyMapPavilion]
+	and a
+	jr z, .not_pavilion
 	ld a, [wWildGenSeed + 1]
 	and $f0
 	ld d, a
@@ -504,11 +663,11 @@ endr
 	push hl
 	ld a, d
 	srl a
-	and 16 - 1
+	and 32 - 1
 	ld b, a
 	ld a, e
 	srl a
-	and 16 - 1
+	and 32 - 1
 	ld c, a
 	call .GetNoise
 	srl a
@@ -522,10 +681,10 @@ endr
 
 .GetSmallLayer:
 	ld a, d
-	and 32 - 1
+	and 64 - 1
 	ld b, a
 	ld a, e
-	and 32 - 1
+	and 64 - 1
 	ld c, a
 	call .GetNoise
 	srl a

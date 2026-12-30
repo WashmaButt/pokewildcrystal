@@ -72,11 +72,7 @@ WildHarvests:
 	harvest $10e, CUT,   BUSH
 ; desert
 	harvest $039, DIG,   DESERT
-	harvest $118, DIG,   DESERT
 	harvest $119, DIG,   DESERT
-	harvest $03a, CUT,   CACTUS
-	harvest $111, CUT,   CACTUS
-	harvest $113, CUT,   CACTUS
 	harvest $03b, CUT,   CACTUS
 	harvest $114, CUT,   CACTUS
 	harvest $115, CUT,   CACTUS
@@ -127,10 +123,10 @@ WildHarvests:
 	harvest $12e, CUT,   BUSH
 ; swamp
 	harvest $04d, DIG,   MEADOW
-	harvest $137, DIG,   MEADOW
 	harvest $04e, CUT,   MUSHROOMS
 	harvest $131, CUT,   MUSHROOMS
 	harvest $132, CUT,   MUSHROOMS
+	harvest $18d, CUT,   DARK_TREE
 	harvest $0fe, CUT,   LARGE_PNK_TREE
 	harvest $04f, CUT,   MUSHROOMS
 	harvest $133, CUT,   MUSHROOMS
@@ -203,7 +199,7 @@ MACRO underground_harvests
 	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_VEIN,        SMASH, \4
 ENDM
 	underground_harvests ROCK, METAL_ROCK, CAVE, METAL_VEIN
-	underground_harvest  ROCK, $37, SMASH, METAL_ROCK
+	underground_harvest  ROCK, $37, CUT,   DRY_BUSH
 	underground_harvest  ROCK, $38, SMASH, METAL_ROCK
 	underground_harvest  ROCK, $39, SMASH, METAL_ROCK
 	underground_harvest  ROCK, $3a, SMASH, METAL_ROCK
@@ -214,21 +210,21 @@ ENDM
 	underground_harvest  ICE, $39, SMASH, FROZEN_ROCK
 	underground_harvest  ICE, $3a, SMASH, FROZEN_ROCK
 	underground_harvests LAVA, FIERY_ROCK, CAVE, VOLCANIC_VEIN
-	underground_harvest  LAVA, $37, SMASH, FIERY_ROCK
-	underground_harvest  LAVA, $38, SMASH, FIERY_ROCK
+	underground_harvest  LAVA, $37, CUT,   RED_TREE
+	underground_harvest  LAVA, $38, CUT,   DRY_BUSH
 	underground_harvest  LAVA, $39, SMASH, FIERY_ROCK
 	underground_harvest  LAVA, $3a, SMASH, FIERY_ROCK
 	underground_harvests JUNGLE, JUNGLE_ROCK, CAVE, JUNGLE_VEIN
 	underground_harvest  JUNGLE, $37, CUT,   RED_TREE
 	underground_harvest  JUNGLE, $38, CUT,   JUNGLE_TREE
 	underground_harvest  JUNGLE, $39, CUT,   JUNGLE_BUSH
-	underground_harvest  JUNGLE, $3a, CUT,   RED_TREE
+	underground_harvest  JUNGLE, $3a, CUT,   JUNGLE_BUSH ; giant flowers
 	underground_harvest  JUNGLE, $35, DIG,   MEADOW
 	underground_harvests SPRING, SPRING_ROCK, CAVE, ICE_VEIN
-	underground_harvest  SPRING, $37, SMASH, SPRING_ROCK
+	underground_harvest  SPRING, $37, SMASH, SPRING_ROCK ; corals
 	underground_harvest  SPRING, $38, SMASH, SPRING_ROCK ; stalagmites
 	underground_harvest  SPRING, $39, SMASH, SPRING_ROCK
-	underground_harvest  SPRING, $3a, SMASH, SPRING_ROCK
+	underground_harvest  SPRING, $3a, SMASH, SPRING_ROCK ; coral
 	underground_harvest  SPRING, $35, DIG,   MEADOW
 	underground_harvests DESERT, GOLDEN_ROCK, DESERT, GOLDEN_VEIN
 	underground_harvest  DESERT, $37, CUT,   CACTUS
@@ -238,11 +234,11 @@ ENDM
 	underground_harvest  DESERT, $35, DIG,   DESERT
 	underground_harvests CRYSTAL, ELECTRIC_CRYSTALS, CAVE, CAVE_VEIN
 	underground_harvest  CRYSTAL, $37, SMASH, ELECTRIC_CRYSTALS
-	underground_harvest  CRYSTAL, $38, SMASH, ELECTRIC_CRYSTALS
+	underground_harvest  CRYSTAL, $38, CUT,   LARGE_PNK_TREE
 	underground_harvest  CRYSTAL, $39, SMASH, ELECTRIC_CRYSTALS
 	underground_harvest  CRYSTAL, $3a, SMASH, ELECTRIC_CRYSTALS
 	underground_harvests SWAMP, MUDDY_ROCK, CAVE, CAVE_VEIN
-	underground_harvest  SWAMP, $37, CUT,   SWAMP_MUSHROOMS
+	underground_harvest  SWAMP, $37, CUT,   DARK_TREE
 	underground_harvest  SWAMP, $38, CUT,   SWAMP_MUSHROOMS
 	underground_harvest  SWAMP, $39, CUT,   SWAMP_MUSHROOMS
 	underground_harvest  SWAMP, $3a, CUT,   BUSH

@@ -365,7 +365,7 @@ WildFindFollower:
 WildCheckCanDrop:
 	call WildGetChosenStruct
 	push hl
-	call WildCheckOutdoors
+	call WildCheckHomeLayer
 	pop hl
 	ld a, 2
 	jp nc, .done
@@ -459,8 +459,42 @@ WildCheckCanDrop:
 	ld [wScriptVar], a
 	ret
 
+WildCheckHomeLayer:
+; Return carry if Pokemon can live here, and set wWildHomeFirst to the first home of this part of
+; the world. They can't in caves, whose floors are places of their own, or on the sea floor.
+; Preserves bc, de and hl.
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	jr z, .no
+	call CheckWilds
+	ret nc
+	ld a, [wWildDungeonFloor]
+	and a
+	jr nz, .below
+	ld a, [wWildSky]
+	and a
+	ld a, WILD_HOMES_SURFACE * NUM_WILD_HOMES
+	jr z, .got_first
+	ld a, WILD_HOMES_SKY * NUM_WILD_HOMES
+.got_first
+	ld [wWildHomeFirst], a
+	scf
+	ret
+
+.below
+; like WildIsUnderground, but not for the lairs
+	cp UNDERGROUND_FLOOR
+	jr nz, .no
+	ld a, [wWildDungeonType]
+	cp DUNGEON_RUINS
+	ld a, WILD_HOMES_UNDERGROUND * NUM_WILD_HOMES
+	jr c, .got_first
+.no
+	and a
+	ret
+
 WildCheckOutdoors:
-; Return carry if Pokemon can live here: outdoors, but not on the sea floor or in a dungeon.
+; Return carry if the player is outdoors, and not on the sea floor or in a dungeon.
 	ld a, [wWildDungeonFloor]
 	and a
 	ret nz
@@ -493,14 +527,23 @@ WildDropMon:
 	ld d, e
 	ld a, [wWildOriginY]
 	call .GetCoord
-	ld [hli], a
+	ld [hld], a
 	sla c
-	ld a, b
+	ld e, a
+	ld d, [hl]
+	inc hl
+	inc hl
+	call WildGetBlockPage
+	assert WILD_HOME_PAGE_F == 2
+	add a
+	add a
+	or b
 	or c
 	or 1 << WILD_HOME_USED_F
 	ld [hli], a
 	ld a, [wCurDay]
 	ld [hl], a
+	call WildCheckHomeLayer
 	ld hl, wBreedMon1Nickname
 	jp WildAddHome
 
@@ -522,11 +565,22 @@ WildDropMon:
 WildGetHomeCoord:
 ; Return the map coordinates of home wWildHomeX in d, e, and carry if it's in the current area or
 ; close to it. Preserves c.
-	push bc
-	call WildCheckOutdoors
-	pop bc
+	call WildCheckHomeLayer
 	ret nc
 	ld hl, wWildHomeX
+	ld a, [hli]
+	ld d, a
+	ld a, [hli]
+	ld e, a
+	ld a, [hl]
+	rrca
+	rrca
+	assert WILD_HOME_PAGE_F == 2
+	and WILDS_PAGE_MASK
+	call WildIsBlockNear
+	jr nz, .other_page
+	dec hl
+	dec hl
 	ld a, [wWildOriginX]
 	ld b, a
 	ld a, [hli]
@@ -552,6 +606,10 @@ WildGetHomeCoord:
 	add e
 	ld e, a
 	scf
+	ret
+
+.other_page
+	and a
 	ret
 
 .GetCoord:
@@ -672,6 +730,8 @@ WildCheckFree:
 	cp COLL_FLOOR
 	jr z, .free
 	cp COLL_TALL_GRASS
+	jr z, .free
+	cp COLL_QUICKSAND
 	jr z, .free
 	cp COLL_SHALLOW_WATER
 	jr z, .free
@@ -927,7 +987,8 @@ WildGetHomeStep::
 	ret
 
 WildLoadShinyPals::
-; Shiny Pokemon have other colors, the player's as well as wild ones. The palettes of all slots are already loaded.
+; Shiny Pokemon have other colors, the player's as well as wild ones. Those of the player's other
+; Pokemon vary with their DVs. The palettes of all slots are already loaded.
 	ld c, 0
 .loop
 	push bc
@@ -964,18 +1025,51 @@ WildLoadShinyPals::
 	ld b, h
 	ld c, l
 	farcall CheckShininess
-.not_shiny
+	jr nc, .vary
 	pop bc
-	ret nc
 	push bc
 	call WildGetSlotUnownLetter ; for its color
 	pop bc
 .LoadShinyPal:
-	farcall WildGetMonPalette ; in e
+	call .GetColors
 	ld b, 0
 	ld hl, wWildMonSpecies
 	add hl, bc
 	ld c, [hl]
+	farcall WildLoadShinyColors
+	ret
+
+.vary
+; Change the colors that are already there.
+	ld h, b
+	ld l, c
+	pop bc
+	push hl
+	call .GetColors
+	pop bc
+	push de
+	ld h, d
+	ld l, e
+	ld de, wVariedMonColors
+	call .CopyColors
+	farcall VaryMonColors
+	ld hl, wVariedMonColors
+	pop de
+.CopyColors:
+	push bc
+	ld bc, 2 * COLOR_SIZE
+	ld a, BANK(wOBPals1)
+	call FarCopyWRAM
+	pop bc
+	ret
+
+.not_shiny
+	pop bc
+	ret
+
+.GetColors:
+; Point de to the colors of slot c. Preserve bc.
+	farcall WildGetMonPalette ; in e
 	ld l, e
 	ld h, 0
 	add hl, hl
@@ -985,7 +1079,6 @@ WildLoadShinyPals::
 	add hl, de
 	ld d, h
 	ld e, l
-	farcall WildLoadShinyColors
 	ret
 
 .ShinyBits:

@@ -25,31 +25,6 @@ _OakText7::
 	line "later!"
 	done
 
-_ClockTimeMayBeWrongText::
-	text "The clock's time"
-	line "may be wrong."
-
-	para "Please reset the"
-	line "time."
-	prompt
-
-_ClockSetWithControlPadText::
-	text "Set with the"
-	line "Control Pad."
-
-	para "Confirm: A Button"
-	line "Cancel:  B Button"
-	done
-
-_ClockIsThisOKText::
-	text "Is this OK?"
-	done
-
-_ClockHasResetText::
-	text "The clock has been"
-	line "reset."
-	done
-
 _LinkTimeoutText::
 	text "Too much time has"
 	line "elapsed. Please"
@@ -249,10 +224,8 @@ _PutItemInPocketText::
 	prompt
 
 _PocketIsFullText::
-	text "The @"
-	text_ram wStringBuffer3
-	text_start
-	line "is full…"
+	text "You can't carry"
+	line "more of that…"
 	prompt
 
 _SeerSeeAllText::
@@ -457,10 +430,10 @@ _MartHowManyText::
 	done
 
 _MartFinalPriceText::
-	text_decimal wItemQuantityChange, 1, 2
+	text_decimal wItemQuantityChange, 1, 3
 	text " @"
 	text_ram wStringBuffer2
-	text "(S)"
+	text_start
 	line "will be ¥@"
 	text_decimal hMoneyTemp, 3, 6
 	text "."
@@ -486,10 +459,10 @@ _HerbalLadyHowManyText::
 	done
 
 _HerbalLadyFinalPriceText::
-	text_decimal wItemQuantityChange, 1, 2
+	text_decimal wItemQuantityChange, 1, 3
 	text " @"
 	text_ram wStringBuffer2
-	text "(S)"
+	text_start
 	line "will be ¥@"
 	text_decimal hMoneyTemp, 3, 6
 	text "."
@@ -569,10 +542,10 @@ _PharmacyHowManyText::
 	done
 
 _PharmacyFinalPriceText::
-	text_decimal wItemQuantityChange, 1, 2
+	text_decimal wItemQuantityChange, 1, 3
 	text " @"
 	text_ram wStringBuffer2
-	text "(S)"
+	text_start
 	line "will cost ¥@"
 	text_decimal hMoneyTemp, 3, 6
 	text "."
@@ -884,25 +857,6 @@ _PhoneThankYouText::
 
 _SpaceSpaceColonText:: ; unreferenced
 	text "  :"
-	done
-
-_PasswordAskResetText::
-	text "Password OK."
-	line "Select CONTINUE &"
-	cont "reset settings."
-	prompt
-
-_PasswordWrongText::
-	text "Wrong password!"
-	prompt
-
-_PasswordAskResetClockText::
-	text "Reset the clock?"
-	done
-
-_PasswordAskEnterText::
-	text "Please enter the"
-	line "password."
 	done
 
 _ClearAllSaveDataText::

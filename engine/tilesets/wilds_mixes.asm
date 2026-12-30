@@ -1,198 +1,1279 @@
-; Skins for the borders between biomes (see engine/overworld/wildborders.asm).
+; The tiles of the borders between biomes (see engine/overworld/wildborders.asm).
 ;
-; Every ground has its own palette, so most pairs of them can't be in the same tile. That's why there's
-; one more palette that has the grounds of the grassland, the forests, the dry biomes and the swamp
-; together. It goes in whatever palette an area doesn't need, and those are different ones: see
-; WildChooseColors. Until then, its tiles have PAL_BG_TEXT, which no block uses.
+; A tile of a gradient has two grounds, and a shape that says which pixels are those of the second one. It's
+; drawn from their textures when it's needed. But every ground has its own palette, and most pairs of them
+; can't be in the same tile with those. So the palettes that an area doesn't need get other colors, a few
+; of each ground: WildChooseMixPalettes finds those of WildExtraPalettes that look the best for the pairs
+; in the area. If there are none left for a pair, its tiles have the palette of the ground they have more of, and
+; the closest colors to the other one.
 ;
-; Mixed skins only last for one area. The generator has already chosen a code for each of their tiles.
-; There are far fewer codes than tiles, so the codes get their slots first, and then the skins are
-; copied from those.
+; If there isn't enough room for all shapes, similar ones share a tile (see WildMixSmallTiers).
 
 	assert BANK(wWildMixCodes) == BANK(wWildNumMixes) && BANK(wWildMixCodes) == BANK(wWildMixSkins)
-	assert LOW(wWildMixCodes) == 0 && LOW(wWildMixCodeTiles) == 0 && LOW(wWildMixCodeAttributes) == 0
+	assert BANK(wWildMixCodes) == BANK(wWildSlotMarks) && BANK(wWildMixCodes) == BANK(wWildExtraPalettes)
+	assert LOW(wWildMixCodes) == 0 && LOW(wWildMixKeyTiles) == 0
+	assert wWildMixKeyAttributes == wWildMixKeyTiles + $100
 
-INCLUDE "data/tilesets/wilds_mix_codes.asm"
+DEF NUM_WILDS_MIX_TIERS EQU 3
 
-WildReserveMixes:
-; Find a place for the skin of each kind of mixed block, and put it in wWildMixSkins.
-; Return carry if there are too many.
-	ld a, BANK(wWildNumMixes)
+INCLUDE "data/tilesets/wilds_mixes.asm"
+
+WildChooseMixPalettes::
+; The skins of the area have been chosen. Fill wWildExtraPalettes, wWildMixPairIDs and wWildMixLooks.
+	ldh a, [rWBK]
+	push af
+	ld a, -1
+	ld [wWildMixTier], a
+	xor a
+	ld [wWildMixKeepScreen], a
+	call .FindUsedPalettes
+	ld a, BANK(wWildExtraPalettes)
 	ldh [rWBK], a
-	ld a, [wWildNumMixes]
+	ld hl, wWildExtraPalettes
+	ld de, wWildMixOldPalettes
+	ld c, 8
+.old_loop
+	ld a, [hl]
+	ld [de], a
+	xor a
+	ld [hli], a
+	inc de
+	dec c
+	jr nz, .old_loop
+
+; PAL_BG_TEXT is for swamps, or it can be used at the end.
+	ld hl, wWildVolcanoColors
+	res WILD_NO_GRAY_F, [hl]
+	bit WILD_NO_SWAMP_F, [hl]
+	jr z, .first_time
+; There was a gradient there, but it didn't fit.
+	res WILD_NO_SWAMP_F, [hl]
+	res WILD_SWAMP_PLANTS_F, [hl]
+.first_time
+	bit WILD_SWAMP_PLANTS_F, [hl]
+	ld hl, wWildMixUsedPalettes
+	jr z, .no_swamp
+	set PAL_BG_TEXT, [hl]
+	ld a, WILD_SWAMP_PALETTE
+	ld [wWildExtraPalettes + PAL_BG_TEXT], a
+.no_swamp
+
+	ld a, [wWildNumMixPairs]
 	and a
+	jp z, .done
+	call .StartPairs
+
+.palette_loop
+; Is there any left?
+	ld a, [wWildMixUsedPalettes]
+	cp $ff
 	jr z, .done
-	ld b, a
-	ld de, wWildMixSkins
-.loop
-	push bc
+	call .FindBest
+; Is it worth it? If only PAL_BG_TEXT is left, there has to be a better reason.
+	ld hl, wWildMixBest
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld a, h
+	and a
+	jr nz, .use
+	ld a, [wWildMixUsedPalettes]
+	cp ~(1 << PAL_BG_TEXT) & $ff
+	ld a, l
+	jr z, .last_palette
+	cp 6
+	jr c, .done
+	jr .use
+.last_palette
+	cp 24
+	jr c, .done
+.use
+	call .ChoosePalette
+	call .TakePalette
+	jr .palette_loop
+
+.done
+	ld hl, wWildVolcanoColors
+	ld a, [wWildExtraPalettes + PAL_BG_TEXT]
+	and a
+	jr z, .text_done
+	set WILD_SWAMP_PLANTS_F, [hl]
+	cp WILD_SWAMP_PALETTE
+	jr z, .text_done
+	set WILD_NO_SWAMP_F, [hl]
+.text_done
+	ld a, [wWildExtraPalettes + PAL_BG_GRAY]
+	and a
+	jr z, .gray_done
+	set WILD_NO_GRAY_F, [hl]
+.gray_done
+	pop af
+	ldh [rWBK], a
+	ret
+
+.FindUsedPalettes:
+; Fill wWildMixUsedPalettes. Water may be anywhere, because it's in the palette for animated tiles.
+	ld b, 1 << PAL_BG_WATER
+	ld c, NUM_WILDS_LOADED_SKINS - 1
+.skin_loop
 	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a
-	call WildFindFreeSkin
-	jr c, .full
-; It isn't new, because WildAssignSlots doesn't have to draw it.
 	ld h, HIGH(wWildSkinMarks)
 	ld l, c
-	ld [hl], 1 << WILD_SKIN_USED_F | 1 << WILD_SKIN_MIXED_F
+	ld a, [hl]
+	and a
+	jr z, .next_skin
+	bit WILD_SKIN_MIXED_F, a
+	jr nz, .next_skin
 	ld a, BANK(wWildSkinList)
 	ldh [rWBK], a
 	ld h, HIGH(wWildSkinList)
-	xor a
-	ld [hl], a
+	ld a, [hl]
 	inc h
-	ld [hl], a
-	ld a, BANK(wWildMixSkins)
+	ld h, [hl]
+	ld l, a
+	ld de, WildSkinPalettes
+	add hl, de
+	ld a, [hl]
+	or b
+	ld b, a
+.next_skin
+	dec c
+	jr nz, .skin_loop
+
+; the grounds of the gradients
+	ld a, BANK(wWildMixPairs)
 	ldh [rWBK], a
-	ld a, c
-	ld [de], a
-	inc e
-	pop bc
-	dec b
-	jr nz, .loop
-.done
-	ld a, BANK(wWildSkinMarks)
-	ldh [rWBK], a
+	ld a, [wWildNumMixPairs]
 	and a
+	jr z, .got_used
+	ld c, a
+	ld hl, wWildMixPairs
+.pair_loop
+	ld a, [hl]
+	swap a
+	call .UseGround
+	ld a, [hli]
+	call .UseGround
+	dec c
+	jr nz, .pair_loop
+.got_used
+	ld a, b
+	and ~(1 << PAL_BG_TEXT)
+	ld [wWildMixUsedPalettes], a
 	ret
 
-.full
-	pop bc
+.UseGround:
+	push hl
+	call .GetGroundPalette
+	pop hl
+	ld d, a
+	inc d
+	ld a, 1 << 7
+.bit_loop
+	rlca
+	dec d
+	jr nz, .bit_loop
+	or b
+	ld b, a
 	ret
 
-WildKeepMixSlots:
-; Find out which codes the mixed skins have, and mark the slots of their tiles in wWildSlotMarks.
-	ld a, BANK(wWildMixCodes)
-	ldh [rWBK], a
-	ld hl, wWildMixCodeTiles
-	ld bc, $100
+.GetGroundPalette:
+; Return the usual palette of ground a (bits 0-3) in a. Clobbers hl.
+	and %1111
+	add LOW(WildMixGroundPalettes)
+	ld l, a
+	adc HIGH(WildMixGroundPalettes)
+	sub l
+	ld h, a
+	ld a, [hl]
+	ret
+
+.StartPairs:
+; At first, all pairs use the palettes of their grounds.
+	ld c, 0
+.start_loop
+	ld hl, wWildMixPairs
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	ld e, a
+	swap a
+	and %1111
+	ld d, a
+; the number of the pair
+	add a
+	add a
+	add d
+	add a
+	assert NUM_WILDS_GROUNDS == 10
+	ld d, a
+	ld a, e
+	and %1111
+	add d
+	add LOW(WildMixPairs)
+	ld l, a
+	adc HIGH(WildMixPairs)
+	sub l
+	ld h, a
+	ld d, [hl]
+	ld hl, wWildMixPairIDs
+	add hl, bc
+	ld [hl], d
+	push de
+	ld e, d
+	ld d, 0
+	ld hl, WildMixSplitErrors
+	add hl, de
+	ld a, [hl]
+	ld hl, wWildMixErrors
+	add hl, bc
+	ld [hl], a
+	ld hl, WILDS_FIRST_SPLIT_MIX
+	add hl, de
+	ld a, l
+	ld e, h
+	call .GetLook
+	ld [hli], a
+	ld [hl], e
+	inc hl
+	pop de
+	ld a, e
+	swap a
+	push hl
+	call .GetGroundPalette
+	pop hl
+	ld [hli], a
+	ld a, e
+	push hl
+	call .GetGroundPalette
+	pop hl
+	ld [hl], a
+	inc c
+	ld a, [wWildNumMixPairs]
+	cp c
+	jr nz, .start_loop
+	ret
+
+.GetLook:
+; Point hl to entry c of wWildMixLooks. Preserves a.
+	push af
+	ld a, c
+	add a
+	add a
+	add LOW(wWildMixLooks)
+	ld l, a
+	adc HIGH(wWildMixLooks)
+	sub l
+	ld h, a
+	pop af
+	ret
+
+.FindBest:
+; Find out how much better the pairs look with each of WildExtraPalettes, together.
 	xor a
-	call ByteFill
-	ld a, [wWildNumMixes]
+	ld [wWildMixBest], a
+	ld [wWildMixBest + 1], a
+	ld [wWildMixBestPalette], a
+	ld c, a
+.best_loop
+	ld b, 0
+	push bc
+	ld de, 0 ; how much better
+	ld b, 0
+.better_loop
+; b = pair, c = palette
+	call .GetError
+	push bc
+	ld c, a
+	ld a, b
+	add LOW(wWildMixErrors)
+	ld l, a
+	adc HIGH(wWildMixErrors)
+	sub l
+	ld h, a
+	ld a, [hl]
+	sub c
+	pop bc
+	jr c, .not_better
+	add e
+	ld e, a
+	jr nc, .not_better
+	inc d
+.not_better
+	inc b
+	ld a, [wWildNumMixPairs]
+	cp b
+	jr nz, .better_loop
+	pop bc
+; Keep the first one of those that are the best.
+	ld hl, wWildMixBest
+	ld a, [hli]
+	cp e
+	ld a, [hl]
+	sbc d
+	jr nc, .not_best
+	ld a, d
+	ld [hld], a
+	ld [hl], e
+	ld a, c
+	ld [wWildMixBestPalette], a
+.not_best
+	inc c
+	ld a, c
+	cp NUM_WILDS_MIX_PALETTES
+	jr nz, .best_loop
+	ret
+
+.GetError:
+; Return how bad pair b looks with palette c in a. Preserves bc and de.
+	push de
+	call .GetEntry
+	ld de, WildMixErrors
+	add hl, de
+	ld a, [hl]
+	pop de
+	ret
+
+.GetEntry:
+; hl = WildMix pair ID * NUM_WILDS_MIX_PALETTES + c. Clobbers a and de.
+	ld a, b
+	add LOW(wWildMixPairIDs)
+	ld l, a
+	adc HIGH(wWildMixPairIDs)
+	sub l
+	ld h, a
+	ld l, [hl]
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld d, h
+	ld e, l
+	add hl, hl
+	add hl, de
+	assert NUM_WILDS_MIX_PALETTES == 24
+	ld d, 0
+	ld e, c
+	add hl, de
+	ret
+
+.ChoosePalette:
+; Return a free palette in a. The best one is that which has the same colors already.
+	ld a, [wWildMixBestPalette]
+	inc a
+	ld d, a
+	ld hl, .Palettes
+.same_loop
+	ld a, [hli]
+	cp PAL_BG_TEXT
+	jr z, .any
+	ld e, a
+	call .IsFree
+	jr nz, .same_loop
+	push hl
+	ld a, e
+	add LOW(wWildMixOldPalettes)
+	ld l, a
+	adc HIGH(wWildMixOldPalettes)
+	sub l
+	ld h, a
+	ld a, [hl]
+	pop hl
+	cp d
+	ld a, e
+	jr nz, .same_loop
+	ret
+
+.any
+	ld hl, .Palettes
+.any_loop
+	ld a, [hli]
+	ld e, a
+	call .IsFree
+	jr nz, .any_loop
+	ld a, e
+	ret
+
+.Palettes:
+	db PAL_BG_GRAY, PAL_BG_RED, PAL_BG_ROOF, PAL_BG_YELLOW, PAL_BG_BROWN, PAL_BG_GREEN, PAL_BG_TEXT
+
+.IsFree:
+; Return z if palette a isn't in wWildMixUsedPalettes. Clobbers bc.
+	ld b, a
+	inc b
+	ld a, [wWildMixUsedPalettes]
+.free_loop
+	rrca
+	dec b
+	jr nz, .free_loop
+	and 1 << 7
+	ret
+
+.TakePalette:
+; Use palette a for wWildMixBestPalette, and for all pairs that look better with it.
+	ld d, a
+	add LOW(wWildExtraPalettes)
+	ld l, a
+	adc HIGH(wWildExtraPalettes)
+	sub l
+	ld h, a
+	ld a, [wWildMixBestPalette]
+	ld c, a
+	inc a
+	ld [hl], a
+	ld b, d
+	inc b
+	ld a, 1 << 7
+.take_bit_loop
+	rlca
+	dec b
+	jr nz, .take_bit_loop
+	ld hl, wWildMixUsedPalettes
+	or [hl]
+	ld [hl], a
+
+	ld b, 0
+.take_loop
+	call .GetError
+	ld e, a
+	ld a, b
+	add LOW(wWildMixErrors)
+	ld l, a
+	adc HIGH(wWildMixErrors)
+	sub l
+	ld h, a
+	ld a, e
+	cp [hl]
+	jr nc, .next_pair
+	ld [hl], a
+	push de
+	call .GetEntry
+	add hl, hl
+	ld de, WildMixLooks
+	add hl, de
+	ld a, [hli]
+	ld e, [hl]
+	push bc
+	ld c, b
+	call .GetLook
+	pop bc
+	ld [hli], a
+	ld a, e
+	ld [hli], a
+	pop de
+	ld a, d
+	ld [hli], a
+	ld [hl], a
+.next_pair
+	inc b
+	ld a, [wWildNumMixPairs]
+	cp b
+	jr nz, .take_loop
+	ret
+
+WildGetMixShapes:
+; Fill wWildMixSlots for wWildMixPair: 0 for the shapes that it doesn't need with wWildMixTier, or else the slot
+; that has the tile, or $ff if there's none. WildFindMixSlots has found that out. Turns on
+; BANK(wWildMixKeyTiles).
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	ld a, [wWildMixPair]
+	ld l, 0
+	call WildGetMixTableEntry
+	ld de, wWildMixSlots
+	ld c, NUM_WILDS_MIX_SHAPES / 8
+.loop
+rept 8
+	ld a, [hli]
+	ld [de], a
+	inc de
+endr
+	dec c
+	jr nz, .loop
+	ld a, BANK(wWildMixKeyTiles)
+	ldh [rWBK], a
+	ret
+
+WildGetMixTableEntry:
+; Point hl to the entry for pair a and shape l. Each pair has $40 of them.
+	rrca
+	rrca
+	assert NUM_WILDS_MIX_SHAPES <= $40
+	ld h, a
+	and %11000000
+	or l
+	ld l, a
+	ld a, h
+	and %00111111
+	add HIGH(wWildMixTable)
+	ld h, a
+	assert LOW(wWildMixTable) == 0
+	ret
+
+WildFindMixSlots:
+; Do what WildGetMixShapes needs for all pairs.
+	ld a, BANK(wWildNumMixPairs)
+	ldh [rWBK], a
+	ld a, [wWildNumMixPairs]
+	ld b, a
+	ld a, [wWildNumMixKeys]
+	ld c, a
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	ld a, b
+	ld hl, wWildMixTable
+	ld de, $40 - NUM_WILDS_MIX_SHAPES
+.clear_loop
+	push af
+	ld b, NUM_WILDS_MIX_SHAPES / 8
+	xor a
+.clear_pair
+rept 8
+	ld [hli], a
+endr
+	dec b
+	jr nz, .clear_pair
+	add hl, de
+	pop af
+	dec a
+	jr nz, .clear_loop
+
+	ld b, HIGH(wWildMixKeyAttributes)
+	dec c
+.key_loop
+	ld a, BANK(wWildMixKeyAttributes)
+	ldh [rWBK], a
+	ld a, [bc]
+	sub WILDS_MIX_KEY
+	cp NUM_WILDS_AREA_PAIRS
+	jr nc, .next_key
+	push af
+	dec b
+	ld a, [bc]
+	inc b
+	call WildGetTierShape
+	ld l, a
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	pop af
+	call WildGetMixTableEntry
+	ld [hl], $ff
+.next_key
+	ld a, c
+	dec c
+	and a
+	jr nz, .key_loop
+
+; Look for them in the slots that have mixed tiles.
+	ld a, BANK(wWildNumMixPairs)
+	ldh [rWBK], a
+	ld a, [wWildNumMixPairs]
+	ld c, a
+	ld de, wWildSlotTiles + $100 + 1
+	assert LOW(wWildSlotTiles) == 0
+.slot_loop
+	ld a, BANK(wWildSlotTiles)
+	ldh [rWBK], a
+.next_slot
+	ld a, [de]
+	bit WILDS_MIXED_TILE_F, a
+	jr nz, .mixed_tile
+.not_needed
+	inc e
+	ld a, e
+	cp WILDS_BLOCKED_SLOTS
+	jr nz, .next_slot
+	ld a, BANK(wWildMixKeyTiles)
+	ldh [rWBK], a
+	ret
+
+.mixed_tile
+	push bc
+	push de
+	ld b, a
+	dec d
+	ld a, [de]
+	ld d, a
+; Does a pair have this look now?
+	ld hl, wWildMixLooks
+.pair_loop
+	ld a, [hli]
+	cp d
+	jr nz, .next_pair
+	ld a, [hl]
+	xor b
+	and 1
+	jr z, .found
+.next_pair
+	inc hl
+	inc hl
+	inc hl
+	dec c
+	jr nz, .pair_loop
+	pop de
+	pop bc
+	jr .not_needed
+
+.found
+	ld a, b
+	rrca
+	and NUM_WILDS_MIX_SHAPES | $f
+	ld b, a
+	ld de, -wWildMixLooks - 1
+	add hl, de
+	ld a, l
+	rrca
+	rrca
+	and NUM_WILDS_AREA_PAIRS - 1
+	ld l, b
+	call WildGetMixTableEntry
+	pop de
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	ld a, [hl]
+	and a
+	jr z, .not_this_shape
+	ld [hl], e
+.not_this_shape
+	pop bc
+	inc e
+	ld a, e
+	cp WILDS_BLOCKED_SLOTS
+	jr nz, .slot_loop
+	ld a, BANK(wWildMixKeyTiles)
+	ldh [rWBK], a
+	ret
+
+WildGetTierShape:
+; Return what to use for shape a, depending on wWildMixTier, in a. Preserves bc.
+	ld e, a
+	ld a, [wWildMixTier]
+	and a
+	ld a, e
+	ret z
+	ld hl, WildMixSmallTiers
+	ld a, [wWildMixTier]
+	dec a
+	jr z, .got_tier
+	ld hl, WildMixSmallTiers + NUM_WILDS_MIX_SHAPES
+.got_tier
+	ld d, 0
+	add hl, de
+	ld a, [hl]
+	ret
+
+WildKeepMixSlots::
+; Mark the slots of tiles that the gradients still need.
+	ldh a, [rWBK]
+	push af
+	xor a
+	ld [wWildMixTier], a
+	inc a
+	ld [wWildMixKeepScreen], a
+	call WildMarkMixSlots
+	call WildKeepGroundSlots
+	call WildKeepScreenSlots
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildKeepScreenSlots:
+; The tiles that are on the screen can only change along with the tilemap and the palettes (see
+; WildShowChanges). If they were replaced now, one would see that. The new area has all of the usual ones, too,
+; but not always those of the gradients. Mark the slots of these with WILD_SLOT_SHOWN, so that others are used
+; first.
+	ld a, [wWildMixKeepScreen]
 	and a
 	ret z
-	ld hl, wWildMixCodes
-	ld d, HIGH(wWildMixCodeTiles)
-.mark_loop
-rept METATILE_WIDTH * METATILE_WIDTH
-	ld e, [hl]
-	inc hl
-	ld [de], a ; not zero
-endr
-	dec a
-	jr nz, .mark_loop
+	ld a, BANK(wWildSlotTiles)
+	ldh [rWBK], a
+	hlcoord 0, 0
+	ld d, HIGH(wWildSlotTiles) + 1
+	assert LOW(wWildSlotTiles) == 0
+	assert WILDS_BLOCKED_SLOTS == 2 * WILDS_BANK_1_SLOTS
+.loop
+; wAttrmap may be out of date by now, so the tile may come from either VRAM bank.
+	ld a, [hli]
+	cp WILDS_BANK_1_SLOTS
+	jr nc, .next
+	ld e, a
+	ld a, [de]
+	add a
+	assert WILDS_MIXED_TILE_F == 7
+	call c, .Mark
+	ld a, e
+	add WILDS_BANK_1_SLOTS
+	ld e, a
+	ld a, [de]
+	add a
+	call c, .Mark
+.next
+	ld a, l
+	cp LOW(wTilemap + SCREEN_AREA)
+	jr nz, .loop
+	ld a, h
+	cp HIGH(wTilemap + SCREEN_AREA)
+	jr nz, .loop
+	ret
 
-	ld c, NUM_WILDS_MIX_CODES
+.Mark:
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	push de
+	ld d, HIGH(wWildSlotMarks)
+	ld a, [de]
+	and a
+	jr nz, .needed
+	ld a, WILD_SLOT_SHOWN
+	ld [de], a
+.needed
+	pop de
+	ld a, BANK(wWildSlotTiles)
+	ldh [rWBK], a
+	ret
+
+WildStopKeepingScreen::
+; There isn't enough room without the slots that have WILD_SLOT_SHOWN. Make them free, but put them in
+; wWildLateSlots. Return carry if that has been done already. Preserves bc.
+	ld a, [wWildMixKeepScreen]
+	and a
+	scf
+	ret z
+	xor a
+	ld [wWildMixKeepScreen], a
+	ldh a, [rWBK]
+	push af
+	push bc
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld a, [wWildNumLateSlots]
+	ld c, a
+	add LOW(wWildLateSlots)
+	ld e, a
+	adc HIGH(wWildLateSlots)
+	sub e
+	ld d, a
+	ld hl, wWildSlotMarks + 1
+.loop
+	ld a, [hl]
+	cp WILD_SLOT_SHOWN
+	jr nz, .next
+	ld [hl], 0
+	ld a, c
+	cp NUM_WILDS_LATE_SLOTS
+	jr z, .next ; no room; one may see this one
+	inc c
+	ld a, l
+	ld [de], a
+	inc de
+.next
+	inc l
+	ld a, l
+	cp WILDS_BLOCKED_SLOTS
+	jr nz, .loop
+	ld a, c
+	ld [wWildNumLateSlots], a
+	pop bc
+	pop af
+	ldh [rWBK], a
+	and a
+	ret
+
+WildDrawLateTiles::
+; Draw the tiles for wWildLateSlots, and where they go in VRAM, to wWildLateTiles and wWildLateAddresses.
+	ld a, [wWildNumLateSlots]
+	and a
+	ret z
+	ldh a, [rWBK]
+	push af
+	ld b, a
+	ld c, 0
+	ld hl, wWildLateSlots
+.loop
+	push hl
+	ld l, [hl]
+; Has it been used?
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld h, HIGH(wWildSlotMarks)
+	ld a, [hl]
+	and a
+	jr z, .next
+	push bc
+	ld a, l
+	push af
+	ld b, l
+	farcall WildGetSlotTile
+	pop af
+	pop bc
+	push bc
+	ld b, a
+	ld a, BANK(wWildLateTiles)
+	ldh [rWBK], a
+; its address
+	ld a, c
+	add a
+	add a
+	add LOW(wWildLateAddresses)
+	ld l, a
+	ld h, HIGH(wWildLateAddresses)
+	assert HIGH(wWildLateAddresses) == HIGH(wWildLateAddresses + 4 * NUM_WILDS_LATE_SLOTS)
+	ld a, b
+	ld d, 0
+	cp WILDS_BANK_1_SLOTS
+	jr c, .bank_0
+	sub WILDS_BANK_1_SLOTS
+	inc d
+.bank_0
+	ld [hl], d
+	inc l
+	ld b, a
+	swap a
+	and $f
+	add HIGH(vTiles2 - vTiles0)
+	ld [hli], a
+	ld a, b
+	swap a
+	and $f0
+	ld [hli], a
+; its place in wWildLateTiles
+	ld a, c
+	swap a
+	ld b, a
+	and $f0
+	ld e, a
+	ld a, b
+	and $f
+	add HIGH(wWildLateTiles)
+	assert LOW(wWildLateTiles) == 0
+	ld d, a
+	ld hl, wWildTileBuffer
+	ld b, TILE_SIZE
+.copy_loop
+	ld a, [hli]
+	ld [de], a
+	inc e
+	dec b
+	jr nz, .copy_loop
+	pop bc
+	inc c
+.next
+	pop hl
+	inc hl
+	ld a, [wWildNumLateSlots]
+	add LOW(wWildLateSlots)
+	cp l
+	jr nz, .loop
+	ld a, c
+	ld [wWildNumLateSlots], a
+	pop af
+	ldh [rWBK], a
+	ret
+
+WildMarkMixSlots:
+; Mark the slots that wWildMixTier can use, and count the tiles that aren't there in wWildMixMissing.
+	xor a
+	ld [wWildMixMissing], a
+	ld [wWildMixPair], a
+	ld a, BANK(wWildNumMixPairs)
+	ldh [rWBK], a
+	ld a, [wWildNumMixPairs]
+	and a
+	ret z
+	call WildFindMixSlots
+.loop
+	ld a, BANK(wWildNumMixPairs)
+	ldh [rWBK], a
+	ld a, [wWildNumMixPairs]
+	ld hl, wWildMixPair
+	cp [hl]
+	ret z
+	call WildGetMixShapes
+	assert BANK(wWildMixKeyTiles) == BANK(wWildSlotMarks)
+	ld hl, wWildMixSlots
+	ld c, NUM_WILDS_MIX_SHAPES
+	ld d, HIGH(wWildSlotMarks)
+	assert LOW(wWildSlotMarks) == 0
+.shape_loop
+	ld a, [hli]
+	and a
+	jr z, .next
+	ld e, a
+	inc a
+	jr z, .missing
+	ld a, 1
+	ld [de], a
+	jr .next
+.missing
+	ld a, [wWildMixMissing]
+	inc a
+	jr z, .next ; there are too many anyway
+	ld [wWildMixMissing], a
+.next
+	dec c
+	jr nz, .shape_loop
+	ld hl, wWildMixPair
+	inc [hl]
+	jr .loop
+
+WildKeepGroundSlots:
+; The mixed blocks also have tiles with only one ground. Mark their slots.
+	ld a, BANK(wWildNumMixKeys)
+	ldh [rWBK], a
+	ld a, [wWildNumMixKeys]
+	and a
+	ret z
+	ld c, a
 .loop
 	dec c
-	call WildGetNextMixCode
-	ret c
-	call WildGetMixCodeTile
+	ld h, HIGH(wWildMixKeyAttributes)
+	ld l, c
+	ld a, [hl]
+	cp WILDS_GROUND_KEY
+	jr c, .next
+	call WildGetGroundSlot
 	ld a, [de]
-	ld l, a
-	ld h, HIGH(wWildSlotMarks)
-	assert LOW(wWildSlotMarks) == 0
-	ld [hl], 1
+	ld e, a
+	ld d, HIGH(wWildSlotMarks)
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld a, 1
+	ld [de], a
+.next
 	inc c
 	dec c
 	jr nz, .loop
 	ret
 
-WildGetNextMixCode:
-; Return the last code in c that's used, from c down. Return carry if there's none.
-	ld a, BANK(wWildMixCodeTiles)
-	ldh [rWBK], a
-	ld h, HIGH(wWildMixCodeTiles)
-	ld l, c
-	inc l
-.loop
-	dec l
-	ld a, [hl]
-	and a
-	jr nz, .found
-	ld a, l
-	and a
-	jr nz, .loop
-	scf
-	ret
-.found
-	ld c, l
-	and a
-	ret
-
-WildGetMixCodeTile:
-; Point de to the entry in wWildTileSlots of the tile with code c, and turn its bank on.
-; Return the second byte of the tile in b.
-	ld l, c
-	ld h, 0
-	add hl, hl
-	add hl, hl
-	ld de, WildMixCodeTiles
-	add hl, de
-	inc hl
-	ld a, [hld]
-	and BG_PALETTE
-	cp PAL_BG_TEXT
-	ld b, 0
-	jr nz, .got_palette
-	ld a, [wWildColors]
-	and WILD_MIX_PALETTE
-	swap a
-	xor PAL_BG_TEXT ; that turns PAL_BG_TEXT into the one that's free
-	ld b, a
-	jr nz, .got_palette
-; There's none. Use the other tile.
-	inc hl
-	inc hl
-.got_palette
-	push bc
+WildGetGroundSlot:
+; For the key in entry l of wWildMixKeyAttributes, whose value is a, point de to the entry in wWildTileSlots of
+; the tile, and turn on its bank. Return the second byte of the tile in b. Preserves c.
+	ld h, HIGH(wWildMixKeyTiles)
+	ld l, [hl]
+WildGetGroundTile:
+; Likewise, for tile l of the ground that has the key a.
+	sub WILDS_GROUND_KEY
+	add a
+	add a
+	add l
+	add a
+	add LOW(WildMixGroundTiles)
+	ld l, a
+	adc HIGH(WildMixGroundTiles)
+	sub l
+	ld h, a
 	wild_tile_slot
-	ld a, b
-	pop bc
-	xor b
-	ld b, a
 	ld a, BANK(wWildTileSlots)
 	ldh [rWBK], a
 	ret
 
-WildDrawMixes:
-; Find slots for the tiles of the mixed skins, and fill wWildSkinTiles and wWildSkinAttributes for them.
-; Return carry if there are too many tiles.
+WildDrawMixes::
+; The other tiles have their slots now. Find some for the gradients, and fill wWildSkinTiles and
+; wWildSkinAttributes for the mixed blocks.
+	ldh a, [rWBK]
+	push af
 	ld a, BANK(wWildNumMixes)
 	ldh [rWBK], a
+	ld hl, wWildNumMixes
+	ld a, [hl]
+	ld hl, wWildMixesShown
+	or [hl]
+	ld [wWildMixesChanged], a
 	ld a, [wWildNumMixes]
+	ld [hl], a
 	and a
 	jp z, .done
-	ld c, NUM_WILDS_MIX_CODES
-.code_loop
+
+	call .GrantGroundSlots
+; Which tier fits? WildKeepMixSlots may have been there for the first one.
+	ld a, [wWildMixTier]
+	inc a
+	jr nz, .count
+.tier_loop
+	ld [wWildMixTier], a
+	call WildForgetMixMarks
+	call WildMarkMixSlots
+	call WildKeepScreenSlots
+.count
+	call .CountFree
+	ld a, [wWildMixMissing]
+	ld b, a
+	ld a, c
+	cp b
+	jr nc, .got_tier
+	ld a, [wWildMixTier]
+	inc a
+	cp NUM_WILDS_MIX_TIERS
+	jr nz, .tier_loop
+.got_tier
+
+	xor a
+	ld [wWildMixPair], a
+	ld a, 1
+	ld [wWildNextLowSlot], a
+.pair_loop
+	ld a, BANK(wWildNumMixPairs)
+	ldh [rWBK], a
+	ld a, [wWildNumMixPairs]
+	ld hl, wWildMixPair
+	cp [hl]
+	jr z, .pairs_done
+	call WildGetMixShapes
+	call .NewShapes
+	ld hl, wWildMixPair
+	inc [hl]
+	jr .pair_loop
+
+.pairs_done
+	call .TranslateKeys
+	call .TranslateGrounds
+	call .FillSkins
+.done
+	pop af
+	ldh [rWBK], a
+	ret
+
+.GrantGroundSlots:
+; Some grounds may only be in mixed blocks.
+	ld a, [wWildNumMixKeys]
+	ld c, a
+.grant_loop
 	dec c
-	call WildGetNextMixCode
-	jr c, .codes_done
-	call WildGetMixCodeTile
+	ld a, BANK(wWildMixKeyAttributes)
+	ldh [rWBK], a
+	ld h, HIGH(wWildMixKeyAttributes)
+	ld l, c
+	ld a, [hl]
+	cp WILDS_GROUND_KEY
+	jr c, .granted
+	call WildGetGroundSlot
 	ld a, [de]
 	and a
-	call z, WildAssignSlot
-	ret c
-	wild_slot_tile
-	ld a, BANK(wWildMixCodeTiles)
+	jr nz, .granted
+	farcall WildAssignSlotFar
+.granted
+	inc c
+	dec c
+	jr nz, .grant_loop
+	ret
+
+.CountFree:
+; Return the number of slots that may be used in c.
+	ld a, BANK(wWildSlotMarks)
 	ldh [rWBK], a
-	ld h, HIGH(wWildMixCodeTiles)
+	ld hl, wWildSlotMarks + 1
+	ld c, 0
+.count_loop
+	ld a, [hli]
+	dec a
+	jr z, .not_free
+	inc c
+.not_free
+	ld a, l
+	cp WILDS_BLOCKED_SLOTS
+	jr nz, .count_loop
+	ret
+
+.NewShapes:
+; Find slots for the shapes of the pair that don't have one.
+	ld c, 0
+.shape_loop
+	ld hl, wWildMixSlots
+	ld b, 0
+	add hl, bc
+	ld a, [hl]
+	inc a
+	call z, .NewShape
+	inc c
+	ld a, c
+	cp NUM_WILDS_MIX_SHAPES
+	jr nz, .shape_loop
+	ret
+
+.NewShape:
+	push hl
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld a, [wWildNextLowSlot]
+	ld l, a
+	ld h, HIGH(wWildSlotMarks)
+.find_loop
+	ld a, l
+	cp WILDS_BLOCKED_SLOTS
+	jr z, .full
+	ld a, [hl]
+	and a
+	jr z, .found
+	inc l
+	jr .find_loop
+.full
+	call WildStopKeepingScreen
+	ld hl, wWildSlotMarks + 1
+	jr nc, .find_loop
+	ld a, WILDS_BLOCKED_SLOTS
+	ld [wWildNextLowSlot], a
+	pop hl
+	ret
+
+.found
+	ld [hl], 1
+	ld a, l
+	ld [wWildNextLowSlot], a
+	pop hl
+	ld [hl], a
+	push bc
+	push af
+	ld b, a
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	ld l, c
+	ld a, [wWildMixPair]
+	call WildGetMixTableEntry
+	ld [hl], b
+; de = the value for wWildSlotTiles
+	ld a, [wWildMixPair]
+	add a
+	add a
+	add LOW(wWildMixLooks)
+	ld l, a
+	adc HIGH(wWildMixLooks)
+	sub l
+	ld h, a
+	ld a, [hli]
+	ld e, a
+	ld a, c
+	add a
+	or [hl]
+	or 1 << WILDS_MIXED_TILE_F
+	ld d, a
+	pop af
+	ld c, a
+	farcall WildSetMixedSlot
+	pop bc
+	ret
+
+.TranslateKeys:
+; Replace the keys of all pairs with the tile and its attributes.
+	ld a, BANK(wWildMixKeyAttributes)
+	ldh [rWBK], a
+	ld a, [wWildNumMixKeys]
+	ld c, a
+.key_loop
+	dec c
+	ld h, HIGH(wWildMixKeyAttributes)
+	ld l, c
+	ld a, [hl]
+	sub WILDS_MIX_KEY
+	cp NUM_WILDS_AREA_PAIRS
+	jr nc, .next_key
+	ld [wWildMixPair], a
+	dec h
+	ld a, [hl]
+	call WildGetTierShape
+	ld e, a
+	ld l, a
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	ld a, [wWildMixPair]
+	call WildGetMixTableEntry
+	ld b, [hl]
+	ld a, BANK(wWildMixKeyAttributes)
+	ldh [rWBK], a
+	ld a, e
+	inc b
+	jr z, .no_slot
+	dec b
+	cp FIRST_DENSE_MIX_SHAPE
+	ld a, [wWildMixPair]
+	ld d, a
+	ld a, 0
+	adc 0 ; 1 if there's more of the first ground
+	xor 1
+	sla d
+	sla d
+	add d
+	add LOW(wWildMixLooks + 2)
+	ld l, a
+	adc HIGH(wWildMixLooks + 2)
+	sub l
+	ld h, a
+	ld a, b
+	ld b, [hl]
+	wild_slot_tile
+	ld h, HIGH(wWildMixKeyTiles)
 	ld l, c
 	ld [hl], e
 	inc h
-	assert wWildMixCodeTiles + $100 == wWildMixCodeAttributes
 	ld [hl], d
+.next_key
 	inc c
 	dec c
-	jr nz, .code_loop
-.codes_done
+	jr nz, .key_loop
+	ret
 
+.no_slot
+; There's no room at all. Use the ground that there's more of, later.
+	ld e, a
+	ld a, [wWildMixPair]
+	add LOW(wWildMixPairs)
+	ld l, a
+	ld h, HIGH(wWildMixPairs)
+	assert HIGH(wWildMixPairs) == HIGH(wWildMixPairs + NUM_WILDS_AREA_PAIRS - 1)
+	ld a, e
+	cp FIRST_DENSE_MIX_SHAPE
+	ld a, [hl]
+	jr nc, .dense
+	swap a
+.dense
+	and %1111
+	add WILDS_GROUND_KEY
+	ld h, HIGH(wWildMixKeyAttributes)
+	ld l, c
+	ld [hl], a
+	dec h
+	ld [hl], 0
+	jr .next_key
+
+.TranslateGrounds:
+; Likewise, for the tiles with only one ground.
+	ld a, [wWildNumMixKeys]
+	ld c, a
+.ground_loop
+	dec c
+	ld a, BANK(wWildMixKeyAttributes)
+	ldh [rWBK], a
+	ld h, HIGH(wWildMixKeyAttributes)
+	ld l, c
+	ld a, [hl]
+	and %11110000
+	cp WILDS_GROUND_KEY
+	ld a, [hl]
+	jr nz, .next_ground
+	call WildGetGroundSlot
+	ld a, [de]
+	wild_slot_tile
+	ld a, BANK(wWildMixKeyAttributes)
+	ldh [rWBK], a
+	ld h, HIGH(wWildMixKeyTiles)
+	ld l, c
+	ld [hl], e
+	inc h
+	ld [hl], d
+.next_ground
+	inc c
+	dec c
+	jr nz, .ground_loop
+	ret
+
+.FillSkins:
 	ld c, 0
-.loop
+.skin_loop
 	ld a, BANK(wWildMixCodes)
 	ldh [rWBK], a
 	ld a, [wWildNumMixes]
 	cp c
-	jr z, .done
+	ret z
 	push bc
 	ld a, c
 	add LOW(wWildMixSkins)
@@ -210,9 +1291,9 @@ WildDrawMixes:
 	and $f
 	add HIGH(wWildMixCodes)
 	ld d, a
-; Collect them in WRAM0. The generator's stack is free, because the area is done.
+; Collect them in WRAM0.
 	ld hl, wWildNextStack
-	ld b, HIGH(wWildMixCodeTiles)
+	ld b, HIGH(wWildMixKeyTiles)
 	call .Translate
 	ld a, e
 	sub METATILE_WIDTH * METATILE_WIDTH
@@ -241,16 +1322,10 @@ WildDrawMixes:
 	call .Copy
 	pop bc
 	inc c
-	jr .loop
-
-.done
-	ld a, BANK(wWildSkinMarks)
-	ldh [rWBK], a
-	and a
-	ret
+	jr .skin_loop
 
 .Translate:
-; Look up 16 codes from de in page b.
+; Look up 16 keys from de in page b.
 rept METATILE_WIDTH * METATILE_WIDTH
 	ld a, [de]
 	inc e
@@ -269,135 +1344,107 @@ rept METATILE_WIDTH * METATILE_WIDTH
 endr
 	ret
 
-WildChooseColors:
-; Set wWildColors. If there's a volcano, PAL_BG_RED has the colors of lava, and PAL_BG_GRAY has
-; those of its rock, unless something else in the area needs the usual ones.
-; Then find a palette that nothing needs for the gradients. Keep the one of the last area if possible.
-	ld hl, wOverworldMapBlocks
-	ld d, HIGH(WildBlockColors)
-	assert LOW(WildBlockColors) == 0
-	ld b, 0
-	ld c, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4
-	assert WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE % 4 == 0 && WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4 < $100
-.loop
-rept 4
-	ld e, [hl]
-	inc hl
-	ld a, [de]
-	or b
-	ld b, a
-endr
-	dec c
-	jr nz, .loop
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildNumMixes)
+WildForgetMixMarks:
+; Remove the marks of slots with mixed tiles.
+	ld hl, wWildSlotTiles + $100
+.forget_loop
+	ld a, BANK(wWildSlotTiles)
 	ldh [rWBK], a
-	ld a, [wWildNumMixes]
-	ld c, a
-	and a
-	jr z, .no_mixes
-	ld a, [wWildMixColors]
-	or b
-	ld b, a
-.no_mixes
-	pop af
-	ldh [rWBK], a
-
-; b = what the area needs, d = the new value
-	ld d, 0
-	bit WILD_COLORS_VOLCANO_F, b
-	jr z, .got_volcano
-	bit WILD_COLORS_RED_F, b
-	jr nz, .got_volcano
-	set WILD_VOLCANO_LAVA_F, d
-	bit WILD_COLORS_GRAY_F, b
-	jr nz, .got_volcano
-	set WILD_VOLCANO_GROUND_F, d
-.got_volcano
-
-	ld a, [wWildColors]
-	and WILD_MIX_PALETTE
-	ld e, a
-	ld hl, .Palettes
-.find_old_loop
-	ld a, [hli]
-	cp -1
-	jr z, .find_new
-	cp e
-	ld a, [hli]
-	jr nz, .find_old_loop
-	and b
-	ld a, e
-	jr z, .got_palette
-.find_new
-	ld hl, .Palettes
-.find_loop
-	ld a, [hli]
-	cp -1
-	jr z, .no_palette
-	ld e, a
-	ld a, [hli]
-	and b
-	jr nz, .find_loop
-	ld a, e
-	jr .got_palette
-
-.no_palette
-; Are flowers the only ones that need PAL_BG_RED? They're less important than the borders.
-	ld a, c
-	and a
-	jr z, .none
-	ld a, b
-	and 1 << WILD_COLORS_VOLCANO_F | 1 << WILD_COLORS_RED_F
-	jr nz, .none
-	set WILD_NO_FLOWERS_F, d
-	ld a, PAL_BG_RED << 4
-	jr .got_palette
-.none
-	ld a, WILD_MIX_PALETTE ; PAL_BG_TEXT
-	assert WILD_MIX_PALETTE == PAL_BG_TEXT << 4
-.got_palette
-	or d
-	ld hl, wWildColors
-	ld d, [hl]
-	ld [hl], a
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildOldColors)
-	ldh [rWBK], a
-	ld a, d
-	and ~(1 << WILD_COLORS_CHANGED_F)
-	ld [wWildOldColors], a
-	pop af
-	ldh [rWBK], a
-	ret
-
-.Palettes:
-; each palette, and what needs it
-	db PAL_BG_GRAY << 4,   1 << WILD_COLORS_VOLCANO_F | 1 << WILD_COLORS_GRAY_F
-	db PAL_BG_ROOF << 4,   1 << WILD_COLORS_ROOF_F
-	db PAL_BG_RED << 4,    1 << WILD_COLORS_VOLCANO_F | 1 << WILD_COLORS_RED_F | 1 << WILD_COLORS_FLOWERS_F
-	db PAL_BG_YELLOW << 4, 1 << WILD_COLORS_YELLOW_F
-	db PAL_BG_BROWN << 4,  1 << WILD_COLORS_BROWN_F
-	db PAL_BG_GREEN << 4,  1 << WILD_COLORS_GREEN_F
-	db -1
-
-WildCheckColorsChanged:
-; Set WILD_COLORS_CHANGED_F if anything on the screen may look different now. The old look is in
-; wWildOldColors. This changes the WRAM bank.
-	ld a, BANK(wWildOldColors)
-	ldh [rWBK], a
-	ld hl, wWildColors
-	ld a, [wWildPlainSkins]
-	and a
-	jr z, .variants
-	set WILD_PLAIN_SKINS_F, [hl]
-	set WILD_COLORS_CHANGED_F, [hl] ; there could be other mixed blocks too
-	ret
-.variants
-	ld a, [wWildOldColors]
-	cp [hl]
+.forget_next
+	inc l
+	ld a, l
+	cp WILDS_BLOCKED_SLOTS
 	ret z
-	set WILD_COLORS_CHANGED_F, [hl]
+	bit WILDS_MIXED_TILE_F, [hl]
+	jr z, .forget_next
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld d, HIGH(wWildSlotMarks)
+	ld e, l
+	xor a
+	ld [de], a
+	jr .forget_loop
+
+WildDrawMixedTile::
+; Draw the tile with the value in wWildMixTile, as in wWildSlotTiles, to wWildTileBuffer.
+	ld a, [wWildMixTile]
+	ld l, a
+	ld a, [wWildMixTile + 1]
+	ld h, a
+	rrca
+	and NUM_WILDS_MIX_SHAPES | $f
+	ld e, a ; shape
+; Tiles without an extra palette are for only one of the grounds.
+	ld a, h
+	and 1
+	ld h, a
+	ld a, e
+	cp FIRST_DENSE_MIX_SHAPE
+	jr c, .got_look
+	ld a, l
+	sub LOW(WILDS_FIRST_SPLIT_MIX)
+	ld a, h
+	sbc HIGH(WILDS_FIRST_SPLIT_MIX)
+	jr c, .got_look
+	ld bc, NUM_WILDS_MIX_PAIRS
+	add hl, bc
+.got_look
+	add hl, hl
+	ld bc, WildMixTextures
+	add hl, bc
+	push de
+	ld a, [hli]
+	push af
+	ld a, [hl]
+	call .GetTexture
+	ld b, d
+	ld c, e
+	pop af
+	call .GetTexture
+	pop hl ; l = shape
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	push de
+	ld de, WildMixMasks
+	add hl, de
+	pop de
+FOR n, TILE_SIZE / 2
+	ld a, [hli]
+	ld [wWildMixSlots + n], a
+ENDR
+; de = first ground, bc = second ground
+FOR n, TILE_SIZE / 2
+	ld a, [wWildMixSlots + n]
+	ld h, a
+	FOR m, 2
+		ld a, [bc]
+		inc c
+		ld l, a
+		ld a, [de]
+		xor l
+		and h
+		ld l, a
+		ld a, [de]
+		inc e
+		xor l
+		ld [wWildTileBuffer + n * 2 + m], a
+	ENDR
+ENDR
 	ret
+
+.GetTexture:
+; Point de to tile a.
+	ld l, a
+	ld h, 0
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	add hl, hl
+	ld de, WildMixTextureTiles
+	add hl, de
+	ld d, h
+	ld e, l
+	ret
+

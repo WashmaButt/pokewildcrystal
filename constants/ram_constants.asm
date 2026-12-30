@@ -75,7 +75,8 @@ DEF GBPRINTER_DARKEST  EQU $7f
 
 ; wOptions2::
 	const_def
-	const MENU_ACCOUNT ; 0
+	const MENU_ACCOUNT     ; 0
+	const FAST_FIELD_MOVES ; 1
 
 ; wDST::
 DEF DST_F EQU 7
@@ -292,16 +293,12 @@ DEF NUM_BADGES       EQU NUM_JOHTO_BADGES + NUM_KANTO_BADGES
 	const_skip 3
 	const POKEGEAR_OBTAINED_F   ; 7
 
-; wWhichRegisteredItem::
-DEF REGISTERED_POCKET EQU %11000000
-DEF REGISTERED_NUMBER EQU %00111111
-
 ; wPlayerState::
 DEF PLAYER_NORMAL    EQU 0
 DEF PLAYER_BIKE      EQU 1
 DEF PLAYER_SKATE     EQU 2
 DEF PLAYER_RUN       EQU 3
-DEF PLAYER_SURF      EQU 4
+DEF PLAYER_SURF      EQU 4  ; on [wWildMount] too
 DEF PLAYER_SURF_PIKA EQU 8
 DEF PLAYER_RIDE      EQU 16 ; on [wWildMount]; everything from here up is
 DEF PLAYER_DIVE      EQU 24 ; on the sea floor of the generated world
@@ -367,12 +364,6 @@ DEF DAYCARELADY_ACTIVE_F         EQU 7
 	const UNLOCKED_UNOWNS_X_TO_Z_F
 DEF NUM_UNLOCKED_UNOWN_SETS EQU const_value
 
-; sRTCStatusFlags::
-	const_def 5
-	shift_const RTC_DAYS_EXCEED_139 ; 5
-	shift_const RTC_DAYS_EXCEED_255 ; 6
-	shift_const RTC_RESET           ; 7
-
 ; hVBlank::
 ; VBlankHandlers indexes (see home/vblank.asm)
 	const_def
@@ -387,7 +378,9 @@ DEF NUM_UNLOCKED_UNOWN_SETS EQU const_value
 DEF NUM_VBLANK_HANDLERS EQU const_value
 
 ; rRAMB::
-DEF NUM_SRAM_BANKS EQU 4
+; The save file has 128 KB, so this needs an MBC5 (see engine/menus/check_sram.asm).
+DEF NUM_SRAM_BANKS EQU 16
+DEF SRAM_CHECK_ADDRESS EQU $bff0 ; unused in every bank
 
 ; rLCDC::
 DEF LCDC_DEFAULT EQU LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_BLOCK21 | LCDC_BG_9800 | LCDC_OBJ_8 | LCDC_OBJ_ON | LCDC_PRIO_ON

@@ -55,7 +55,6 @@ INCLUDE "engine/events/forced_movement.asm"
 INCLUDE "engine/events/itemfinder.asm"
 INCLUDE "engine/menus/start_menu.asm"
 INCLUDE "engine/pokemon/mon_menu.asm"
-INCLUDE "engine/overworld/select_menu.asm"
 INCLUDE "engine/events/elevator.asm"
 INCLUDE "engine/events/bug_contest/contest.asm"
 INCLUDE "engine/events/repel.asm"
@@ -92,7 +91,6 @@ INCLUDE "engine/tilesets/mapgroup_roofs.asm"
 
 SECTION "Clock Reset", ROMX
 
-INCLUDE "engine/rtc/restart_clock.asm"
 
 
 SECTION "bank9", ROMX
@@ -103,7 +101,6 @@ INCLUDE "engine/items/update_item_description.asm"
 INCLUDE "engine/events/pokepic.asm"
 INCLUDE "engine/overworld/map_objects_2.asm"
 INCLUDE "engine/menus/scrolling_menu.asm"
-INCLUDE "engine/items/switch_items.asm"
 INCLUDE "engine/menus/menu_2.asm"
 INCLUDE "engine/pokemon/mon_submenu.asm"
 INCLUDE "engine/battle/menu.asm"
@@ -202,7 +199,6 @@ INCLUDE "engine/phone/phonering_copytilemapatonce.asm"
 SECTION "bank13_2", ROMX
 
 INCLUDE "engine/link/link_2.asm"
-INCLUDE "engine/rtc/reset_password.asm"
 INCLUDE "engine/menus/delete_save.asm"
 INCLUDE "data/tilesets.asm"
 INCLUDE "engine/smallflag.asm"
@@ -381,6 +377,11 @@ SECTION "bank3F", ROMX
 INCLUDE "engine/tilesets/tileset_anims.asm"
 
 
+SECTION "Underground Water", ROMX
+
+INCLUDE "engine/tilesets/underground_water_anim.asm"
+
+
 SECTION "NPC Trades", ROMX
 
 INCLUDE "engine/events/npc_trade.asm"
@@ -512,9 +513,9 @@ INCLUDE "engine/overworld/wildweather.asm"
 INCLUDE "engine/overworld/wildlight.asm"
 
 
-SECTION "Wild Borders", ROMX, ALIGN[8]
+SECTION "Wild World", ROMX
 
-INCLUDE "engine/overworld/wildborders.asm"
+INCLUDE "engine/overworld/wildworld.asm"
 
 
 SECTION "Wild Campfire", ROMX
@@ -525,6 +526,11 @@ INCLUDE "engine/overworld/wildcampfire.asm"
 SECTION "Wild Harvest", ROMX
 
 INCLUDE "engine/overworld/wildharvest.asm"
+
+
+SECTION "Check SRAM Size", ROMX
+
+INCLUDE "engine/menus/check_sram.asm"
 
 
 SECTION "Wild Followers", ROMX
@@ -584,6 +590,35 @@ INCLUDE "engine/overworld/wildscenes.asm"
 SECTION "Wild Effects", ROMX
 
 INCLUDE "engine/overworld/wildeffects.asm"
+INCLUDE "engine/overworld/wildsurf.asm"
+
+
+SECTION "Select Menu", ROMX
+
+INCLUDE "engine/overworld/select_menu.asm"
+
+
+SECTION "Wild Build", ROMX
+
+INCLUDE "engine/overworld/wildbuild.asm"
+INCLUDE "engine/overworld/wildhouse.asm"
+
+
+SECTION "Wild Pens", ROMX
+
+INCLUDE "engine/overworld/wildpen.asm"
+
+
+SECTION "Wild Garden", ROMX
+
+INCLUDE "engine/overworld/wildgarden.asm"
+INCLUDE "engine/overworld/wildlamp.asm"
+INCLUDE "engine/overworld/wildcropsigns.asm"
+
+
+SECTION "Wild Light Palettes", ROMX
+
+INCLUDE "engine/overworld/wildlightpals.asm"
 
 
 SECTION "Wild Craft", ROMX
@@ -591,9 +626,31 @@ SECTION "Wild Craft", ROMX
 INCLUDE "engine/overworld/wildcraft.asm"
 
 
+SECTION "Wilds Colors", ROMX, ALIGN[8]
+
+INCLUDE "engine/tilesets/wilds_colors.asm"
+INCLUDE "engine/tilesets/wilds_attributes.asm"
+
+
 SECTION "Wilds Skins", ROMX, ALIGN[8]
 
 INCLUDE "engine/tilesets/wilds_tiles.asm"
+
+
+SECTION "Wild Borders", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildborders.asm"
+INCLUDE "engine/tilesets/wilds_mixes.asm"
+
+
+SECTION "Vary Colors", ROMX
+
+INCLUDE "engine/gfx/vary_colors.asm"
+
+
+SECTION "Bag", ROMX
+
+INCLUDE "engine/items/bag.asm"
 
 
 SECTION "Mon Icon Palettes", ROMX
@@ -624,3 +681,8 @@ INCLUDE "engine/items/pack_notebook.asm"
 SECTION "Battle UI", ROMX
 
 INCLUDE "engine/battle/battle_ui.asm"
+
+
+SECTION "Wild Swimmers", ROMX
+
+INCLUDE "engine/overworld/wildswim.asm"

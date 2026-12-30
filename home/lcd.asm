@@ -14,6 +14,9 @@ LCD::
 	ldh a, [hLCDCPointer]
 	and a
 	jr z, .done
+	assert LCD_HIDE_POPUP == 1
+	dec a
+	jr z, .popup
 
 ; At this point it's assumed we're in BANK(wLYOverrides)!
 	push bc
@@ -31,6 +34,15 @@ LCD::
 .done
 	pop af
 	reti
+
+.popup
+; The window is only for the top of the screen (see engine/overworld/wildpopup.asm).
+	ldh a, [rLY]
+	cp WILD_POPUP_LINES - 1
+	jr c, .done
+	ld a, WX_OFS + SCREEN_WIDTH_PX
+	ldh [rWX], a
+	jr .done
 
 DisableLCD::
 ; Turn the LCD off

@@ -8,6 +8,8 @@ LoadSpecialMapPalette:
 	jr z, .ice_path
 	cp TILESET_HOUSE
 	jr z, .house
+	cp TILESET_PLAYERS_HOUSE
+	jr z, .players_house
 	cp TILESET_RADIO_TOWER
 	jr z, .radio_tower
 	cp TILESET_MANSION
@@ -54,6 +56,12 @@ LoadSpecialMapPalette:
 	scf
 	ret
 
+.players_house
+	ld hl, PlayersHousePalette
+	call LoadHousePalette.got_palette
+	scf
+	ret
+
 .radio_tower
 	call LoadRadioTowerPalette
 	scf
@@ -73,7 +81,7 @@ LoadSpecialMapPalette:
 .wilds
 	ld hl, WildsPalette
 	call LoadWildsPalette
-	call WildLoadAreaColors
+	call WildLoadVolcanoColors
 	scf
 	ret
 
@@ -175,15 +183,19 @@ IcePathPalette:
 INCLUDE "gfx/tilesets/ice_path.pal"
 
 LoadHousePalette:
+	ld hl, HousePalette
+.got_palette
 	ld a, BANK(wBGPals1)
 	ld de, wBGPals1
-	ld hl, HousePalette
 	ld bc, 8 palettes
 	call FarCopyWRAM
 	ret
 
 HousePalette:
 INCLUDE "gfx/tilesets/house.pal"
+
+PlayersHousePalette:
+INCLUDE "gfx/tilesets/players_house.pal"
 
 LoadRadioTowerPalette:
 	ld a, BANK(wBGPals1)
@@ -243,13 +255,13 @@ NavelRockPalette:
 INCLUDE "gfx/tilesets/navel_rock.pal"
 	assert_table_length NUM_DAYTIMES
 
-WildLoadAreaColors::
-; Replace the palettes in wBGPals1 that volcanoes and gradients use.
+WildLoadVolcanoColors::
+; Replace the palettes in wBGPals1 that volcanoes use.
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wTimeOfDayPal)
 	ldh [rWBK], a
-	ld a, [wWildColors]
+	ld a, [wWildVolcanoColors]
 	ld b, a
 	ld a, [wTimeOfDayPal]
 	maskbits NUM_DAYTIMES
@@ -257,34 +269,26 @@ WildLoadAreaColors::
 	ld a, BANK(wBGPals1)
 	ldh [rWBK], a
 	bit WILD_VOLCANO_LAVA_F, b
+	jr nz, .lava
 	push bc
-	call nz, .Load
-	pop bc
 	ld a, b
-	and WILD_MIX_PALETTE
-	cp PAL_BG_TEXT << 4
-	jr z, .done ; there is none
-	rrca
-	assert 1 palettes == 1 << 3
-	add LOW(wBGPals1)
-	ld e, a
-	adc HIGH(wBGPals1)
-	sub e
-	ld d, a
-	ld a, c
-	add a
-	add a
-	add a
-	ld c, a
-	ld b, 0
-	ld hl, WildsMixPalettes
-	add hl, bc
-	ld c, 1 palettes
-	call CopyBytes
+	and WILD_FENCE_GROUND_MASK
+	call nz, .LoadFenceGround
+	pop bc
+	jr .done
+.lava
+	call .Load
 .done
+	farcall WildLoadSwampPalette
 	pop af
 	ldh [rWBK], a
 	ret
+
+.LoadFenceGround:
+; Fences are red, with the ground of grassland or forest behind them.
+	ld hl, wBGPals1
+	ld de, wBGPals1 palette PAL_BG_RED color 0
+	jp WildGetFenceGroundColor
 
 .Load:
 	ld a, c
@@ -314,17 +318,12 @@ WildLoadAreaColors::
 	ld [de], a
 	ret
 
-WildsVolcanoPalettes:
+WildsVolcanoPalettes::
 	table_width 2 palettes
 INCLUDE "gfx/tilesets/wilds_volcano.pal"
 	assert_table_length NUM_DAYTIMES
 
-WildsMixPalettes:
-	table_width 1 palettes
-INCLUDE "gfx/tilesets/wilds_mix.pal"
-	assert_table_length NUM_DAYTIMES
-
-WildsPalette:
+WildsPalette::
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds.pal"
 	assert_table_length NUM_DAYTIMES

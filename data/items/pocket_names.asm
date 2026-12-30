@@ -1,13 +1,10 @@
-ItemPocketNames:
-; entries correspond to item type constants
-	table_width 2
-	dw .Item
-	dw .Key
-	dw .Ball
-	dw .TM
-	assert_table_length NUM_ITEM_TYPES
-
-.Item: db "ITEM POCKET@"
-.Key:  db "KEY POCKET@"
-.Ball: db "BALL POCKET@"
-.TM:   db "TM POCKET@"
+BagPocketNames:
+; entries correspond to *_POCKET constants
+	list_start
+	li "MEDICINE BAG"
+	li "BALL POCKET"
+	li "BERRY POCKET"
+	li "MATERIAL BAG"
+	li "SIDE POCKET"
+	li "KEY POCKET"
+	assert_list_length NUM_POCKETS

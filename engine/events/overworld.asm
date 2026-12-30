@@ -365,14 +365,17 @@ SurfFromMenuScript:
 
 UsedSurfScript:
 ; BUG: Surfing directly across a map connection does not load the new map (see docs/bugs_and_glitches.md)
+	callasm WildCheckFastMoves
+	iftrue .CloseText
 	writetext UsedSurfText ; "used SURF!"
 	waitbutton
+.CloseText:
 	closetext
 
-	callasm .stubbed_fn
-
+FastSurfScript:
 	readmem wSurfingPlayerState
 	writevar VAR_MOVEMENT
+	callasm WildSurfOnMon
 
 	special UpdatePlayerSprite
 	special PlayMapMusic
@@ -380,9 +383,6 @@ UsedSurfScript:
 	special SurfStartStep
 	applymovement PLAYER, wMovementBuffer
 	end
-
-.stubbed_fn
-	ret
 
 UsedSurfText:
 	text_far _UsedSurfText
@@ -525,6 +525,8 @@ TrySurfOW::
 	ret
 
 AskSurfScript:
+	callasm WildCheckFastMoves
+	iftrue FastSurfScript
 	opentext
 	writetext AskSurfText
 	yesorno

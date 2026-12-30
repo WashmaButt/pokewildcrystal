@@ -53,7 +53,6 @@ _GiveOddEgg:
 	ld [wItemQuantityChange], a
 	ld a, -1
 	ld [wCurItemQuantity], a
-	ld hl, wNumItems
 	call TossItem
 
 	; load species in wMobileMonSpecies

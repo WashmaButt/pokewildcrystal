@@ -22,9 +22,6 @@ WildsCampGotStarterScript::
 	closetext
 	end
 
-WildsCampPokecenterSign:
-	jumpstd PokecenterSignScript
-
 WildsCampSuppliesText:
 	text "It left a bag at"
 	line "your feet, with a"
@@ -41,7 +38,12 @@ WildsCampSuppliesText:
 
 	para "APRICORNS from"
 	line "trees, then CRAFT"
-	cont "more BALLS.”"
+	cont "more BALLS."
+
+	para "Trees also give"
+	line "WOOD, and rocks"
+	cont "STONE. BUILD a"
+	cont "base with them!”"
 	done
 
 WildsCampGotSuppliesText:
@@ -62,11 +64,10 @@ WildsCamp_MapEvents:
 	db 0, 0 ; filler
 
 	def_warp_events
-	warp_event 15, 15, WILDS_POKECENTER_1F, 1
+	warp_event 15, 15, WILDS_POKECENTER_1F, 1 ; only for saves from inside of it: the Pokemon Center is gone
 
 	def_coord_events
 
 	def_bg_events
-	bg_event 16, 15, BGEVENT_READ, WildsCampPokecenterSign
 
 	def_object_events

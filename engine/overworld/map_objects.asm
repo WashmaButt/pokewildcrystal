@@ -251,7 +251,7 @@ UpdateTallGrassFlags:
 	ret
 
 SetTallGrassFlags:
-; The legs also disappear in shallow water.
+; Shallow water isn't grass, but it counts as that here. InitSprites has its own look for it.
 	cp COLL_SHALLOW_WATER
 	jr z, .set
 	call CheckSuperTallGrassTile
@@ -2822,6 +2822,7 @@ _UpdateSprites::
 	ldh [hOAMUpdate], a
 	call InitSprites
 	farcall WildDrawBerry
+	farcall WildDrawBuildCursor
 	farcall WildDrawCampfire
 	farcall WildDrawCloudShadow
 	call .fill
@@ -2894,6 +2895,16 @@ ApplyBGMapAnchorToObjects:
 DEF PRIORITY_LOW  EQU $10
 DEF PRIORITY_NORM EQU $20
 DEF PRIORITY_HIGH EQU $30
+
+; in hCurSpriteOAMFlags, for quicksand and water
+DEF SUNK_F        EQU 0 ; the lower tiles aren't drawn
+DEF SUNK_SWIM_F   EQU 2 ; it's a Pokemon that swims, which has already been cut off
+DEF SUNK_PLAYER_F EQU 3 ; only the top rows of the lower tiles are, for the player's face or the Pokemon that carries them
+	assert SUNK_SWIM_F != RELATIVE_ATTRIBUTES_F
+DEF SUNK_SWIM_ROWS EQU 2
+DEF SUNK_FACE_ROWS EQU 4 ; also for Pokemon that wade
+DEF SUNK_EDGE      EQU %10110110 ; what is left of the next row, so the edge isn't straight
+DEF SUNK_DEPTH     EQU 3 ; pixels
 
 InitSprites:
 	call .DeterminePriorities
@@ -3006,6 +3017,23 @@ InitSprites:
 	and OAM_PALETTE
 	or d
 	ld d, a
+	ld hl, OBJECT_TILE_COLLISION
+	add hl, bc
+	ld a, [hl]
+	cp COLL_SHALLOW_WATER
+	jr z, .sinks
+	cp COLL_WATER
+	jr z, .sinks
+	cp COLL_QUICKSAND
+	jr z, .sinks
+	ld a, [wWildMonsCut]
+	and a
+	jr z, .not_sinking
+.sinks
+	farcall WildGetSunkFlags
+	ldh a, [hCurSpriteOAMFlags]
+	jr c, .not_in_grass
+.not_sinking
 	xor a
 	bit IN_GRASS_F, e
 	jr z, .not_in_grass
@@ -3031,6 +3059,19 @@ InitSprites:
 	add [hl]
 	add OAM_Y_OFS - 4
 	ld e, a
+	ld hl, OBJECT_TILE_COLLISION
+	add hl, bc
+	ld a, [hl]
+	cp COLL_SHALLOW_WATER
+	ld a, 0
+	jr z, .not_sunk
+	ldh a, [hCurSpriteOAMFlags]
+	and 1 << SUNK_F | 1 << SUNK_SWIM_F | 1 << SUNK_PLAYER_F
+	jr z, .not_sunk
+	ld a, SUNK_DEPTH
+.not_sunk
+	add e
+	ld e, a
 	ld a, [wPlayerBGMapOffsetY]
 	add e
 	ldh [hCurSpriteYPixel], a
@@ -3045,9 +3086,9 @@ InitSprites:
 	ld a, c
 	cp LOW(wPlayerStruct)
 	jr nz, .not_riding
-	ld a, [wPlayerState]
-	cp PLAYER_RIDE
-	jr nc, .InitRidingPlayer
+	ld a, [wPlayerSprite]
+	cp SPRITE_MOUNT
+	jp z, .InitRidingPlayer
 .not_riding
 	ld a, e
 .DrawFacing:
@@ -3067,7 +3108,7 @@ InitSprites:
 	ldh [hUsedSpriteTile], a
 	add c
 	cp LOW(wShadowOAMEnd)
-	jr nc, .full
+	jp nc, .full
 .addsprite
 	ldh a, [hCurSpriteYPixel]
 	add [hl]
@@ -3095,11 +3136,16 @@ InitSprites:
 	jr z, .nope2
 	ldh a, [hCurSpriteOAMFlags]
 	or e
+	bit SUNK_F, a
+	jr nz, .sunk
+	bit SUNK_PLAYER_F, a
+	call nz, .HideBody
 .nope2
 	and OAM_PAL1 | OAM_XFLIP | OAM_YFLIP | OAM_PRIO
 	or d
 	ld [bc], a ; attributes
 	inc c
+.next_tile
 	ldh a, [hUsedSpriteTile]
 	dec a
 	ldh [hUsedSpriteTile], a
@@ -3110,6 +3156,67 @@ InitSprites:
 	xor a
 	ret
 
+.HideBody:
+; Clear the lowest rows of the tile that was just written to OAM. The player's sprite is loaded again when the
+; player leaves the quicksand or the water; for Pokemon, see WildGetSunkFlags.
+; bc = where the attributes go, d = attributes. Preserves everything.
+	push af
+	push hl
+	push de
+	dec c
+	ld a, [bc]
+	inc c
+	swap a
+	ld l, a
+	and $f
+	add HIGH(STARTOF(VRAM))
+	ld h, a
+	ld a, l
+	and $f0
+	add SUNK_FACE_ROWS * 2
+	ld l, a
+	ldh a, [rVBK]
+	push af
+	xor a
+	bit B_OAM_BANK1, d
+	jr z, .got_bank
+	inc a
+.got_bank
+	ldh [rVBK], a
+	ld d, SUNK_EDGE
+	ld e, TILE_HEIGHT - SUNK_FACE_ROWS
+.row
+	di
+.wait
+	ldh a, [rSTAT]
+	and STAT_BUSY
+	jr nz, .wait
+	ld a, [hl]
+	and d
+	ld [hli], a
+	ld a, [hl]
+	and d
+	ld [hli], a
+	ei
+	ld d, 0
+	dec e
+	jr nz, .row
+	pop af
+	ldh [rVBK], a
+	pop de
+	pop hl
+	pop af
+	ret
+
+.sunk
+; Take it back, as it's in the quicksand.
+	ld a, c
+	sub 3
+	ld c, a
+	xor a
+	ld [bc], a ; y
+	jr .next_tile
+
 .full
 	scf
 	ret
@@ -3117,6 +3224,7 @@ InitSprites:
 .InitRidingPlayer:
 ; The player object has the Pokemon's sprite. Draw the player on top of it.
 ; e = facing, d = attributes
+	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr nz, .got_height
 	ldh a, [hVBlankCounter]
@@ -3137,9 +3245,8 @@ InitSprites:
 	sub l
 	ldh [hCurSpriteYPixel], a
 .got_height
-	ld a, e
-	cp FACING_STEP_UP_0
-	jr nc, .rider_first
+	call .GetDirection
+	jr nz, .rider_first ; not down
 	call .DrawMount
 	call .DrawRider
 	jr .draw_shadow
@@ -3174,10 +3281,21 @@ InitSprites:
 	pop de
 	ret
 
+.GetDirection:
+; Return the facing for standing in the direction of facing e in a.
+	ld a, e
+	cp FACING_FISH_DOWN
+	jr c, .got_direction
+	assert FACING_FISH_DOWN & %11 == 0
+	add a
+	add a
+.got_direction
+	and %1100
+	ret
+
 .DrawRider:
 	push de
-	ld a, e
-	and %1100
+	call .GetDirection
 	rrca
 	ld c, a
 	ld b, 0
@@ -3200,8 +3318,7 @@ InitSprites:
 	push af
 	xor a
 	ldh [hCurSpriteOAMFlags], a
-	ld a, e
-	and %1100 ; standing
+	call .GetDirection
 	call .DrawFacing
 	pop af
 	ldh [hCurSpriteOAMFlags], a

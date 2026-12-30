@@ -66,7 +66,7 @@ WildFindHarvest:
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr z, .no
-	call GetFacingTileCoord
+	call WildGetHarvestTileCoord
 	push af
 	call GetBlockLocation
 	call WildGetHarvestID
@@ -99,6 +99,41 @@ WildFindHarvest:
 	scf
 	ret z
 	jr .no
+
+WildGetHarvestTileCoord:
+; GetFacingTileCoord, but if there's a part of a tree from another block, return a place in that one.
+	call GetFacingTileCoord
+	push af
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .done
+	call GetBlockLocation
+	ld a, [hl]
+	cp WILDS_SWAMP_GROUND
+	jr nz, .done
+	pop af
+	cp COLL_WALL
+	push af
+	jr nz, .done ; the water next to it
+	push de
+	call WildGetHarvestID
+	ld a, e
+	pop de
+	sub LOW(WILDS_TREE_PART_SKINS)
+	cp 4
+	jr nc, .done
+	cp 2
+	jr z, .left
+	inc e
+	inc e
+	cp 3
+	jr nz, .done
+.left
+	inc d
+	inc d
+.done
+	pop af
+	ret
 
 WildLookUpHarvest:
 ; Point hl to the tool and loot for ID de. Return carry if there are any.
@@ -292,6 +327,9 @@ WildPickApricornScript:
 	callasm WildPickApricorn
 	iffalse .None
 	ifequal -1, .PackIsFull
+	callasm WildCheckFastMoves
+	iftrue .Fast
+	readmem wCurItem
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	callasm WildPickEffect
 	opentext
@@ -302,14 +340,28 @@ WildPickApricornScript:
 	closetext
 	end
 
+.Fast:
+	playsound SFX_GRASS_RUSTLE
+	callasm WildPickEffect
+	callasm WildPopUpItem
+	end
+
 .None:
+	callasm WildCheckFastMoves
+	iftrue .FastNone
 	opentext
 	writetext WildNoApricornText
 	waitbutton
 	closetext
 	end
 
+.FastNone:
+	callasm WildPopUpNoneLeft
+	end
+
 .PackIsFull:
+	callasm WildCheckFastMoves
+	iftrue WildHarvestScript.FastFull
 	opentext
 	writetext WildHarvestPackIsFullText
 	waitbutton
@@ -332,6 +384,8 @@ WildPickApricorn:
 	jr nz, .next
 	ld a, [hl]
 	cp e
+	jr nz, .next
+	call WildIsHarvestHere
 	jr z, .picked
 .next
 	inc hl
@@ -360,9 +414,14 @@ WildPickApricorn:
 WildHarvestFromMenuScript:
 	refreshmap
 	special UpdateTimePals
-	sjump WildHarvestScript.GotMon
+	callasm WildCheckFastMoves
+	iffalse WildHarvestScript.GotMon
+	closetext
+	sjump WildHarvestScript.Fast
 
 WildHarvestScript:
+	callasm WildCheckFastMoves
+	iftrue .Fast
 	opentext
 .GotMon:
 	callasm WildTakeLoot
@@ -383,12 +442,23 @@ WildHarvestScript:
 	playsound SFX_ITEM
 	waitsfx
 	readmem wWildHarvestOtherItem
-	iffalse .Done
+	iffalse .Materials
 	promptbutton
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	writetext WildHarvestedMoreText
 	playsound SFX_ITEM
 	waitsfx
+.Materials:
+	callasm WildHarvestMaterials
+	iffalse .Done
+	ifequal 2, .Stone
+	promptbutton
+	writetext WildHarvestedWoodText
+	sjump .Done
+
+.Stone:
+	promptbutton
+	writetext WildHarvestedStoneText
 .Done:
 	waitbutton
 	closetext
@@ -403,11 +473,11 @@ WildHarvestScript:
 	writetext WildDugUpText
 	playsound SFX_ITEM
 	waitsfx
-	sjump .Done
+	sjump .Materials
 
 .Nothing:
 	writetext WildDugUpNothingText
-	sjump .Done
+	sjump .Materials
 
 .Fossil:
 	writetext WildDugUpFossilText
@@ -421,6 +491,41 @@ WildHarvestScript:
 	waitbutton
 	closetext
 	end
+
+.Fast:
+	callasm WildTakeLoot
+	iffalse .FastFull
+	callasm WildRemoveHarvest
+	callasm WildRedrawMap
+	callasm WildHarvestEffect
+	readmem wWildHarvestOtherItem
+	ifequal HARVEST_FOSSIL, .FastFossil
+	callasm WildPopUpLoot
+	callasm WildHarvestMaterials
+	callasm WildPopUpMaterials
+	end
+
+.FastFull:
+	callasm WildPopUpNoRoom
+	end
+
+.FastFossil:
+	opentext
+	sjump .Fossil
+
+WildHarvestMaterials:
+	farcall WildGiveMaterials
+	ret
+
+WildHarvestedWoodText:
+	text "And {d:WILD_WOOD_PER_TREE} WOOD to"
+	line "build with!"
+	done
+
+WildHarvestedStoneText:
+	text "And {d:WILD_STONE_PER_ROCK} STONE to"
+	line "build with!"
+	done
 
 WildTakeLoot:
 ; Choose what the player finds and put it in the pack. Set wScriptVar to FALSE if there's no
@@ -497,7 +602,6 @@ WildTakeLoot:
 	ld [wItemQuantityChange], a
 	ld a, b
 	ld [wCurItem], a
-	ld hl, wNumItems
 	jp ReceiveItem
 
 WildGetHarvestNames:
@@ -551,7 +655,7 @@ WildRemoveHarvest:
 
 WildGetFacingHarvest:
 ; Return the block in front of the player in d, e.
-	call GetFacingTileCoord
+	call WildGetHarvestTileCoord
 	ld a, d
 	sub 4
 	sra a
@@ -573,6 +677,23 @@ WildGetHarvestCoords:
 	ld e, a
 	ret
 
+WildIsHarvestHere::
+; Return z if block d, e is on the page of the entry of wWildHarvests where c are left, including
+; itself. Preserves all other registers.
+	push hl
+	push bc
+	ld a, NUM_WILD_HARVESTS
+	sub c
+	ld c, a
+	ld b, 0
+	ld hl, wWildHarvestPages
+	add hl, bc
+	ld a, [hl]
+	call WildIsBlockNear
+	pop bc
+	pop hl
+	ret
+
 WildRememberHarvest:
 ; Remember that block d, e of the current area or floor was harvested.
 	call WildGetHarvestCoords
@@ -589,6 +710,10 @@ WildRememberHarvest:
 	inc a
 	ld [wWildHarvestIndex], a
 	ld b, 0
+	ld hl, wWildHarvestPages
+	add hl, bc
+	call WildGetBlockPage
+	ld [hl], a
 	ld hl, wWildHarvests
 	add hl, bc
 	add hl, bc
@@ -601,7 +726,7 @@ WildRememberHarvest:
 	ld [hl], e
 	ret
 
-WildGetHarvestOrigin:
+WildGetHarvestOrigin::
 ; Return in b, c what makes the blocks of a dungeon's floor different from those of others: they
 ; count from the entrance's place in the world.
 	ld a, [wWildDungeonFloor]
@@ -659,25 +784,35 @@ WildRemoveHarvested::
 	ld e, [hl]
 	inc hl
 	push hl
-	call z, .Remove
+	ld c, b
+	call z, .Check
 	pop hl
 	pop bc
 	dec b
 	jr nz, .loop
+	jr .Campfire
 
-; Nothing grows over the campfire.
-	ld a, [wMapTileset]
-	cp TILESET_WILDS
+.Check:
+	call WildIsHarvestHere
 	ret nz
-	ld a, [wWildCampfireFlags]
-	bit WILD_CAMPFIRE_LIT_F, a
-	ret z
+	jr WildClearHarvestBlock
+
+.Campfire:
+; Nothing grows over the campfire.
+	farcall WildIsCampfireInLayer
+	ret nc
 	ld a, [wWildCampfireX]
 	ld d, a
 	ld a, [wWildCampfireY]
 	ld e, a
+	ld a, [wWildCampfirePage]
+	call WildIsBlockNear
+	ret nz
 	call WildGetHarvestBlock
 	ret nc
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, WildClearBlock
 	ld e, [hl]
 	ld d, 0
 	push hl
@@ -696,15 +831,34 @@ WildRemoveHarvested::
 	pop hl
 	cp COLL_WALL
 	ret nz
-	jr .got_block
+	jr WildClearBlock
 
-.Remove:
+WildClearHarvestBlock::
+; Replace block d, e of the world with bare ground, if it can be harvested.
 	call WildGetHarvestBlock
 	ret nc
-.got_block
+WildClearBlock:
 	call WildGetBareGround
 	ret z
 	ld [hl], a
+	ret
+
+WildClearSwampPlants::
+; Block d, e of the world has a piece. If it's the water of a swamp, clear what floats there.
+	call WildGetHarvestBlock
+	ret nc
+	ld a, [hl]
+	cp WILDS_SWAMP_GROUND
+	jr z, .swamp
+	sub WILDS_GRASS_BLOCKS + BIOME_SWAMP * NUM_WILDS_GRASS_BLOCKS
+	cp NUM_WILDS_GRASS_BLOCKS
+	ret nc
+.swamp
+	ld de, wWildBlockSkins - wOverworldMapBlocks
+	add hl, de
+	bit 7, [hl]
+	ret nz ; mud
+	ld [hl], $f0 ; no tree can reach into it, either (see WildPlaceSwampTrees)
 	ret
 
 WildGetHarvestBlock:
@@ -926,6 +1080,15 @@ WildTryFeather::
 	ret
 
 WildFeatherScript:
+	callasm WildCheckFastMoves
+	iffalse .Slow
+	callasm .Update
+	callasm WildRedrawMap
+	playsound SFX_GRASS_RUSTLE
+	callasm WildPopUpLoot
+	end
+
+.Slow:
 	opentext
 	readmem wWildHarvestItem
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
@@ -1155,7 +1318,8 @@ WildDugUpFossilText:
 	done
 
 WildHarvestPackIsFullText:
-	text "The PACK is full…"
+	text "You can't carry"
+	line "more than 255."
 	done
 
 WildPickedApricornText:

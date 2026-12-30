@@ -2,17 +2,20 @@
 ;
 ; It is 16x16 tiles, glued on a page of the notebook, and has two views:
 ; - near: a pixel is one block. The player is in the middle.
-; - world: a pixel is two blocks, so each 16x16-block area is one tile. The camp's area
+; - world: a pixel is four blocks, so each tile is 2x2 areas of 16x16 blocks. The camp's area
 ;   is in the middle; as the world wraps around, that only takes flipping the top bit
 ;   of both coordinates.
-; Areas are drawn from wWildSeed once the player has been there.
+; Areas are drawn from wWildSeed once the player has been there. In the world view, one of the four
+; is enough.
 ;
 ; Above the clouds it shows the islands instead (see engine/overworld/wildskymap.asm), and in the
 ; underground its rooms and tunnels (see engine/overworld/wildundergroundmap.asm).
 
 DEF WILDS_MAP_COLUMN EQU 2
 DEF WILDS_MAP_ROW    EQU 1
-DEF WILDS_MAP_FLIP   EQU $88 ; from area numbers (%yyyyxxxx) to tiles
+DEF WILDS_MAP_FLIP   EQU $88 ; from pairs of areas (%yyyyxxxx) to tiles
+
+DEF WILDS_MAP_ROCK_LEVEL EQU 146 ; the map shows rock from WILDS_CLIFF_LEVEL up to here
 
 DEF WILDS_MAP_FOG  EQU 5 ; palette of unexplored areas
 DEF WILDS_MAP_EDGE EQU 2 ; palette of the edge of the page, shared with deserts
@@ -34,62 +37,6 @@ DEF NUM_WILDS_MAP_PAGE_TILES EQU const_value
 ; Text with a line on the side of the map
 DEF WILDS_MAP_TITLE_TILE  EQU $10 ; 16 tiles
 DEF WILDS_MAP_FOOTER_TILE EQU $20 ; 16 tiles
-
-WildMarkExplored::
-; Remember that the player has been in the current area.
-	call WildGetAreaNumber
-	call WildGetExploredFlag
-	or [hl]
-	ld [hl], a
-	ret
-
-WildGetAreaNumber:
-	ld a, [wWildOriginX]
-	swap a
-	and $f
-	ld b, a
-	ld a, [wWildOriginY]
-	and $f0
-	or b
-	ret
-
-WildGetExploredFlag:
-; Point hl to the byte with area a's flag, and return its bit in a.
-	ld c, a
-	and 7
-	ld b, a
-	ld a, c
-	rrca
-	rrca
-	rrca
-	and $1f
-	ld hl, wWildSky
-	inc [hl]
-	dec [hl]
-	ld hl, wWildSkyExplored
-	jr nz, .got_flags
-	push af
-	ld hl, wMapTileset
-	ld a, [hl]
-	cp TILESET_WILDS_UG_ROCK
-	ld hl, wWildExplored
-	jr c, .got_surface
-	ld hl, wWildUndergroundExplored
-.got_surface
-	pop af
-.got_flags
-	add l
-	ld l, a
-	adc h
-	sub l
-	ld h, a
-	ld a, 1
-	inc b
-.loop
-	dec b
-	ret z
-	add a
-	jr .loop
 
 WildShowMap::
 	call CheckWilds
@@ -141,7 +88,7 @@ WildShowMap::
 	call FarCopyWRAM
 	ld hl, WildMapObjectPal
 	ld de, wOBPals1
-	ld bc, 2 palettes
+	ld bc, 3 palettes
 	ld a, BANK(wOBPals1)
 	call FarCopyWRAM
 	farcall ApplyPals
@@ -214,7 +161,7 @@ WildShowMap::
 
 	ld hl, WildMapMarkersGFX
 	ld de, vTiles0
-	ld bc, 5 tiles
+	ld bc, 6 tiles
 	call CopyBytes
 	ld hl, WildMapPageGFX
 	ld de, vTiles2
@@ -257,26 +204,19 @@ WildShowMap::
 	ld de, wStringBuffer1
 	call PlaceString
 
-; At least one area is always explored, so a count of 0 is 256.
-	xor a
-	call WildGetExploredFlag
-	ld b, wWildExploredEnd - wWildExplored
-	call CountSetBits
+	farcall WildCountExplored
 	ld hl, wStringBuffer2
-	ld [hl], 0
-	and a
-	jr nz, .got_count
-	inc [hl]
-.got_count
-	inc hl
+	ld a, b
+	ld [hli], a
+	ld a, c
 	ld [hld], a
 	ld d, h
 	ld e, l
-	hlcoord 11, SCREEN_HEIGHT - 1
-	lb bc, 2, 3
+	hlcoord 9, SCREEN_HEIGHT - 1
+	lb bc, 2, 4
 	call PrintNum
 	ld de, .Total
-	hlcoord 14, SCREEN_HEIGHT - 1
+	hlcoord 13, SCREEN_HEIGHT - 1
 	call PlaceString
 
 	ld de, .WorldHint
@@ -292,11 +232,12 @@ WildShowMap::
 	db "SKY ISLANDS@"
 .SkyNameEnd:
 .Total:
-	db "/256@"
+	db "/1024@"
+	assert WILDS_WORLD_AREAS == 1024
 .WorldHint:
 	db "A:WORLD@"
 .NearHint:
-	db "A:NEARBY@"
+	db "A:NEAR@"
 
 .MakeTextTiles:
 ; Copy the letters above and below the map, and draw its border next to them.
@@ -441,7 +382,7 @@ WildMapGetButtons:
 	ret
 
 WildMapGetPlayer:
-; Set wWildMapPlayerX and Y to the player's block. Indoors is always at the camp.
+; Set wWildMapPlayerX, Y and Page to the player's block. Indoors is always at the camp.
 	ld a, [wWildDungeonFloor]
 	and a
 	jr z, .no_dungeon
@@ -452,11 +393,13 @@ WildMapGetPlayer:
 	ld d, a
 	ld a, [wWildDungeonY]
 	ld e, a
+	ld a, [wWildDungeonPage]
 	jr .got_player
 
 .no_dungeon
 	lb de, WILDS_CAMP_X, WILDS_CAMP_Y
 	call CheckWilds
+	ld a, 0
 	jr nc, .got_player
 	ld a, [wXCoord]
 	srl a
@@ -470,7 +413,9 @@ WildMapGetPlayer:
 	ld a, [wWildOriginY]
 	add e
 	ld e, a
+	call WildGetBlockPage
 .got_player
+	ld [wWildMapPlayerPage], a
 	ld a, d
 	ld [wWildMapPlayerX], a
 	ld a, e
@@ -483,6 +428,8 @@ WildMapPlaceSprites:
 	ld d, a
 	ld a, [wWildMapPlayerX]
 	ld e, a
+	ld a, [wWildMapPlayerPage]
+	ld c, a
 	push de
 	xor a ; tile
 	call .PlaceSprite
@@ -500,13 +447,50 @@ WildMapPlaceSprites:
 	ld [hli], a
 .camp
 	lb de, WILDS_CAMP_Y, WILDS_CAMP_X
+	ld c, 0
 	ld a, 1 ; tile
+	call .PlaceSprite
+
+; the player's houses, as many as there are sprites for
+	ld bc, 0
+.house_loop
+	ld a, l
+	cp LOW(wShadowOAMEnd)
+	ret z
+	push hl
+	farcall WildNextDoorOnMap
+	pop hl
+	ret nc
+; its page is in the upper bits
+	push bc
+	ld a, b
+	rlca
+	rlca
+	and WILDS_PAGE_MASK
+	ld c, a
+	ld a, 5 ; tile
+	call .PlaceSprite
+	pop bc
+	ld a, b
+	and HIGH($3fff)
+	ld b, a
+	dec hl
+	ld a, 2 ; palette
+	ld [hli], a
+	jr .house_loop
 
 .PlaceSprite:
-; Place tile a at block e, d of the world.
+; Place tile a at block e, d of page c.
 	push af
-	ld a, [wWildMapPlayerY]
+	ld a, [wWildMapPlayerPage]
+	xor c
 	ld b, a
+	push bc
+	assert WILDS_PAGE_X_F == 0 && WILDS_PAGE_Y_F == 1
+	srl b
+	srl c
+	ld a, [wWildMapPlayerY]
+	ldh [hMathBuffer], a
 	ld a, d
 	call .GetCoord
 	ld b, a
@@ -514,8 +498,9 @@ WildMapPlaceSprites:
 	add b
 	add OAM_Y_OFS + WILDS_MAP_ROW * TILE_WIDTH - 4
 	ld [hli], a
+	pop bc
 	ld a, [wWildMapPlayerX]
-	ld b, a
+	ldh [hMathBuffer], a
 	ld a, e
 	call .GetCoord
 	add OAM_X_OFS + WILDS_MAP_COLUMN * TILE_WIDTH - 4
@@ -536,37 +521,54 @@ WildMapPlaceSprites:
 	and a
 	ld a, -SKY_OFFSET_Y
 	ret z
-	sra a
+	xor a ; that's less than a pixel
 	ret
 
 .GetCoord:
-; Return the pixel on the map for block a, when the player is at block b.
-	ld c, a
+; Return the pixel on the map for block a. Bit 0 of c is the highest bit of its coordinate, and bit 0
+; of b is set if that's another one than the player's. The player is at block [hMathBuffer].
+; Preserves de and hl.
+	push de
+	ld e, a
 	ld a, [wWildMapWorldView]
 	and a
-	ld a, c
+	ld a, e
 	jr z, .near
-	xor $80
+	srl c
+	rra
 	srl a
+	xor $40
+	pop de
 	ret
 
 .near
 ; What is too far away is shown at the edge, which tells the way back to camp.
-	sub b
-	add $80 ; distance, from $00 (far left) to $80 (here) to $ff (far right)
-	cp $80 - 60
-	jr nc, .not_left
-	ld a, $80 - 60
-.not_left
-	cp $80 + 52
-	jr c, .not_right
-	ld a, $80 + 52
-.not_right
-	sub $80 - 64
-	ld c, a
+	ld e, a
+	ldh a, [hMathBuffer]
+	ld d, a
+	ld a, e
+	sub d
+	ld e, a
 	ld a, b
+	adc 0
+	rra ; Is it to the left?
+	ld a, e
+	jr c, .left
+	cp 52
+	jr c, .got_distance
+	ld a, 52
+	jr .got_distance
+.left
+	cp -60
+	jr nc, .got_distance
+	ld a, -60
+.got_distance
+	add 64
+	ld e, a
+	ld a, d
 	and 8 - 1
-	add c
+	add e
+	pop de
 	ret
 
 WildDrawMap:
@@ -589,29 +591,32 @@ WildDrawMap:
 	jr nz, .world
 
 ; near: every tile is a quarter of an area, 8x8 blocks
+	ld a, [wWildMapPlayerPage]
+	rrca
 	ld a, [wWildMapPlayerX]
 	call .GetNearCoord
 	ld a, d
 	and $f
 	add e
-	and 32 - 1
+	and 64 - 1
 	ld [wWildGenX], a
+	ld a, [wWildMapPlayerPage]
+	rrca
+	rrca
 	ld a, [wWildMapPlayerY]
 	call .GetNearCoord
 	ld a, d
 	swap a
 	and $f
 	add e
-	and 32 - 1
+	and 64 - 1
 	ld [wWildGenY], a
 	srl a
-	swap a
-	ld b, a
+	ld e, a
 	ld a, [wWildGenX]
 	srl a
-	or b
-	call WildGetExploredFlag
-	and [hl]
+	ld d, a
+	farcall WildIsAreaExplored
 	jr z, .next
 	ldh a, [rWBK]
 	push af
@@ -628,17 +633,17 @@ WildDrawMap:
 .world
 	ld a, d
 	xor WILDS_MAP_FLIP
-	ld d, a
-	call WildGetExploredFlag
-	and [hl]
-	jr z, .next
-	ld a, d
+	ld e, a
 	and $f
 	ld [wWildGenX], a
-	ld a, d
+	ld d, a
+	ld a, e
 	swap a
 	and $f
 	ld [wWildGenY], a
+	ld e, a
+	farcall WildIsMapTileExplored
+	jr z, .next
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wWildMapElevation)
@@ -671,11 +676,11 @@ WildDrawMap:
 	ret
 
 .GetNearCoord:
-; Return the leftmost (or topmost) quarter of an area for a player at block a in e.
-	rrca
-	rrca
-	rrca
-	and 32 - 1
+; Return the leftmost (or topmost) quarter of an area for a player at block a in e. Carry is the
+; highest bit of that.
+	rra
+	srl a
+	srl a
 	sub 8
 	ld e, a
 	ret
@@ -689,6 +694,11 @@ MACRO map_salts
 	ld a, [wWildGenSeed + \3]
 	xor \4
 	ld [wWildGenSalt2], a
+	IF _NARG == 5
+;\5: *_NOISE
+		ld a, \5
+		ld [wWildGenAmplitude], a
+	ENDC
 ENDM
 
 WildMapGetCorners:
@@ -718,23 +728,29 @@ WildMapGetNearFields:
 	ld d, a
 	ld a, [wWildGenY]
 	ld e, a
-	ld a, 2
+	ld a, 1
+	ld [wWildMapStep], a
+	inc a
 	jr WildMapGetFields
 
 WildMapGetWorldFields:
-; Get the elevation and river field at a grid of 3x3 points in the area, 8 blocks apart.
+; Get the elevation and river field at a grid of 3x3 points in the 2x2 areas, 16 blocks apart.
 	ld a, [wWildGenX]
+	add a
 	add a
 	ld d, a
 	ld a, [wWildGenY]
 	add a
+	add a
 	ld e, a
-	ld a, 3
+	ld a, 2
+	ld [wWildMapStep], a
+	inc a
 	; fallthrough
 
 WildMapGetFields:
-; Get the fields at a x a points from d, e, 8 blocks apart, in 8.8 fixed point.
-; All layers are linear in between.
+; Get the fields at a x a points from d, e, which count 8 blocks, in 8.8 fixed point.
+; All layers are linear in between if wWildMapStep is 1.
 	ld bc, wWildMapElevation
 	ld [wWildMapPoints], a
 	ld h, a
@@ -749,17 +765,17 @@ WildMapGetFields:
 	pop bc
 	inc c
 	inc c
-	inc d
-	ld a, d
-	and 32 - 1
+	ld a, [wWildMapStep]
+	add d
+	and 64 - 1
 	ld d, a
 	pop af
 	dec a
 	jr nz, .column_loop
 	pop de
-	inc e
-	ld a, e
-	and 32 - 1
+	ld a, [wWildMapStep]
+	add e
+	and 64 - 1
 	ld e, a
 	pop hl
 	dec h
@@ -770,9 +786,7 @@ WildMapGetFields:
 ; Save the fields at d, e to bc and wWildMapRivers. Preserves de.
 	push de
 	push bc
-	map_salts 1, $5a, 2, $00
-	ld a, 2
-	ld [wWildGenAmplitude], a
+	map_salts 1, $5a, 2, $00, HILLS_NOISE
 	call WildStartNoiseCells.GetNoise ; the small layer, which has a value for each point
 	push af
 
@@ -790,7 +804,7 @@ WildMapGetFields:
 	srl e
 	srl e
 	push de
-	map_salts 0, $00, 1, $00
+	map_salts 0, $00, 1, $00, ELEVATION_NOISE
 	call WildMapGetBlend
 	pop de
 	pop af
@@ -810,7 +824,7 @@ WildMapGetFields:
 	srl h
 	rr l
 	push hl
-	map_salts 2, $2d, 1, $d2
+	map_salts 2, $2d, 1, $d2, RIVER_NOISE
 	call WildMapGetBlend
 	pop de
 	add hl, de
@@ -859,32 +873,22 @@ WildMapGetNearBiome:
 	ret
 
 WildMapGetBiome:
-; Return the biome at the area's center in a.
+; Return the biome at the center of the 2x2 areas in a.
 	ld a, [wWildMapElevation + (3 + 1) * 2 + 1]
 	ld [wWildMapCenterElevation], a
+; That's a climate cell.
 	ld a, [wWildGenX]
-	call .GetCell
 	ld d, a
-	ld a, c
-	ld [wWildMapWeightX], a
 	ld a, [wWildGenY]
-	call .GetCell
 	ld e, a
-	ld a, c
+	ld a, 8 / 2
+	ld [wWildMapWeightX], a
 	ld [wWildMapWeightY], a
-	jr WildMapGetBiomeAtPoint
-
-.GetCell:
-; Climate cells are 2 areas wide, so the centers are at 2/8 and 6/8.
-	srl a
-	ld c, 2
-	ret nc
-	ld c, 6
-	ret
+	; fallthrough
 
 WildMapGetBiomeAtPoint:
 ; Return the biome in climate cell d, e in a, by the same rules as WildPlaceBlocks.
-	map_salts 3, $3c, 0, $c3
+	map_salts 3, $3c, 0, $c3, CLIMATE_NOISE
 	call .GetClimate
 	cp WILDS_COLD
 	ld b, BIOME_SNOWFIELD
@@ -905,14 +909,11 @@ WildMapGetBiomeAtPoint:
 .not_hot
 	ld a, h
 	cp WILDS_HIGHLAND_LEVEL
-	jr c, .not_highlands
-	cp WILDS_PLATEAU_LEVEL
 	ld b, BIOME_HIGHLANDS
-	jr c, .done
-.not_highlands
+	jr nc, .done
 	push hl
 	push bc
-	map_salts 0, $96, 3, $69
+	map_salts 0, $96, 3, $69, CLIMATE_NOISE
 	call .GetClimate
 	pop bc
 	pop hl
@@ -931,12 +932,15 @@ WildMapGetBiomeAtPoint:
 	cp WILDS_WET
 	ld b, BIOME_GRASSLAND
 	jr c, .done
+	cp WILDS_SOAKED
+	jr c, .no_swamp
 	ld l, a
-	ld a, h
-	cp WILDS_SWAMP_LEVEL
-	ld b, BIOME_SWAMP
-	jr c, .done
+	ld a, c
+	cp WILDS_WARM
 	ld a, l
+	ld b, BIOME_SWAMP
+	jr nc, .done
+.no_swamp
 	cp WILDS_VERY_WET
 	ld b, BIOME_FOREST
 	jr c, .done
@@ -955,9 +959,7 @@ WildMapGetBiomeAtPoint:
 WildMapGetBlend:
 ; Return the value of a layer with 32x32-block cells in cell d, e at wWildMapWeightX and
 ; wWildMapWeightY in hl, in 8.8 fixed point.
-	ld a, 1
-	ld [wWildGenAmplitude], a
-	ld b, 8 - 1
+	ld b, 16 - 1
 	call WildMapGetCorners
 	ld hl, wWildMapCorners
 	call .BlendRow
@@ -1103,18 +1105,17 @@ ENDM
 WildMapDrawTile:
 ; Draw a tile of biome a to wWildMapTile.
 	push af
-	draw_field wWildMapElevation, wWildMapRock,  WILDS_CLIFF_LEVEL, WILDS_PLATEAU_LEVEL
-	pop af
-	push af
 	cp BIOME_SNOWFIELD
 	jr z, .snow
+	draw_field wWildMapElevation, wWildMapRock,  WILDS_CLIFF_LEVEL, WILDS_MAP_ROCK_LEVEL
 	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL
 	draw_field wWildMapElevation, wWildMapLow,   0, WILDS_RIVER_MAX_LEVEL
 	draw_field wWildMapRivers,    wWildMapRiver, WILDS_RIVER_COURSE - WILDS_RIVER_WIDTH + 1, WILDS_RIVER_COURSE + WILDS_RIVER_WIDTH
 	jr .got_fields
 
 .snow
-; There are no rivers, and less water.
+; There are no rivers, less water, and lower cliffs.
+	draw_field wWildMapElevation, wWildMapRock,  WILDS_SNOW_CLIFF_LEVEL, WILDS_SNOW_CLIFF_LEVEL + WILDS_MAP_ROCK_LEVEL - WILDS_CLIFF_LEVEL
 	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL - 2 * (WILDS_CHILLY - WILDS_COLD) - 10
 	ld hl, wWildMapLow
 	ld bc, 8
@@ -1555,6 +1556,15 @@ WildMapMarkersGFX:
 	dw `00323000
 	dw `00030000
 	dw `00000000
+; house of the player
+	dw `00033000
+	dw `00322300
+	dw `03222230
+	dw `32222223
+	dw `33333333
+	dw `03133130
+	dw `03133130
+	dw `03333330
 
 WildMapPals:
 	RGB 19,29,11, 12,23,05, 09,15,29, 13,09,05 ; grassland
@@ -1591,6 +1601,7 @@ WildUndergroundMapPals:
 WildMapObjectPal:
 	RGB 31,31,31, 31,31,31, 31,05,03, 00,00,00
 	RGB 31,31,31, 31,31,31, 31,13,24, 09,04,18 ; the island in the sky
+	RGB 31,31,31, 31,31,31, 31,20,02, 00,00,00 ; houses of the player
 
 WildSetCPUSpeed::
 ; The generated world needs a faster CPU: the Pokemon walking around leave no time to

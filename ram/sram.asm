@@ -49,17 +49,9 @@ sBackupMysteryGiftItemEnd::
 
 	ds $30
 
-sRTCStatusFlags:: db
-	ds 7
+	ds 8
 sLuckyNumberDay:: db
 sLuckyIDNumber::  dw
-
-
-SECTION "SRAM Wild Homes", SRAM
-
-; the player's Pokemon in the world (see engine/overworld/wildhomes.asm)
-sWildHomes:: ds NUM_WILD_HOMES * WILD_HOME_LENGTH
-sWildHomesEnd::
 
 
 SECTION "Backup Save", SRAM
@@ -135,7 +127,8 @@ sLinkBattleStatsEnd::
 SECTION "SRAM Hall of Fame", SRAM
 
 UNION
-; There's no Hall of Fame in the generated world, so this is where sWildHomes is saved.
+; There's no Hall of Fame in the generated world, so this is where the surface's part of
+; sWildHomes is saved. Older versions of this game only had that one, in the same place.
 sSavedWildHomes:: ds NUM_WILD_HOMES * WILD_HOME_LENGTH
 sSavedWildHomesCheck:: dw
 NEXTU
@@ -395,23 +388,82 @@ s5_be46:: db
 s5_bfff:: db
 
 
-SECTION "SRAM Mobile 3", SRAM
+; The banks from here on had data for the Mobile Adapter GB in the Japanese version. Only that one had
+; more than 4 banks, and nothing uses that data in this game.
 
-s6_a000:: db
-	db
-s6_a002:: db
-s6_a003:: db
-s6_a004:: db
-s6_a005:: db
-s6_a006:: ds $1000
+SECTION "SRAM Wild Homes", SRAM
 
-SECTION "SRAM Mobile 4", SRAM
+; the player's Pokemon in the world (see engine/overworld/wildhomes.asm)
+sWildHomes:: ds NUM_ALL_WILD_HOMES * WILD_HOME_LENGTH
 
-sMobileStadiumFlag:: db
-s7_a001:: db
+; those that aren't on the surface, which are in sSavedWildHomes
+sSavedOtherWildHomes:: ds (NUM_WILD_HOME_LAYERS - 1) * NUM_WILD_HOMES * WILD_HOME_LENGTH
+sSavedOtherWildHomesCheck:: dw ; WILD_HOMES_CHECK_VALUE xor the player's ID
+	assert @ <= SRAM_CHECK_ADDRESS
 
-	ds $7fe
 
-sMobileAdapterStatus2:: db
+SECTION "SRAM Wild Builds", SRAM
+
+; what the player has built (see engine/overworld/wildbuild.asm)
+sWildBuilds:: ds NUM_WILD_BUILDS * WILD_BUILD_LENGTH
+sOldWildWood:: db ; only in older saves: see WildLoadHouses
+sOldWildStone:: db
+	ds WILD_BUILD_LENGTH ; unused
+sWildBuildsEnd::
+
+; the same, as it was saved
+sSavedWildBuilds:: ds sWildBuildsEnd - sWildBuilds
+sSavedWildBuildsCheck:: dw ; WILD_BUILDS_CHECK_VALUE xor the player's ID
+
+; what grows in the player's gardens (see engine/overworld/wildgarden.asm), and the same as it was saved
+sWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
+sSavedWildCrops:: ds NUM_WILD_CROPS * WILD_CROP_LENGTH
+sSavedWildCropsCheck:: dw ; WILD_CROPS_CHECK_VALUE xor the player's ID
+
+; Since the world is larger (see engine/overworld/wildworld.asm)
+sWildBuildPages:: ds WILD_PAGES_SIZE
+; areas the player has been to: on the surface, above the clouds, and underground
+sWildExplored:: flag_array WILDS_WORLD_AREAS
+sWildSkyExplored:: flag_array WILDS_WORLD_AREAS
+sWildUndergroundExplored:: flag_array WILDS_WORLD_AREAS
+sWildExploredEnd::
+; the same, as it was saved
+sSavedWildBuildPages:: ds sWildExploredEnd - sWildBuildPages
+sSavedWildWorldCheck:: dw ; WILD_WORLD_CHECK_VALUE xor the player's ID
+	assert @ <= SRAM_CHECK_ADDRESS
+
+
+SECTION "SRAM Wild Houses", SRAM
+
+UNION
+; What's in the player's houses (see engine/overworld/wildhouse.asm), as it was saved: the same as below.
+sSavedWildFurniture:: ds WILD_HOUSES_SIZE
+sSavedWildHousesCheck:: dw ; WILD_HOUSES_CHECK_VALUE xor the player's ID
+NEXTU
+; An older version had saved its houses here. They have to stay until the player saves again.
+	ds OLD_WILD_HOUSES_SIZE
+sOldSavedWildHouses:: ds OLD_WILD_HOUSES_SIZE
+sOldSavedWildHousesCheck:: dw ; OLD_WILD_HOUSES_CHECK_VALUE xor the player's ID
+	assert sSavedWildHousesCheck + 2 <= sOldSavedWildHousesCheck
+ENDU
+
+sWildFurniture:: ds NUM_WILD_FURNITURE * WILD_FURNITURE_LENGTH
+; materials
+sWildWood:: dw ; big-endian
+sWildStone:: dw ; big-endian
+; Where the player slept last: the door of the building like an entry of sWildBuilds, or 0, and then the
+; player's place and the bed like entries of sWildFurniture.
+sWildBedDoor:: ds WILD_BUILD_LENGTH
+sWildBedPlayer:: ds WILD_FURNITURE_LENGTH
+sWildBed:: ds WILD_FURNITURE_LENGTH
+sWildHousesEnd::
+	assert sWildHousesEnd - sWildFurniture == WILD_HOUSES_SIZE
+
+; the pages of all their coordinates
+sWildFurniturePages:: ds WILD_PAGES_SIZE
+sWildBedPage:: db ; only of sWildBedDoor, as the others are close to it
+sWildFurniturePagesEnd::
+sSavedWildFurniturePages:: ds sWildFurniturePagesEnd - sWildFurniturePages
+	assert @ <= SRAM_CHECK_ADDRESS
 
 ENDSECTION

@@ -708,7 +708,6 @@ PokeBallEffect:
 	call ClearTilemap
 
 .toss
-	ld hl, wNumItems
 	inc a
 	ld [wItemQuantityChange], a
 	jp TossItem
@@ -1113,7 +1112,7 @@ ReturnToBattle_UseBall:
 	ret
 
 TownMapEffect:
-	farcall PokegearMap
+	farcall WildShowMap
 	ret
 
 BicycleEffect:
@@ -2074,6 +2073,8 @@ UseRepel:
 
 	ld a, b
 	ld [wRepelEffect], a
+	ld a, [wCurItem]
+	ld [wLastRepel], a
 	jp UseItemText
 
 RepelUsedEarlierIsStillInEffectText:
@@ -2569,7 +2570,6 @@ UseItemText:
 	call Play_SFX_FULL_HEAL
 	call WaitPressAorB_BlinkCursor
 UseDisposableItem:
-	ld hl, wNumItems
 	ld a, 1
 	ld [wItemQuantityChange], a
 	jp TossItem
