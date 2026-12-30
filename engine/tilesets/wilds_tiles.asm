@@ -999,11 +999,25 @@ WildAssignSlot:
 	ld a, d
 	sub HIGH(wWildTileSlots)
 	ld d, a
-	ld hl, WildTileIsBlocked
+; the bit of tile de
+	push de
+	ld a, e
+	and %111
+	ld c, a
+rept 3
+	srl d
+	rr e
+endr
+	ld hl, WildBlockedTiles
 	add hl, de
 	ld a, [hl]
-	and a
-	jr z, .low
+	inc c
+.bit_loop
+	rrca
+	dec c
+	jr nz, .bit_loop
+	pop de
+	jr nc, .low
 
 	ld a, [wWildNextHighSlot]
 	ld l, a
@@ -1128,8 +1142,8 @@ INCBIN "data/tilesets/wilds_metatiles.bin"
 	assert_table_length NUM_WILDS_SKINS_USED
 	assert NUM_WILDS_SKINS_USED <= NUM_WILDS_SKINS
 
-WildTileIsBlocked:
-; TRUE for tiles that nothing can stand on
+WildBlockedTiles:
+; a bit for each tile: whether nothing can stand on it
 INCBIN "data/tilesets/wilds_blocked.bin"
 
 

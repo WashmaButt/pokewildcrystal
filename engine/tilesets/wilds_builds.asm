@@ -16,6 +16,7 @@
 	const FENCE_UP_F    ; 2
 	const FENCE_DOWN_F  ; 3
 
+DEF GREEN_FENCE_ART EQU $f ; in place of a FENCE_ART_* until .GetLook has the look
 DEF BUILD_COPY_KEY_LENGTH EQU 5 ; the skin's index, then the looks of the four cells
 
 WildUseBuildSkins:
@@ -98,6 +99,11 @@ WildSetFenceGround:
 WildGetFenceGround::
 ; For a fence on block e, return its FENCE_ART_* in d and WILD_FENCE_* in e. Preserves bc.
 	ld a, e
+	ld hl, .BerryTreeGrounds
+	sub WILDS_BLOCK_BERRY_TREE
+	cp 6 ; the picked ones too
+	jr c, .berry_tree
+	ld a, e
 	ld hl, .Grounds
 	sub WILDS_BIOME_BLOCKS
 	jr c, .other
@@ -113,6 +119,13 @@ WildGetFenceGround::
 	inc hl
 	inc hl
 	jr .grass_loop
+
+.berry_tree
+	add a
+	ld e, a
+	ld d, 0
+	add hl, de
+	jr .got_biome
 
 .biome_block
 	assert NUM_WILDS_BIOME_BLOCKS == 4
@@ -145,9 +158,16 @@ WildGetFenceGround::
 	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER       ; BIOME_VOLCANO
 	assert_table_length NUM_BLOCK_BIOMES
 
+.BerryTreeGrounds:
+rept 2
+	db FENCE_ART_GROUND_0, WILD_FENCE_GRASSLAND
+	db FENCE_ART_GROUND_0, WILD_FENCE_FOREST
+	db FENCE_ART_GROUND_0, WILD_FENCE_OTHER ; snowfield
+endr
+
 WildGetPlantGround::
-; Turn the FENCE_ART_* in d from WildGetFenceGround into the one for the shrubs and trees of a garden.
-; These have the palette of the ground. That of the deep forest looks like the savanna's.
+; Turn the FENCE_ART_* in d from WildGetFenceGround into the one for a garden. What isn't soil or a berry
+; has the palette of the ground.
 	ld a, e
 	cp WILD_FENCE_DEEP_FOREST
 	jr z, .deep_forest
@@ -160,7 +180,7 @@ WildGetPlantGround::
 	ret
 
 .deep_forest
-	ld d, FENCE_ART_GROUND_1
+	ld d, PLANT_ART_DEEP_FOREST
 	ret
 
 WildShowBuilds:
@@ -224,11 +244,17 @@ WildShowBuilds:
 	push de
 	ld e, [hl]
 	call WildGetFenceGround
+	ld a, e
+	and a
+	assert WILD_FENCE_OTHER == 0
 	ld a, d
+	jr z, .not_green
+	ld a, GREEN_FENCE_ART
+.not_green
 	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH], a ; for .GetLook
 	call WildGetPlantGround
 	ld a, d
-	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a ; for plants
+	ld [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1], a ; for gardens
 	pop de
 	pop hl
 	ld a, [de]
@@ -275,6 +301,7 @@ WildShowBuilds:
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
 	swap a
 	add BUILD_LOOK_FENCE
+	assert LOW(GREEN_FENCE_ART << 4 + BUILD_LOOK_FENCE) == BUILD_LOOK_GREEN_FENCE
 	ld b, a
 	push hl
 	dec l
@@ -314,15 +341,14 @@ WildShowBuilds:
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
 	add a
 	add BUILD_LOOK_LAMP
+	bit 7, a
+	jr z, .got_look
+	ld a, BUILD_LOOK_GREEN_LAMP
 	jr .got_look
 
 .garden
 	ld b, a
-	cp BUILD_GARDEN
-	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
-	jr z, .got_ground
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH + 1]
-.got_ground
 	and a
 	assert FENCE_ART_GROUND_0 == 0
 	ld c, a
@@ -340,6 +366,10 @@ WildShowBuilds:
 	ld a, [wWildTileBuffer + BUILD_COPY_KEY_LENGTH]
 	add a
 	add BUILD_LOOK_GATE
+	bit 7, a
+	jr z, .no_green_gate
+	ld a, BUILD_LOOK_GREEN_GATE
+.no_green_gate
 	ld b, a
 	dec l
 	call .IsFence
@@ -635,8 +665,10 @@ WildAddBuildCopy:
 	ld e, a
 	cp BUILD_LOOK_GARDEN
 	jr c, .got_kind
-	cp BUILD_LOOK_FENCE
+	cp BUILD_LOOK_GREEN_GATE
 	jr c, .garden_look
+	cp BUILD_LOOK_FENCE
+	jr c, .green_look
 	cp BUILD_LOOK_LAMP
 	jr c, .fence_look
 	ld e, BUILD_LAMP
@@ -652,10 +684,28 @@ WildAddBuildCopy:
 	add NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 3 + 1
 	ld e, a
 	ld a, l
+.soil_loop
 	and a
 	jr z, .got_look
-	cp 3 ; also the soil
-	jr z, .got_look
+	sub 3
+	jr nc, .soil_loop
+	jr .solid
+.green_look
+; d = look of the usual one, for WildGetPieceTile
+	ld e, GREEN_BUILD_SKIN + 2
+	cp BUILD_LOOK_GREEN_LAMP
+	ld d, BUILD_LOOK_LAMP
+	jr z, .solid
+	ld e, GREEN_BUILD_SKIN
+	ld d, a
+	jr nc, .green_fence
+	inc e
+	add BUILD_LOOK_GATE - BUILD_LOOK_GREEN_GATE
+	ld d, a
+	jr .solid
+.green_fence
+	add BUILD_LOOK_FENCE - BUILD_LOOK_GREEN_FENCE
+	ld d, a
 	jr .solid
 .fence_look
 ; e = BUILD_FENCE or BUILD_GATE, a = FENCE_ART_*

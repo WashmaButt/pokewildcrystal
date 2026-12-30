@@ -316,13 +316,27 @@ WildPrepareBuilds::
 	ld e, [hl]
 	farcall WildGetFenceGround
 	ld a, c
-	cp BUILD_SPROUTS
-	jr z, .plant
-	cp BUILD_BERRY_BUSH
-	jr nz, .no_plant
-.plant
+	cp BUILD_GARDEN
+	jr c, .no_garden
+	cp BUILD_LAMP
+	jr z, .no_garden
 	farcall WildGetPlantGround
-.no_plant
+	jr .got_ground
+.no_garden
+	ld a, e
+	and a
+	assert WILD_FENCE_OTHER == 0
+	jr z, .got_ground
+; fence, gate or lamp on green ground
+	ld a, c
+	cp BUILD_LAMP
+	ld c, GREEN_BUILD_SKIN + 2
+	jr z, .got_art
+	add GREEN_BUILD_SKIN - BUILD_FENCE
+	assert BUILD_GATE == BUILD_FENCE + 1
+	ld c, a
+	jr .got_art
+.got_ground
 	ld a, d
 	and a
 	jr z, .got_art
