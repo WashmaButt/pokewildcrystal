@@ -231,17 +231,21 @@ WildVolcanoLightPalettes:
 WildDarkenPalette:
 ; Darken colors 1 and 2 of the palette at wOBPals1 + c: halve their red and green, and some of the
 ; blue.
+	push bc
+	farcall WildCheckIfDark
+	pop bc
 	ld b, 0
 	ld hl, wOBPals1 + COLOR_SIZE
 	add hl, bc
-	ld a, [wMapTileset]
-	ld b, a
+	ld b, FALSE
+	jr nz, .got_time
+	inc b
+.got_time
 	ldh a, [rWBK]
 	push af
 	ld a, BANK(wOBPals1)
 	ldh [rWBK], a
-	ld a, b
-	cp TILESET_WILDS
+	dec b
 	ld b, 2
 	jr nz, .shade_loop
 .color_loop
@@ -283,7 +287,7 @@ WildDarkenPalette:
 	ret
 
 .shade_loop
-; The shade of the underground isn't as dark: red and green * 5 / 8, blue * 3 / 4.
+; The shade during the day and in the underground isn't as dark: red and green * 5 / 8, blue * 3 / 4.
 	ld a, [hli]
 	ld e, a
 	ld d, [hl]

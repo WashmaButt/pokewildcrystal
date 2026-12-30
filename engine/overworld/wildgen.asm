@@ -1652,12 +1652,35 @@ WildPlaceBlocks:
 .got_scatter
 	pop hl
 	ld a, d
+	cp BIOME_DEEP_FOREST
+	call z, .CheckLight
+	ld a, d
 	add a
 	add a
 	assert NUM_WILDS_BIOME_BLOCKS == 4
 	add WILDS_BIOME_BLOCKS
 	add b
 	jp .got_block
+
+.CheckLight:
+; If this is ground, set the hash to the mask of the corners that light can fall on.
+	assert WILDS_GROUND == 0
+	inc b
+	dec b
+	ret nz
+	push hl
+	push de
+	ld a, l
+	add WILDS_VEGETATION
+	ld l, a
+	ld d, WILDS_LIGHT_VEGETATION
+	call .GetCornerMask
+	pop de
+	pop hl
+	ld a, c
+	xor WILDS_LIGHT_HASH | %1111
+	ld [wWildGenHash], a
+	ret
 
 .GetCornerMask:
 ; Return in c which corners of the field at hl are d or more, as a mask (see WILDS_CLIFF).

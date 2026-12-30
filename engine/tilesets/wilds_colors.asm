@@ -72,7 +72,8 @@ WildPlaceSwampTrees::
 ; WildChooseSkins replaces the hashes. Keep them for another try.
 	ld hl, wWildBlockSkins
 	ld de, wWildNextHashes
-	jp WildCopyHashes
+	call WildCopyHashes
+	jp WildPlaceForestLight
 
 .trees
 ; They can become a large one, too.
@@ -169,7 +170,145 @@ WildPlaceSwampTrees::
 WildRestoreHashes::
 	ld hl, wWildNextHashes
 	ld de, wWildBlockSkins
+	call WildCopyHashes
 	; fallthrough
+
+WildPlaceForestLight:
+; In deep forests, light falls between the trees. Set the hashes of the ground to WILDS_LIGHT_HASH plus the
+; mask of the corners that have it: those where all four blocks are ground or full of trees, and the
+; ground's hash in wWildNextHashes says so. Ground that wasn't there from the start, because the player has
+; cut a tree, doesn't know. The outermost blocks are never on the screen.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildNextHashes)
+	ldh [rWBK], a
+	ld hl, wOverworldMapBlocks
+	ld b, WILDS_BUFFER_SIZE
+.row
+	ld c, WILDS_BUFFER_SIZE
+.column
+	ld a, [hl]
+	cp WILDS_DEEP_FOREST_GROUND
+	call z, .LightBlock
+	inc hl
+	dec c
+	jr nz, .column
+	dec b
+	jr nz, .row
+	pop af
+	ldh [rWBK], a
+	ret
+
+.LightBlock:
+	push bc
+	push hl
+	ld d, 0
+	ld a, b
+	call .CheckEdge
+	jr z, .got_mask
+	ld a, c
+	call .CheckEdge
+	jr z, .got_mask
+	call .GetMask
+	jr c, .known
+	ld a, %1111
+.known
+	ld e, a
+	and a
+	jr z, .got_mask
+FOR n, 4
+	srl e
+	jr nc, .got_corner{d:n}
+	push hl
+IF n < 3
+	ld bc, (n / 2 - 1) * WILDS_BUFFER_SIZE + n % 2 - 1
+	add hl, bc
+ENDC
+	call .CheckCorner
+	pop hl
+.got_corner{d:n}
+	rr d
+ENDR
+	swap d
+.got_mask
+	ld bc, wWildBlockSkins - wOverworldMapBlocks
+	add hl, bc
+	ld a, d
+	or WILDS_LIGHT_HASH
+	ld [hl], a
+	pop hl
+	pop bc
+	ret
+
+.CheckEdge:
+; Return z if a is 1 or WILDS_BUFFER_SIZE.
+	cp 1
+	ret z
+	cp WILDS_BUFFER_SIZE
+	ret
+
+.CheckCorner:
+; Return carry if there's light at the corner between block hl and the ones to its right and below.
+; Preserves de.
+	ld b, FALSE
+	ld c, %1000
+	call .CheckBlock
+	ret nc
+	inc hl
+	ld c, %0100
+	call .CheckBlock
+	ret nc
+	push de
+	ld de, WILDS_BUFFER_SIZE - 1
+	add hl, de
+	pop de
+	ld c, %0010
+	call .CheckBlock
+	ret nc
+	inc hl
+	ld c, %0001
+	call .CheckBlock
+	ret nc
+	ld a, b
+	cp TRUE
+	ccf
+	ret
+
+.CheckBlock:
+; Return no carry if block hl keeps its corner c in the shade. Set b to TRUE if it has light.
+	ld a, [hl]
+	cp WILDS_DEEP_FOREST_GROUND
+	jr z, .ground
+	cp WILDS_DEEP_FOREST_TREES
+	jr z, .maybe
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	jr z, .maybe
+	and a
+	ret
+
+.ground
+	call .GetMask
+	jr nc, .maybe
+	and c
+	ret z
+	ld b, TRUE
+.maybe
+	scf
+	ret
+
+.GetMask:
+; Return the mask of ground hl in a, and carry if it has one. Preserves everything else.
+	push hl
+	push de
+	ld de, wWildNextHashes - wOverworldMapBlocks
+	add hl, de
+	ld a, [hl]
+	pop de
+	pop hl
+	sub WILDS_LIGHT_HASH
+	cp %1111 + 1
+	ret
+
 WildCopyHashes:
 	ldh a, [rWBK]
 	push af

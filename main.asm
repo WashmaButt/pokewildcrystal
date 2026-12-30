@@ -616,6 +616,11 @@ INCLUDE "engine/overworld/wildlamp.asm"
 INCLUDE "engine/overworld/wildcropsigns.asm"
 
 
+SECTION "Wild Shade", ROMX
+
+INCLUDE "engine/overworld/wildshade.asm"
+
+
 SECTION "Wild Light Palettes", ROMX
 
 INCLUDE "engine/overworld/wildlightpals.asm"
@@ -634,6 +639,11 @@ INCLUDE "engine/tilesets/wilds_colors.asm"
 SECTION "Wilds Skins", ROMX, ALIGN[8]
 
 INCLUDE "engine/tilesets/wilds_tiles.asm"
+
+
+SECTION "Wilds Screen", ROMX
+
+INCLUDE "engine/tilesets/wilds_screen.asm"
 
 
 SECTION "Vary Colors", ROMX
