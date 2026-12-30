@@ -366,7 +366,8 @@ SECTION UNION "Miscellaneous", WRAM0
 
 ; one tile for VRAM DMA (see engine/tilesets/wilds_tiles.asm)
 	align 4, 8
-	ds 8
+	ds 7
+wWildTileStarted:: db ; whether wWildTileBuffer may still be on its way to VRAM
 wWildTileBuffer:: ds TILE_SIZE
 
 

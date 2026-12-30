@@ -855,10 +855,16 @@ ENDM
 
 MACRO wait_for_tile
 ; Until the last tile has been copied, wWildTileBuffer and rVBK have to stay as they are.
+; The other transfers of the game get stopped at their end. In some emulators, rVDMA_LEN then looks as if they
+; went on forever, so only look at it after WildCopySlotTile has started one.
+	ld a, [wWildTileStarted]
+	and a
+	jr z, .done\@
 .wait\@
 	ldh a, [rVDMA_LEN]
 	add a ; the highest bit is 0 while it goes on
 	jr nc, .wait\@
+.done\@
 ENDM
 
 WildKeepSlots:
@@ -1213,6 +1219,8 @@ WildCopyQueuedTiles:
 	push af
 	ld a, BANK(wWildSlotQueue)
 	ldh [rWBK], a
+	xor a ; FALSE
+	ld [wWildTileStarted], a
 	ld de, wWildSlotQueue
 .loop
 	push bc
@@ -1300,6 +1308,8 @@ endr
 	ldh [rVDMA_SRC_LOW], a
 	ld a, VDMA_LEN_MODE_HBLANK
 	ldh [rVDMA_LEN], a
+	assert VDMA_LEN_MODE_HBLANK != FALSE
+	ld [wWildTileStarted], a
 	ret
 
 WildCopyNextTiles::
@@ -1334,6 +1344,8 @@ WildCopyNextTiles::
 	push de
 	ld e, l
 	call WildStartAtomic
+	xor a ; FALSE
+	ld [wWildTileStarted], a
 	call WildCopySlotTile
 	wait_for_tile
 	xor a
@@ -1390,6 +1402,8 @@ WildFindSlotTile:
 WildGetSlotTile::
 ; Get the tile in slot b into wWildTileBuffer.
 	ld e, b
+	xor a ; FALSE
+	ld [wWildTileStarted], a
 	call WildFindSlotTile
 	ret z
 	ld a, h

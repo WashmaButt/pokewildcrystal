@@ -1258,6 +1258,14 @@ WildCheckCampHarvests::
 	call .CountBlock
 	pop hl
 	pop bc
+	ld a, [wWildHarvestQuantity]
+	cp WILDS_MIN_CAMP_ROCKS
+	jr c, .next
+	ld a, [wWildHarvestItem]
+	cp WILDS_MIN_CAMP_TREES
+	ccf
+	ret c
+.next
 	inc hl
 	dec c
 	jr nz, .column

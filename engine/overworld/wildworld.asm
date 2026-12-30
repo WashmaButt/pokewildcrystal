@@ -22,6 +22,7 @@ WildInitWorld::
 	ld [wWildDungeonFloor], a
 	ld [wWildSky], a
 	ld [wPlayerState], a
+	farcall WildSetDoubleSpeed ; this takes a while, with nothing on the screen
 .try
 	ld hl, wWildSeed
 	ld b, 4
