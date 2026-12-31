@@ -233,7 +233,7 @@ WildPrepareBuilds::
 	sla e
 	or e
 	cp WILD_BUILD_GRID_HEIGHT
-	jr nc, .skip
+	jp nc, .skip
 	ld e, a
 	ld a, b
 	srl a
@@ -274,9 +274,15 @@ WildPrepareBuilds::
 .got_skin
 	pop hl
 	ld d, [hl]
+	dec hl
+	ld b, [hl]
+	inc hl
 	inc hl
 	ld e, [hl]
 	push bc
+	push de
+	farcall WildClearCliff
+	pop de
 	push de
 	farcall WildClearHarvestBlock
 	pop de

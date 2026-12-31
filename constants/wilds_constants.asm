@@ -175,16 +175,23 @@ DEF NUM_WILDS_SHORE_TILES     EQU 16
 DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
 DEF WILDS_WATER_LEVEL    EQU 74  ; below this is water
 DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
-; lava, only where the volcano around it is flat; see WildPlaceBlocks
-DEF WILDS_LAVA_MIN_LEVEL  EQU 128
-DEF WILDS_LAVA_MAX_LEVEL  EQU 130 ; not from here up...
-DEF WILDS_LAVA_HIGH_LEVEL EQU 142 ; ...but from here up again, on top of cliffs
+DEF WILDS_LAVA_LEVEL     EQU 138 ; from here up there can be lava: this is always inside of a crater (see WILDS_CRATER_LEVEL)
 DEF WILDS_LAVA_VEGETATION EQU 78  ; it takes the place of tall grass
 DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
 DEF WILDS_HIGHLAND_LEVEL EQU 132 ; from here up is highlands, unless cold or hot
-DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
-DEF WILDS_SNOW_CLIFF_LEVEL EQU 110 ; the same for snowfields, which are rarely high: without this, there'd be few ice caves
+DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff, after WildFindHeights has raised it
+DEF WILDS_SNOW_CLIFF_LEVEL EQU 110 ; about the same for snowfields, on the map
+
+; heights (see engine/overworld/wildheights.asm)
+DEF WILDS_TERRACE_HEIGHT EQU 6 ; from one level to the next
+DEF WILDS_HEIGHT_COLD          EQU 38 ; ground colder than this is raised by the difference
+DEF WILDS_HEIGHT_HOT           EQU 92 ; ground hotter than this is raised by twice the difference...
+DEF WILDS_HEIGHT_MAX_HOT_RAISE EQU 14 ; ...but no more than this
+DEF WILDS_HEIGHT_MIN_LEVEL EQU WILDS_CLIFF_LEVEL - (WILDS_HEIGHT_COLD - 4) ; lower than this is always flat, as 4 is the lowest temperature
+DEF WILDS_CRATER_LEVEL EQU 157 ; raised ground isn't higher than this...
+DEF WILDS_CRATER_HOT   EQU 95 ; ...if it's this hot
+DEF WILDS_FOOT_CLIFF   EQU %1111 ; instead of a mask: %0011 at the foot of a mountain, where a cave can be
 
 ; Rivers follow a line where the river field and a quarter of the elevation add up to this.
 DEF WILDS_RIVER_COURSE     EQU 92
@@ -201,13 +208,12 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
-DEF WILDS_SNOW_CLIFF_COLD EQU WILDS_COLD - 2 ; below this is always snowfield, whatever the vegetation
 DEF WILDS_HOT  EQU 94 ; from here up is desert
 DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
 DEF WILDS_MUD_VEGETATION EQU 44 ; in swamps, corners with less than this are mud...
 DEF WILDS_LIGHT_VEGETATION EQU 60 ; in deep forests, light can fall on corners with less than this
 DEF WILDS_MUD_DETAIL_HASH EQU 205 ; ...where a Pokemon can dig if the block hash is this or more
-DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
+DEF WILDS_LAVA_HOT EQU WILDS_HOT + 5 ; from here up there can be lava
 DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
 DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...
 DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this

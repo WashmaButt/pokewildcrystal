@@ -910,6 +910,42 @@ WildClearBlock:
 	ret
 	assert LOW(wOverworldMapBlocks) == 0
 
+WildClearCliff::
+; Block d, e of the world has a piece in cell b (see WILD_BUILD_KIND). Nothing can be built on a cliff, but there may
+; be one now where an older version had flat ground. If so, replace it with bare ground.
+	push bc
+	call WildGetHarvestBlock
+	pop bc
+	ret nc
+	ld a, [hl]
+	sub WILDS_CLIFF_BLOCKS
+	ld e, WILDS_BIOME_BLOCKS + BIOME_HIGHLANDS * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+	cp NUM_WILDS_CLIFF_BLOCKS
+	jr c, .got_ground
+	sub NUM_WILDS_CLIFF_BLOCKS
+	ld e, WILDS_BIOME_BLOCKS + BIOME_SNOWFIELD * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+	cp NUM_WILDS_CLIFF_BLOCKS
+	jr c, .got_ground
+	sub NUM_WILDS_CLIFF_BLOCKS
+	ld e, WILDS_BIOME_BLOCKS + BIOME_VOLCANO * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+	cp NUM_WILDS_CLIFF_BLOCKS
+	ret nc
+.got_ground
+	cp WILDS_CLIFF_ENTRANCE
+	ret z ; caves have to keep their entrance
+	inc a ; the mask of the cells with a cliff
+	ld d, a
+	ld a, b
+	and %11
+	inc a
+.cell_loop
+	srl d
+	dec a
+	jr nz, .cell_loop
+	ret nc
+	ld [hl], e
+	ret
+
 WildClearSwampPlants::
 ; Block d, e of the world has a piece. If it's the water of a swamp, clear what floats there.
 	call WildGetHarvestBlock

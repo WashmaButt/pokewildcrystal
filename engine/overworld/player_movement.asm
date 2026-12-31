@@ -439,13 +439,33 @@ DoPlayerMovement::
 .TryLeaveCliff:
 ; On foot, cliffs can't be climbed, but the player may have landed on one, or on the
 ; plateau behind it. Blocks at the edge have ground at the bottom of the cliff, but not at
-; the top. So if the cliff ahead is in another block, the player is on top.
+; the top. So if the cliff ahead is in another block, the player is on top. Two blocks always have
+; the same height where they meet: a step from a cliff to ground in another block leads neither up nor down,
+; and must not become a jump onto the next terrace.
 	ld a, [wPlayerTileCollision]
-	cp COLL_CLIFF
-	jr z, .TryCliff
+	ld b, a
 	ld a, [wWalkingTileCollision]
 	cp COLL_CLIFF
+	jr z, .check_block
+	ld a, b
+	cp COLL_CLIFF
 	jr nz, .stay
+	call .IsSameBlock
+	jr z, .TryCliff
+.stay
+	xor a
+	ret
+
+.check_block
+	cp b
+	jr z, .TryCliff
+	call .IsSameBlock
+	jr nz, .TryCliff
+	xor a
+	ret
+
+.IsSameBlock:
+; Return z if the tile ahead is in the block that the player is on.
 	ld hl, wXCoord
 	ld a, [wWalkingX]
 	add [hl]
@@ -457,9 +477,6 @@ DoPlayerMovement::
 	xor [hl]
 	or b
 	and ~1
-	jr nz, .TryCliff
-.stay
-	xor a
 	ret
 
 .TryCliff:

@@ -3537,7 +3537,12 @@ wWildLegendsEnd::
 ENDU
 	assert wWildLegendsEnd <= wJohtoSceneIDsEnd
 wMobileTradeRoomSceneID::                         db
+UNION
 wMobileBattleRoomSceneID::                        db
+NEXTU
+; Nobody can get to that room, so the generated world uses it.
+wWildHasHeights:: db ; TRUE if the game was saved in a world with terraces (see WildForgetLairs)
+ENDU
 
 ; pages of block coordinates (see WILDS_PAGE_MASK)
 wWildPage:: db ; of wWildOriginX and wWildOriginY

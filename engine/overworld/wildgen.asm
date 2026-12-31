@@ -20,8 +20,8 @@ DEF WILDS_ELEVATION   rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_VEGETATION  rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_TEMPERATURE rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_MOISTURE    rb WILDS_BUFFER_SIZE + 1
-; the river field at first; then bit 0: water, bit 4: cliff; bits 2 and 6: the same for
-; the corner below
+; the river field at first; then bit 0: water; bit 2: the same for the corner below; bits 4 to 7: the
+; cliffs of the block below and to the right (see WildFindHeights)
 DEF WILDS_FEATURES    rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_ROW_STRIDE EQU $80
 	assert _RS <= WILDS_ROW_STRIDE
@@ -486,10 +486,11 @@ WildFindSurfaceCaves::
 	ld a, [hli]
 	ld b, a
 	ld a, [hl]
+	and %0101
 	add a
 	or b
 	pop hl
-	cp (WILDS_FRONT_CLIFF + 1) << 4
+	cp WILDS_FOOT_CLIFF << 4
 	jr nz, .next
 	ld a, [wWildGenCaveColumns]
 	cp e
@@ -1267,21 +1268,6 @@ WildFindFeatures:
 	jr nc, .not_water
 	inc b
 .not_water
-	cp WILDS_SNOW_CLIFF_LEVEL
-	jr c, .not_cliff
-	cp WILDS_CLIFF_LEVEL
-	jr nc, .cliff
-	push hl
-	ld a, l
-	sub WILDS_FEATURES - WILDS_TEMPERATURE
-	ld l, a
-	ld a, [hl]
-	pop hl
-	cp WILDS_SNOW_CLIFF_COLD
-	jr nc, .not_cliff
-.cliff
-	set 4, b
-.not_cliff
 	ld [hl], b
 	ld a, l
 	sub WILDS_FEATURES - WILDS_ELEVATION
@@ -1308,6 +1294,7 @@ WildFindFeatures:
 	pop af
 	dec a
 	jp nz, .row
+	farcall WildFindHeights
 	ret
 
 WildPlaceBlocks:
@@ -1378,6 +1365,7 @@ WildPlaceBlocks:
 	ld a, [hli]
 	ld b, a
 	ld a, [hl]
+	and %0101
 	add a
 	or b
 	ld b, a
@@ -1494,8 +1482,7 @@ WildPlaceBlocks:
 	swap a
 	and %1111
 	jr z, .no_cliff
-	cp %1111
-	jp z, .plateau
+	assert WILDS_FOOT_CLIFF - 1 == WILDS_CLIFF_ENTRANCE
 	add WILDS_CLIFF_BLOCKS - 1
 	ld b, a
 	ld a, d
@@ -1514,9 +1501,9 @@ WildPlaceBlocks:
 .got_cliffs
 	add b
 	ld e, a
-; Some of the cliffs that face the player have the entrance of a cave.
+; Some of the cliffs that face the player at the foot of a mountain have the entrance of a cave.
 	ld a, b
-	cp WILDS_CLIFF_BLOCKS + WILDS_FRONT_CLIFF
+	cp WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	ld a, e
 	jp nz, .got_block
 
@@ -1541,8 +1528,8 @@ WildPlaceBlocks:
 	pop hl
 	cp b
 	ld a, e
-	jp nz, .got_block
-	add WILDS_CLIFF_ENTRANCE - WILDS_FRONT_CLIFF
+	jp z, .got_block
+	sub WILDS_CLIFF_ENTRANCE - WILDS_FRONT_CLIFF
 	jp .got_block
 
 .GetEntranceHash:
@@ -1867,14 +1854,9 @@ endr
 ; Return carry if the corner at hl has lava. Preserves b, d and hl.
 	ld e, l
 	ld a, [hl] ; WILDS_ELEVATION
-	cp WILDS_LAVA_HIGH_LEVEL
-	jr nc, .flat
-	cp WILDS_LAVA_MAX_LEVEL
-	jr nc, .lava_done
-	cp WILDS_LAVA_MIN_LEVEL
+	cp WILDS_LAVA_LEVEL
 	ccf
 	jr nc, .lava_done
-.flat
 	ld a, l
 	add WILDS_TEMPERATURE
 	ld l, a
