@@ -72,6 +72,8 @@ WildGetObjectsInLight:
 	sub UNDERGROUND_LIGHT_BLOCKS
 	ccf
 	ret nc
+	cp UNDERGROUND_PIT_BLOCKS - UNDERGROUND_LIGHT_BLOCKS
+	ret nc ; there's no light around the pits
 	cp %1111
 	ccf
 	ret c ; all of them, like UNDERGROUND_LIT_*

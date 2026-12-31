@@ -272,6 +272,10 @@ ENDM
 	underground_harvest  PRIMAL, $39, CUT,   LARGE_GRN_TREE
 	underground_harvest  PRIMAL, $3a, CUT,   BUSH
 	underground_harvest  PRIMAL, $35, DIG,   BONES
+; the bottom of the pits
+for n, UNDERGROUND_PRIMAL
+	harvest HARVEST_UNDERGROUND + $100 * n + UNDERGROUND_PIT_TREASURE, SMASH, SUMMIT
+endr
 	dw -1 ; end
 
 ; LOOT_* constants; every one has an entry in WildHarvestLoot
@@ -490,6 +494,14 @@ WildSkySummitMons:
 	db AERODACTYL
 	db DRAGONAIR
 	assert @ - WildSkySummitMons == 4
+
+WildPitMons:
+; likewise in the pits of the underground
+	db STEELIX
+	db GOLEM
+	db RHYDON
+	db KANGASKHAN
+	assert @ - WildPitMons == 4
 
 WildFossilMons:
 ; one of these comes out of a fossil

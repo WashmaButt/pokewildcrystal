@@ -235,6 +235,7 @@ DEF NUM_CAMP_BIOMES       EQU BIOME_BEACH + 1
 ; wild Pokemon in the mountains (see engine/overworld/wildencounters.asm)
 DEF WILDS_ALTITUDE_LEVELS EQU 2 ; for each terrace...
 DEF WILDS_MAX_ALTITUDE_LEVELS EQU 12 ; ...but no more than this
+DEF UNDERGROUND_PIT_ALTITUDE EQU 2 ; what the pits of the giant caverns count as
 DEF WILDS_MIDDLE_ALTITUDE EQU 2 ; from this terrace up, there are other Pokemon...
 DEF WILDS_HIGH_ALTITUDE   EQU 4 ; ...and others from this one
 
@@ -741,6 +742,9 @@ DEF UNDERGROUND_GRASS_BLOCKS EQU $50 ; likewise
 DEF UNDERGROUND_LIGHT_BLOCKS EQU $60 ; likewise, for bare ground in the light from above
 DEF UNDERGROUND_LIT_SPECIAL  EQU $70 ; UNDERGROUND_BIOME_BLOCKS + DUNGEON_SPECIAL and
 DEF UNDERGROUND_LIT_DETAIL   EQU $71 ; UNDERGROUND_DETAIL, all in the light
+; not in the primeval cave:
+DEF UNDERGROUND_PIT_BLOCKS   EQU $72 ; plus a mask of the corners that aren't in the pit, minus 1
+DEF UNDERGROUND_PIT_TREASURE EQU $80 ; at the bottom
 
 ; legendary Pokemon (see engine/overworld/wildlegends.asm)
 	const_def

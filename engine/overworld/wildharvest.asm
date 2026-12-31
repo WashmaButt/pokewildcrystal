@@ -673,6 +673,10 @@ WildGetHarvestQuantity:
 	ret
 
 WildCallSummitGuard:
+	ld hl, WildPitMons
+	ld a, [wWildDungeonFloor]
+	and a
+	jr nz, WildWakeUpMon
 	ld hl, WildSummitMons
 	ld a, [wWildSky]
 	and a

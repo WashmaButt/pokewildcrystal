@@ -200,9 +200,10 @@ endr
 
 WildGetHabitatAltitude:
 ; Return the terrace that the player is on in a, or 0 if they aren't on the ground of the surface or in the sky.
+; The pits of the underground count as if they were high up.
 	ld a, [wWildDungeonFloor]
 	and a
-	jr nz, .no
+	jr nz, .dungeon
 	ld a, [wWildSky]
 	and a
 	jr nz, .sky
@@ -215,6 +216,12 @@ WildGetHabitatAltitude:
 .sky
 	farcall WildGetSkyAltitude
 	ld a, c
+	ret
+.dungeon
+	farcall WildIsInPit
+	ld a, 0
+	ret nc
+	ld a, UNDERGROUND_PIT_ALTITUDE
 	ret
 .no
 	xor a

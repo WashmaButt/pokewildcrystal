@@ -112,3 +112,18 @@
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 6f
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 70
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 71
+	tilecoll CLIFF, FLOOR, FLOOR, FLOOR ; 72
+	tilecoll FLOOR, CLIFF, FLOOR, FLOOR ; 73
+	tilecoll CLIFF, CLIFF, FLOOR, FLOOR ; 74
+	tilecoll FLOOR, FLOOR, CLIFF, FLOOR ; 75
+	tilecoll CLIFF, FLOOR, CLIFF, FLOOR ; 76
+	tilecoll FLOOR, FLOOR, CLIFF, FLOOR ; 77
+	tilecoll FLOOR, FLOOR, CLIFF, FLOOR ; 78
+	tilecoll FLOOR, FLOOR, FLOOR, CLIFF ; 79
+	tilecoll CLIFF, FLOOR, FLOOR, CLIFF ; 7a
+	tilecoll FLOOR, CLIFF, FLOOR, CLIFF ; 7b
+	tilecoll CLIFF, FLOOR, FLOOR, CLIFF ; 7c
+	tilecoll FLOOR, FLOOR, CLIFF, CLIFF ; 7d
+	tilecoll CLIFF, FLOOR, FLOOR, CLIFF ; 7e
+	tilecoll FLOOR, CLIFF, CLIFF, FLOOR ; 7f
+	tilecoll WALL, WALL, WALL, WALL ; 80
