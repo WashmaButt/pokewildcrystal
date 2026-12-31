@@ -359,7 +359,6 @@ WildPrepareSurface::
 	farcall WildMakeSky
 	jr c, .done
 	call WildFindFeatures
-	farcall WildPlaceFalls
 	call WildPlaceBlocks
 	farcall WildPlaceSummit
 .done
@@ -442,7 +441,6 @@ WildFindSurfaceCaves::
 	ld hl, WildNoiseLayers.Rivers
 	call WildAddNoiseLayer
 	call WildFindFeatures
-	farcall WildPlaceFalls
 
 ; Find the two columns that can have entrances in cliffs, as in WildPlaceBlocks.
 	ld hl, wWildGenY
@@ -478,8 +476,6 @@ WildFindSurfaceCaves::
 	add a
 	or b
 	pop hl
-	cp WILDS_FOOT_CLIFF << 4 | WILDS_HIDDEN_CAVE_HASH
-	jr z, .place
 	cp WILDS_FOOT_CLIFF << 4
 	jr nz, .next
 	ld a, [wWildGenCaveColumns]
@@ -1247,9 +1243,7 @@ WildPlaceBlocks:
 	sub WILDS_FEATURES + 1
 	ld l, a
 	ld a, b
-	cp %1 << 4
-	jr nc, .land ; a cliff, but it may be a waterfall
-	and a
+	and %1111
 	jr z, .land
 	cp %1111
 	jr z, .open_water
@@ -1367,23 +1361,13 @@ WildPlaceBlocks:
 	swap a
 	and %1111
 	jr z, .no_cliff
-	ld e, a
-	ld a, b
-	and %1111
-	ld [wWildGenHash], a ; the corners with water, if it's a waterfall
-	ld a, e
 	assert WILDS_FOOT_CLIFF - 1 == WILDS_CLIFF_ENTRANCE
 	add WILDS_CLIFF_BLOCKS - 1
 	ld b, a
 	ld a, d
 	cp BIOME_SNOWFIELD
-	jr nz, .not_snow
-	ld a, [wWildGenHash]
-	add WILDS_SNOWY_FALL_HASH
-	ld [wWildGenHash], a
 	ld a, NUM_WILDS_CLIFF_BLOCKS
-	jr .got_cliffs
-.not_snow
+	jr z, .got_cliffs
 	ld a, d
 	cp BIOME_VOLCANO
 	ld a, NUM_WILDS_CLIFF_BLOCKS * 2
@@ -1401,10 +1385,6 @@ WildPlaceBlocks:
 	cp WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	ld a, e
 	jp nz, .got_block
-	ld a, [wWildGenHash]
-	cp WILDS_HIDDEN_CAVE_HASH
-	ld a, e
-	jp z, .got_block
 
 ; To keep them apart, only one column of blocks can have them in each half of an area, away
 ; from its sides.

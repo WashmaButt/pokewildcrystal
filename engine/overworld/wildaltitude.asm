@@ -1,6 +1,5 @@
 ; What there is to find in the mountains (see engine/overworld/wildheights.asm for the mountains themselves):
 ; - how high up the player is, for the wild Pokemon and the weather
-; - waterfalls: a stream runs down the terraces, and sometimes it hides the entrance of a cave
 ; - crystals on the summits
 
 WildMapPermutation:
@@ -244,340 +243,12 @@ ENDM
 	ret
 
 
-; Waterfalls. Each area has at most one stream, away from its sides, so the areas next to it don't have to know.
-; It follows a column of corners, and only goes over cliffs that face the player. Both blocks at its sides have the
-; same kind of cliff there. Their skins depend on the corners with water (see WildPlaceBlocks).
-; Where it lands at the foot of a mountain, it hides the entrance of a cave.
-
-DEF FALL_FIRST EQU 3 ; the blocks of the area that can have some of it
-DEF FALL_LAST  EQU WILDS_AREA_SIZE - 4
-DEF FALL_MAX_FLAT EQU 3 ; blocks it goes on for at each end
-DEF FALL_COLD EQU 40 ; temperature
-DEF FALL_HOT  EQU WILDS_SNOWCAP_HOT
-DEF wWildFallFirst EQUS "wWildGenCellX" ; FALL_FIRST and FALL_LAST in wWildGenRows, which may start with a border
-DEF wWildFallLast  EQUS "wWildGenCellY"
-
-WildPlaceFalls::
-; Add a stream to the corners in wWildGenRows. This is called from the WRAM bank of that, by both WildPrepareSurface
-; and WildFindSurfaceCaves.
-	ld a, [wWildGenSize]
-	sub WILDS_AREA_SIZE + 1
-	srl a
-	add FALL_FIRST
-	ld [wWildFallFirst], a
-	add FALL_LAST - FALL_FIRST
-	ld [wWildFallLast], a
-	call WildGetAreaHash
-	ld [wWildGenHash], a
-	ld a, WILDS_FOOT_CLIFF << 4
-	call .Find
-	ret c
-	ld a, WILDS_FRONT_CLIFF_MASK << 4
-
-.Find:
-; Look for a place where both blocks have cliff mask a. Place the stream there and return carry if there's one.
-	ld [wWildGenRowHash], a
-	ld a, [wWildFallLast]
-	ld [wWildGenCount], a
-.column_loop
-	ld a, [wWildFallFirst]
-	inc a
-	ld b, a
-.row_loop
-	call .GetRowKind
-	ld hl, wWildGenRowHash
-	cp [hl]
-	jr nz, .next_row
-	push bc
-	call .GetFeatures
-	ld a, l
-	sub WILDS_FEATURES - WILDS_TEMPERATURE
-	ld l, a
-	ld a, [hl]
-	sub FALL_COLD
-	cp FALL_HOT - FALL_COLD
-	call c, .Place ; or else it would be frozen or dried up
-	pop bc
-	ret c
-.next_row
-	inc b
-	ld a, [wWildFallLast]
-	cp b
-	jr nz, .row_loop
-	ld hl, wWildGenCount
-	dec [hl]
-	ld a, [wWildFallFirst]
-	cp [hl]
-	jr nz, .column_loop
-	and a
-	ret
-
-.GetRowKind:
-; Return the cliff mask of both blocks of row b in bits 4 to 7 of a, 0 if it's flat, or 1 if they can't have the
-; stream. Preserves bc.
-	ld a, [wWildFallLast]
-	cp b
-	jr c, .bad
-	ld a, [wWildFallFirst]
-	dec a
-	cp b
-	jr nc, .bad
-	push bc
-	call .GetFeatures
-	pop bc
-	ld a, [hld]
-	cp [hl]
-	jr nz, .bad
-	and a
-	ret z
-	cp WILDS_FRONT_CLIFF_MASK << 4
-	ret z
-	cp WILDS_FOOT_CLIFF << 4
-	ret z
-.bad
-	ld a, 1
-	ret
-
-.GetFeatures:
-; Point hl to the features of the corner in row b.
-	ld a, [wWildGenCount]
-	ld c, a
-.GetFeaturesAt:
-	assert WILDS_ROW_STRIDE == $80
-	ld h, b
-	ld l, 0
-	srl h
-	rr l
-	ld a, l
-	add c
-	add WILDS_FEATURES
-	ld l, a
-	ld a, h
-	add HIGH(wWildGenRows)
-	ld h, a
-	assert LOW(wWildGenRows) == 0
-	ret
-
-.Place:
-; Place a stream that goes over the cliff in row b. Return nc if that isn't possible.
-; First find the ends: d = first row of corners, e = last one.
-	ld d, b
-	ld c, -1
-	ld a, [wWildGenHash]
-	rlca
-	rlca
-	call .FindEnd
-	ret nc
-	ld d, a
-	push de
-	ld d, b
-	inc d
-	ld c, 1
-	ld a, [wWildGenHash]
-	rrca
-	rrca
-	rrca
-	call .FindEnd
-	pop de
-	ret nc
-	ld e, a
-
-; Both ends are ponds if there's room.
-	ld a, d
-	ld [wWildGenFractionX], a
-	push de
-	ld b, d
-	ld a, [wWildGenCount]
-	ld c, a
-	call .PlacePond
-	pop de
-	push de
-	ld b, e
-	ld a, [wWildGenCount]
-	ld c, a
-	call .PlacePond
-	pop de
-.corner_loop
-	ld b, d
-	ld a, [wWildGenCount]
-	ld c, a
-	call .PlaceCorner
-	ld a, d
-	inc d
-	cp e
-	jr nz, .corner_loop
-
-; Does it land at the foot of the mountain?
-	ld b, e
-.foot_loop
-	ld a, [wWildGenFractionX]
-	cp b
-	jr z, .done
-	dec b
-	push bc
-	call .GetFeatures
-	pop bc
-	ld a, [hl]
-	and %1111 << 4
-	cp WILDS_FOOT_CLIFF << 4
-	jr nz, .foot_loop
-; A cave can only be to the right of the corner, as the entrance is in the left half of a block.
-	dec l
-	call .RemoveCave
-	jr .foot_loop
-
-.done
-	scf
-	ret
-
-.RemoveCave:
-; Turn the cliff at hl into one that never has a cave.
-	ld a, [hl]
-	and %1111
-	or WILDS_FRONT_CLIFF_MASK << 4
-	ld [hl], a
-	ret
-
-.FindEnd:
-; Follow the stream from the corner in row d, in direction c: up if it's -1. It goes over all cliffs that it can, and
-; then on for 0 to FALL_MAX_FLAT flat blocks, by the lowest bits of a. Return the row of the last corner in a and
-; carry, or nc if it would have to end in a cliff. Preserves b.
-	and %11
-	assert FALL_MAX_FLAT == %11
-	ld e, a
-	push bc
-	xor a
-	ld [wWildGenFractionX], a ; flat blocks since the last cliff
-	ld [wWildGenFractionY], a ; where it can end
-.end_loop
-; the block after this corner: row d - 1 to go up, d to go down
-	ld a, c
-	rlca ; carry if up
-	ld a, d
-	sbc 0
-	ld b, a
-	call .GetRowKind
-	cp 1
-	jr z, .found
-	and a
-	ld hl, wWildGenFractionX
-	jr nz, .cliff
-; It can end at a flat block, as only the corners at this side of it have water.
-	ld a, [hl]
-	inc [hl]
-	cp e
-	jr z, .good_end
-	jr nc, .next_corner
-.good_end
-	ld a, d
-	ld [wWildGenFractionY], a
-	jr .next_corner
-.cliff
-	ld [hl], 0
-.next_corner
-	ld a, d
-	add c
-	ld d, a
-	jr .end_loop
-
-.found
-	pop bc
-	ld a, [wWildGenFractionY]
-	and a
-	ret z
-	scf
-	ret
-
-.PlacePond:
-; Add water to both sides of corner c in row b, if all blocks there are flat.
-	push bc
-	ld a, [wWildFallFirst]
-	inc a
-	cp c
-	jr nc, .no_pond
-	ld a, [wWildFallLast]
-	cp c
-	jr z, .no_pond
-	call .GetFeaturesAt
-	dec l
-	dec l
-	call .IsFlat
-	jr nz, .no_pond
-	ld bc, -WILDS_ROW_STRIDE
-	add hl, bc
-	call .IsFlat
-	jr nz, .no_pond
-	pop bc
-	push bc
-	dec c
-	call .PlaceCorner
-	pop bc
-	inc c
-	jr .PlaceCorner
-.no_pond
-	pop bc
-	ret
-
-.IsFlat:
-; Return z if the 4 blocks from hl have neither cliffs nor water. Preserves hl.
-	push hl
-	ld a, [hli]
-	or [hl]
-	inc l
-	or [hl]
-	inc l
-	or [hl]
-	pop hl
-	ret
-
-.PlaceCorner:
-; Add water to corner c in row b.
-	push de
-	call .GetFeaturesAt
-	set 0, [hl]
-; the row above has it as well, for the lower corners of its blocks
-	ld de, -WILDS_ROW_STRIDE
-	add hl, de
-	set 2, [hl]
-	pop de
-	ret
-
-WildGetAreaHash:
-; Return a hash of the area that's being generated.
-	ld a, [wWildFallFirst]
-	sub FALL_FIRST
-	ld c, a ; border
-	ld a, [wWildGenX]
-	add c
-	swap a
-	and $f
-	ld b, a
-	ld a, [wWildGenY]
-	add c
-	and $f0
-	or b
-	ld h, HIGH(WildMapPermutation)
-	ld l, a
-	ld a, [wWildGenPage]
-	add a
-	add a
-	add a
-	xor [hl]
-	ld l, a
-	ld a, [wWildGenSeed + 3]
-	xor [hl]
-	ld l, a
-	ld a, [wWildGenSeed + 0]
-	xor [hl]
-	ld l, a
-	ld a, [hl]
-	ret
-
-
 ; Crystals. The highest place of an area has one, if it's on a summit: ground from WILDS_SUMMIT_LEVEL up is covered in
 ; snow, whatever its climate.
 
-DEF SUMMIT_FIRST EQU MAP_CONNECTION_PADDING_WIDTH + FALL_FIRST ; in wWildGenRows, with its border
+DEF SUMMIT_SIDE EQU 3 ; blocks at each side of the area that can't have it
+DEF SUMMIT_FIRST EQU MAP_CONNECTION_PADDING_WIDTH + SUMMIT_SIDE ; in wWildGenRows, with its border
+DEF SUMMIT_COLUMNS EQU WILDS_AREA_SIZE - 2 * SUMMIT_SIDE
 
 WildPlaceSummit::
 ; Put WILDS_BLOCK_SUMMIT in wWildNextBlocks if this area has a summit. This is called from the WRAM bank of that.
@@ -585,9 +256,9 @@ WildPlaceSummit::
 	ld de, wWildNextBlocks + WILDS_BUFFER_SIZE * SUMMIT_FIRST + SUMMIT_FIRST
 	xor a
 	ld [wWildGenRowHash], a ; the highest so far
-	ld b, FALL_LAST - FALL_FIRST
+	ld b, SUMMIT_COLUMNS - 1 ; there's a block in front of it
 .row
-	ld c, FALL_LAST - FALL_FIRST + 1
+	ld c, SUMMIT_COLUMNS
 .column
 	ld a, [hl]
 	cp WILDS_SUMMIT_LEVEL - WILDS_HEIGHT_COLD
@@ -639,10 +310,10 @@ WildPlaceSummit::
 	dec c
 	jr nz, .column
 	push bc
-	ld bc, WILDS_ROW_STRIDE - (FALL_LAST - FALL_FIRST + 1)
+	ld bc, WILDS_ROW_STRIDE - SUMMIT_COLUMNS
 	add hl, bc
 	ld a, e
-	add WILDS_BUFFER_SIZE - (FALL_LAST - FALL_FIRST + 1)
+	add WILDS_BUFFER_SIZE - SUMMIT_COLUMNS
 	ld e, a
 	jr nc, .no_carry
 	inc d

@@ -665,10 +665,10 @@ INCLUDE "engine/tilesets/wilds_tiles.asm"
 SECTION "Wilds Lit Trees", ROMX
 
 WildLitTreeSkins:
-; like WildSkins, from WILDS_LIT_TREE_SKINS; then WILDS_FALL_SKINS
+; like WildSkins, from WILDS_LIT_TREE_SKINS
 	table_width WILDS_SKIN_SIZE
 INCBIN "data/tilesets/wilds_lit_trees.bin"
-	assert_table_length NUM_WILDS_LIT_TREE_SKINS + NUM_WILDS_FALL_SKINS
+	assert_table_length NUM_WILDS_LIT_TREE_SKINS
 
 
 SECTION "Wilds Screen", ROMX

@@ -112,10 +112,6 @@ DEF NUM_WILDS_LIT_LOOKS EQU const_value
 DEF WILDS_CLIFF_BLOCKS        EQU WILDS_BIOME_BLOCKS + NUM_BLOCK_BIOMES * NUM_WILDS_BIOME_BLOCKS
 DEF NUM_WILDS_CLIFF_BLOCKS    EQU 15 ; mask - 1, and the last one is WILDS_FRONT_CLIFF with an entrance
 DEF WILDS_FRONT_CLIFF         EQU %0011 - 1
-; Waterfalls are front cliffs, with this added to the mask of corners with water as their hash if there's snow. That
-; chooses the skin in WildVariantSkins: the mask is %0101 or %1010.
-DEF WILDS_SNOWY_FALL_HASH     EQU 2
-DEF WILDS_HIDDEN_CAVE_HASH    EQU %0101 ; the right half of a waterfall, if it's at the foot of a mountain
 DEF WILDS_CLIFF_ENTRANCE      EQU NUM_WILDS_CLIFF_BLOCKS - 1
 DEF NUM_WILDS_CLIFF_SETS      EQU 3
 
@@ -155,7 +151,6 @@ DEF WILDS_WATER_TILE          EQU $15
 DEF WILDS_SHORE_TILES         EQU $74
 DEF WILDS_LAVA_TILES          EQU 438 ; four of lava, then the shores
 DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
-DEF WILDS_FALL_TILES          EQU 813 ; waterfalls: the middle, the edge, and where they land
 ; wWildVolcanoColors: the palettes that have other colors now
 	const_def
 	const WILD_VOLCANO_LAVA_F   ; 0: PAL_BG_RED
@@ -198,7 +193,6 @@ DEF WILDS_CRATER_HOT   EQU 95 ; ...if it's this hot
 DEF WILDS_SUMMIT_LEVEL EQU WILDS_CLIFF_LEVEL + 4 * WILDS_TERRACE_HEIGHT ; from the fifth terrace up, there's snow...
 DEF WILDS_SNOWCAP_HOT  EQU 84 ; ...where it's not hotter than this
 DEF WILDS_SUMMIT_ALTITUDE EQU 5 ; the terrace that starts there
-DEF WILDS_FRONT_CLIFF_MASK EQU %0011
 DEF WILDS_FOOT_CLIFF   EQU %1111 ; instead of a mask: %0011 at the foot of a mountain, where a cave can be
 
 ; Rivers follow a line where the river field and a quarter of the elevation add up to this.
