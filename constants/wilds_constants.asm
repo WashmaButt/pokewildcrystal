@@ -753,15 +753,23 @@ DEF UNDERGROUND_PIT_TREASURE EQU $80 ; at the bottom
 	const LEGEND_ZAPDOS   ; 1
 	const LEGEND_MOLTRES  ; 2
 	const LEGEND_MEWTWO   ; 3
-DEF NUM_UNDERGROUND_LAIRS EQU const_value ; the others are elsewhere
 	const LEGEND_LUGIA    ; 4
-DEF NUM_WILD_LAIRS EQU const_value
 	const LEGEND_RAIKOU   ; 5
 	const LEGEND_ENTEI    ; 6
 	const LEGEND_SUICUNE  ; 7
-DEF NUM_WILD_BEASTS EQU const_value - NUM_WILD_LAIRS
 	const LEGEND_MEW      ; 8
 DEF NUM_WILD_LEGENDS EQU const_value
+
+; the lairs below dungeons, and who lives there (see WildLairLegends)
+	const_def
+	const LAIR_ICE     ; 0 Suicune
+	const LAIR_CAVE    ; 1 Raikou
+	const LAIR_LAVA    ; 2 Entei
+	const LAIR_FAR     ; 3 Mewtwo
+DEF NUM_UNDERGROUND_LAIRS EQU const_value ; the other one is in the ruins
+	const LAIR_RUINS   ; 4 Lugia
+DEF NUM_WILD_LAIRS EQU const_value
+
 ; WildCheckHoOh return values
 	const_def
 	const HO_OH_AWAY  ; 0
@@ -792,10 +800,14 @@ DEF SKY_MEW_AREA_X      EQU 0
 DEF SKY_MEW_AREA_Y      EQU 208
 DEF SKY_MEW_X           EQU 6 ; map coordinates
 DEF SKY_MEW_Y           EQU 14
-DEF SKY_FEATHER         EQU $62 ; block IDs in data/tilesets/wilds_sky_metatiles.bin
 
-DEF WILD_BEAST_CHANCE   EQU 1  ; out of 256 wild Pokemon, plus some that aren't around
-DEF WILD_BEAST_DISTANCE EQU 80 ; blocks from the camp
+; the shrines above the clouds (see engine/overworld/wildskyshrine.asm)
+DEF NUM_WILD_SKY_SHRINES EQU 3 ; of LEGEND_ARTICUNO, ZAPDOS and MOLTRES
+DEF SKY_SHRINE_BLOCKS    EQU $e0 ; 4x4 blocks
+DEF SKY_SHRINE_MON_X     EQU 15 ; map coordinates
+DEF SKY_SHRINE_MON_Y     EQU 13
+
+DEF SKY_FEATHER         EQU $62 ; block IDs in data/tilesets/wilds_sky_metatiles.bin
 
 ; for a block hash, up to these
 DEF DUNGEON_BOULDER_HASH EQU 26

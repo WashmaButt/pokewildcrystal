@@ -725,10 +725,10 @@ endr
 .LairFeatures:
 ; the same as the first ones of UndergroundFeatures
 	table_width 2
-	db 14, 14 ; LEGEND_ARTICUNO
-	db 17, 17 ; LEGEND_ZAPDOS
-	db 17, 14 ; LEGEND_MOLTRES
-	db 14, 17 ; LEGEND_MEWTWO
+	db 14, 14 ; LAIR_ICE
+	db 17, 17 ; LAIR_CAVE
+	db 17, 14 ; LAIR_LAVA
+	db 14, 17 ; LAIR_FAR
 	assert_table_length NUM_UNDERGROUND_LAIRS
 
 .PlaceSprite:

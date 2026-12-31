@@ -22,6 +22,9 @@ OftenFleeMons:
 	db ARTICUNO
 	db ZAPDOS
 	db MOLTRES
+	db RAIKOU
+	db ENTEI
+	db SUICUNE
 	db QUAGSIRE
 	db DELIBIRD
 	db PHANPY
@@ -29,7 +32,4 @@ OftenFleeMons:
 	db -1
 
 AlwaysFleeMons:
-	db RAIKOU
-	db ENTEI
-	db SUICUNE
 	db -1

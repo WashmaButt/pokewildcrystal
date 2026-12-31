@@ -3,12 +3,11 @@
 ; Five of them live in a lair: a single room below the last floor of a dungeon. The dungeon is
 ; chosen when the player enters it for the first time, by a hash of its place in the world. The
 ; hash decides less and less the more dungeons were in vain, so every world has all lairs.
-; While the Pokemon is there, the floor above is empty and silent.
+; While the Pokemon is there, the floor above is empty and silent. Suicune, Raikou and Entei live
+; below caves of ice, rock and lava, Mewtwo below one far from the camp, and Lugia in the ruins.
 ;
-; The three beasts wander about the surface. They rarely show up, run from the player, and keep
-; their HP and DVs like the roaming Pokemon of Johto, in the same variables.
-;
-; Mew is on its island above the clouds.
+; Articuno, Zapdos and Moltres are above the clouds, each at a shrine on an island of its element
+; (see engine/overworld/wildskyshrine.asm). Mew also has an island there.
 ;
 ; Ho-Oh waits at the summit of NAVEL ROCK, which is entered through a cave in the highlands. The
 ; cave is chosen like a lair, but it leads to maps of their own (see maps/NavelRockInside.asm).
@@ -19,7 +18,7 @@
 ; battled plus one. It comes back WILD_LEGEND_DAYS later.
 
 WildGetLair::
-; Return carry if the current dungeon has a lair, and its LEGEND_* in c.
+; Return carry if the current dungeon has a lair, and its LAIR_* in c.
 	ld hl, wWildDungeonX
 	ld a, [hli]
 	ld d, a
@@ -56,6 +55,7 @@ WildIsLairOccupied::
 ; Return carry if the current dungeon has a lair and its Pokemon is there. It's LEGEND_* c.
 	call WildGetLair
 	ret nc
+	call WildGetLairLegend
 	; fallthrough
 
 WildIsLegendAround::
@@ -99,6 +99,22 @@ WildGetLegendState:
 	ld hl, wWildLegends
 	add hl, bc
 	pop bc
+	ret
+
+WildIsLairAwake::
+; Return carry if the Pokemon of LAIR_* c is there. Preserves bc.
+	push bc
+	call WildGetLairLegend
+	call WildIsLegendAround
+	pop bc
+	ret
+
+WildGetLairLegend:
+; Return the LEGEND_* that lives in LAIR_* c in c.
+	ld b, 0
+	ld hl, WildLairLegends
+	add hl, bc
+	ld c, [hl]
 	ret
 
 WildIsNavelRock::
@@ -198,13 +214,13 @@ WildChooseLair::
 	call .IsFree
 	jp nz, .nothing
 	ld a, c
-	cp LEGEND_MOLTRES ; there are few volcanoes
+	cp LAIR_LAVA ; there are few volcanoes
 	jr z, .take
 	jr .try
 
 .cave
 ; Two of them live in these, and one is NAVEL ROCK.
-	ld c, LEGEND_MEWTWO
+	ld c, LAIR_FAR
 	ld a, b
 	cp WILD_FAR_LAIR_DISTANCE
 	jr c, .not_far
@@ -216,10 +232,10 @@ WildChooseLair::
 	bit 2, e
 	call nz, .CanBeNavelRock
 	jr c, .try_navel_rock
-	ld c, LEGEND_ZAPDOS
+	ld c, LAIR_CAVE
 	call .IsFree
 	jr z, .try
-	ld c, LEGEND_MEWTWO
+	ld c, LAIR_FAR
 	ld a, b
 	cp WILD_FAR_LAIR_DISTANCE
 	jr c, .no_mewtwo
@@ -237,12 +253,12 @@ WildChooseLair::
 	jr c, .nothing
 	ld a, [wWildLairTries + DUNGEON_ICE_CAVE]
 	and a
-	ld c, LEGEND_ARTICUNO
+	ld c, LAIR_ICE
 	call z, .IsFree
 	jr z, .take
 	ld a, [wWildLairTries + DUNGEON_LAVA_CAVE]
 	and a
-	ld c, LEGEND_MOLTRES
+	ld c, LAIR_LAVA
 	call z, .IsFree
 	jr z, .take
 	jr .nothing
@@ -299,10 +315,10 @@ WildChooseLair::
 
 .Lairs:
 	table_width 1
-	db LEGEND_ZAPDOS   ; DUNGEON_CAVE
-	db LEGEND_ARTICUNO ; DUNGEON_ICE_CAVE
-	db LEGEND_MOLTRES  ; DUNGEON_LAVA_CAVE
-	db LEGEND_LUGIA    ; DUNGEON_RUINS
+	db LAIR_CAVE  ; DUNGEON_CAVE
+	db LAIR_ICE   ; DUNGEON_ICE_CAVE
+	db LAIR_LAVA  ; DUNGEON_LAVA_CAVE
+	db LAIR_RUINS ; DUNGEON_RUINS
 	assert_table_length NUM_DUNGEON_TYPES
 
 .IsLastTry:
@@ -331,7 +347,7 @@ WildChooseLair::
 	ret
 
 .IsFree:
-; Return z if there's no lair yet for LEGEND_* c. Preserves bc and de.
+; Return z if there's no lair yet for LAIR_* c. Preserves bc and de.
 	push bc
 	ld b, 0
 	ld hl, wWildLairs
@@ -468,7 +484,7 @@ WildIsLegendBattle::
 	jr WildFindLegend
 
 WildGetLairStep::
-; Return carry and STANDING in e if the wild Pokemon are in a lair. Preserves bc.
+; Return carry and STANDING in e if the wild Pokemon are in a lair or at a shrine. Preserves bc.
 	push bc
 	farcall WildIsLairFloor
 	pop bc
@@ -484,7 +500,8 @@ WildGetLairStep::
 	cp MEW
 	scf
 	ret z
-	and a
+	sub ARTICUNO
+	cp MOLTRES - ARTICUNO + 1
 	ret
 
 WildUpdateMew::
@@ -497,22 +514,40 @@ WildUpdateMew::
 	ret nc
 	farcall WildIsMewArea
 	jr nz, .done
-	ld a, [wPlayerMapY]
-	sub SKY_MEW_Y + 4 - WILD_LAIR_MON_RANGE
-	cp WILD_LAIR_MON_RANGE * 2 + 1
-	jr nc, .done
+	ld c, LEGEND_MEW
+	lb de, SKY_MEW_X, SKY_MEW_Y
+	call WildPlaceSkyLegend
+.done
+	scf
+	ret
+
+WildPlaceSkyLegend::
+; Put LEGEND_* c at map coordinates d, e when it's about to come into view, unless it's already there.
 	ld a, [wPlayerMapX]
-	sub SKY_MEW_X + 4 - WILD_LAIR_MON_RANGE
+	sub d
+	add WILD_LAIR_MON_RANGE - 4
 	cp WILD_LAIR_MON_RANGE * 2 + 1
-	jr nc, .done
+	ret nc
+	ld a, [wPlayerMapY]
+	sub e
+	add WILD_LAIR_MON_RANGE - 4
+	cp WILD_LAIR_MON_RANGE * 2 + 1
+	ret nc
+	push de
+	push bc
+	ld b, 0
+	ld hl, WildLegends
+	add hl, bc
+	add hl, bc
+	ld b, [hl]
 	ld hl, wWildMonSpecies
 	ld c, NUM_WILD_MONS
-.find_mew
+.find_legend
 	ld a, [hli]
-	cp MEW
+	cp b
 	jr z, .done
 	dec c
-	jr nz, .find_mew
+	jr nz, .find_legend
 	ld hl, wWildMonSpecies
 .find_slot
 	ld a, [hli]
@@ -530,121 +565,26 @@ WildUpdateMew::
 	cp NUM_WILD_MONS
 	jr nz, .find_slot
 .done
-	scf
+	pop bc
+	pop de
 	ret
 
 .got_slot
 	ld a, c
 	ld [wWildMonSlot], a
-	ld c, LEGEND_MEW
+	pop bc
 	call WildSetLegend
-	ld a, SKY_MEW_X + 4
+	pop de
+	ld a, d
+	add 4
 	ld [wWildMonNewX], a
-	ld a, SKY_MEW_Y + 4
+	ld a, e
+	add 4
 	ld [wWildMonNewY], a
 	ld a, SPRITEMOVEDATA_WILD_MON
 	ld [wWildMonNewMovement], a
 	farcall WildAddMon
-	call WildRollShiny
-	scf
-	ret
-
-WildTryBeast::
-; A wild Pokemon is about to appear: [wTempWildMonSpecies], at level [wCurPartyLevel]. Rarely,
-; make it a beast instead.
-	call Random
-	cp WILD_BEAST_CHANCE
-	ret nc
-	ld a, [wWildDungeonFloor]
-	and a
-	ret nz
-	ld a, [wWildSky]
-	and a
-	ret nz
-	ld a, [wPlayerState]
-	cp PLAYER_DIVE
-	ret z
-	ld a, [wWildMonNewMovement]
-	cp SPRITEMOVEDATA_WILD_MON
-	ret nz
-	call WildGetPlayerDistance
-	cp WILD_BEAST_DISTANCE
-	ccf
-	ret nc
-	call Random
-	and %11
-	cp NUM_WILD_BEASTS
-	ret nc
-	add NUM_WILD_LAIRS
-	ld c, a
-	call WildIsLegendAround
-	ret nc
-	ld a, [wWildMonSlot]
-	inc a
-	ld [wWildNewBeast], a
-	jp WildSetLegend
-
-WildGetBeast:
-; Return carry if species a is a beast, and point hl to its roam_struct.
-	sub RAIKOU
-	cp SUICUNE - RAIKOU + 1
-	ret nc
-	ld hl, wRoamMon1
-	ld bc, wRoamMon2 - wRoamMon1
-	call AddNTimes
-	scf
-	ret
-
-WildPrepareLegend::
-; Set wBattleType for the visible Pokemon that's about to be battled: [wTempWildMonSpecies], at
-; level [wCurPartyLevel].
-	xor a ; BATTLETYPE_NORMAL
-	ld [wBattleType], a
-	ld a, [wTempWildMonSpecies]
-	call WildGetBeast
-	ret nc
-	ld a, BATTLETYPE_ROAMING
-	ld [wBattleType], a
-	ld a, [wTempWildMonSpecies]
-	cp [hl]
-	ret z ; it has HP and DVs from the last time
-	ld [hli], a
-	ld a, [wCurPartyLevel]
-	ld [hli], a
-	ld a, GROUP_N_A
-	ld [hli], a
-	assert GROUP_N_A == MAP_N_A
-	ld [hli], a
-	ld [hl], 0
-	ret
-
-WildIsShinyBeast:
-; If the Pokemon with species a is a beast that was battled before, return carry, and z if it's
-; shiny.
-	push af
-	call WildGetBeast
-	pop bc
-	ret nc
-	ld a, b
-	cp [hl]
-	jr nz, .no
-	ld bc, wRoamMon1HP - wRoamMon1
-	add hl, bc
-	ld a, [hli]
-	and a
-	ret z
-	ld a, [hli]
-	and WILD_SHINY_MASK
-	cp WILD_SHINY_DVS
-	scf
-	ret nz
-	ld a, [hl]
-	cp SPDSPCDV_SHINY
-	scf
-	ret
-.no
-	and a
-	ret
+	jp WildRollShiny
 
 WildEndLegendBattle::
 ; Called at the end of every battle, while its variables are still there.
@@ -678,11 +618,7 @@ WildEndLegendBattle::
 .not_won
 	cp LOSE
 	ret z
-	ld a, c
-	cp LEGEND_MEW
-	jr z, .leaves
-	cp NUM_WILD_LAIRS
-	ret nc ; beasts just run somewhere else
+; It ran, or the player did.
 .leaves
 	ld a, [wCurDay]
 	inc a

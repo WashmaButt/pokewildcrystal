@@ -18,6 +18,8 @@ DEF SKY_MAP_JUNGLE  EQU 1
 DEF SKY_MAP_MEADOW  EQU 3
 DEF SKY_MAP_ONLY_AIR EQU 5 ; the color of lakes is white
 DEF SKY_MAP_MAGNET  EQU 6
+DEF SKY_MAP_STORM   EQU SKY_MAP_JUNGLE ; likewise
+DEF SKY_MAP_FIRE    EQU SKY_MAP_ONLY_AIR ; likewise: dark gray
 DEF SKY_MAP_ICE     EQU SKY_MAP_ONLY_AIR ; with other colors
 
 ; There's only air this close to where different kinds of islands meet (see .SeparateKinds).
@@ -302,6 +304,11 @@ WildDrawSkyMapTile::
 	ret z
 	cp SKY_KIND_ICE
 	jr z, .ice
+	cp SKY_KIND_STORM
+	jr z, .storm
+	cp SKY_KIND_FIRE
+	ld c, SKY_MAP_FIRE
+	ret z
 	ld a, b
 	ld c, SKY_MAP_PLAIN
 	cp SKY_MEADOW
@@ -309,6 +316,28 @@ WildDrawSkyMapTile::
 	cp SKY_FIELD
 	ret c
 	ld c, SKY_MAP_MEADOW
+	ret
+
+.storm
+; Likewise with the colors of the jungle islands: grass and sand to 1, which is brown, and lakes to 0.
+	ld hl, wWildMapTile
+	ld b, TILE_SIZE / 2
+.storm_row
+	ld a, [hli]
+	ld c, a
+	ld a, [hl]
+	and c
+	ld d, a
+	ld a, [hl]
+	cpl
+	or c
+	dec hl
+	ld [hli], a
+	ld a, d
+	ld [hli], a
+	dec b
+	jr nz, .storm_row
+	ld c, SKY_MAP_STORM
 	ret
 
 .GetTerraceColor:
@@ -583,7 +612,7 @@ WildDrawSkyMapTile::
 	ret
 
 .PrepareQuarter:
-; Set the first block for .GetColor, and see if the pavilion is near. Preserves de.
+; Set the first block for .GetColor, and see if the pavilion or a shrine is near. Preserves de.
 	ld a, d
 	add a
 	add a
@@ -611,12 +640,31 @@ WildDrawSkyMapTile::
 	ld e, a
 	ld a, [wWildSkyMapY]
 	ld c, a
+	pop hl
+	ld d, e
+	push de ; the page is in d
+	push hl
 	farcall WildIsPavilionHere
 	ld a, 0
 	jr nz, .got_pavilion
 	inc a
 .got_pavilion
 	ld [wWildSkyMapPavilion], a
+	pop de
+	pop bc
+	push de
+	ld e, b
+	ld a, [wWildSkyMapX]
+	ld b, a
+	ld a, [wWildSkyMapY]
+	ld c, a
+	farcall WildFindSkyMapShrine
+	ld hl, wWildSkyMapShrine
+	sbc a
+	ld [hli], a
+	ld a, b
+	ld [hli], a
+	ld [hl], c
 	pop de
 	ret
 
@@ -662,6 +710,41 @@ WildDrawSkyMapTile::
 	ret
 
 .not_pavilion
+	ld hl, wWildSkyMapShrine
+	ld a, [hli]
+	and a
+	jr z, .not_shrine
+	ld a, [wWildSkyMapX]
+	sub [hl]
+	ld d, a
+	inc hl
+	ld a, [wWildSkyMapY]
+	sub [hl]
+	ld e, a
+	add 4
+	cp WILDS_AREA_SIZE + 2 * 4
+	jr nc, .not_shrine
+	ld a, d
+	add 4
+	cp WILDS_AREA_SIZE + 2 * 4
+	jr nc, .not_shrine
+	ld a, d
+	or e
+	cp WILDS_AREA_SIZE
+	jp nc, .air
+	ld b, d
+	ld c, e
+	farcall WildGetSkyMapShrineColor
+	ld a, c
+	and a
+	jr z, .air
+	dec a
+	ret z
+	assert SKY_MAP_GRASS == 0
+	ld a, SKY_MAP_LAKE
+	ret
+
+.not_shrine
 	call .IsGap
 	jr c, .air
 	ld a, [bc]

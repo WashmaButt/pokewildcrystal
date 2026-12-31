@@ -65,9 +65,12 @@ Fly over the shadow of a cloud and press A to go up. The sky has several kinds o
 ![The sky islands: palm islands, flower meadows, jungle islands, magnetic islands, ice islands and the Sky Pavilion](docs/readme/sky-islands.png)
 
 - **Palm islands and flower meadows** have beaches, lagoons, grottoes and waterfalls.
-- **Jungle islands** are rainforests in terraces, where a giant flower turns out to be a Vileplume once a week.
-- **Magnetic islands** are dark rock with crystals, also in terraces.
+- **Jungle islands** are rainforests in terraces, where a giant flower turns out to be a Vileplume once a week. Watch for bushes that twitch: they're hidden Victreebel, which swallow you and only spit you out, with an item from their belly, once you've beaten them. They leave you alone if your first Pokémon is a Grass type.
+- **Magnetic islands** are dark rock with crystals, also in terraces. A Magneton in line with you hums, sparks and then drags you into a battle, even off a terrace, unless you step aside. If your first Pokémon is a Steel type, it pulls you faster, and across the gaps between islands.
 - **Ice islands** have terraces and cracked ice, which breaks if you stop on it or come back over it, and you fall to the ground below.
+- **Storm islands** are orange rock with burnt forests, where it always rains. A shadow blinks where lightning is about to strike: trees burn down to charcoal, and if you don't step away, your first Pokémon is paralyzed, or charged up if it's an Electric type.
+- **Fire islands** are cracked black rock around lava lakes. When the ground shakes and the cracks glow, climb a terrace: lava floods everything low, and Fire Pokémon come out of it. If it catches you, it burns your first Pokémon, or heals it if it's a Fire type. Once it drains, look for what it left behind.
+- **Three shrines,** one on an ice, a storm and a fire island, are home to the legendary birds.
 - **The Sky Pavilion,** where Mew lives, is hidden in thick clouds somewhere among them.
 
 <table>
@@ -152,11 +155,14 @@ Trees give wood and rocks give stone. Choose BUILD in the START menu to use them
 
 ## Legendary Pokémon
 
-Each world hides one of each. Some wait at the bottom of a dungeon, some roam the surface, and some have to be called.
+Each world hides one of each. Some wait at the bottom of a dungeon, some at a shrine in the sky, and some have to be called.
+
+- **Articuno, Zapdos and Moltres** each have a shrine on one ice, storm or fire island. You hear their cry when you're close.
+- **Raikou, Entei and Suicune** live below the last floor of a cave, a volcano and an ice cave. It's silent above their lairs.
 
 <table>
 <tr>
-<td align="center"><img src="docs/readme/articuno.gif" width="320" alt="Meeting Articuno in its lair"><br>Articuno in its lair</td>
+<td align="center"><img src="docs/readme/articuno.gif" width="320" alt="Meeting Articuno at its shrine on an ice island"><br>Articuno at its shrine in the sky</td>
 <td align="center"><img src="docs/readme/celebi.gif" width="320" alt="Celebi appears at its shrine"><br>Celebi at its forest shrine</td>
 </tr>
 </table>
@@ -224,8 +230,8 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 - [**pret/pokecrystal**](https://github.com/pret/pokecrystal), the disassembly this is built on, and the tutorials of its wiki. You can find pret on [Discord](https://discord.gg/d5dubZ3).
 - [**PokéWilds**](https://github.com/sheerst/pokewilds) by sheerst and its artists, for the idea, many rules and a large part of the tiles.
 - [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees, Navel Rock, the ground of the volcano and the idea of colors that vary with stats.
-- [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands.
-- [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground, and the flower box for houses.
+- [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands, with the cracked rock of the fire islands, and the shrines of Articuno, Zapdos and Moltres.
+- [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground, the flames of the fire islands, and the flower box for houses.
 - [**Polished Coral**](https://github.com/pkmncoraldev/polishedcoral) by pkmncoraldev, Nuuk and the other artists in its credits, for the other trees, corals, cacti and giant flowers of the underground, and the lamps, rugs and potted plants for houses.
 - The artists of the overworld sprites, listed in [`gfx/wild_mons.asm`](gfx/wild_mons.asm), and of the party icons, listed in [`gfx/icons.asm`](gfx/icons.asm).
 

@@ -166,6 +166,11 @@ WildGetHarvestID:
 	ld de, -1
 	cp TILESET_WILDS_PAVILION
 	ret z
+	cp TILESET_WILDS_SKY_FOG
+	jr nc, .not_shrine
+	cp TILESET_WILDS_SKY_SHRINE_ICE
+	ret nc
+.not_shrine
 	cp TILESET_WILDS_SKY
 	jr z, .sky
 	cp TILESET_WILDS_GROTTO
@@ -1099,6 +1104,11 @@ WildGetBareGround:
 	ld b, SKY_SAND
 	cp SKY_FEATHER
 	jr z, .got_sky_ground
+	ld b, SKY_GROUND
+	cp JUNGLE_TRAP
+	jr z, .got_sky_ground
+	cp JUNGLE_TRAP + 1
+	jr z, .got_sky_ground
 	ld b, SKY_WATER + %1111 ; ice
 	cp ICE_LAKE_CRYSTAL
 	jr z, .got_sky_ground
@@ -1220,9 +1230,9 @@ WildTryFeather::
 	cp TILESET_WILDS_SKY
 	jr z, .in_sky
 	cp TILESET_WILDS_SKY_JUNGLE
-	jr c, .no
-	cp TILESET_WILDS_SKY_ICE + 1
-	jr nc, .no
+	jp c, .no
+	cp TILESET_WILDS_SKY_FIRE + 1
+	jp nc, .no
 .in_sky
 ; It's in the upper left cell of the block.
 	ld a, [wXCoord]
@@ -1244,6 +1254,20 @@ WildTryFeather::
 	ld b, 0
 	add hl, bc
 	ld a, [hl]
+	ld c, a
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY_FIRE
+	ld a, c
+	jr z, .fire_island
+	lb de, LOOT_CHARCOAL, STORM_STUMP
+	cp STORM_CHARCOAL
+	jr z, .charcoal
+	jr .no_charcoal
+.fire_island
+	lb de, LOOT_LAVA, SKY_SAND
+	cp FIRE_TREASURE
+	jr z, .charcoal
+.no_charcoal
 	cp SKY_FEATHER
 	jr nz, .no
 	push de
@@ -1257,6 +1281,36 @@ WildTryFeather::
 	call WildRememberHarvest
 	ld a, BANK(WildFeatherScript)
 	ld hl, WildFeatherScript
+	call CallScript
+	scf
+	ret
+
+.charcoal
+; next to the stump of a tree that lightning burned down (see engine/overworld/wildstorm.asm), or where lava
+; has been (see engine/overworld/wildflood.asm)
+	push hl
+	push de
+	ld a, d
+	ld [wWildHarvestLoot], a
+	call WildTakeLoot
+	pop de
+	pop hl
+	ld a, [wScriptVar]
+	and a
+	ret z
+	ld [hl], e
+; If there's only the other item, it's the first one.
+	ld hl, wWildHarvestItem
+	ld a, [hl]
+	and a
+	jr nz, .got_item
+	ld a, [wWildHarvestOtherItem]
+	ld [hl], a
+	xor a
+	ld [wWildHarvestOtherItem], a
+.got_item
+	ld a, BANK(WildCharcoalScript)
+	ld hl, WildCharcoalScript
 	call CallScript
 	scf
 	ret
@@ -1296,6 +1350,78 @@ WildFeatherScript:
 	end
 .Update:
 	farcall WildGenerateMap
+	ret
+
+WildRememberTrap::
+; The player is in a bush with a VICTREEBEL, so it's gone (see engine/overworld/wildtraps.asm).
+	ld a, [wXCoord]
+	srl a
+	ld d, a
+	ld a, [wYCoord]
+	srl a
+	ld e, a
+	push de
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	pop de
+	ld c, d
+	ld b, 0
+	add hl, bc
+	ld [hl], SKY_GROUND
+	jp WildRememberHarvest
+
+WildTakeTrapLoot::
+; Set wScriptVar to what the VICTREEBEL had swallowed before, or to FALSE if there's no room.
+	ld a, LOOT_VICTREEBEL
+	ld [wWildHarvestLoot], a
+	call WildTakeLoot
+	ld a, [wScriptVar]
+	and a
+	ret z
+	ld a, [wWildHarvestOtherItem]
+	ld [wScriptVar], a
+	ret
+
+WildCharcoalScript:
+	callasm WildCheckFastMoves
+	iffalse .Slow
+	callasm WildRedrawMap
+	playsound SFX_GRASS_RUSTLE
+	callasm WildPopUpLoot
+	end
+
+.Slow:
+	opentext
+	readmem wWildHarvestItem
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	callasm WildGetHarvestQuantity
+	callasm .IsStorm
+	iftrue .Charcoal
+	writetext WildLavaTreasureText
+	sjump .GotText
+.Charcoal:
+	writetext WildCharcoalText
+.GotText:
+	playsound SFX_ITEM
+	waitsfx
+	readmem wWildHarvestOtherItem
+	iffalse .Done
+	promptbutton
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	writetext WildHarvestedMoreText
+	playsound SFX_ITEM
+	waitsfx
+.Done:
+	waitbutton
+	closetext
+	callasm WildRedrawMap
+	end
+
+.IsStorm:
+	ld a, [wMapTileset]
+	sub TILESET_WILDS_SKY_FIRE
+	ld [wScriptVar], a
 	ret
 
 WildClearPlayerSpot::
@@ -1467,6 +1593,29 @@ WildHarvestedText:
 
 WildFeatherText:
 	text "A shiny feather!"
+
+	para "<PLAYER> found"
+	line "@"
+	text_ram wStringBuffer4
+	text " @"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildLavaTreasureText:
+	text "The lava left"
+	line "something behind."
+
+	para "<PLAYER> found"
+	line "@"
+	text_ram wStringBuffer4
+	text " @"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildCharcoalText:
+	text "The fire is out."
 
 	para "<PLAYER> found"
 	line "@"

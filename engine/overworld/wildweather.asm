@@ -76,7 +76,7 @@ WildUpdateWeather::
 	assert WILD_WEATHER_CLEAR == 0
 	jp z, .no_change
 	ld b, WILD_WEATHER_CLEAR
-	jr .change
+	jp .change
 
 .outside
 	call WildSetWeatherFront
@@ -113,8 +113,12 @@ WildUpdateWeather::
 	jr .got_weather
 
 .sky
-; But for some snow on the ice islands.
+; But for some snow on the ice islands, and the storm around those with burnt trees.
 	farcall WildGetSkyKind
+	ld a, c
+	cp SKY_KIND_STORM
+	ld a, WILD_WEATHER_RAIN
+	jr z, .got_weather
 	ld a, c
 	cp SKY_KIND_ICE
 	jr nz, .clear
@@ -207,6 +211,8 @@ WildLoadWeatherGFX::
 	lb bc, BANK(WildWeatherGFX), (WildWeatherGFX.End - WildWeatherGFX) / TILE_SIZE
 	call Get2bpp
 	farcall WildLoadRipeBerryGFX
+	farcall WildLoadStormGFX
+	farcall WildLoadTrapGFX
 	ret
 
 WildWeatherGFX:
@@ -260,6 +266,9 @@ WildDrawWeather::
 .no_update
 	call WildUpdateLight
 	call WildDrawSplash
+	farcall WildDrawStorm
+	farcall WildDrawTraps
+	farcall WildUpdateFlood
 	ld c, WILD_BUBBLES
 	ld a, [wWildWeather]
 	ld hl, WildDrawBubble

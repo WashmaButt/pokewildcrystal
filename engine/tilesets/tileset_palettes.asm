@@ -21,7 +21,7 @@ LoadSpecialMapPalette:
 	cp TILESET_WILDS_SEA
 	jr z, .wilds_sea
 	cp TILESET_WILDS_SKY
-	jr z, .wilds_sky
+	jp z, .wilds_sky
 	cp TILESET_WILDS_PAVILION
 	jp z, .wilds_pavilion
 	cp TILESET_WILDS_GROTTO
@@ -34,8 +34,14 @@ LoadSpecialMapPalette:
 	jr z, .wilds_sky_magnet
 	cp TILESET_WILDS_SKY_ICE
 	jr z, .wilds_sky_ice
+	cp TILESET_WILDS_SKY_STORM
+	jp z, .wilds_sky_storm
+	cp TILESET_WILDS_SKY_FIRE
+	jp z, .wilds_sky_fire
 	cp TILESET_WILDS_UG_ROCK
 	jp nc, .wilds_underground
+	cp TILESET_WILDS_SKY_SHRINE_ICE
+	jp nc, .wilds_sky_shrine
 	cp TILESET_WILDS_CAVE
 	jp nc, .wilds_dungeon
 	jp .do_nothing
@@ -119,6 +125,25 @@ LoadSpecialMapPalette:
 
 .wilds_sky_ice
 	ld hl, WildsSkyIcePalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_sky_storm
+	ld hl, WildsSkyStormPalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_sky_shrine
+	sub TILESET_WILDS_SKY_SHRINE_ICE
+	ld hl, WildsSkyShrinePalettes
+	ld bc, NUM_DAYTIMES * 8 palettes
+	call AddNTimes
+	jr .load_wilds_sky
+.wilds_sky_fire
+	ld hl, WildsSkyFirePalette
+.load_wilds_sky
 	call LoadWildsPalette
 	scf
 	ret
@@ -378,6 +403,23 @@ INCLUDE "gfx/tilesets/wilds_sky_magnet.pal"
 WildsSkyIcePalette:
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_sky_ice.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsSkyStormPalette:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_sky_storm.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsSkyShrinePalettes:
+	table_width NUM_DAYTIMES * 8 palettes
+INCLUDE "gfx/tilesets/wilds_sky_shrine_ice.pal"
+INCLUDE "gfx/tilesets/wilds_sky_shrine_storm.pal"
+INCLUDE "gfx/tilesets/wilds_sky_shrine_fire.pal"
+	assert_table_length NUM_WILD_SKY_SHRINES
+
+WildsSkyFirePalette:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_sky_fire.pal"
 	assert_table_length NUM_DAYTIMES
 
 WildsGrottoPalette:

@@ -386,6 +386,11 @@ SECTION "Underground Acid", ROMX
 INCLUDE "engine/tilesets/underground_acid_anim.asm"
 
 
+SECTION "Sky Fire", ROMX
+
+INCLUDE "engine/tilesets/sky_fire_anim.asm"
+
+
 SECTION "NPC Trades", ROMX
 
 INCLUDE "engine/events/npc_trade.asm"
@@ -583,6 +588,14 @@ INCLUDE "engine/overworld/wildmap.asm"
 SECTION "Wild Ice", ROMX
 
 INCLUDE "engine/overworld/wildice.asm"
+INCLUDE "engine/overworld/wildstorm.asm"
+INCLUDE "engine/overworld/wildtraps.asm"
+INCLUDE "engine/overworld/wildflood.asm"
+
+
+SECTION "Wild Sky Shrines", ROMX
+
+INCLUDE "engine/overworld/wildskyshrine.asm"
 
 
 SECTION "Wild Sky Map", ROMX, ALIGN[8]

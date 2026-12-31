@@ -49,18 +49,23 @@
 	const TILESET_WILDS_SKY_JUNGLE     ; 2f
 	const TILESET_WILDS_SKY_MAGNET     ; 30
 	const TILESET_WILDS_SKY_ICE        ; 31
-	const TILESET_WILDS_SKY_FOG        ; 32
+	const TILESET_WILDS_SKY_STORM      ; 32
+	const TILESET_WILDS_SKY_FIRE       ; 33
+	const TILESET_WILDS_SKY_SHRINE_ICE   ; 34
+	const TILESET_WILDS_SKY_SHRINE_STORM ; 35
+	const TILESET_WILDS_SKY_SHRINE_FIRE  ; 36
+	const TILESET_WILDS_SKY_FOG        ; 37
 ; one for each UNDERGROUND_* biome; these have to be the last ones
-	const TILESET_WILDS_UG_ROCK         ; 33
-	const TILESET_WILDS_UG_ICE          ; 34
-	const TILESET_WILDS_UG_LAVA         ; 35
-	const TILESET_WILDS_UG_JUNGLE       ; 36
-	const TILESET_WILDS_UG_SPRING       ; 37
-	const TILESET_WILDS_UG_DESERT       ; 38
-	const TILESET_WILDS_UG_CRYSTAL      ; 39
-	const TILESET_WILDS_UG_SWAMP        ; 3a
-	const TILESET_WILDS_UG_PRIMAL       ; 3b
-	const TILESET_WILDS_UG_ACID         ; 3c
+	const TILESET_WILDS_UG_ROCK         ; 38
+	const TILESET_WILDS_UG_ICE          ; 39
+	const TILESET_WILDS_UG_LAVA         ; 3a
+	const TILESET_WILDS_UG_JUNGLE       ; 3b
+	const TILESET_WILDS_UG_SPRING       ; 3c
+	const TILESET_WILDS_UG_DESERT       ; 3d
+	const TILESET_WILDS_UG_CRYSTAL      ; 3e
+	const TILESET_WILDS_UG_SWAMP        ; 3f
+	const TILESET_WILDS_UG_PRIMAL       ; 40
+	const TILESET_WILDS_UG_ACID         ; 41
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size
@@ -83,11 +88,11 @@ DEF ROOF_LENGTH EQU 9
 
 ; the same, but colors 1-3 of the tile are drawn above sprites
 	const_next BG_PRIO
-	const PAL_BG_PRIORITY_GRAY   ; 80
-	const PAL_BG_PRIORITY_RED    ; 81
-	const PAL_BG_PRIORITY_GREEN  ; 82
-	const PAL_BG_PRIORITY_WATER  ; 83
-	const PAL_BG_PRIORITY_YELLOW ; 84
-	const PAL_BG_PRIORITY_BROWN  ; 85
-	const PAL_BG_PRIORITY_ROOF   ; 86
-	const PAL_BG_PRIORITY_TEXT   ; 87
+	const PAL_BG_PRIORITY_GRAY   ; 83
+	const PAL_BG_PRIORITY_RED    ; 84
+	const PAL_BG_PRIORITY_GREEN  ; 85
+	const PAL_BG_PRIORITY_WATER  ; 86
+	const PAL_BG_PRIORITY_YELLOW ; 87
+	const PAL_BG_PRIORITY_BROWN  ; 88
+	const PAL_BG_PRIORITY_ROOF   ; 89
+	const PAL_BG_PRIORITY_TEXT   ; 8a

@@ -201,6 +201,7 @@ WildHarvests:
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL,     SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL + 1, SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_PILLAR,      SMASH, FROZEN_ROCK
+	harvest HARVEST_SKY + STORM_TREE,           CUT,   BURNT_TREE
 	harvest HARVEST_SKY + SKY_SUMMIT,           SMASH, SUMMIT
 ; the grottoes below the lagoons
 	harvest HARVEST_GROTTO + WILDS_SEA_BOULDER,   SMASH, BEACH_ROCK
@@ -345,6 +346,10 @@ DEF NUM_APRICORN_LOOTS EQU const_value
 	const LOOT_METAL_VEIN
 	const LOOT_JUNGLE_VEIN
 	const LOOT_GOLDEN_VEIN
+	const LOOT_BURNT_TREE
+	const LOOT_CHARCOAL
+	const LOOT_VICTREEBEL
+	const LOOT_LAVA
 	const LOOT_SUMMIT
 DEF NUM_LOOTS EQU const_value
 
@@ -480,6 +485,17 @@ WildHarvestLoot:
 	db LEAF_STONE, SUN_STONE, MIRACLE_SEED, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
 	loot NUGGET, 1, 1, 100 percent ; LOOT_GOLDEN_VEIN
 	db SUN_STONE, FIRE_STONE, EVERSTONE, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
+; on the storm islands (CUT); the CHARCOAL is what's left where lightning hits a tree (see engine/overworld/wildstorm.asm)
+	loot STICK, 1, 1, 40 percent ; LOOT_BURNT_TREE
+	db BURNT_BERRY, BURNT_BERRY, BURNT_BERRY, PRZCUREBERRY, PRZCUREBERRY, SILVERPOWDER, STICK, CHARCOAL
+	loot CHARCOAL, 1, 1, 12 percent ; LOOT_CHARCOAL
+	db FIRE_STONE, FIRE_STONE, THUNDERSTONE, THUNDERSTONE, BURNT_BERRY, BURNT_BERRY, BURNT_BERRY, BURNT_BERRY
+; what a VICTREEBEL has swallowed (see engine/overworld/wildtraps.asm)
+	loot 0, 1, 1, 100 percent ; LOOT_VICTREEBEL
+	db LEAF_STONE, LEAF_STONE, GREAT_BALL, ULTRA_BALL, REVIVE, GOLD_BERRY, NUGGET, RARE_CANDY
+; what's left where there was lava (see engine/overworld/wildflood.asm)
+	loot 0, 1, 1, 100 percent ; LOOT_LAVA
+	db FIRE_STONE, CHARCOAL, CHARCOAL, BURNT_BERRY, BURNT_BERRY, HARD_STONE, STARDUST, STAR_PIECE
 ; the crystals on the summits: a treasure, or the Pokemon that guards it
 	loot 0, 1, 1, 100 percent ; LOOT_SUMMIT
 	db RARE_CANDY, PP_UP, STAR_PIECE, NUGGET, DRAGON_SCALE, HARVEST_SUMMIT, HARVEST_SUMMIT, HARVEST_SUMMIT

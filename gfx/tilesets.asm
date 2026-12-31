@@ -252,7 +252,7 @@ TilesetWildsSkyMagnetColl::
 INCLUDE "data/tilesets/wilds_sky_magnet_collision.asm"
 
 
-SECTION "Tileset Data Sky Ice", ROMX
+SECTION "Tileset Data Sky Ice and Storm", ROMX
 
 TilesetWildsSkyIceGFX::
 INCBIN "gfx/tilesets/wilds_sky_ice.2bpp.lz"
@@ -262,6 +262,63 @@ INCBIN "data/tilesets/wilds_sky_ice_metatiles.bin"
 
 TilesetWildsSkyIceColl::
 INCLUDE "data/tilesets/wilds_sky_ice_collision.asm"
+
+TilesetWildsSkyStormGFX::
+INCBIN "gfx/tilesets/wilds_sky_storm.2bpp.lz"
+
+TilesetWildsSkyStormMeta::
+INCBIN "data/tilesets/wilds_sky_storm_metatiles.bin"
+
+TilesetWildsSkyStormColl::
+INCLUDE "data/tilesets/wilds_sky_storm_collision.asm"
+
+
+SECTION "Tileset Data Sky Fire", ROMX
+
+TilesetWildsSkyFireGFX::
+INCBIN "gfx/tilesets/wilds_sky_fire.2bpp.lz"
+
+TilesetWildsSkyFireMeta::
+INCBIN "data/tilesets/wilds_sky_fire_metatiles.bin"
+
+TilesetWildsSkyFireColl::
+INCLUDE "data/tilesets/wilds_sky_fire_collision.asm"
+
+
+SECTION "Tileset Data Sky Shrine Ice", ROMX
+
+TilesetWildsSkyShrineIceGFX::
+INCBIN "gfx/tilesets/wilds_sky_shrine_ice.2bpp.lz"
+
+TilesetWildsSkyShrineIceMeta::
+INCBIN "data/tilesets/wilds_sky_shrine_ice_metatiles.bin"
+
+TilesetWildsSkyShrineIceColl::
+INCLUDE "data/tilesets/wilds_sky_shrine_ice_collision.asm"
+
+
+SECTION "Tileset Data Sky Shrine Storm", ROMX
+
+TilesetWildsSkyShrineStormGFX::
+INCBIN "gfx/tilesets/wilds_sky_shrine_storm.2bpp.lz"
+
+TilesetWildsSkyShrineStormMeta::
+INCBIN "data/tilesets/wilds_sky_shrine_storm_metatiles.bin"
+
+TilesetWildsSkyShrineStormColl::
+INCLUDE "data/tilesets/wilds_sky_shrine_storm_collision.asm"
+
+
+SECTION "Tileset Data Sky Shrine Fire", ROMX
+
+TilesetWildsSkyShrineFireGFX::
+INCBIN "gfx/tilesets/wilds_sky_shrine_fire.2bpp.lz"
+
+TilesetWildsSkyShrineFireMeta::
+INCBIN "data/tilesets/wilds_sky_shrine_fire_metatiles.bin"
+
+TilesetWildsSkyShrineFireColl::
+INCLUDE "data/tilesets/wilds_sky_shrine_fire_collision.asm"
 
 
 SECTION "Tileset Data Sky", ROMX

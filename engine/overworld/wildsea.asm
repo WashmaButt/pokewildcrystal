@@ -61,6 +61,7 @@ WildGetTileset:
 	ret
 
 .sky
+	farcall WildFindSkyShrines
 	call WildCheckSeaFloor
 	ld a, TILESET_WILDS_GROTTO
 	ret z
@@ -70,6 +71,12 @@ WildGetTileset:
 	farcall WildIsInPavilionAreas
 	ld a, TILESET_WILDS_SKY_FOG
 	ret c
+	farcall WildIsSkyShrineArea
+	ld a, c
+	jr nc, .no_shrine
+	add TILESET_WILDS_SKY_SHRINE_ICE
+	ret
+.no_shrine
 	farcall WildGetSkyKind
 	ld a, c
 	and a

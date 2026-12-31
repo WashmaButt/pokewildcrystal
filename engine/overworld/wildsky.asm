@@ -10,6 +10,7 @@ DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
 DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
 DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
 DEF SKY_ICE_LAKE_LEVEL EQU 120 ; likewise for the ice islands
+DEF SKY_FIRE_LAKE_LEVEL EQU 126 ; and for the fire islands
 
 ; blocks of an area that can have a giant flower
 DEF SKY_FLOWER_START EQU 2 * MAP_CONNECTION_PADDING_WIDTH
@@ -31,6 +32,10 @@ DEF SKY_FOREST EQU 76 ; from here up there are palm forests
 DEF SKY_CLOUDY EQU 64 ; from here up there are many clouds
 DEF SKY_MEADOW EQU 50 ; below, there are flowers
 DEF SKY_FIELD  EQU 40 ; below, there's tall grass everywhere
+; on the storm islands
+DEF SKY_BURNT_FOREST   EQU 18 ; of the theme, modulo 32
+DEF SKY_ASHES_HASH     EQU 210
+DEF SKY_FEW_ASHES_HASH EQU 100
 
 DEF SKY_SAND    EQU $0f
 DEF SKY_CLEAR   EQU $10
@@ -69,6 +74,8 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const SKY_KIND_JUNGLE
 	const SKY_KIND_MAGNET
 	const SKY_KIND_ICE
+	const SKY_KIND_STORM
+	const SKY_KIND_FIRE
 
 	const_def $80
 	const JUNGLE_TREE        ; 80 two blocks: top, bottom
@@ -103,6 +110,10 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const MAGNET_DRY_CRACKS  ; a8
 	const MAGNET_FLOATING_ROCK ; a9
 
+; like JUNGLE_BUSHES and JUNGLE_SPROUTS, but a VICTREEBEL hides in the round bush (see engine/overworld/wildtraps.asm)
+DEF JUNGLE_TRAP EQU $d7
+DEF NUM_JUNGLE_TRAPS EQU 2
+
 ; for all kinds of islands: the rock below a coast, two kinds, then at the right and left ends
 DEF SKY_SPIKES EQU $aa
 ; the coasts with masks 4, 8 and 12, below ones with masks 1 to 3
@@ -125,6 +136,35 @@ DEF SKY_SIDE_BELOW_COAST EQU $b7 ; masks 5 and 10
 	const ICE_HOLE           ; c3 in each of the four cells
 	const_skip 3
 	const ICE_FLOATING       ; c7
+
+; The storm islands have the blocks of the magnetic ones, and these. Lightning sets their trees on fire (see
+; engine/overworld/wildstorm.asm).
+	const_def $d7
+	const STORM_TREE         ; d7
+	const STORM_BURNING_TREE ; d8 two frames
+	const_skip
+	const STORM_CHARCOAL     ; da in the upper left cell, next to a stump
+	const STORM_STUMP        ; db
+	const STORM_ASHES        ; dc 2x2 blocks each: plain, with trees, with twigs
+	const_skip 11
+	const STORM_SCORCHED     ; e8 in each of the four cells
+	const_skip 3
+
+; The fire islands have the blocks of the magnetic ones, with lava instead of water, and these. The lowest ground,
+; which is what's a beach elsewhere, gets flooded (see engine/overworld/wildflood.asm).
+	const_def $41
+	const FIRE_FLOODED_SHORES ; 41 SKY_WATER with masks 1 to 14
+DEF FIRE_FLOODED_LOWER_COASTS EQU $63 ; SKY_COAST_BELOW_COAST and SKY_SIDE_BELOW_COAST
+DEF FIRE_FLOODED_STAIRS       EQU $6e
+DEF FIRE_FLOODED_COASTS       EQU $81 ; masks 1 to 14
+DEF FIRE_FLOODED_CLIFFS       EQU $91 ; SKY_GRASS with masks 1 to 14
+	const_def $d7
+	const FIRE_CRACKS        ; d7 three kinds, on low ground
+	const_skip 2
+	const FIRE_FLOOD         ; da
+	const FIRE_TREASURE      ; db in the upper left cell
+	const FIRE_FLAMES        ; dc two kinds
+	const_skip
 
 ; Except on the normal islands, the ground rises in terraces, like the mountains of the surface (see
 ; engine/overworld/wildheights.asm): the player can jump down from them, and needs a mount to climb.
@@ -248,6 +288,7 @@ WildMakeSky::
 	call .SeparateKinds
 	call .MakeCoarse
 	call .ClearSky
+	farcall WildClearSkyShrine
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_GROTTO
 	ld b, SKY_GROTTO_LEVEL
 	call .Compare
@@ -300,6 +341,7 @@ WildMakeSky::
 	and a
 	jr nz, .no_pavilion
 	call .PlaceSummit ; before .PlacePavilion changes the place
+	farcall WildPlaceSkyShrine
 	call .PlacePavilion
 	call .PlaceFlower
 .no_pavilion
@@ -554,6 +596,10 @@ WildMakeSky::
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAKE
 	ld b, SKY_LAKE_LEVEL
 	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_FIRE
+	jr nz, .not_fire_lake
+	ld b, SKY_FIRE_LAKE_LEVEL
+.not_fire_lake
 	cp SKY_KIND_ICE
 	jr nz, .got_lake_level
 	ld b, SKY_ICE_LAKE_LEVEL
@@ -639,10 +685,14 @@ WildMakeSky::
 	and a
 	ret z
 	cp SKY_KIND_ICE
-	ld a, SKY_LAKE_LEVEL
-	jr nz, .got_keep_level
-	ld a, SKY_ICE_LAKE_LEVEL
+	ld b, SKY_ICE_LAKE_LEVEL
+	jr z, .got_keep_level
+	cp SKY_KIND_FIRE
+	ld b, SKY_FIRE_LAKE_LEVEL
+	jr z, .got_keep_level
+	ld b, SKY_LAKE_LEVEL
 .got_keep_level
+	ld a, b
 	ld [wWildGenRows + SKY_STRIDE + SKY_LAKE_LIMIT], a
 	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
 	ld c, SKY_CORNER_COUNT
@@ -1171,6 +1221,8 @@ endr
 	ld a, [wWildGenRows + SKY_KIND]
 	cp SKY_KIND_MAGNET
 	jp z, .magnet_cliff
+	cp SKY_KIND_FIRE
+	jp z, .fire_cliff
 	ld a, SKY_GRASS + %0011
 	ret
 
@@ -1409,6 +1461,16 @@ endr
 	db 190, SKY_BIG
 	db 255, SKY_CLEAR
 
+.fire_cliff
+; There have to be more of them where everyone below has to get away.
+	call .GetPlace
+	call .Hash
+	cp 170
+	ld a, MAGNET_STAIRS
+	ret c
+	ld a, SKY_GRASS + %0011
+	ret
+
 .magnet_cliff
 ; There are stairs in some places.
 	call .GetPlace
@@ -1510,10 +1572,10 @@ endr
 	cp 60
 	jr nc, .plain_air_kind
 	ld a, [wWildGenRows + SKY_KIND]
-	cp SKY_KIND_MAGNET
-	ld a, MAGNET_FLOATING_ROCK
-	ret z
+	cp SKY_KIND_ICE
 	ld a, ICE_FLOATING
+	ret z
+	ld a, MAGNET_FLOATING_ROCK
 	ret
 .plain_air_kind
 	jp .plain_air
@@ -1532,10 +1594,13 @@ endr
 	cp SKY_KIND_JUNGLE
 	ld de, .JungleMud
 	jp z, .Find
-	ld de, .MagnetGround
-	cp SKY_KIND_MAGNET
-	jp z, .Find
 	ld de, .IceRim
+	cp SKY_KIND_ICE
+	jp z, .Find
+	ld de, .FireRim
+	cp SKY_KIND_FIRE
+	jp z, .Find
+	ld de, .MagnetGround
 	jp .Find
 
 .other_grass
@@ -1586,6 +1651,11 @@ endr
 	jp z, .jungle_grass
 	cp SKY_KIND_ICE
 	jr z, .ice_snow
+	cp SKY_KIND_STORM
+	jr z, .storm_ground
+	cp SKY_KIND_FIRE
+	ld de, .FirePlateau
+	jp z, .Find
 	ld de, .MagnetCrystals
 	call .Hash2x2
 	cp 50
@@ -1600,6 +1670,73 @@ endr
 	jp c, .Find
 	ld de, .IceSnow
 	jp .Find
+
+.storm_ground
+; Ashes have 2x2 blocks. There are more of them, and of trees, in some parts of an island.
+	push bc
+	res 0, b
+	res 0, c
+	call .GetPlaceHash
+	jr nc, .no_ashes
+	push af
+	ld a, c
+	call .GetCorner
+	ld a, l
+	add SKY_THEME - SKY_CORNERS
+	ld l, a
+	ld e, SKY_FEW_ASHES_HASH
+	ld a, [hl]
+	call .IsBurnt
+	jr nc, .got_ashes_chance
+	ld e, SKY_ASHES_HASH
+.got_ashes_chance
+	pop af
+	cp e
+	jr nc, .no_ashes
+	and %11
+	cp 3
+	jr nz, .got_ashes
+	xor a
+.got_ashes
+	push af
+	ld e, 3
+	call .IsAllGrass
+	jr nz, .no_room_for_ashes
+	ld e, 3
+	call .IsFlat
+	jr nz, .no_room_for_ashes
+	pop af
+	pop bc
+	add a
+	add a
+	ld d, a
+	ld a, c
+	and 1
+	add a
+	ld c, a
+	ld a, b
+	and 1
+	or c
+	add d
+	add STORM_ASHES
+	ret
+.no_room_for_ashes
+	pop af
+.no_ashes
+	pop bc
+	call .GetPlace
+	ld a, d
+	call .IsBurnt
+	ld de, .StormForest
+	jp c, .Find
+	ld de, .StormPlateau
+	jp .Find
+
+.IsBurnt:
+; Return carry if there's a burnt forest where the theme is a.
+	and %11111
+	cp SKY_BURNT_FOREST
+	ret
 
 .jungle_grass
 ; The largest plants have two rows of blocks, and always the same place compared to the areas.
@@ -1702,6 +1839,13 @@ endr
 
 .IsFernPlace:
 ; Return carry if a giant fern can be at column b, row c. Preserves bc.
+	call .GetPlaceHash
+	ret nc
+	cp 30
+	ret
+
+.GetPlaceHash:
+; Return carry if 2x2 blocks can be at column b, row c, and the hash of that place in a. Preserves bc.
 	push bc
 	res 0, b
 	res 0, c
@@ -1713,7 +1857,7 @@ endr
 	jr z, .no_fern_place
 	call .Hash
 	pop bc
-	cp 30
+	scf
 	ret
 .no_fern_place
 	pop bc
@@ -1873,7 +2017,8 @@ endr
 .JungleField:
 	db 160, JUNGLE_TALL_GRASS
 	db 175, JUNGLE_FLOWERS
-	db 190, JUNGLE_SPROUTS
+	db 183, JUNGLE_SPROUTS
+	db 190, JUNGLE_TRAP + 1
 	db 255, SKY_GROUND
 .JunglePath:
 	db 14, JUNGLE_FLOWERS
@@ -1882,9 +2027,11 @@ endr
 	db 255, SKY_GROUND
 .JungleForest:
 	db 60, JUNGLE_BIG_BUSH
-	db 100, JUNGLE_BUSHES
+	db 88, JUNGLE_BUSHES
+	db 100, JUNGLE_TRAP
 	db 135, JUNGLE_SMALL_PALM
-	db 165, JUNGLE_SPROUTS
+	db 156, JUNGLE_SPROUTS
+	db 165, JUNGLE_TRAP + 1
 	db 225, JUNGLE_TALL_GRASS
 	db 255, SKY_GROUND
 .MagnetGround:
@@ -1937,6 +2084,41 @@ endr
 	db 210, ICE_THIN
 	db 255, SKY_WATER + %1111
 
+.StormForest:
+	db 80, STORM_TREE
+	db 100, STORM_STUMP
+	db 108, STORM_SCORCHED
+	db 116, STORM_SCORCHED + 1
+	db 124, STORM_SCORCHED + 2
+	db 132, STORM_SCORCHED + 3
+	db 142, MAGNET_DRY_CRACKS
+	db 255, SKY_GROUND
+.FireRim:
+	db 30, FIRE_CRACKS
+	db 60, FIRE_CRACKS + 1
+	db 90, FIRE_CRACKS + 2
+	db 255, SKY_SAND
+.FirePlateau:
+	db 14, FIRE_FLAMES
+	db 28, FIRE_FLAMES + 1
+	db 40, MAGNET_BOULDER
+	db 48, MAGNET_PILLAR
+	db 54, MAGNET_BOULDER_AND_STUMP
+	db 62, MAGNET_FEW_CRYSTALS
+	db 68, MAGNET_CRYSTAL_FIELD
+	db 82, MAGNET_DRY_CRACKS
+	db 255, SKY_GROUND
+.StormPlateau:
+	db 12, MAGNET_BOULDER
+	db 28, MAGNET_PILLAR
+	db 36, MAGNET_BOULDER_AND_STUMP
+	db 62, STORM_TREE
+	db 76, MAGNET_FEW_CRYSTALS
+	db 92, MAGNET_CRACKS
+	db 110, MAGNET_DRY_CRACKS
+	db 122, MAGNET_CRYSTAL_FIELD
+	db 134, MAGNET_CRYSTALS
+	db 255, SKY_GROUND
 
 .ClearSky:
 ; Remove the land around the pavilion.
@@ -3125,6 +3307,12 @@ WildGetSkyMapKind::
 	ldh [rWBK], a
 	ret
 
+WildGetSkyKindOfRegion::
+; Return the SKY_KIND_* of region d, e in c.
+	call WildGetSkyRegionKind
+	ld c, a
+	ret
+
 WildGetSkyRegionKind:
 ; Return the SKY_KIND_* of region d, e in a. Preserves all other registers.
 	push hl
@@ -3169,6 +3357,12 @@ WildGetSkyRegionKind:
 	xor [hl]
 	ld l, a
 	ld a, [hl]
+; some of the regions that had jungle and magnetic islands before
+	ld b, SKY_KIND_FIRE
+	sub 76 - 13
+	cp 13 * 2
+	jr c, .got_kind
+	add 76 - 13
 	cp 76
 	ld b, SKY_KIND_JUNGLE
 	jr c, .got_kind
@@ -3177,6 +3371,9 @@ WildGetSkyRegionKind:
 	jr c, .got_kind
 	cp 76 * 2 + 52
 	ld b, SKY_KIND_ICE
+	jr c, .got_kind
+	cp 76 * 2 + 52 + 26
+	ld b, SKY_KIND_STORM
 	jr c, .got_kind
 	ld b, SKY_KIND_NORMAL
 .got_kind
@@ -3532,6 +3729,8 @@ WildSkyInput::
 	ld a, [wWildDungeonFloor]
 	and a
 	jp nz, .no
+	farcall WildCheckFlood
+	ret c
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jp nz, .not_flying
@@ -3624,6 +3823,10 @@ WildSkyInput::
 	and a
 	ret z
 	farcall WildCheckIce
+	ret c
+	farcall WildCheckStorm
+	ret c
+	farcall WildCheckTraps
 	ret c
 	ld a, [wPlayerState]
 	cp PLAYER_SURF
@@ -4171,7 +4374,7 @@ WildSkyChooseMon::
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ld hl, .GrottoMons
-	jr z, .got_mons
+	jp z, .got_mons
 	ld hl, .WaterMons
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
@@ -4193,6 +4396,15 @@ WildSkyChooseMon::
 	cp SKY_KIND_MAGNET
 	jr z, .got_mons
 	ld hl, .HighIceMons
+	cp SKY_KIND_ICE
+	jr z, .got_mons
+	ld hl, .HighStormMons
+	cp SKY_KIND_STORM
+	jr z, .got_mons
+	call .IsFlooded
+	ld hl, .LavaMons
+	jr z, .got_mons
+	ld hl, .HighFireMons
 	jr .got_mons
 .not_high
 	call WildGetSkyKind
@@ -4204,7 +4416,18 @@ WildSkyChooseMon::
 	cp SKY_KIND_MAGNET
 	jr z, .got_mons
 	ld hl, .IceMons
-	jr nc, .got_mons
+	cp SKY_KIND_ICE
+	jr z, .got_mons
+	ld hl, .StormMons
+	cp SKY_KIND_STORM
+	jr z, .got_mons
+	jr c, .normal
+	call .IsFlooded
+	ld hl, .LavaMons
+	jr z, .got_mons
+	ld hl, .FireMons
+	jr .got_mons
+.normal
 	ld hl, .NightMons
 	ld a, [wTimeOfDay]
 	cp NITE_F
@@ -4226,6 +4449,12 @@ WildSkyChooseMon::
 	ret nc
 	ld a, SKY_DRAGONITE_LEVEL
 	ld [wCurPartyLevel], a
+	ret
+
+.IsFlooded:
+; Return z if there's lava everywhere on the lowest ground.
+	ld a, [wWildFloodPhase]
+	cp WILD_FLOOD_HIGH
 	ret
 
 DEF SKY_DRAGONITE_LEVEL EQU 55 ; at least
@@ -4278,8 +4507,8 @@ ENDM
 	assert sky_mon_total == 256
 .MagnetMons:
 	DEF sky_mon_total = 0
-	sky_mon MAGNEMITE, 74
-	sky_mon MAGNETON,  24
+	sky_mon MAGNEMITE, 54
+	sky_mon MAGNETON,  44
 	sky_mon VOLTORB,   36
 	sky_mon ELECTRODE, 12
 	sky_mon GEODUDE,   30
@@ -4300,6 +4529,18 @@ ENDM
 	sky_mon PILOSWINE, 18
 	sky_mon DEWGONG,   16
 	sky_mon CLEFAIRY,  12
+	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
+.StormMons:
+	DEF sky_mon_total = 0
+	sky_mon MAREEP,    52
+	sky_mon FLAAFFY,   26
+	sky_mon ELEKID,    30
+	sky_mon ELECTABUZZ, 22
+	sky_mon VOLTORB,   16
+	sky_mon HOUNDOUR,  40
+	sky_mon GROWLITHE, 26
+	sky_mon MAGBY,     28
 	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
 ; from the second terrace up
@@ -4339,6 +4580,50 @@ ENDM
 	sky_mon CLOYSTER,  16
 	sky_mon DRATINI,   22
 	sky_mon DRAGONAIR, 12
+	assert sky_mon_total == 256
+.FireMons:
+	DEF sky_mon_total = 0
+	sky_mon SLUGMA,    50
+	sky_mon PONYTA,    42
+	sky_mon VULPIX,    34
+	sky_mon CHARMANDER, 26
+	sky_mon CYNDAQUIL, 26
+	sky_mon MAGBY,     30
+	sky_mon HOUNDOUR,  32
+	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
+.HighFireMons:
+	DEF sky_mon_total = 0
+	sky_mon RAPIDASH,  44
+	sky_mon MAGMAR,    48
+	sky_mon CHARMELEON, 34
+	sky_mon QUILAVA,   34
+	sky_mon NINETALES, 26
+	sky_mon HOUNDOOM,  30
+	sky_mon CHARIZARD, 8
+	sky_mon DRATINI,   22
+	sky_mon DRAGONAIR, 10
+	assert sky_mon_total == 256
+; while there's lava everywhere
+.LavaMons:
+	DEF sky_mon_total = 0
+	sky_mon SLUGMA,    104
+	sky_mon MAGCARGO,  60
+	sky_mon MAGMAR,    52
+	sky_mon MAGBY,     32
+	sky_mon CHARIZARD, 8
+	assert sky_mon_total == 256
+.HighStormMons:
+	DEF sky_mon_total = 0
+	sky_mon FLAAFFY,   46
+	sky_mon ELECTABUZZ, 46
+	sky_mon HOUNDOUR,  34
+	sky_mon HOUNDOOM,  26
+	sky_mon MAGMAR,    34
+	sky_mon SKARMORY,  24
+	sky_mon AMPHAROS,  14
+	sky_mon DRATINI,   22
+	sky_mon DRAGONAIR, 10
 	assert sky_mon_total == 256
 .GrottoMons:
 	DEF sky_mon_total = 0
