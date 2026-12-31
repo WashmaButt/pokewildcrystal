@@ -123,14 +123,26 @@ WildGetSunkFlags::
 	cp COLL_WATER
 	ld a, e
 	jr z, .deep
-	cp PLAYER_SURF ; those from here up have a Pokemon as the sprite
-	jr nc, .other
 	ld a, d
 	cp COLL_QUICKSAND
-	jr z, .surfing ; in front of the sand
+	jr z, .wading ; in front of the sand
 	cp COLL_SHALLOW_WATER
+	jr nz, .none
+.wading
+; During a jump, the tile is still the one that it started from.
+	ld hl, OBJECT_STEP_TYPE
+	add hl, bc
+	ld a, [hl]
+	cp STEP_TYPE_PLAYER_JUMP
+	jr z, .above
+	ld a, e
+	cp PLAYER_RIDE ; the Pokemon wades, and the player stays dry
 	jr z, .surfing
-	jr .none
+	cp PLAYER_SURF
+	jr c, .surfing
+.above
+	xor a
+	jr .got_flags
 .deep
 	cp PLAYER_SURF
 	jr z, .surfing
