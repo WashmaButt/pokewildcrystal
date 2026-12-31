@@ -34,6 +34,16 @@ It has eleven biomes and the sea, each with its own trees, Pokémon and material
 
 ![The biomes: grassland, forest, deep forest, savanna, swamp, graveyard, desert, volcano, snowfield, highlands, beach and sea](docs/readme/biomes.png)
 
+### Mountains
+
+Snowfields, highlands and volcanoes rise in terraces, one cliff above the other, while plains, forests and beaches stay flat. Ride a Pokémon to climb the cliffs, or jump down them on foot.
+
+<img src="docs/readme/mountains.gif" width="320" alt="Riding up the terraces of a snowy mountain">
+
+The higher you go, the stronger the wild Pokémon are, and some species only live high up. The highest snowy peaks have a crystal to smash, with a treasure or a guardian in it. Volcanoes have lava in their craters, and the map shades the ground by its height.
+
+### Life in the world
+
 - **Wild Pokémon are visible.** Some are calm, some run away, and some chase you. A few are friendly and join you when you talk to them.
 - **What lives where** depends on the biome, the time of day and the distance from your camp. Levels rise as you go farther.
 - **The ground matters.** Swamps are flooded with shallow water, quicksand slows you down until only your head sticks out, and cliffs hide the entrances of caves. Shallow water can be crossed on foot.
@@ -50,7 +60,7 @@ It has eleven biomes and the sea, each with its own trees, Pokémon and material
 
 ### Above the clouds
 
-Fly over the shadow of a cloud and press A to go up. The sky has floating islands with palm trees, lagoons, grottoes and waterfalls. Some are rainforests, where a giant flower turns out to be a Vileplume once a week, others are dark magnetic rock with crystals. On the ice islands, cracked ice breaks if you stop on it or come back over it, and you fall to the ground below. Somewhere among them is a pavilion hidden in thick clouds where Mew lives.
+Fly over the shadow of a cloud and press A to go up. The sky has floating islands with palm trees, lagoons, grottoes and waterfalls. Some are rainforests, where a giant flower turns out to be a Vileplume once a week, others are dark magnetic rock with crystals. On the ice islands, cracked ice breaks if you stop on it or come back over it, and you fall to the ground below. The jungle, magnetic and ice islands have terraces of their own. Somewhere among them is a pavilion hidden in thick clouds where Mew lives.
 
 <table>
 <tr>
@@ -63,10 +73,14 @@ Fly over the shadow of a cloud and press A to go up. The sky has floating island
 
 All caves lead to one giant underground of rooms and tunnels. It has ten biomes of its own, each with its water, trees and plants, including a primeval cave where fossil Pokémon survived.
 
+![The ten biomes of the underground: acid, jungle, crystal, lava, spring, desert, ice, swamp, rock and the primeval cave](docs/readme/underground.png)
+
+Most kinds of rooms also come as giant caverns, with stronger Pokémon and pits. Jump down the ledge of a pit, smash the boulders at the bottom for rare items or a fight, and leave by the stairs. The acid caverns bubble and have geysers.
+
 <table>
 <tr>
-<td align="center"><img src="docs/readme/underground.gif" width="320" alt="Walking through several biomes of the underground"></td>
-<td align="center"><img src="docs/readme/underground.png" width="440" alt="The nine biomes of the underground"></td>
+<td align="center"><img src="docs/readme/acid.gif" width="320" alt="Walking past geysers and a pit in an acid cavern"><br>An acid cavern</td>
+<td align="center"><img src="docs/readme/pit.gif" width="320" alt="Jumping into a pit in a jungle cavern, smashing a boulder and leaving by the stairs"><br>A pit in a jungle cavern</td>
 </tr>
 </table>
 
@@ -179,7 +193,7 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 
 - **Save files:** they have 128 KB, four times as much as in the original game, so the emulator or cartridge has to support MBC5 with 128 KB of RAM. Saving and loading was tested with Gambatte, mGBA and SameBoy. The game says so and stops if there's less room. Save files of older versions still work, but those from before the world was made larger get a new one: what was built is paid back, and the Pokémon that lived outside wait at the camp.
 - **Time:** the game has its own clock, which doesn't depend on the cartridge or the emulator. A day takes 24 minutes, and the time only goes on while you're playing.
-- **Compatibility:** the data of Pokémon is stored as in the original game. An early version traded with an unmodified Crystal in an emulator; this hasn't been tested again with the current one.
+- **Compatibility:** the data of Pokémon is stored as in the original game. Trades and link battles between two copies of this game were tested in an emulator. An early version also traded with an unmodified Crystal; this hasn't been tested again.
 - **Not tested:** real hardware, and the Time Capsule with the first generation.
 - **Removed:** the maps, story and trainers of Johto and Kanto can't be played anymore.
 
@@ -195,7 +209,7 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 | [`engine/pokedex/notebook.asm`](engine/pokedex/notebook.asm) | The notebook style of the Pokédex |
 | [`engine/battle/battle_ui.asm`](engine/battle/battle_ui.asm) | The battle interface |
 
-For the parts that come from the original game, see pret's [documentation](https://pret.github.io/pokecrystal/), [wiki](https://github.com/pret/pokecrystal/wiki) and [FAQ](FAQ.md).
+[`docs/free_ram.md`](docs/free_ram.md) lists the memory that is still free. For the parts that come from the original game, see pret's [documentation](https://pret.github.io/pokecrystal/), [wiki](https://github.com/pret/pokecrystal/wiki) and [FAQ](FAQ.md).
 
 ## Credits
 
