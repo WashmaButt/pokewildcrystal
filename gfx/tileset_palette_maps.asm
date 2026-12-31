@@ -52,6 +52,11 @@ INCLUDE "gfx/tilesets/wilds_sky_magnet_palette_map.asm"
 	assert @ - TilesetWildsSkyMagnetPalMap == $100
 INCLUDE "gfx/tilesets/wilds_sky_magnet_aliases.asm"
 
+TilesetWildsSkyIcePalMap:
+INCLUDE "gfx/tilesets/wilds_sky_ice_palette_map.asm"
+	assert @ - TilesetWildsSkyIcePalMap == $100
+INCLUDE "gfx/tilesets/wilds_sky_ice_aliases.asm"
+
 TilesetWildsSkyFogPalMap:
 INCLUDE "gfx/tilesets/wilds_sky_fog_palette_map.asm"
 	assert @ - TilesetWildsSkyFogPalMap == $100

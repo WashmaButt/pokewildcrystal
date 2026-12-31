@@ -84,7 +84,7 @@ WildUpdateWeather::
 ; There's no bad weather above the clouds.
 	ld a, [wWildSky]
 	and a
-	jr nz, .clear
+	jr nz, .sky
 	ld a, [wWildWetWeather]
 	and a ; WILD_FRONT_NONE
 	jr z, .got_weather
@@ -100,6 +100,18 @@ WildUpdateWeather::
 	ld a, WILD_WEATHER_SUN
 	jr z, .got_weather
 	xor a ; WILD_WEATHER_CLEAR
+	jr .got_weather
+
+.sky
+; But for some snow on the ice islands.
+	farcall WildGetSkyKind
+	ld a, c
+	cp SKY_KIND_ICE
+	jr nz, .clear
+	ld a, [wWildWetWeather]
+	and a
+	jr z, .got_weather
+	ld a, WILD_WEATHER_SNOW
 	jr .got_weather
 
 .not_heat

@@ -3606,7 +3606,11 @@ wWildMonsCut:: db ; bit set if slot's sprite has lost what is under water; upper
 ; older versions had flags for the explored areas from here on, which are now in sWildExplored
 wWildMusicBiome:: db ; BIOME_* whose music plays (see engine/overworld/wildmusic.asm)
 wWildMusicDelay:: db
-	ds 28
+; the ice that cracked last under the player (see engine/overworld/wildice.asm)
+wWildIceX:: db ; block of the area, or -1
+wWildIceY:: db
+wWildIceTimer:: db ; overworld updates until it breaks
+	ds 25
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none

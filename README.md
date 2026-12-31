@@ -50,7 +50,7 @@ It has eleven biomes and the sea, each with its own trees, Pokémon and material
 
 ### Above the clouds
 
-Fly over the shadow of a cloud and press A to go up. The sky has floating islands with palm trees, lagoons, grottoes and waterfalls. Some are rainforests, where a giant flower turns out to be a Vileplume once a week, others are dark magnetic rock with crystals. Somewhere among them is a pavilion hidden in thick clouds where Mew lives.
+Fly over the shadow of a cloud and press A to go up. The sky has floating islands with palm trees, lagoons, grottoes and waterfalls. Some are rainforests, where a giant flower turns out to be a Vileplume once a week, others are dark magnetic rock with crystals. On the ice islands, cracked ice breaks if you stop on it or come back over it, and you fall to the ground below. Somewhere among them is a pavilion hidden in thick clouds where Mew lives.
 
 <table>
 <tr>

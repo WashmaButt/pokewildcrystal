@@ -9,6 +9,7 @@ DEF SKY_ISLET_LEVEL EQU 90  ; from here up there can be islets
 DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
 DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
 DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
+DEF SKY_ICE_LAKE_LEVEL EQU 120 ; likewise for the ice islands
 
 ; blocks of an area that can have a giant flower
 DEF SKY_FLOWER_START EQU 2 * MAP_CONNECTION_PADDING_WIDTH
@@ -67,6 +68,7 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const SKY_KIND_NORMAL
 	const SKY_KIND_JUNGLE
 	const SKY_KIND_MAGNET
+	const SKY_KIND_ICE
 
 	const_def $80
 	const JUNGLE_TREE        ; 80 two blocks: top, bottom
@@ -106,6 +108,23 @@ DEF SKY_SPIKES EQU $aa
 ; the coasts with masks 4, 8 and 12, below ones with masks 1 to 3
 DEF SKY_COAST_BELOW_COAST EQU $ae
 DEF SKY_SIDE_BELOW_COAST EQU $b7 ; masks 5 and 10
+
+; The lakes of the ice islands are frozen, so their blocks have ice instead of water. The player slides on
+; it, and can fall through where it's thin (see engine/overworld/wildice.asm).
+	const_def $b9
+	const ICE_CRYSTALS       ; b9
+	const ICE_PILLAR         ; ba
+	const ICE_SPECKS         ; bb
+	const ICE_FROST          ; bc
+	const ICE_RIM_SPECKS     ; bd on the edge
+	const ICE_LAKE_CRYSTAL   ; be two kinds
+	const_skip
+	const ICE_LAKE_PILLAR    ; c0
+	const ICE_THIN           ; c1
+	const ICE_CRACKED        ; c2
+	const ICE_HOLE           ; c3 in each of the four cells
+	const_skip 3
+	const ICE_FLOATING       ; c7
 
 ; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
 ; noise for the lakes is at least this.
@@ -223,7 +242,9 @@ WildMakeSky::
 	and a
 	call nz, .FindGrotto
 	call .FindLakeCorners
-	call .PlaceFalls
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_ICE
+	call nz, .PlaceFalls ; they're frozen
 	call .RoundLakes
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld de, wWildNextBlocks
@@ -515,6 +536,11 @@ WildMakeSky::
 	call .Compare
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAKE
 	ld b, SKY_LAKE_LEVEL
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_ICE
+	jr nz, .got_lake_level
+	ld b, SKY_ICE_LAKE_LEVEL
+.got_lake_level
 	call .Compare
 	lb de, LOW(wWildGenRows) + SKY_CORNERS - SKY_MARGIN, LOW(wWildGenRows) + SKY_ERODED
 	ld b, SKY_SHORE_LEVEL
@@ -952,6 +978,9 @@ endr
 	ret
 .deep
 	call .GetPlace
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_ICE
+	jr z, .ice_lake
 	call .Hash
 	cp SKY_LAGOON_BIG_ROCK_HASH
 	ld b, a
@@ -963,6 +992,13 @@ endr
 	ret c
 	ld a, SKY_WATER + %1111
 	ret
+.ice_lake
+	call .Hash2x2
+	cp 64
+	ld de, .ThinIce
+	jp c, .Find
+	ld de, .IceLake
+	jp .Find
 .dry
 	call .NextMask
 	and a
@@ -1296,10 +1332,10 @@ endr
 	bit SKY_LAND_F, h
 	ld a, SKY_SPIKES + 3
 	ret nz
-; Next to a coast of the magnetic islands, some small rocks float.
+; Next to a coast of the magnetic islands, some small rocks float. There are pieces of ice as well.
 	ld a, [wWildGenRows + SKY_KIND]
 	cp SKY_KIND_MAGNET
-	jr nz, .plain_air_kind
+	jr c, .plain_air_kind
 	dec b
 	ld a, c
 	call .GetCorner
@@ -1312,8 +1348,13 @@ endr
 	jr z, .plain_air_kind
 	call .Hash
 	cp 60
+	jr nc, .plain_air_kind
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_MAGNET
 	ld a, MAGNET_FLOATING_ROCK
-	ret c
+	ret z
+	ld a, ICE_FLOATING
+	ret
 .plain_air_kind
 	jp .plain_air
 
@@ -1332,16 +1373,29 @@ endr
 	ld de, .JungleMud
 	jp z, .Find
 	ld de, .MagnetGround
+	cp SKY_KIND_MAGNET
+	jp z, .Find
+	ld de, .IceRim
 	jp .Find
 
 .other_grass
 	cp SKY_KIND_JUNGLE
 	jp z, .jungle_grass
+	cp SKY_KIND_ICE
+	jr z, .ice_snow
 	ld de, .MagnetCrystals
 	call .Hash2x2
 	cp 50
 	jp c, .Find
 	ld de, .MagnetPlateau
+	jp .Find
+
+.ice_snow
+	call .Hash2x2
+	cp 90
+	ld de, .IceFrost
+	jp c, .Find
+	ld de, .IceSnow
 	jp .Find
 
 .jungle_grass
@@ -1613,6 +1667,34 @@ endr
 	db 180, MAGNET_CRYSTAL_FIELD
 	db 215, MAGNET_FEW_CRYSTALS
 	db 255, SKY_GROUND
+.IceRim:
+	db 60, ICE_RIM_SPECKS
+	db 255, SKY_SAND
+.IceSnow:
+	db 14, ICE_CRYSTALS
+	db 26, ICE_PILLAR
+	db 60, ICE_SPECKS
+	db 255, SKY_GROUND
+.IceFrost:
+	db 20, ICE_CRYSTALS
+	db 36, ICE_PILLAR
+	db 110, ICE_SPECKS
+	db 190, ICE_FROST
+	db 255, SKY_GROUND
+.IceLake:
+	db 13, ICE_LAKE_CRYSTAL
+	db 26, ICE_LAKE_CRYSTAL + 1
+	db 38, ICE_LAKE_PILLAR
+	db 50, ICE_THIN
+	db 255, SKY_WATER + %1111
+.ThinIce:
+	db 14, ICE_LAKE_CRYSTAL
+	db 24, ICE_HOLE
+	db 34, ICE_HOLE + 1
+	db 44, ICE_HOLE + 2
+	db 54, ICE_HOLE + 3
+	db 210, ICE_THIN
+	db 255, SKY_WATER + %1111
 
 
 .ClearSky:
@@ -2645,6 +2727,9 @@ WildGetSkyRegionKind:
 	cp 76 * 2
 	ld b, SKY_KIND_MAGNET
 	jr c, .got_kind
+	cp 76 * 2 + 52
+	ld b, SKY_KIND_ICE
+	jr c, .got_kind
 	ld b, SKY_KIND_NORMAL
 .got_kind
 	ld a, b
@@ -3087,11 +3172,12 @@ WildSkyInput::
 	ret
 
 .not_flying
-	ld b, a
 	ld a, [wWildSky]
 	and a
 	ret z
-	ld a, b
+	farcall WildCheckIce
+	ret c
+	ld a, [wPlayerState]
 	cp PLAYER_SURF
 	jr z, .surfing
 	farcall WildTryFeather
@@ -3500,6 +3586,79 @@ WildSkyFallScript:
 	inc a
 	ret
 
+WildIceBreakScript::
+; The ice breaks under the player.
+	playsound SFX_GLASS_TING_2
+	callasm .Redraw
+	showemote EMOTE_SHOCK, PLAYER, 15
+	sjump WildIceFallScript
+.Redraw:
+	farcall WildRedrawMap
+	ret
+
+WildIceFallScript::
+; The player falls through a hole, down to the surface.
+	playsound SFX_KINESIS
+	applymovement PLAYER, .HoleMovement
+	callasm .Fall
+	newloadmap MAPSETUP_LINKRETURN
+	playsound SFX_KINESIS
+	applymovement PLAYER, .LandMovement
+	callasm .IsInWater
+	iftrue .Water
+	playsound SFX_STRENGTH
+	earthquake 16
+	end
+.Water:
+	playsound SFX_WATER_GUN
+	callasm WildSkySplash
+	end
+
+.HoleMovement:
+	step_dig 16
+	hide_object
+	step_end
+.LandMovement:
+	show_object
+	skyfall
+	step_end
+
+.IsInWater:
+	ld a, [wPlayerState]
+	cp PLAYER_SURF
+	ld a, TRUE
+	jr z, .got_water
+	xor a
+.got_water
+	ld [wScriptVar], a
+	ret
+
+.Fall:
+	farcall WildFadeOut
+	xor a
+	ld [wWildSky], a
+	assert PLAYER_NORMAL == 0
+	ld [wPlayerState], a
+	ld [wWildHarvestItem], a
+	ld [wWildHarvestOtherItem], a
+	farcall WildGenerateMap
+	ld a, COLL_FLOOR
+	call WildSkyFallScript.FindNearest
+	ld a, COLL_FLOOR
+	jr c, .got_place
+; There's only the sea.
+	ld a, COLL_WATER
+	call WildSkyFallScript.FindNearest
+	ld a, PLAYER_SURF
+	ld [wPlayerState], a
+	ld a, COLL_WATER
+.got_place
+	push af
+	farcall WildMovePlayerToBlock
+	pop af
+	ld [wPlayerTileCollision], a
+	ret
+
 WildSkyUpScript:
 	callasm WildCheckFastMoves
 	iftrue .Go
@@ -3575,6 +3734,9 @@ WildSkyChooseMon::
 	cp SKY_KIND_JUNGLE
 	jr z, .got_mons
 	ld hl, .MagnetMons
+	cp SKY_KIND_MAGNET
+	jr z, .got_mons
+	ld hl, .IceMons
 	jr nc, .got_mons
 	ld hl, .NightMons
 	ld a, [wTimeOfDay]
@@ -3658,6 +3820,19 @@ ENDM
 	sky_mon CLEFAIRY,  30
 	sky_mon PORYGON,   6
 	sky_mon SKARMORY,  14
+	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
+.IceMons:
+	DEF sky_mon_total = 0
+	sky_mon SWINUB,    50
+	sky_mon SNEASEL,   40
+	sky_mon SEEL,      34
+	sky_mon SMOOCHUM,  28
+	sky_mon JYNX,      18
+	sky_mon DELIBIRD,  24
+	sky_mon PILOSWINE, 18
+	sky_mon DEWGONG,   16
+	sky_mon CLEFAIRY,  12
 	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
 .GrottoMons:

@@ -964,7 +964,7 @@ WildGetBareGround:
 	dec a
 	jp z, .sea
 	cp TILESET_WILDS_SKY - TILESET_WILDS_SEA
-	jr z, .sky
+	jp z, .sky
 	jr nc, .grotto
 	ld a, b
 	cp DUNGEON_BOULDER
@@ -1022,6 +1022,13 @@ WildGetBareGround:
 	ld a, b
 	ld b, SKY_SAND
 	cp SKY_FEATHER
+	jr z, .got_sky_ground
+	ld b, SKY_WATER + %1111 ; ice
+	cp ICE_LAKE_CRYSTAL
+	jr z, .got_sky_ground
+	cp ICE_LAKE_CRYSTAL + 1
+	jr z, .got_sky_ground
+	cp ICE_LAKE_PILLAR
 	jr z, .got_sky_ground
 	push hl
 	call WildGetHarvestID
@@ -1136,7 +1143,7 @@ WildTryFeather::
 	jr z, .in_sky
 	cp TILESET_WILDS_SKY_JUNGLE
 	jr c, .no
-	cp TILESET_WILDS_SKY_MAGNET + 1
+	cp TILESET_WILDS_SKY_ICE + 1
 	jr nc, .no
 .in_sky
 ; It's in the upper left cell of the block.

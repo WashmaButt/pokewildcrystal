@@ -17,6 +17,7 @@ DEF SKY_MAP_JUNGLE  EQU 1
 DEF SKY_MAP_MEADOW  EQU 3
 DEF SKY_MAP_ONLY_AIR EQU 5 ; the color of lakes is white
 DEF SKY_MAP_MAGNET  EQU 6
+DEF SKY_MAP_ICE     EQU SKY_MAP_ONLY_AIR ; with other colors
 
 ; There's only air this close to where different kinds of islands meet (see .SeparateKinds).
 DEF SKY_MAP_GAP EQU 8
@@ -295,6 +296,8 @@ WildDrawSkyMapTile::
 	ld c, SKY_MAP_MAGNET
 	cp SKY_KIND_MAGNET
 	ret z
+	cp SKY_KIND_ICE
+	jr z, .ice
 	ld a, b
 	ld c, SKY_MAP_PLAIN
 	cp SKY_MEADOW
@@ -302,6 +305,27 @@ WildDrawSkyMapTile::
 	cp SKY_FIELD
 	ret c
 	ld c, SKY_MAP_MEADOW
+	ret
+
+.ice
+; There's no other palette left: use white for the snow, gray for the edges, and the color of the sky for
+; the ice. That's grass to 2, sand to 1 and lakes to 3.
+	ld hl, wWildMapTile
+	ld b, TILE_SIZE / 2
+.ice_row
+	ld a, [hli]
+	ld c, a
+	ld d, [hl]
+	cpl
+	or d
+	ld [hld], a
+	ld a, c
+	or d
+	ld [hli], a
+	inc hl
+	dec b
+	jr nz, .ice_row
+	ld c, SKY_MAP_ICE
 	ret
 
 .only_air
@@ -610,8 +634,14 @@ WildDrawSkyMapTile::
 	ld a, c
 	add wWildSkyMapLakes - wWildSkyMapElevation
 	ld c, a
+	ld h, SKY_LAKE_LEVEL
+	ld a, [wWildSkyMapKind]
+	cp SKY_KIND_ICE
+	jr nz, .got_lake_level
+	ld h, SKY_ICE_LAKE_LEVEL
+.got_lake_level
 	ld a, [bc]
-	cp SKY_LAKE_LEVEL
+	cp h
 	ld a, SKY_MAP_GRASS
 	ret c
 	ld a, d

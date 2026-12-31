@@ -202,6 +202,7 @@ TilesetWildsCaveAnim:
 TilesetWildsIceCaveAnim:
 TilesetWildsLavaCaveAnim:
 TilesetWildsUgIceAnim:
+TilesetWildsSkyIceAnim:
 	tileframe WaitTileAnimation
 	tileframe DoneTileAnimation
 
