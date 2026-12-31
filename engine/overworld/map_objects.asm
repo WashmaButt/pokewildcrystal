@@ -3063,8 +3063,17 @@ InitSprites:
 	add hl, bc
 	ld a, [hl]
 	cp COLL_SHALLOW_WATER
+	jr nz, .deep
+; Only the Pokemon that the player rides goes down in it, to be half in the water.
+	ld a, c
+	cp LOW(wPlayerStruct)
 	ld a, 0
-	jr z, .not_sunk
+	jr nz, .not_sunk
+	ld a, [wPlayerState]
+	sub PLAYER_RIDE
+	ld a, 0
+	jr nz, .not_sunk
+.deep
 	ldh a, [hCurSpriteOAMFlags]
 	and 1 << SUNK_F | 1 << SUNK_SWIM_F | 1 << SUNK_PLAYER_F
 	jr z, .not_sunk

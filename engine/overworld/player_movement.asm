@@ -311,9 +311,8 @@ DoPlayerMovement::
 	jr z, .quicksand
 	cp COLL_SHALLOW_WATER
 	jr nz, .bike_or_walk
-; Bring the legs back before leaving the water (see .HideBody in engine/overworld/map_objects.asm).
-	call .BikeCheck
-	jr z, .bike_or_walk
+; Bring the legs back before leaving the water (see .HideBody in engine/overworld/map_objects.asm). The Pokemon
+; that the player rides has lost its legs too.
 	ld a, [wWalkingTileCollision]
 	cp COLL_SHALLOW_WATER
 	call nz, UpdatePlayerSprite
@@ -365,12 +364,13 @@ DoPlayerMovement::
 .quicksand
 ; Nobody can run in it, and Pokemon are as fast there as someone who walks.
 	call .BikeCheck
-	jr z, .walk
-	call .StopRunning
+	call nz, .StopRunning
 ; The body is hidden in the tiles of the sprite. Bring it back before leaving.
 	ld a, [wWalkingTileCollision]
 	cp COLL_QUICKSAND
 	call nz, UpdatePlayerSprite
+	call .BikeCheck
+	jr z, .walk
 	ld a, STEP_SLOW
 	call .DoStep
 	scf
@@ -509,6 +509,13 @@ DoPlayerMovement::
 	call .CheckNPC
 	dec a
 	jr nz, .no_cliff
+; The Pokemon may stand in water or quicksand, and comes out of it as a whole.
+	ld a, [wPlayerTileCollision]
+	cp COLL_SHALLOW_WATER
+	jr z, .leave_water
+	cp COLL_QUICKSAND
+.leave_water
+	call z, UpdatePlayerSprite
 	call .CanLand
 	jp nc, .bike_or_walk ; there's only room to climb
 	ld de, SFX_JUMP_OVER_LEDGE
