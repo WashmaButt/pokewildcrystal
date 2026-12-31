@@ -244,33 +244,6 @@ WaitSFX::
 	pop hl
 	ret
 
-IsSFXPlaying::
-; Return carry if no sound effect is playing.
-; The inverse of CheckSFX.
-	push hl
-
-	ld hl, wChannel5Flags1
-	bit SOUND_CHANNEL_ON, [hl]
-	jr nz, .playing
-	ld hl, wChannel6Flags1
-	bit SOUND_CHANNEL_ON, [hl]
-	jr nz, .playing
-	ld hl, wChannel7Flags1
-	bit SOUND_CHANNEL_ON, [hl]
-	jr nz, .playing
-	ld hl, wChannel8Flags1
-	bit SOUND_CHANNEL_ON, [hl]
-	jr nz, .playing
-
-	pop hl
-	scf
-	ret
-
-.playing
-	pop hl
-	and a
-	ret
-
 MaxVolume::
 	ld a, MAX_VOLUME
 	ld [wVolume], a
@@ -284,11 +257,6 @@ LowVolume::
 MinVolume::
 	xor a
 	ld [wVolume], a
-	ret
-
-FadeOutToMusic:: ; unreferenced
-	ld a, 4
-	ld [wMusicFade], a
 	ret
 
 FadeInToMusic::
@@ -469,40 +437,6 @@ GetMapMusic_MaybeSpecial::
 	call SpecialMapMusic
 	ret c
 	call GetMapMusic
-	ret
-
-PlaceBCDNumberSprite:: ; unreferenced
-; Places a BCD number at the upper center of the screen.
-	ld a, 4 * TILE_WIDTH
-	ld [wShadowOAMSprite38YCoord], a
-	ld [wShadowOAMSprite39YCoord], a
-	ld a, 10 * TILE_WIDTH
-	ld [wShadowOAMSprite38XCoord], a
-	ld a, 11 * TILE_WIDTH
-	ld [wShadowOAMSprite39XCoord], a
-	xor a
-	ld [wShadowOAMSprite38Attributes], a
-	ld [wShadowOAMSprite39Attributes], a
-	ld a, [wUnusedBCDNumber]
-	cp 100
-	jr nc, .max
-	add 1
-	daa
-	ld b, a
-	swap a
-	and $f
-	add '0'
-	ld [wShadowOAMSprite38TileID], a
-	ld a, b
-	and $f
-	add '0'
-	ld [wShadowOAMSprite39TileID], a
-	ret
-
-.max
-	ld a, '9'
-	ld [wShadowOAMSprite38TileID], a
-	ld [wShadowOAMSprite39TileID], a
 	ret
 
 CheckSFX::

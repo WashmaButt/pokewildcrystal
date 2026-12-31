@@ -497,11 +497,19 @@ WildHarvestScript:
 	readmem wWildHarvestOtherItem
 	iffalse .Nothing
 	ifequal HARVEST_FOSSIL, .Fossil
+	ifequal HARVEST_SUMMIT, .Summit
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	readmem wWildHarvestLoot
+	ifequal LOOT_SUMMIT, .Treasure
 	writetext WildDugUpText
+.FoundItem:
 	playsound SFX_ITEM
 	waitsfx
 	sjump .Materials
+
+.Treasure:
+	writetext WildTreasureText
+	sjump .FoundItem
 
 .Nothing:
 	writetext WildDugUpNothingText
@@ -512,6 +520,13 @@ WildHarvestScript:
 	waitbutton
 	closetext
 	callasm WildReviveFossil
+	farsjump WildFossilScript
+
+.Summit:
+	writetext WildSummitGuardText
+	waitbutton
+	closetext
+	callasm WildCallSummitGuard
 	farsjump WildFossilScript
 
 .PackIsFull:
@@ -528,6 +543,7 @@ WildHarvestScript:
 	callasm WildHarvestEffect
 	readmem wWildHarvestOtherItem
 	ifequal HARVEST_FOSSIL, .FastFossil
+	ifequal HARVEST_SUMMIT, .FastSummit
 	callasm WildPopUpLoot
 	callasm WildHarvestMaterials
 	callasm WildPopUpMaterials
@@ -540,6 +556,10 @@ WildHarvestScript:
 .FastFossil:
 	opentext
 	sjump .Fossil
+
+.FastSummit:
+	opentext
+	sjump .Summit
 
 WildHarvestMaterials:
 	farcall WildGiveMaterials
@@ -610,6 +630,8 @@ WildTakeLoot:
 	jr z, .done
 	cp HARVEST_FOSSIL
 	jr z, .done
+	cp HARVEST_SUMMIT
+	jr z, .done
 	call .ReceiveOne
 	jr nc, .full
 .done
@@ -650,13 +672,31 @@ WildGetHarvestQuantity:
 	ld [hl], '@'
 	ret
 
+WildCallSummitGuard:
+	ld hl, WildPitMons
+	ld a, [wWildDungeonFloor]
+	and a
+	jr nz, WildWakeUpMon
+	ld hl, WildSummitMons
+	ld a, [wWildSky]
+	and a
+	jr z, WildWakeUpMon
+	ld hl, WildSkySummitMons
+	jr WildWakeUpMon
+
 WildReviveFossil:
+	ld hl, WildFossilMons
+	; fallthrough
+
+WildWakeUpMon:
+; Choose one of the four Pokemon at hl.
+	push hl
 	farcall ChooseWildsEncounter ; for the level
 	call Random
 	and %11
 	ld c, a
 	ld b, 0
-	ld hl, WildFossilMons
+	pop hl
 	add hl, bc
 	ld a, [hl]
 	ld [wTempWildMonSpecies], a
@@ -910,6 +950,42 @@ WildClearBlock:
 	ret
 	assert LOW(wOverworldMapBlocks) == 0
 
+WildClearCliff::
+; Block d, e of the world has a piece in cell b (see WILD_BUILD_KIND). Nothing can be built on a cliff, but there may
+; be one now where an older version had flat ground. If so, replace it with bare ground.
+	push bc
+	call WildGetHarvestBlock
+	pop bc
+	ret nc
+	ld a, [hl]
+	sub WILDS_CLIFF_BLOCKS
+	ld e, WILDS_BIOME_BLOCKS + BIOME_HIGHLANDS * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+	cp NUM_WILDS_CLIFF_BLOCKS
+	jr c, .got_ground
+	sub NUM_WILDS_CLIFF_BLOCKS
+	ld e, WILDS_BIOME_BLOCKS + BIOME_SNOWFIELD * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+	cp NUM_WILDS_CLIFF_BLOCKS
+	jr c, .got_ground
+	sub NUM_WILDS_CLIFF_BLOCKS
+	ld e, WILDS_BIOME_BLOCKS + BIOME_VOLCANO * NUM_WILDS_BIOME_BLOCKS + WILDS_GROUND
+	cp NUM_WILDS_CLIFF_BLOCKS
+	ret nc
+.got_ground
+	cp WILDS_CLIFF_ENTRANCE
+	ret z ; caves have to keep their entrance
+	inc a ; the mask of the cells with a cliff
+	ld d, a
+	ld a, b
+	and %11
+	inc a
+.cell_loop
+	srl d
+	dec a
+	jr nz, .cell_loop
+	ret nc
+	ld [hl], e
+	ret
+
 WildClearSwampPlants::
 ; Block d, e of the world has a piece. If it's the water of a swamp, clear what floats there.
 	call WildGetHarvestBlock
@@ -1082,6 +1158,8 @@ WildGetBareGround:
 .surface
 	ld a, b
 	cp WILDS_BLOCK_SNOWY_TREE
+	jr z, .snow
+	cp WILDS_BLOCK_SUMMIT
 	jr z, .snow
 	cp WILDS_BLOCK_BEACH
 	jr c, .no
@@ -1415,6 +1493,20 @@ WildDugUpText:
 WildDugUpNothingText:
 	text "There's nothing"
 	line "here…"
+	done
+
+WildTreasureText:
+	text "Inside it was a"
+	line "@"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildSummitGuardText:
+	text "Something was"
+	line "resting there…"
+
+	para "It's angry!"
 	done
 
 WildDugUpFossilText:

@@ -13,7 +13,7 @@
 	tilecoll WALL, FLOOR, FLOOR, FLOOR ; 0c
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 0d (see WildGetLavaCollision)
 	tilecoll WALL, WALL, WALL, WALL ; 0e
-	tilecoll CAVE_74, WALL, FLOOR, FLOOR ; 0f
+	tilecoll WALL, WALL, WALL, WALL ; 0f
 	tilecoll SHALLOW_WATER, FLOOR, FLOOR, FLOOR ; 10
 	tilecoll FLOOR, SHALLOW_WATER, FLOOR, FLOOR ; 11
 	tilecoll SHALLOW_WATER, SHALLOW_WATER, FLOOR, FLOOR ; 12

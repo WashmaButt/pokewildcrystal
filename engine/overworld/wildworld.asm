@@ -12,6 +12,8 @@ WildInitWorld::
 ; little to make balls from.
 	ld a, WILDS_VERSION
 	ld [wWildVersion], a
+	ld a, TRUE
+	ld [wWildHasHeights], a
 	ld a, GROUP_WILDS_CAMP
 	ld [wMapGroup], a
 	ld a, MAP_WILDS_CAMP
@@ -346,14 +348,19 @@ WildLoadWorld::
 	ld a, [wWildVersion]
 	cp WILDS_VERSION
 	call nz, WildForgetOldPlaces
+	ld hl, wWildHasHeights
+	ld a, [hl]
+	and a
+	ld [hl], TRUE
+	call z, WildForgetLairs
 	call WildGetWorldCheck
 	call WildOpenWorld
 	ld a, [sSavedWildWorldCheck]
 	cp c
-	jr nz, WildReturnOldWorld
+	jp nz, WildReturnOldWorld
 	ld a, [sSavedWildWorldCheck + 1]
 	cp b
-	jr nz, WildReturnOldWorld
+	jp nz, WildReturnOldWorld
 	ld hl, sSavedWildBuildPages
 	ld de, sWildBuildPages
 	ld bc, sWildExploredEnd - sWildBuildPages
@@ -383,19 +390,8 @@ WildForgetOldPlaces:
 	ld hl, wWildPage
 	ld bc, wWildBerryPickPages + NUM_WILD_BERRY_PICKS - wWildPage
 	call ByteFill
-	ld hl, wWildLairPages
-	ld bc, wWildShrineLastPage + 1 - wWildLairPages
-	call ByteFill
-	ld hl, wWildLairs
-	ld bc, NUM_WILD_LAIRS * 2
-	call ByteFill
-	ld hl, wWildLairTries
-	ld bc, NUM_DUNGEON_TYPES + 2 ; and wWildLastTry
-	assert wWildLastTry == wWildLairTries + NUM_DUNGEON_TYPES
-	call ByteFill
-	ld hl, wWildNavelRock
-	ld [hli], a
-	ld [hl], a
+	ld [wWildShrineLastPage], a
+	call WildForgetLairs
 	ld hl, wWildBerryPicks
 	ld bc, NUM_WILD_BERRY_PICKS * 2
 	call ByteFill
@@ -407,6 +403,25 @@ WildForgetOldPlaces:
 	ld [wWildShrineTries], a
 	ld [wWildShrineLastArea], a
 	ld [wWildCampfireFlags], a
+	ret
+
+WildForgetLairs:
+; Terraces have moved the entrances of caves, so the ones that lead to legendary Pokemon may be gone. Let the
+; game choose others. Which ones were caught stays the same. Return 0 in a.
+	xor a
+	ld hl, wWildLairPages
+	ld bc, wWildShrineLastPage - wWildLairPages
+	call ByteFill
+	ld hl, wWildLairs
+	ld bc, NUM_WILD_LAIRS * 2
+	call ByteFill
+	ld hl, wWildLairTries
+	ld bc, NUM_DUNGEON_TYPES + 2 ; and wWildLastTry
+	assert wWildLastTry == wWildLairTries + NUM_DUNGEON_TYPES
+	call ByteFill
+	ld hl, wWildNavelRock
+	ld [hli], a
+	ld [hl], a
 	ret
 
 WildReturnOldWorld:

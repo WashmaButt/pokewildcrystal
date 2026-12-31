@@ -198,3 +198,18 @@
 	tilecoll ICE, ICE, PIT, ICE ; c5
 	tilecoll ICE, ICE, ICE, PIT ; c6
 	tilecoll WALL, WALL, WALL, WALL ; c7
+	tilecoll CLIFF, FLOOR, FLOOR, FLOOR ; c8
+	tilecoll FLOOR, CLIFF, FLOOR, FLOOR ; c9
+	tilecoll CLIFF, CLIFF, FLOOR, FLOOR ; ca
+	tilecoll FLOOR, FLOOR, CLIFF, FLOOR ; cb
+	tilecoll CLIFF, FLOOR, CLIFF, FLOOR ; cc
+	tilecoll FLOOR, CLIFF, CLIFF, FLOOR ; cd
+	tilecoll CLIFF, CLIFF, CLIFF, FLOOR ; ce
+	tilecoll FLOOR, FLOOR, FLOOR, CLIFF ; cf
+	tilecoll CLIFF, FLOOR, FLOOR, CLIFF ; d0
+	tilecoll FLOOR, CLIFF, FLOOR, CLIFF ; d1
+	tilecoll CLIFF, CLIFF, FLOOR, CLIFF ; d2
+	tilecoll FLOOR, FLOOR, CLIFF, CLIFF ; d3
+	tilecoll CLIFF, FLOOR, CLIFF, CLIFF ; d4
+	tilecoll FLOOR, CLIFF, CLIFF, CLIFF ; d5
+	tilecoll WALL, WALL, WALL, WALL ; d6

@@ -15,8 +15,6 @@ DEF WILDS_MAP_COLUMN EQU 2
 DEF WILDS_MAP_ROW    EQU 1
 DEF WILDS_MAP_FLIP   EQU $88 ; from pairs of areas (%yyyyxxxx) to tiles
 
-DEF WILDS_MAP_ROCK_LEVEL EQU 146 ; the map shows rock from WILDS_CLIFF_LEVEL up to here
-
 DEF WILDS_MAP_FOG  EQU 5 ; palette of unexplored areas
 DEF WILDS_MAP_EDGE EQU 2 ; palette of the edge of the page, shared with deserts
 DEF WILDS_MAP_RING EQU 4 ; palette of the spine, shared with highlands
@@ -40,7 +38,9 @@ DEF WILDS_MAP_FOOTER_TILE EQU $20 ; 16 tiles
 
 WildShowMap::
 	call CheckWilds
-	call c, WildUpdateBiome
+	jr nc, .got_biome
+	farcall WildUpdateBiome
+.got_biome
 	ld hl, wWildSeed
 	ld de, wWildGenSeed
 	ld bc, 4
@@ -711,13 +711,13 @@ WildMapGetCorners:
 	ld e, a
 .GetRow:
 	push de
-	call WildStartNoiseCells.GetNoise
+	call WildMapNoise.GetNoise
 	ld [hli], a
 	inc d
 	ld a, d
 	and b
 	ld d, a
-	call WildStartNoiseCells.GetNoise
+	call WildMapNoise.GetNoise
 	ld [hli], a
 	pop de
 	ret
@@ -787,7 +787,7 @@ WildMapGetFields:
 	push de
 	push bc
 	map_salts 1, $5a, 2, $00, HILLS_NOISE
-	call WildStartNoiseCells.GetNoise ; the small layer, which has a value for each point
+	call WildMapNoise.GetNoise ; the small layer, which has a value for each point
 	push af
 
 ; The other layers have cells of 4x4 points.
@@ -1107,24 +1107,23 @@ WildMapDrawTile:
 	push af
 	cp BIOME_SNOWFIELD
 	jr z, .snow
-	draw_field wWildMapElevation, wWildMapRock,  WILDS_CLIFF_LEVEL, WILDS_MAP_ROCK_LEVEL
 	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL
 	draw_field wWildMapElevation, wWildMapLow,   0, WILDS_RIVER_MAX_LEVEL
 	draw_field wWildMapRivers,    wWildMapRiver, WILDS_RIVER_COURSE - WILDS_RIVER_WIDTH + 1, WILDS_RIVER_COURSE + WILDS_RIVER_WIDTH
 	jr .got_fields
 
 .snow
-; There are no rivers, less water, and lower cliffs.
-	draw_field wWildMapElevation, wWildMapRock,  WILDS_SNOW_CLIFF_LEVEL, WILDS_SNOW_CLIFF_LEVEL + WILDS_MAP_ROCK_LEVEL - WILDS_CLIFF_LEVEL
+; There are no rivers, and less water.
 	draw_field wWildMapElevation, wWildMapWater, 0, WILDS_WATER_LEVEL - 2 * (WILDS_CHILLY - WILDS_COLD) - 10
 	ld hl, wWildMapLow
 	ld bc, 8
 	xor a
 	call ByteFill
 .got_fields
+	call WildMapDrawHeights
 
 ; Combine them with the biome's pattern.
-; color 0: ground, 1: pattern, 2: water, 3: rock
+; color 0: ground, 1: pattern and mountains, 2: water, 3: high mountains
 	pop af
 	ld l, a
 	ld h, 0
@@ -1136,7 +1135,7 @@ WildMapDrawTile:
 	ld de, wWildMapRock
 .row_loop
 	ld a, [de]
-	ld b, a ; rock
+	ld b, a ; high
 	ld a, e
 	add wWildMapLow - wWildMapRock
 	ld e, a
@@ -1154,11 +1153,31 @@ WildMapDrawTile:
 	ld a, [de]
 	or c
 	or b
-	ld c, a ; rock or water
+	ld c, a ; high or water
+
+; the pattern is only on low ground
+	push de
+	ld a, e
+	add wWildMapMountain - wWildMapWater
+	ld e, a
+	ld a, [de]
 	cpl
 	and [hl]
+	push hl
+	ld l, a
+	ld a, e
+	add wWildMapShade - wWildMapMountain
+	ld e, a
+	ld a, [de]
+	or l
+	ld l, a
+	ld a, c
+	cpl
+	and l
 	or b
 	ld b, a
+	pop hl
+	pop de
 	inc hl
 
 	push hl
@@ -1176,6 +1195,199 @@ WildMapDrawTile:
 	sub wWildMapWater - wWildMapRock - 1
 	ld e, a
 	cp LOW(wWildMapRock) + 8
+	jr nz, .row_loop
+	ret
+
+WildMapDrawHeights:
+; Draw the terraces: the higher, the darker. wWildMapShade gets the pixels with color 1, wWildMapRock those with
+; color 3, and wWildMapMountain all pixels above the first cliff.
+	ld hl, wWildMapRock
+	ld bc, 8
+	xor a
+	call ByteFill
+	ld hl, wWildMapMountain
+	ld bc, 2 * 8
+	assert wWildMapShade == wWildMapMountain + 8
+	xor a
+	call ByteFill
+
+; Fields are linear between their points, so if none of these is high enough, nothing is.
+	ld a, [wWildMapPoints]
+	ld b, a
+	ld hl, wWildMapElevation + 1
+.row_loop
+	ld a, [wWildMapPoints]
+	ld c, a
+.point_loop
+	ld a, [hli]
+	inc l
+	cp WILDS_HEIGHT_MIN_LEVEL
+	jr nc, .high
+	dec c
+	jr nz, .point_loop
+	dec b
+	jr nz, .row_loop
+	ret
+
+.high
+	call WildMapRaiseFields
+	ld hl, .Shades
+	ld b, WILDS_CLIFF_LEVEL
+.shade_loop
+	push hl
+	push bc
+	ld a, b
+	cpl
+	inc a
+	ld c, a ; up to 255
+	ld hl, wWildMapElevation
+	ld de, wWildMapBand
+	call WildMapDrawField
+	pop bc
+	pop hl
+
+; Is there anything?
+	push bc
+	push hl
+	ld hl, wWildMapBand
+	ld c, 8
+	xor a
+.check_loop
+	or [hl]
+	inc l
+	dec c
+	jr nz, .check_loop
+	pop hl
+	and a
+	jr z, .done
+
+	ld a, [hli]
+	ld e, a ; which rows to add it to
+	ld a, [hli]
+	ld b, a ; pattern of even rows
+	ld a, [hli]
+	ld c, a ; and of odd rows
+	push hl
+	ld d, HIGH(wWildMapRock)
+	ld hl, wWildMapBand
+.merge_loop
+	ld a, [hli]
+	and b
+	push hl
+	ld h, d
+	ld l, e
+	or [hl]
+	ld [hl], a
+	pop hl
+	inc e
+	ld a, b ; swap them
+	ld b, c
+	ld c, a
+	ld a, l
+	cp LOW(wWildMapBand) + 8
+	jr nz, .merge_loop
+	pop hl
+	pop bc
+	ld a, b
+	add WILDS_TERRACE_HEIGHT
+	ld b, a
+
+; The first one is also for wWildMapMountain.
+	cp WILDS_CLIFF_LEVEL + WILDS_TERRACE_HEIGHT
+	jr nz, .not_first
+	push hl
+	push bc
+	ld hl, wWildMapBand
+	ld de, wWildMapMountain
+	ld bc, 8
+	call CopyBytes
+	pop bc
+	pop hl
+.not_first
+	ld a, [hl]
+	and a
+	jr nz, .shade_loop
+	ret
+
+.done
+	pop bc
+	ret
+
+.Shades:
+	db LOW(wWildMapShade), %10001000, %00100010
+	db LOW(wWildMapShade), %10101010, %01010101
+	db LOW(wWildMapShade), %11111111, %11111111
+	db LOW(wWildMapRock),  %10001000, %00100010
+	db LOW(wWildMapRock),  %10101010, %01010101
+	db LOW(wWildMapRock),  %11111111, %11111111
+	db 0 ; end
+	assert LOW(wWildMapShade) != 0 && LOW(wWildMapRock) != 0
+
+WildMapRaiseFields:
+; Raise the elevation at all points for their temperature, like WildFindHeights does.
+	map_salts 3, $3c, 0, $c3, CLIMATE_NOISE
+	ld a, [wWildMapWorldView]
+	and a
+	ld a, [wWildGenX]
+	ld d, a
+	ld a, [wWildGenY]
+	ld e, a
+	jr z, .got_start
+	sla d
+	sla d
+	sla e
+	sla e
+.got_start
+	ld bc, wWildMapElevation + 1
+	ld a, [wWildMapPoints]
+	ld h, a
+.row_loop
+	push hl
+	push de
+	ld a, [wWildMapPoints]
+.point_loop
+	push af
+	push de
+	push bc
+	ld a, d
+	and 4 - 1
+	add a
+	ld [wWildMapWeightX], a
+	ld a, e
+	and 4 - 1
+	add a
+	ld [wWildMapWeightY], a
+	srl d
+	srl d
+	srl e
+	srl e
+	call WildMapGetBlend
+	ld d, h
+	pop bc
+	ld a, [bc]
+	ld e, a
+	push bc
+	farcall WildRaiseHeight
+	pop bc
+	ld a, e
+	ld [bc], a
+	pop de
+	inc c
+	inc c
+	ld a, [wWildMapStep]
+	add d
+	and 64 - 1
+	ld d, a
+	pop af
+	dec a
+	jr nz, .point_loop
+	pop de
+	ld a, [wWildMapStep]
+	add e
+	and 64 - 1
+	ld e, a
+	pop hl
+	dec h
 	jr nz, .row_loop
 	ret
 
@@ -1590,12 +1802,12 @@ WildSkyMapPals:
 WildUndergroundMapPals:
 ; Rooms: rock, tunnels, floor of two biomes
 	RGB 07,05,07, 20,16,12, 15,17,22, 21,29,31 ; rock, ice
-	RGB 07,05,07, 20,16,12, 30,11,04, 05,19,07 ; lava, jungle
+	RGB 07,05,07, 20,16,12, 30,11,04, 05,19,07 ; lava, jungle and primal
 	RGB 31,28,16, 25,20,08, 09,15,29, 13,09,05 ; edge of the page
 	RGB 07,05,07, 20,16,12, 12,26,22, 07,12,30 ; spring, water
 	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; spine
 	RGB 07,05,07, 20,16,12, 31,27,11, 24,12,30 ; desert, crystal, and fog
-	RGB 07,05,07, 20,16,12, 14,15,04, 21,29,08 ; swamp, primal
+	RGB 07,05,07, 20,16,12, 14,15,04, 20,31,03 ; swamp, acid
 	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page
 
 WildMapObjectPal:

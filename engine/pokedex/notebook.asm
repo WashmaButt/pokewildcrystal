@@ -2102,6 +2102,7 @@ DexHabitatNames:
 	li "DAZZLING CAVE"
 	li "SWAMPY CAVE"
 	li "PRIMEVAL CAVE"
+	li "ACID CAVE"
 	li "PRIMEVAL LAKE"
 	assert_list_length NUM_WILDS_HABITATS
 

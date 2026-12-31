@@ -26,18 +26,18 @@
 	tilealias $da, ROOF, OAM_XFLIP
 	tilealias $d9, ROOF, OAM_XFLIP
 	tilealias $dc, GREEN, OAM_XFLIP
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
-	db $ff
+	tilealias $9e, GRAY, OAM_XFLIP
+	tilealias $9f, GRAY, OAM_XFLIP
+	tilealias $a0, GRAY, OAM_XFLIP
+	tilealias $a1, GRAY, OAM_XFLIP
+	tilealias $a2, GRAY, OAM_XFLIP
+	tilealias $a3, GRAY, OAM_XFLIP
+	tilealias $09, GRAY, OAM_XFLIP
+	tilealias $a9, BROWN, OAM_YFLIP
+	tilealias $a8, BROWN, OAM_YFLIP
+	tilealias $a6, BROWN, OAM_YFLIP
+	tilealias $ab, BROWN, OAM_YFLIP
+	tilealias $aa, BROWN, OAM_YFLIP
 	db $ff
 	db $ff
 	tilealias $a5, GRAY, OAM_XFLIP
@@ -49,8 +49,8 @@
 	tilepal 1, ROOF, ROOF, ROOF, GREEN, ROOF, ROOF, ROOF, GREEN
 	tilepal 1, GREEN, ROOF, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
 	tilepal 1, RED, RED, RED, RED, RED, GRAY, GRAY, GRAY
-	tilepal 1, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY
-	tilepal 1, GRAY, GRAY, GRAY, GRAY, RED, RED, RED, BROWN
+	tilepal 1, GRAY, GRAY, GRAY, GRAY, BROWN, GRAY, BROWN, BROWN
+	tilepal 1, BROWN, BROWN, BROWN, BROWN, RED, RED, RED, BROWN
 	tilepal 1, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, GREEN
 	tilepal 1, GREEN, GREEN, GREEN, ROOF, ROOF, ROOF, GREEN, ROOF
 	tilepal 1, ROOF, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN

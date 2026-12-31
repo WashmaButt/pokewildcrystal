@@ -268,7 +268,6 @@ SECTION "bank23", ROMX
 INCLUDE "engine/tilesets/timeofday_pals.asm"
 INCLUDE "engine/battle/battle_transition.asm"
 INCLUDE "engine/events/field_moves.asm"
-INCLUDE "engine/events/magnet_train.asm"
 INCLUDE "engine/battle/battlestart_copytilemapatonce.asm"
 INCLUDE "engine/sprite_anims/core.asm"
 INCLUDE "engine/gfx/mon_icons.asm"
@@ -380,6 +379,11 @@ INCLUDE "engine/tilesets/tileset_anims.asm"
 SECTION "Underground Water", ROMX
 
 INCLUDE "engine/tilesets/underground_water_anim.asm"
+
+
+SECTION "Underground Acid", ROMX
+
+INCLUDE "engine/tilesets/underground_acid_anim.asm"
 
 
 SECTION "NPC Trades", ROMX
@@ -503,7 +507,6 @@ SECTION "Stadium 2 Checksums", ROMX[$7DE0], BANK[$7F]
 SECTION "Wild Generator", ROMX, ALIGN[8]
 
 INCLUDE "engine/overworld/wildgen.asm"
-INCLUDE "engine/overworld/wildmap.asm"
 INCLUDE "engine/overworld/wildmons_visible.asm"
 INCLUDE "engine/overworld/wildfieldmoves.asm"
 INCLUDE "engine/overworld/wildsea.asm"
@@ -564,6 +567,17 @@ INCLUDE "engine/overworld/wildunderground.asm"
 SECTION "Wild Encounters", ROMX
 
 INCLUDE "engine/overworld/wildencounters.asm"
+
+
+SECTION "Wild Heights", ROMX
+
+INCLUDE "engine/overworld/wildheights.asm"
+
+
+SECTION "Wild Map", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildaltitude.asm"
+INCLUDE "engine/overworld/wildmap.asm"
 
 
 SECTION "Wild Ice", ROMX

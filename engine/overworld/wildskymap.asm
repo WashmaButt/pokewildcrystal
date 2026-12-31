@@ -10,6 +10,7 @@
 	const SKY_MAP_LAKE   ; 2
 	const SKY_MAP_AIR    ; 3
 	const SKY_MAP_CLOUDS ; 4: the thick ones around the pavilion
+	const SKY_MAP_TERRACES ; 5-7: grass with more and more pixels of sand, on the terraces
 
 ; palettes (see WildSkyMapPals)
 DEF SKY_MAP_PLAIN   EQU 0
@@ -246,7 +247,10 @@ WildDrawSkyMapTile::
 	push de
 	ld c, 8
 .tile_column
-	ld a, [hli]
+	ld a, [hl]
+	cp SKY_MAP_TERRACES
+	call nc, .GetTerraceColor
+	inc hl
 	cp SKY_MAP_AIR
 	jr nc, .no_land
 	ld b, TRUE
@@ -305,6 +309,41 @@ WildDrawSkyMapTile::
 	cp SKY_FIELD
 	ret c
 	ld c, SKY_MAP_MEADOW
+	ret
+
+.GetTerraceColor:
+; Return the color of the pixel at hl, which is on terrace a - SKY_MAP_TERRACES. Preserves the other registers.
+	push bc
+	ld b, a
+	ld a, l
+	sub LOW(wWildSkyMapCells)
+	ld c, a ; bit 0 is that of the column, bit 3 that of the row
+	ld a, b
+	sub SKY_MAP_TERRACES + 1
+	ld a, c
+	jr c, .first_terrace
+	jr z, .second_terrace
+	and %1001
+	cp %1001
+	jr .got_terrace_color
+.first_terrace
+	and %1001
+	jr z, .terrace_sand
+.terrace_grass
+	pop bc
+	ld a, SKY_MAP_GRASS
+	ret
+.second_terrace
+	rrca
+	rrca
+	rrca
+	xor c
+	and 1
+.got_terrace_color
+	jr z, .terrace_grass
+.terrace_sand
+	pop bc
+	ld a, SKY_MAP_SAND
 	ret
 
 .ice
@@ -642,12 +681,35 @@ WildDrawSkyMapTile::
 .got_lake_level
 	ld a, [bc]
 	cp h
-	ld a, SKY_MAP_GRASS
-	ret c
+	jr c, .ground
 	ld a, d
 	cp SKY_SHORE_LEVEL
 	jr c, .sand
 	ld a, SKY_MAP_LAKE
+	ret
+
+.ground
+	ld a, [wWildSkyMapKind]
+	assert SKY_KIND_NORMAL == 0 && SKY_MAP_GRASS == 0
+	and a
+	ret z
+	ld a, [wWildMapWorldView]
+	and a
+	ld a, SKY_MAP_GRASS
+	ret nz ; the islands are too small there
+	ld a, d
+	ld e, SKY_MAP_GRASS
+	cp SKY_TERRACE_LEVEL
+	jr c, .got_ground
+	ld e, SKY_MAP_TERRACES
+	cp SKY_TERRACE_LEVEL + SKY_TERRACE_HEIGHT
+	jr c, .got_ground
+	inc e
+	cp SKY_TERRACE_LEVEL + 2 * SKY_TERRACE_HEIGHT
+	jr c, .got_ground
+	inc e
+.got_ground
+	ld a, e
 	ret
 
 .low

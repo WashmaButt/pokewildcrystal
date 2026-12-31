@@ -3,8 +3,8 @@
 ; biome right next to the camp (see engine/overworld/wildencounters.asm).
 ; DRATINI and its evolutions only live above the clouds (see WildSkyChooseMon).
 ; Pokemon that can only swim, such as LAPRAS, are never on land: water has lists of its own.
-; The chance of each slot is in WildsSlotChances. Levels depend on distance alone
-; (see engine/overworld/wildencounters.asm).
+; The chance of each slot is in WildsSlotChances. Levels depend on the distance and on the height
+; (see engine/overworld/wildencounters.asm). High up in the mountains, there are other Pokemon.
 
 WildsSlotChances:
 ; running total out of 100
@@ -45,8 +45,11 @@ WildsFriendlyMons:
 	db  0, 0,         0, 0,          0, 0         ; dazzling cave
 	db  0, 0,         0, 0,          0, 0         ; swampy cave
 	db  0, 0,         0, 0,          0, 0         ; primeval cave
+	db  0, 0,         0, 0,          0, 0         ; acid cave
 	db  0, 0,         0, 0,          0, 0         ; primeval lake
 	assert_table_length NUM_WILDS_HABITATS
+
+DEF NUM_WILDS_MOUNTAIN_ROWS EQU 3 * 2
 
 WildsMons:
 	table_width NUM_WILDS_SLOTS
@@ -259,8 +262,39 @@ WildsMons:
 	db OMANYTE, KABUTO, YANMA, TANGELA, AERODACTYL, KABUTOPS, OMASTAR ; day
 	db KABUTO, OMANYTE, EXEGGCUTE, TANGELA, KABUTOPS, AERODACTYL, OMASTAR ; night
 
-; its lakes (BIOME_PRIMAL_WATER)
+; acid cave (UNDERGROUND_ACID)
+	db GRIMER, EKANS, NIDORAN_M, NIDORAN_F, KOFFING, SLUGMA, VOLTORB ; near, day
+	db GRIMER, ZUBAT, KOFFING, VENONAT, GASTLY, EKANS, VOLTORB ; near, night
+	db GRIMER, KOFFING, NIDORINO, NIDORINA, ARBOK, MAGNETON, SHUCKLE ; far, day
+	db KOFFING, GOLBAT, GRIMER, VENOMOTH, HAUNTER, ARBOK, GLIGAR ; far, night
+	db MUK, WEEZING, ARBOK, NIDOKING, NIDOQUEEN, ELECTRODE, SHUCKLE ; cavern, day
+	db WEEZING, MUK, GOLBAT, ARBOK, HAUNTER, CROBAT, GENGAR ; cavern, night
+
+; the lakes of the primeval cave (BIOME_PRIMAL_WATER)
 	ds 4 * NUM_WILDS_SLOTS ; near and far
 	db OMANYTE, KABUTO, MAGIKARP, OMASTAR, KABUTOPS, GYARADOS, LAPRAS ; day
 	db KABUTO, OMANYTE, MAGIKARP, KABUTOPS, OMASTAR, GYARADOS, LAPRAS ; night
-	assert_table_length NUM_WILDS_HABITATS * NUM_WILDS_RINGS * 2
+
+; The mountains. These rows come after those of the habitats.
+; snowfield, and the summits of the highlands
+	db SWINUB, DELIBIRD, TEDDIURSA, SMOOCHUM, SNEASEL, JYNX, SKARMORY ; middle, day
+	db SWINUB, SNEASEL, SMOOCHUM, GOLBAT, CLEFAIRY, JYNX, LARVITAR ; middle, night
+	db SKARMORY, PILOSWINE, DELIBIRD, SNEASEL, URSARING, LARVITAR, STEELIX ; high, day
+	db SNEASEL, PILOSWINE, CLEFAIRY, JYNX, LARVITAR, CLEFABLE, PUPITAR ; high, night
+; highlands
+	db GEODUDE, SPEAROW, GLIGAR, MACHOP, ONIX, SKARMORY, LARVITAR ; middle, day
+	db GEODUDE, ZUBAT, GLIGAR, CLEFAIRY, ONIX, LARVITAR, SNEASEL ; middle, night
+	db SKARMORY, FEAROW, GRAVELER, GLIGAR, LARVITAR, STEELIX, PUPITAR ; high, day
+	db GLIGAR, GRAVELER, GOLBAT, CLEFAIRY, LARVITAR, STEELIX, PUPITAR ; high, night
+; volcano
+	db SLUGMA, GROWLITHE, KOFFING, GEODUDE, MAGMAR, PONYTA, CHARMELEON ; middle, day
+	db SLUGMA, HOUNDOUR, KOFFING, GEODUDE, MAGMAR, CUBONE, QUILAVA ; middle, night
+	db MAGCARGO, MAGMAR, RAPIDASH, GRAVELER, SKARMORY, LARVITAR, CHARIZARD ; high, day
+	db MAGCARGO, HOUNDOOM, MAGMAR, WEEZING, LARVITAR, PUPITAR, TYPHLOSION ; high, night
+	assert_table_length (NUM_WILDS_HABITATS * NUM_WILDS_RINGS + NUM_WILDS_MOUNTAIN_ROWS) * 2
+
+WildsMountainRows:
+; the rows for each kind of mountain: middle, high
+for n, NUM_WILDS_MOUNTAIN_ROWS
+	db NUM_WILDS_HABITATS * NUM_WILDS_RINGS + n
+endr

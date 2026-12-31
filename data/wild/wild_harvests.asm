@@ -89,6 +89,8 @@ WildHarvests:
 	harvest $00e, CUT,   LARGE_SNOWY_TREE
 	harvest $03f, CUT,   DRY_BUSH
 	harvest $11c, SMASH, ICE_ROCK
+; summits
+	harvest WILDS_BLOCK_SUMMIT, SMASH, SUMMIT
 ; highlands
 	harvest $041, DIG,   HIGHLANDS
 	harvest $042, SMASH, ROCKS
@@ -199,6 +201,7 @@ WildHarvests:
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL,     SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL + 1, SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_PILLAR,      SMASH, FROZEN_ROCK
+	harvest HARVEST_SKY + SKY_SUMMIT,           SMASH, SUMMIT
 ; the grottoes below the lagoons
 	harvest HARVEST_GROTTO + WILDS_SEA_BOULDER,   SMASH, BEACH_ROCK
 	harvest HARVEST_GROTTO + GROTTO_BOULDER,      SMASH, BEACH_ROCK
@@ -269,6 +272,16 @@ ENDM
 	underground_harvest  PRIMAL, $39, CUT,   LARGE_GRN_TREE
 	underground_harvest  PRIMAL, $3a, CUT,   BUSH
 	underground_harvest  PRIMAL, $35, DIG,   BONES
+	underground_harvests ACID, MUDDY_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  ACID, $39, SMASH, MUDDY_ROCK
+	underground_harvest  ACID, $3a, CUT,   DRY_BUSH
+	underground_harvest  ACID, $35, DIG,   CAVE
+; the bottom of the pits
+for n, NUM_UNDERGROUND_BIOMES
+if n != UNDERGROUND_PRIMAL
+	harvest HARVEST_UNDERGROUND + $100 * n + UNDERGROUND_PIT_TREASURE, SMASH, SUMMIT
+endc
+endr
 	dw -1 ; end
 
 ; LOOT_* constants; every one has an entry in WildHarvestLoot
@@ -332,6 +345,7 @@ DEF NUM_APRICORN_LOOTS EQU const_value
 	const LOOT_METAL_VEIN
 	const LOOT_JUNGLE_VEIN
 	const LOOT_GOLDEN_VEIN
+	const LOOT_SUMMIT
 DEF NUM_LOOTS EQU const_value
 
 MACRO loot
@@ -466,7 +480,34 @@ WildHarvestLoot:
 	db LEAF_STONE, SUN_STONE, MIRACLE_SEED, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
 	loot NUGGET, 1, 1, 100 percent ; LOOT_GOLDEN_VEIN
 	db SUN_STONE, FIRE_STONE, EVERSTONE, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
+; the crystals on the summits: a treasure, or the Pokemon that guards it
+	loot 0, 1, 1, 100 percent ; LOOT_SUMMIT
+	db RARE_CANDY, PP_UP, STAR_PIECE, NUGGET, DRAGON_SCALE, HARVEST_SUMMIT, HARVEST_SUMMIT, HARVEST_SUMMIT
 	assert_table_length NUM_LOOTS
+
+WildSummitMons:
+; one of these guards a crystal
+	db HITMONLEE
+	db HITMONCHAN
+	db HITMONTOP
+	db TYRANITAR
+	assert @ - WildSummitMons == 4
+
+WildSkySummitMons:
+; likewise on the islands in the sky
+	db SKARMORY
+	db PIDGEOT
+	db AERODACTYL
+	db DRAGONAIR
+	assert @ - WildSkySummitMons == 4
+
+WildPitMons:
+; likewise in the pits of the underground
+	db STEELIX
+	db GOLEM
+	db RHYDON
+	db KANGASKHAN
+	assert @ - WildPitMons == 4
 
 WildFossilMons:
 ; one of these comes out of a fossil

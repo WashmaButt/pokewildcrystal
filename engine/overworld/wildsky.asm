@@ -126,6 +126,20 @@ DEF SKY_SIDE_BELOW_COAST EQU $b7 ; masks 5 and 10
 	const_skip 3
 	const ICE_FLOATING       ; c7
 
+; Except on the normal islands, the ground rises in terraces, like the mountains of the surface (see
+; engine/overworld/wildheights.asm): the player can jump down from them, and needs a mount to climb.
+DEF SKY_CLIFFS EQU $c8 ; with the masks of the corners that are higher, from 1
+DEF SKY_SUMMIT EQU $d6 ; on the higher terraces
+DEF NUM_SKY_TERRACES EQU 3
+DEF SKY_HIGH_TERRACE EQU 2 ; from this one up, there are other Pokemon, and summits
+DEF SKY_LAKE_LIMIT EQU SKY_IS_GROTTO ; in the second row, for .KeepElevation
+; the elevation where they start
+DEF SKY_TERRACE_LEVEL EQU 133
+DEF SKY_TERRACE_HEIGHT EQU 13
+; for the hash of plain ground there
+DEF SKY_SUMMIT_HASH     EQU 11
+DEF SKY_ICE_SUMMIT_HASH EQU 40 ; there's less of it on the ice islands
+
 ; Diving into a lagoon leads to a grotto inside of the island. It's around the lagoon, where the
 ; noise for the lakes is at least this.
 DEF SKY_GROTTO_LEVEL EQU 121
@@ -241,11 +255,13 @@ WildMakeSky::
 	ld a, [wWildGenRows + SKY_IS_GROTTO]
 	and a
 	call nz, .FindGrotto
+	call .FindTerraces
 	call .FindLakeCorners
 	ld a, [wWildGenRows + SKY_KIND]
 	cp SKY_KIND_ICE
 	call nz, .PlaceFalls ; they're frozen
 	call .RoundLakes
+	call .SaveTerraces
 	ld hl, wWildGenRows + SKY_CORNERS
 	ld de, wWildNextBlocks
 	ld c, 0 ; row
@@ -283,6 +299,7 @@ WildMakeSky::
 	ld a, [wWildGenRows + SKY_IS_GROTTO]
 	and a
 	jr nz, .no_pavilion
+	call .PlaceSummit ; before .PlacePavilion changes the place
 	call .PlacePavilion
 	call .PlaceFlower
 .no_pavilion
@@ -562,6 +579,7 @@ WildMakeSky::
 ; The lakes have a beach too.
 	sky_erode SKY_LAKE
 	sky_and SKY_INNER, SKY_ERODED
+	call .KeepElevation
 
 	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
 	ld c, SKY_CORNER_COUNT
@@ -611,6 +629,148 @@ WildMakeSky::
 	pop bc
 	dec c
 	jr nz, .flags_row
+	ret
+
+.KeepElevation:
+; The flags replace it, but .FindTerraces needs it later. Put it where the noise for the lakes was, or 0
+; where there could be a lake.
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+	cp SKY_KIND_ICE
+	ld a, SKY_LAKE_LEVEL
+	jr nz, .got_keep_level
+	ld a, SKY_ICE_LAKE_LEVEL
+.got_keep_level
+	ld [wWildGenRows + SKY_STRIDE + SKY_LAKE_LIMIT], a
+	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
+	ld c, SKY_CORNER_COUNT
+.keep_row
+	ld d, h
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld e, a
+	push hl
+	ld b, SKY_CORNER_COUNT
+.keep_corner
+	push bc
+	ld a, [wWildGenRows + SKY_STRIDE + SKY_LAKE_LIMIT]
+	ld b, a
+	ld a, [de]
+	cp b
+	ld a, [hli]
+	jr c, .no_lake_here
+	xor a
+.no_lake_here
+	ld [de], a
+	inc e
+	pop bc
+	dec b
+	jr nz, .keep_corner
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .keep_row
+	ret
+
+.FindTerraces:
+; SKY_LAND, SKY_LAKE and SKY_INNER = the corners on at least the first, second and third terrace. Each is
+; inside of the one below, so corners next to each other are at most one apart. The first is inside of the
+; grass. This doesn't look at that, but at where it could be if all lakes were as large as their noise,
+; because the corners at the edge of the buffer are too close to those that this doesn't know.
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+	sky_erode SKY_LAND
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_INNER
+	ld b, SKY_INNER_LEVEL
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_JUNGLE
+	jr nz, .got_terrace_inner_level
+	ld b, 1
+.got_terrace_inner_level
+	call .Compare
+	sky_and SKY_INNER, SKY_ERODED
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAKE
+	ld b, 1
+	call .Compare
+	sky_erode SKY_LAKE
+	sky_and SKY_INNER, SKY_ERODED
+	sky_erode SKY_INNER
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAND
+	ld b, SKY_TERRACE_LEVEL
+	call .Compare
+	sky_and SKY_LAND, SKY_ERODED
+	sky_erode SKY_LAND
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAKE
+	ld b, SKY_TERRACE_LEVEL + SKY_TERRACE_HEIGHT
+	call .Compare
+	sky_and SKY_LAKE, SKY_ERODED
+	sky_erode SKY_LAKE
+	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_INNER
+	ld b, SKY_TERRACE_LEVEL + 2 * SKY_TERRACE_HEIGHT
+	call .Compare
+	sky_and SKY_INNER, SKY_ERODED
+	ret
+
+.SaveTerraces:
+; Put the terrace of each corner where the masks of the lakes were.
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+	ld hl, wWildGenRows + SKY_LAKE_NOISE - SKY_MARGIN
+	ld c, WILDS_BUFFER_SIZE + 1
+.terrace_row
+	push bc
+	push hl
+	ld d, h
+	ld a, l
+	add SKY_LAND - (SKY_LAKE_NOISE - SKY_MARGIN)
+	ld e, a
+	ld a, SKY_ROW_SIZE
+.terrace_byte
+	push af
+	push de
+	ld a, [de]
+	ld b, a
+	assert SKY_INNER == SKY_LAND + SKY_ROW_SIZE && SKY_LAKE == SKY_INNER + SKY_ROW_SIZE
+	ld a, e
+	add SKY_ROW_SIZE
+	ld e, a
+	ld a, [de]
+	ld c, a
+	ld a, e
+	add SKY_ROW_SIZE
+	ld e, a
+	ld a, [de]
+	ld d, a
+; The last bit of all goes to the first byte of SKY_LAND, which isn't needed anymore.
+	assert SKY_LAND == SKY_LAKE_NOISE - SKY_MARGIN + SKY_CORNER_COUNT
+	ld e, 8
+.terrace_corner
+	xor a
+	rlc b
+	adc 0
+	rlc c
+	adc 0
+	rlc d
+	adc 0
+	ld [hli], a
+	dec e
+	jr nz, .terrace_corner
+	pop de
+	inc e
+	pop af
+	dec a
+	jr nz, .terrace_byte
+	pop hl
+	sky_next_row
+	pop bc
+	dec c
+	jr nz, .terrace_row
 	ret
 
 .FindGrotto:
@@ -1379,6 +1539,49 @@ endr
 	jp .Find
 
 .other_grass
+; Is there a cliff between two terraces?
+	ld a, l
+	sub SKY_THEME - SKY_LAKE_NOISE
+	ld l, a
+	ld a, [hli]
+	ld b, a
+	ld a, [hld]
+	ld c, a
+	sky_next_row
+	ld a, [hli]
+	ld d, a
+	ld e, [hl]
+; the lowest of them
+	ld a, b
+	cp c
+	jr c, .got_lower_1
+	ld a, c
+.got_lower_1
+	cp d
+	jr c, .got_lower_2
+	ld a, d
+.got_lower_2
+	cp e
+	jr c, .got_lower_3
+	ld a, e
+.got_lower_3
+	ld l, 0
+	cp e
+	rl l
+	cp d
+	rl l
+	cp c
+	rl l
+	cp b
+	rl l
+	ld a, l
+	and a
+	jr z, .flat_grass
+	add SKY_CLIFFS - 1
+	ret
+.flat_grass
+	call .GetPlace
+	ld a, [wWildGenRows + SKY_KIND]
 	cp SKY_KIND_JUNGLE
 	jp z, .jungle_grass
 	cp SKY_KIND_ICE
@@ -1407,6 +1610,9 @@ endr
 	res 0, c
 	ld e, 3
 	call .IsAllGrass
+	jr nz, .no_giant_fern
+	ld e, 3
+	call .IsFlat
 	jr nz, .no_giant_fern
 	pop bc
 	ld a, c
@@ -1558,6 +1764,11 @@ endr
 	pop hl
 	bit SKY_GRASS_F, e
 	jr z, .is_no_tree
+	push hl
+	ld e, 2
+	call .IsFlat
+	pop hl
+	jr nz, .is_no_tree
 ; not on a path
 	ld a, l
 	add SKY_THEME - SKY_CORNERS
@@ -1616,6 +1827,36 @@ endr
 	jr nz, .all_grass_row
 	pop bc
 	xor 1 << SKY_GRASS_F
+	ret
+
+.IsFlat:
+; Return z if the corners from b, c on are on the same terrace, for e columns and 3 rows. Preserves bc.
+	push bc
+	ld a, c
+	call .GetCorner
+	ld a, l
+	add SKY_LAKE_NOISE - SKY_CORNERS
+	ld l, a
+	ld d, [hl]
+	ld c, 3
+.flat_row
+	push hl
+	ld b, e
+.flat_column
+	ld a, [hli]
+	cp d
+	jr nz, .not_flat
+	dec b
+	jr nz, .flat_column
+	pop hl
+	sky_next_row
+	dec c
+	jr nz, .flat_row
+	pop bc
+	ret
+.not_flat
+	pop hl
+	pop bc
 	ret
 
 .JungleMud:
@@ -1935,6 +2176,57 @@ endr
 	inc e ; nz
 	ret
 
+.PlaceSummit:
+; Put crystals or boulders on some plain ground from the second terrace up.
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+	ld hl, wWildGenRows + SKY_LAKE_NOISE
+	ld de, wWildNextBlocks
+	ld c, 0 ; row
+.summit_row
+	push hl
+	ld b, 0 ; column
+.summit_column
+	ld a, [hli]
+	cp SKY_HIGH_TERRACE
+	jr c, .next_summit
+	ld a, [de]
+	cp SKY_GROUND
+	jr nz, .next_summit
+	push hl
+	push bc
+	ld a, c
+	add 96 ; another hash than those for the other blocks
+	ld c, a
+	call .Hash
+	pop bc
+	pop hl
+	cp SKY_ICE_SUMMIT_HASH
+	jr nc, .next_summit
+	cp SKY_SUMMIT_HASH
+	jr c, .has_summit
+	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_ICE
+	jr nz, .next_summit
+.has_summit
+	ld a, SKY_SUMMIT
+	ld [de], a
+.next_summit
+	inc de
+	inc b
+	ld a, b
+	cp WILDS_BUFFER_SIZE
+	jr nz, .summit_column
+	pop hl
+	sky_next_row
+	inc c
+	ld a, c
+	cp WILDS_BUFFER_SIZE
+	jr nz, .summit_row
+	ret
+
 .FindLakeCorners:
 ; The lakes of the jungle and magnetic islands are large, so .RoundLakes cuts their corners. Find all of
 ; them first: put masks for the flags where the noise for the lakes was. This only looks at the corners
@@ -2234,7 +2526,61 @@ endr
 	call .IsRowUsed
 	jp nz, .no_fall
 .can_fall
+	ld a, [wWildGenRows + SKY_KIND]
+	assert SKY_KIND_NORMAL == 0
+	and a
 	scf
+	ret z
+; Not next to a terrace. SKY_LAND has the first one.
+	push bc
+	push de
+	ld a, d
+	sub c
+	add 4
+	ld e, a ; rows
+	ld a, c
+	call .GetCorner
+	ld a, b
+	add SKY_MARGIN - 1
+	ld b, a
+	and %111
+	inc a
+	ld c, a ; the bit where the 5 corners start, from 1
+	srl b
+	srl b
+	srl b
+	ld a, l
+	and SKY_STRIDE
+	or SKY_LAND
+	add b
+	ld l, a
+.terrace_near_fall
+	push hl
+	ld a, [hli]
+	ld l, [hl]
+	ld h, a
+	ld b, c
+	jr .shift_terraces
+.shift_terraces_loop
+	add hl, hl
+.shift_terraces
+	dec b
+	jr nz, .shift_terraces_loop
+	ld a, h
+	pop hl
+	and %11111000
+	jr nz, .has_terrace
+	sky_next_row
+	dec e
+	jr nz, .terrace_near_fall
+	pop de
+	pop bc
+	scf
+	ret
+.has_terrace
+	pop de
+	pop bc
+	and a
 	ret
 .no_fall
 	and a
@@ -2459,6 +2805,108 @@ WildGetSkyKind::
 	ld c, a
 	pop af
 	ldh [rWBK], a
+	ret
+
+MACRO sky_walk
+; Go from the corner next to the player over b blocks from hl on, each \1 bytes after the last one. The corners
+; before and after a block are bits \2 and \3 of its mask. d = how far down it goes, e = the most so far.
+	ld d, SKY_WALK_BIAS
+.walk\@
+	ld a, [hl]
+	sub SKY_CLIFFS - 1
+	cp %1111
+	jr nc, .next\@
+	bit \2, a
+	jr z, .not_down\@
+	inc d
+.not_down\@
+	bit \3, a
+	jr z, .not_up\@
+	dec d
+.not_up\@
+	ld a, d
+	cp e
+	jr c, .next\@
+	ld e, a
+.next\@
+	ld a, l
+	add LOW(\1)
+	ld l, a
+	ld a, h
+	adc HIGH(\1)
+	ld h, a
+	dec b
+	jr nz, .walk\@
+ENDM
+
+DEF SKY_WALK_BIAS EQU 64
+
+WildGetSkyAltitude::
+; Return the terrace that the player is on in c: 0 for the lowest ground, and everywhere on the normal islands.
+; The blocks don't say which one it is, so go down from there in all four directions.
+	call WildGetSkyKind
+	ld a, c
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+	ld c, 0
+	ld a, [wPlayerState]
+	cp PLAYER_DIVE
+	ret z
+	ld a, [wXCoord]
+	inc a
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld d, a
+	ld a, [wYCoord]
+	inc a
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld e, a
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	ld c, d
+	add hl, bc
+	ld c, e
+	ld b, d
+	ld e, SKY_WALK_BIAS
+; c = row, b = column
+	push hl
+	push bc
+	push hl
+	push bc
+	push hl
+	push bc
+	push hl
+	ld a, WILDS_BUFFER_SIZE
+	sub b
+	ld b, a
+	sky_walk 1, 0, 1
+	pop hl
+	pop bc
+	dec hl
+	sky_walk -1, 1, 0
+	pop hl
+	pop bc
+	ld a, WILDS_BUFFER_SIZE
+	sub c
+	ld b, a
+	sky_walk WILDS_BUFFER_SIZE, 0, 2
+	pop hl
+	pop bc
+	ld a, l
+	sub WILDS_BUFFER_SIZE
+	ld l, a
+	jr nc, .no_borrow
+	dec h
+.no_borrow
+	ld b, c
+	sky_walk -WILDS_BUFFER_SIZE, 2, 0
+	pop hl
+	ld a, e
+	sub SKY_WALK_BIAS
+	ld c, a
 	ret
 
 WildGetGiantFlower:
@@ -3728,6 +4176,25 @@ WildSkyChooseMon::
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
 	jr z, .got_mons
+; Those that live higher up on the terraces are different, but the others are there as well.
+	call WildGetSkyAltitude
+	ld a, c
+	cp SKY_HIGH_TERRACE
+	jr c, .not_high
+	call Random
+	cp WILDS_CLOSER_CHANCE
+	jr c, .not_high
+	call WildGetSkyKind
+	ld a, c
+	ld hl, .HighJungleMons
+	cp SKY_KIND_JUNGLE
+	jr z, .got_mons
+	ld hl, .HighMagnetMons
+	cp SKY_KIND_MAGNET
+	jr z, .got_mons
+	ld hl, .HighIceMons
+	jr .got_mons
+.not_high
 	call WildGetSkyKind
 	ld a, c
 	ld hl, .JungleMons
@@ -3834,6 +4301,44 @@ ENDM
 	sky_mon DEWGONG,   16
 	sky_mon CLEFAIRY,  12
 	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
+; from the second terrace up
+.HighJungleMons:
+	DEF sky_mon_total = 0
+	sky_mon PIDGEOTTO, 44
+	sky_mon HERACROSS, 34
+	sky_mon SCYTHER,   30
+	sky_mon PINSIR,    26
+	sky_mon EXEGGUTOR, 30
+	sky_mon NOCTOWL,   26
+	sky_mon VICTREEBEL, 18
+	sky_mon PIDGEOT,   16
+	sky_mon DRATINI,   22
+	sky_mon DRAGONAIR, 10
+	assert sky_mon_total == 256
+.HighMagnetMons:
+	DEF sky_mon_total = 0
+	sky_mon MAGNETON,  58
+	sky_mon ELECTRODE, 34
+	sky_mon SKARMORY,  38
+	sky_mon GRAVELER,  34
+	sky_mon CLEFABLE,  18
+	sky_mon ELECTABUZZ, 24
+	sky_mon PORYGON,   12
+	sky_mon STEELIX,   8
+	sky_mon DRATINI,   20
+	sky_mon DRAGONAIR, 10
+	assert sky_mon_total == 256
+.HighIceMons:
+	DEF sky_mon_total = 0
+	sky_mon SNEASEL,   54
+	sky_mon PILOSWINE, 46
+	sky_mon JYNX,      36
+	sky_mon DELIBIRD,  40
+	sky_mon CLEFAIRY,  30
+	sky_mon CLOYSTER,  16
+	sky_mon DRATINI,   22
+	sky_mon DRAGONAIR, 12
 	assert sky_mon_total == 256
 .GrottoMons:
 	DEF sky_mon_total = 0

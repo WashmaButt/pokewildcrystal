@@ -13,18 +13,18 @@
 	db $da
 	db $d9
 	db $dc
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
-	db $00
+	db $9e
+	db $9f
+	db $a0
+	db $a1
+	db $a2
+	db $a3
+	db $09
+	db $a9
+	db $a8
+	db $a6
+	db $ab
+	db $aa
 	db $00
 	db $00
 	db $a5

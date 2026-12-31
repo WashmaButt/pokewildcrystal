@@ -20,8 +20,8 @@ DEF WILDS_ELEVATION   rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_VEGETATION  rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_TEMPERATURE rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_MOISTURE    rb WILDS_BUFFER_SIZE + 1
-; the river field at first; then bit 0: water, bit 4: cliff; bits 2 and 6: the same for
-; the corner below
+; the river field at first; then bit 0: water; bit 2: the same for the corner below; bits 4 to 7: the
+; cliffs of the block below and to the right (see WildFindHeights)
 DEF WILDS_FEATURES    rb WILDS_BUFFER_SIZE + 1
 DEF WILDS_ROW_STRIDE EQU $80
 	assert _RS <= WILDS_ROW_STRIDE
@@ -70,22 +70,7 @@ DEF WILDS_NOISE_MARGIN EQU 4
 WildPermutation:
 ; 0-255 in random order
 	assert LOW(WildPermutation) == 0
-	db $e9, $fe, $42, $b7, $0f, $d3, $ea, $de, $77, $bb, $b0, $9f, $13, $86, $11, $24
-	db $c1, $12, $e1, $65, $b4, $98, $28, $c5, $5c, $f5, $50, $49, $76, $54, $cb, $ba
-	db $36, $bc, $99, $ca, $a5, $9e, $b1, $47, $8b, $e3, $1c, $59, $88, $cf, $79, $31
-	db $f9, $5b, $9d, $26, $0d, $eb, $ee, $57, $d9, $fa, $0c, $32, $dd, $7b, $ef, $27
-	db $a2, $52, $3c, $3f, $9c, $69, $6b, $53, $74, $43, $a3, $14, $15, $a9, $25, $71
-	db $60, $90, $c6, $22, $1f, $23, $84, $39, $d6, $0a, $09, $56, $04, $20, $89, $95
-	db $17, $e6, $a8, $a0, $dc, $1d, $66, $bf, $4c, $8f, $2a, $94, $93, $4f, $45, $e8
-	db $e5, $be, $f0, $2d, $68, $a7, $ac, $40, $aa, $bd, $46, $d4, $2e, $6f, $3d, $0e
-	db $6d, $34, $21, $62, $01, $e2, $e0, $5a, $c8, $83, $fd, $c7, $d7, $33, $03, $df
-	db $b5, $92, $2b, $9a, $4e, $0b, $f4, $d0, $7d, $5e, $ec, $85, $29, $1b, $82, $cc
-	db $16, $5f, $8c, $5d, $2c, $c0, $67, $3e, $7a, $08, $ae, $64, $b3, $7f, $96, $48
-	db $4d, $30, $ab, $81, $d2, $80, $b6, $55, $f8, $4b, $d1, $a1, $2f, $19, $a4, $8e
-	db $6a, $da, $4a, $75, $f6, $ce, $ad, $f1, $58, $3b, $8d, $f7, $70, $e7, $38, $87
-	db $db, $b9, $6c, $37, $af, $f2, $02, $8a, $f3, $06, $05, $ed, $51, $1a, $97, $3a
-	db $fc, $b8, $ff, $72, $b2, $00, $c4, $fb, $9b, $6e, $63, $d5, $e4, $07, $7c, $18
-	db $35, $c9, $61, $a6, $78, $73, $c2, $7e, $1e, $41, $10, $c3, $cd, $d8, $91, $44
+INCLUDE "engine/overworld/wildsky_permutation.asm"
 
 ; Biomes should be large, and seas and mountains as well, but with a detailed outline. So the noise that
 ; they depend on has cells of 64 blocks, and then points are added between those, which are moved up or
@@ -375,6 +360,7 @@ WildPrepareSurface::
 	jr c, .done
 	call WildFindFeatures
 	call WildPlaceBlocks
+	farcall WildPlaceSummit
 .done
 	pop af
 	ldh [rWBK], a
@@ -486,10 +472,11 @@ WildFindSurfaceCaves::
 	ld a, [hli]
 	ld b, a
 	ld a, [hl]
+	and %0101
 	add a
 	or b
 	pop hl
-	cp (WILDS_FRONT_CLIFF + 1) << 4
+	cp WILDS_FOOT_CLIFF << 4
 	jr nz, .next
 	ld a, [wWildGenCaveColumns]
 	cp e
@@ -984,124 +971,8 @@ WildStartNoiseCells:
 	ld c, a
 	ret
 
-.GetNoise:
-; Return the noise at grid point d, e in a. Preserves all other registers.
-	ld a, [wWildGenAmplitude]
-	bit NOISE_LARGE_F, a
-	jr nz, .large
-.GetPoint:
-	push hl
-	ld a, [wWildGenSalt1]
-	call .Hash
-	ld a, [wWildGenAmplitude]
-	and %111
-.amplitude_loop
-	srl l
-	dec a
-	jr nz, .amplitude_loop
-	ld a, [wWildGenAmplitude]
-	and 1 << NOISE_RAISED_F
-	assert 1 << NOISE_RAISED_F == 16
-	add l
-	add WILDS_NOISE_MARGIN
-	pop hl
-	ret
-
-.Hash:
-; Return a hash of point d, e in l, for salt a.
-	ld h, HIGH(WildPermutation)
-	xor d
-	ld l, a
-	ld a, [hl]
-	xor e
-	ld l, a
-	ld a, [wWildGenSalt2]
-	xor [hl]
-	ld l, a
-	ld l, [hl]
-	ret
-
-.large
-; Every other point of every other row is a real one.
-	push hl
-	push bc
-	push de
-	ld b, d
-	ld c, e
-	srl d
-	srl e
-	call .GetRow
-	bit 0, c
-	jr z, .got_average
-	ld l, a
-	inc e
-	res 3, e
-	call .GetRow
-	add l
-	rra
-.got_average
-	ld h, a
-	ld a, b
-	or c
-	rra
-	ld a, h
-	jr nc, .done
-	ld d, b
-	ld e, c
-	ld b, a
-	ld a, [wWildGenSalt1]
-	xor $55
-	call .Hash
-; 0 to 31, or up to 38
-	ld a, l
-	rrca
-	rrca
-	rrca
-	and %11111
-	ld c, a
-	ld h, 16
-	ld a, [wWildGenAmplitude]
-	bit NOISE_ROUGH_F, a
-	jr z, .got_offset
-	ld a, c
-	srl a
-	srl a
-	add c
-	ld c, a
-	ld h, 19
-.got_offset
-	ld a, b
-	add c
-	sub h
-	jr c, .too_low
-	cp WILDS_NOISE_MARGIN
-	jr nc, .not_too_low
-.too_low
-	ld a, WILDS_NOISE_MARGIN
-.not_too_low
-	cp WILDS_NOISE_MARGIN + 128
-	jr c, .done
-	ld a, WILDS_NOISE_MARGIN + 127
-.done
-	pop de
-	pop bc
-	pop hl
-	ret
-
-.GetRow:
-; Return the average of the points that are the closest to column b in row e.
-	call .GetPoint
-	bit 0, b
-	ret z
-	push de
-	ld h, a
-	inc d
-	res 3, d ; there are eight
-	call .GetPoint
-	add h
-	rra
-	pop de
-	ret
+	REDEF NOISE_TABLE EQUS "WildPermutation"
+INCLUDE "engine/overworld/wildnoise.asm"
 
 MACRO add_change
 ; Add the word at hl + 2 to the one at hl, and add 4 to hl.
@@ -1267,21 +1138,6 @@ WildFindFeatures:
 	jr nc, .not_water
 	inc b
 .not_water
-	cp WILDS_SNOW_CLIFF_LEVEL
-	jr c, .not_cliff
-	cp WILDS_CLIFF_LEVEL
-	jr nc, .cliff
-	push hl
-	ld a, l
-	sub WILDS_FEATURES - WILDS_TEMPERATURE
-	ld l, a
-	ld a, [hl]
-	pop hl
-	cp WILDS_SNOW_CLIFF_COLD
-	jr nc, .not_cliff
-.cliff
-	set 4, b
-.not_cliff
 	ld [hl], b
 	ld a, l
 	sub WILDS_FEATURES - WILDS_ELEVATION
@@ -1308,6 +1164,7 @@ WildFindFeatures:
 	pop af
 	dec a
 	jp nz, .row
+	farcall WildFindHeights
 	ret
 
 WildPlaceBlocks:
@@ -1378,6 +1235,7 @@ WildPlaceBlocks:
 	ld a, [hli]
 	ld b, a
 	ld a, [hl]
+	and %0101
 	add a
 	or b
 	ld b, a
@@ -1459,7 +1317,16 @@ WildPlaceBlocks:
 	ld d, BIOME_HIGHLANDS
 	ld a, e
 	cp WILDS_HIGHLAND_LEVEL
+	jr c, .low
+; There's snow on the summits.
+	cp WILDS_SUMMIT_LEVEL
+	jr c, .got_biome
+	ld a, [wWildGenBlockBiome]
+	cp WILDS_SNOWCAP_HOT + BORDER
 	jr nc, .got_biome
+	ld d, BIOME_SNOWFIELD
+	jr .got_biome
+.low
 	ld a, c
 	cp WILDS_MOIST + BORDER
 	jr c, .no_graveyard
@@ -1494,8 +1361,7 @@ WildPlaceBlocks:
 	swap a
 	and %1111
 	jr z, .no_cliff
-	cp %1111
-	jp z, .plateau
+	assert WILDS_FOOT_CLIFF - 1 == WILDS_CLIFF_ENTRANCE
 	add WILDS_CLIFF_BLOCKS - 1
 	ld b, a
 	ld a, d
@@ -1514,9 +1380,9 @@ WildPlaceBlocks:
 .got_cliffs
 	add b
 	ld e, a
-; Some of the cliffs that face the player have the entrance of a cave.
+; Some of the cliffs that face the player at the foot of a mountain have the entrance of a cave.
 	ld a, b
-	cp WILDS_CLIFF_BLOCKS + WILDS_FRONT_CLIFF
+	cp WILDS_CLIFF_BLOCKS + WILDS_CLIFF_ENTRANCE
 	ld a, e
 	jp nz, .got_block
 
@@ -1541,8 +1407,8 @@ WildPlaceBlocks:
 	pop hl
 	cp b
 	ld a, e
-	jp nz, .got_block
-	add WILDS_CLIFF_ENTRANCE - WILDS_FRONT_CLIFF
+	jp z, .got_block
+	sub WILDS_CLIFF_ENTRANCE - WILDS_FRONT_CLIFF
 	jp .got_block
 
 .GetEntranceHash:
@@ -1867,14 +1733,9 @@ endr
 ; Return carry if the corner at hl has lava. Preserves b, d and hl.
 	ld e, l
 	ld a, [hl] ; WILDS_ELEVATION
-	cp WILDS_LAVA_HIGH_LEVEL
-	jr nc, .flat
-	cp WILDS_LAVA_MAX_LEVEL
-	jr nc, .lava_done
-	cp WILDS_LAVA_MIN_LEVEL
+	cp WILDS_LAVA_LEVEL
 	ccf
 	jr nc, .lava_done
-.flat
 	ld a, l
 	add WILDS_TEMPERATURE
 	ld l, a

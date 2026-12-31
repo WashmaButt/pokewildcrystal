@@ -499,6 +499,11 @@ _PushWindow::
 	jr z, .no_backup_tiles
 
 .backup_tiles
+; The tiles of the whole screen take up to $2d0 bytes. Without space for them the menu still works,
+; but closing it doesn't restore what was below it.
+	ld a, d
+	cp HIGH(wWindowStack) + 3
+	jr c, .no_backup_tiles
 	ld hl, wWindowStackPointer
 	ld a, [hli]
 	ld h, [hl]

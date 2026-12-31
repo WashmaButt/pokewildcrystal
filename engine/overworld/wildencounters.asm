@@ -37,6 +37,21 @@ WildChooseHabitatMon::
 	add b
 	ld [wCurPartyLevel], a
 
+; It's higher in the mountains.
+	push de
+	call WildGetHabitatAltitude
+	ld [wWildGenX], a
+	add a
+	assert WILDS_ALTITUDE_LEVELS == 2
+	cp WILDS_MAX_ALTITUDE_LEVELS
+	jr c, .got_altitude_levels
+	ld a, WILDS_MAX_ALTITUDE_LEVELS
+.got_altitude_levels
+	ld hl, wCurPartyLevel
+	add [hl]
+	ld [hl], a
+	pop de
+
 ; Is it a friendly one?
 	pop af
 	push af
@@ -53,7 +68,7 @@ WildChooseHabitatMon::
 	ld a, b
 	cp [hl]
 	inc hl
-	jr c, .friendly
+	jp c, .friendly
 	inc hl
 	dec c
 	jr nz, .friendly_loop
@@ -95,6 +110,39 @@ endr
 	ld b, a
 	jr .got_ring
 .outside
+; The mountains have Pokemon that live higher up, but there are others as well.
+	ld a, [wWildGenX] ; altitude
+	cp WILDS_MIDDLE_ALTITUDE
+	jr c, .not_high
+	ld c, 0
+	cp WILDS_HIGH_ALTITUDE
+	jr c, .got_altitude
+	inc c
+.got_altitude
+	ld hl, WildsMountainRows
+	ld a, b
+	sub BIOME_SNOWFIELD * NUM_WILDS_RINGS
+	jr z, .mountain
+	sub (BIOME_HIGHLANDS - BIOME_SNOWFIELD) * NUM_WILDS_RINGS
+	ld hl, WildsMountainRows + 2
+	jr z, .mountain
+	sub (BIOME_VOLCANO - BIOME_HIGHLANDS) * NUM_WILDS_RINGS
+	ld hl, WildsMountainRows + 4
+	jr nz, .not_high
+.mountain
+	call Random
+	cp WILDS_CLOSER_CHANCE
+	jr c, .not_high
+	ld a, c
+	add l
+	ld l, a
+	jr nc, .no_row_carry
+	inc h
+.no_row_carry
+	ld b, [hl]
+	jr .got_ring
+
+.not_high
 	ld c, 0
 	ld a, d
 	cp WILDS_MID_DISTANCE
@@ -149,5 +197,34 @@ endr
 .friendly
 	pop af
 	jr .got_slot
+
+WildGetHabitatAltitude:
+; Return the terrace that the player is on in a, or 0 if they aren't on the ground of the surface or in the sky.
+; The pits of the underground count as if they were high up.
+	ld a, [wWildDungeonFloor]
+	and a
+	jr nz, .dungeon
+	ld a, [wWildSky]
+	and a
+	jr nz, .sky
+	ld a, [wMapTileset]
+	cp TILESET_WILDS
+	jr nz, .no
+	farcall WildGetAltitude
+	ld a, c
+	ret
+.sky
+	farcall WildGetSkyAltitude
+	ld a, c
+	ret
+.dungeon
+	farcall WildIsInPit
+	ld a, 0
+	ret nc
+	ld a, UNDERGROUND_PIT_ALTITUDE
+	ret
+.no
+	xor a
+	ret
 
 INCLUDE "data/wild/wilds.asm"

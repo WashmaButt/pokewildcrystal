@@ -47,8 +47,8 @@ DEF NUM_BIOMES EQU const_value
 	const BIOME_LAVA_CAVE ; 15
 	const BIOME_RUINS     ; 16
 	const BIOME_UNDERGROUND ; 17 (likewise: the first of NUM_UNDERGROUND_BIOMES, in UNDERGROUND_* order)
-	const_skip 8
-	const BIOME_PRIMAL_WATER ; 26 (likewise: the lakes of UNDERGROUND_PRIMAL)
+	const_skip 9
+	const BIOME_PRIMAL_WATER ; 27 (likewise: the lakes of UNDERGROUND_PRIMAL)
 DEF NUM_WILDS_HABITATS EQU const_value
 
 ; block IDs in data/tilesets/wilds_metatiles.bin
@@ -59,7 +59,7 @@ DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c
 DEF WILDS_BLOCK_LAVA_SHORE    EQU $0d ; its skin is one of 14, by the mask of the corners in lava
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
-; $0f isn't used: it was the entrance of a cave away from cliffs
+DEF WILDS_BLOCK_SUMMIT        EQU $0f ; a crystal (see engine/overworld/wildaltitude.asm)
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
 DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
 DEF WILDS_BLOCK_BEACH         EQU $2d
@@ -175,16 +175,25 @@ DEF NUM_WILDS_SHORE_TILES     EQU 16
 DEF WILDS_DEEP_LEVEL     EQU 64  ; below this is deep water
 DEF WILDS_WATER_LEVEL    EQU 74  ; below this is water
 DEF WILDS_BEACH_LEVEL    EQU 79  ; below this is sand
-; lava, only where the volcano around it is flat; see WildPlaceBlocks
-DEF WILDS_LAVA_MIN_LEVEL  EQU 128
-DEF WILDS_LAVA_MAX_LEVEL  EQU 130 ; not from here up...
-DEF WILDS_LAVA_HIGH_LEVEL EQU 142 ; ...but from here up again, on top of cliffs
+DEF WILDS_LAVA_LEVEL     EQU 138 ; from here up there can be lava: this is always inside of a crater (see WILDS_CRATER_LEVEL)
 DEF WILDS_LAVA_VEGETATION EQU 78  ; it takes the place of tall grass
 DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has few lakes
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
 DEF WILDS_HIGHLAND_LEVEL EQU 132 ; from here up is highlands, unless cold or hot
-DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff
-DEF WILDS_SNOW_CLIFF_LEVEL EQU 110 ; the same for snowfields, which are rarely high: without this, there'd be few ice caves
+DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff, after WildFindHeights has raised it
+
+; heights (see engine/overworld/wildheights.asm)
+DEF WILDS_TERRACE_HEIGHT EQU 6 ; from one level to the next
+DEF WILDS_HEIGHT_COLD          EQU 38 ; ground colder than this is raised by the difference
+DEF WILDS_HEIGHT_HOT           EQU 92 ; ground hotter than this is raised by twice the difference...
+DEF WILDS_HEIGHT_MAX_HOT_RAISE EQU 14 ; ...but no more than this
+DEF WILDS_HEIGHT_MIN_LEVEL EQU WILDS_CLIFF_LEVEL - (WILDS_HEIGHT_COLD - 4) ; lower than this is always flat, as 4 is the lowest temperature
+DEF WILDS_CRATER_LEVEL EQU 157 ; raised ground isn't higher than this...
+DEF WILDS_CRATER_HOT   EQU 95 ; ...if it's this hot
+DEF WILDS_SUMMIT_LEVEL EQU WILDS_CLIFF_LEVEL + 4 * WILDS_TERRACE_HEIGHT ; from the fifth terrace up, there's snow...
+DEF WILDS_SNOWCAP_HOT  EQU 84 ; ...where it's not hotter than this
+DEF WILDS_SUMMIT_ALTITUDE EQU 5 ; the terrace that starts there
+DEF WILDS_FOOT_CLIFF   EQU %1111 ; instead of a mask: %0011 at the foot of a mountain, where a cave can be
 
 ; Rivers follow a line where the river field and a quarter of the elevation add up to this.
 DEF WILDS_RIVER_COURSE     EQU 92
@@ -201,13 +210,12 @@ DEF WILDS_BEACH_DETAIL_HASH EQU 226 ; from here up: ripples in the sand
 
 ; temperature and moisture (4-131)
 DEF WILDS_COLD EQU 34 ; below this is snowfield, without rivers
-DEF WILDS_SNOW_CLIFF_COLD EQU WILDS_COLD - 2 ; below this is always snowfield, whatever the vegetation
 DEF WILDS_HOT  EQU 94 ; from here up is desert
 DEF WILDS_QUICKSAND_VEGETATION EQU 34 ; in deserts, corners with less than this are quicksand
 DEF WILDS_MUD_VEGETATION EQU 44 ; in swamps, corners with less than this are mud...
 DEF WILDS_LIGHT_VEGETATION EQU 60 ; in deep forests, light can fall on corners with less than this
 DEF WILDS_MUD_DETAIL_HASH EQU 205 ; ...where a Pokemon can dig if the block hash is this or more
-DEF WILDS_LAVA_HOT EQU WILDS_HOT + 4 ; from here up there can be lava
+DEF WILDS_LAVA_HOT EQU WILDS_HOT + 5 ; from here up there can be lava
 DEF WILDS_COOL EQU 44 ; below this is a graveyard, if it's moist enough
 DEF WILDS_CHILLY EQU 44 ; below this, low ground is raised by twice the difference...
 DEF WILDS_MAX_RAISE EQU 40 ; ...but no more than this
@@ -223,6 +231,13 @@ DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400
 DEF WILDS_MIN_CAMP_ROCKS  EQU 3
 DEF WILDS_MIN_CAMP_TREES  EQU 3
 DEF NUM_CAMP_BIOMES       EQU BIOME_BEACH + 1
+
+; wild Pokemon in the mountains (see engine/overworld/wildencounters.asm)
+DEF WILDS_ALTITUDE_LEVELS EQU 2 ; for each terrace...
+DEF WILDS_MAX_ALTITUDE_LEVELS EQU 12 ; ...but no more than this
+DEF UNDERGROUND_PIT_ALTITUDE EQU 2 ; what the pits of the giant caverns count as
+DEF WILDS_MIDDLE_ALTITUDE EQU 2 ; from this terrace up, there are other Pokemon...
+DEF WILDS_HIGH_ALTITUDE   EQU 4 ; ...and others from this one
 
 ; wild Pokemon
 DEF NUM_WILDS_SLOTS       EQU 7
@@ -400,6 +415,7 @@ DEF NUM_WILD_HARVESTS EQU 20 ; how many harvested places the game remembers
 DEF HARVEST_PICKED    EQU $3f ; as the place of a harvest: the tree is still there, without its apricorn
 DEF HARVEST_SHAKEN    EQU $3e ; likewise, after HEADBUTT
 DEF HARVEST_FOSSIL    EQU -1 ; instead of an item: a Pokemon
+DEF HARVEST_SUMMIT    EQU -2 ; likewise
 
 ; berry trees (see engine/overworld/wildberries.asm)
 DEF NUM_WILD_BERRY_PICKS   EQU 8 ; how many picked trees the game remembers
@@ -698,6 +714,7 @@ DEF DUNGEON_LAIR_BLOCKS EQU $17 ; only in data/wild/lairs.asm; each tileset has 
 	const UNDERGROUND_SWAMP   ; 7
 DEF NUM_UNDERGROUND_COMMON_BIOMES EQU const_value
 	const UNDERGROUND_PRIMAL  ; 8 (only one room)
+	const UNDERGROUND_ACID    ; 9 (in place of some of the common ones)
 DEF NUM_UNDERGROUND_BIOMES EQU const_value
 	assert BIOME_UNDERGROUND + NUM_UNDERGROUND_BIOMES == BIOME_PRIMAL_WATER
 
@@ -726,6 +743,9 @@ DEF UNDERGROUND_GRASS_BLOCKS EQU $50 ; likewise
 DEF UNDERGROUND_LIGHT_BLOCKS EQU $60 ; likewise, for bare ground in the light from above
 DEF UNDERGROUND_LIT_SPECIAL  EQU $70 ; UNDERGROUND_BIOME_BLOCKS + DUNGEON_SPECIAL and
 DEF UNDERGROUND_LIT_DETAIL   EQU $71 ; UNDERGROUND_DETAIL, all in the light
+; not in the primeval cave:
+DEF UNDERGROUND_PIT_BLOCKS   EQU $72 ; plus a mask of the corners that aren't in the pit, minus 1
+DEF UNDERGROUND_PIT_TREASURE EQU $80 ; at the bottom
 
 ; legendary Pokemon (see engine/overworld/wildlegends.asm)
 	const_def

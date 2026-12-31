@@ -20,6 +20,9 @@
 ; - Everything is in the shade, but light falls through the ceiling of the rooms here and there. It
 ;   only reaches bare ground, whose PAL_BG_RED has the colors in the light and those in the shade.
 ;
+; - The ground of giant caverns has pits, away from everything else. The player can jump down, and there
+;   are always stairs that lead up again.
+;
 ; The plants of the primeval cave are from PokeWilds (https://github.com/sheerst/pokewilds).
 ;
 ; Every biome has a tileset of its own, but the rock between the rooms is the same in all of
@@ -43,6 +46,9 @@ DEF UNDERGROUND_CELLS_IN_REACH EQU 3 ; tunnels start this far away
 	const UNDERGROUND_KEEP_F  ; 5: this part of a pool isn't too thin
 	const UNDERGROUND_LIGHT_F ; 6: light falls on it from above
 	const UNDERGROUND_SMOOTH_F ; 7: the light before UndergroundSmoothLight
+; from UndergroundDigPits on:
+DEF UNDERGROUND_PIT_F       EQU UNDERGROUND_SMOOTH_F
+DEF UNDERGROUND_PIT_START_F EQU UNDERGROUND_KEEP_F ; there could be one at the 2x2 corners from this one on
 
 DEF UNDERGROUND_TUNNEL       EQU 61 ; tunnels are where the noise is from this value
 DEF UNDERGROUND_TUNNEL_WIDTH EQU 7  ; to this much above it
@@ -57,6 +63,9 @@ DEF UNDERGROUND_BOULDER_HASH EQU 14 ; between the rooms
 DEF UNDERGROUND_ROUGH_HASH   EQU 60
 DEF UNDERGROUND_SPECIAL_HASH EQU 90
 DEF UNDERGROUND_LIT_SPECIAL_HASH EQU 45
+DEF UNDERGROUND_TREASURE_HASH EQU 40
+; there are no pits from this corner on, neither to the right nor down
+DEF UNDERGROUND_UNKNOWN_PIT EQU UNDERGROUND_CORNERS - 2 - WILDS_AREA_SIZE
 DEF UNDERGROUND_LIT_DETAIL_HASH  EQU 90
 
 ; coordinates in a cell
@@ -167,6 +176,7 @@ WildPrepareUnderground::
 	call UndergroundTrimLight
 	call UndergroundTrimPools
 	call UndergroundDigLadders
+	call UndergroundDigPits
 	call UndergroundPlaceBlocks
 	pop af
 	ldh [rWBK], a
@@ -343,7 +353,8 @@ UndergroundGetCellBiome:
 ; Return the UNDERGROUND_* biome of cell d, e in a. Preserves bc, de and hl.
 ; Cells alternate between two groups of biomes like the squares of a chessboard, so neighbors never
 ; have the same one. Every 4x2 cells have four of each group, with all of its biomes in them. The
-; giant caverns are an exception: the other half of one takes over its biome.
+; giant caverns are an exception: the other half of one takes over its biome. Another one is acid,
+; which takes the place of one of the eight biomes in every 4x2 cells.
 	push bc
 	call UndergroundGetCavern
 	pop bc
@@ -352,6 +363,49 @@ UndergroundGetCellBiome:
 UndergroundGetCavern:
 ; Return the biome of cell d, e in a, and the sides where a giant cavern goes on in c, or 0 if it
 ; isn't in one. Only the primeval cave has two of these. Preserves b, de and hl.
+	call .GetCommonCavern
+	cp UNDERGROUND_JUNGLE
+	ret c
+	cp UNDERGROUND_PRIMAL
+	ret z
+; The acid is in place of a biome without a lair, another one in every 4x2 cells.
+	push hl
+	push af
+	ld a, d
+	rrca
+	rrca
+	and %11
+	ld l, a
+	ld a, e
+	and %1110
+	add a
+	or l
+	ld l, a
+	ld a, [wWildGenSeed + 3]
+	xor l
+	ld l, a
+	ld h, HIGH(UndergroundPermutation)
+	ld a, [hl]
+	and %11
+	add UNDERGROUND_JUNGLE
+	assert UNDERGROUND_JUNGLE + 1 == UNDERGROUND_SPRING
+	assert UNDERGROUND_JUNGLE + 2 == UNDERGROUND_DESERT
+	assert UNDERGROUND_JUNGLE + 3 == UNDERGROUND_CRYSTAL
+	assert UNDERGROUND_JUNGLE + 4 == UNDERGROUND_SWAMP
+	cp UNDERGROUND_CRYSTAL
+	jr nz, .got_replaced
+	inc a
+.got_replaced
+	ld l, a
+	pop af
+	cp l
+	pop hl
+	ret nz
+	ld a, UNDERGROUND_ACID
+	ret
+
+.GetCommonCavern:
+; Likewise, but without acid.
 	push hl
 	call .GetBiome
 	ld h, a
@@ -562,6 +616,74 @@ WildIsInCavern::
 	and a
 	ret z
 	scf
+	ret
+
+WildIsInPit::
+; Return carry if the player is in a pit. Pits have an edge everywhere, so go right until there's one, and then
+; left if the blocks end before that.
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_UG_ROCK
+	ccf
+	ret nc
+	ld a, [wYCoord]
+	inc a
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld hl, wOverworldMapBlocks
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	ld a, [wXCoord]
+	inc a
+	srl a
+	add MAP_CONNECTION_PADDING_WIDTH
+	ld c, a
+	ld b, 0
+	add hl, bc
+; hl = the block at the lower right of the corner next to the player
+	push hl
+	push bc
+	ld a, WILDS_BUFFER_SIZE
+	sub c
+	ld b, a
+.right_loop
+	ld a, [hli]
+	call .IsEdge
+	jr c, .right_edge
+	dec b
+	jr nz, .right_loop
+	pop bc
+	pop hl
+.left_loop
+	dec hl
+	ld a, [hl]
+	call .IsEdge
+	jr c, .left_edge
+	dec c
+	jr nz, .left_loop
+	and a
+	ret
+
+.right_edge
+	pop bc
+	pop hl
+	and %0001 ; the upper left corner isn't in the pit
+	ret nz
+	scf
+	ret
+
+.left_edge
+	and %0010 ; the upper right one
+	ret nz
+	scf
+	ret
+
+.IsEdge:
+; Return carry if block a is the edge of a pit, and which of its corners aren't in the pit in a.
+	sub UNDERGROUND_PIT_BLOCKS
+	ccf
+	ret nc
+	inc a
+	cp UNDERGROUND_PIT_TREASURE - UNDERGROUND_PIT_BLOCKS + 1
 	ret
 
 UndergroundGetPlayerBiome:
@@ -1356,6 +1478,7 @@ UndergroundDigCell:
 	db 86 ; UNDERGROUND_CRYSTAL
 	db 74 ; UNDERGROUND_SWAMP
 	db 58 ; UNDERGROUND_PRIMAL
+	db 72 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .GrassLevels:
@@ -1370,6 +1493,7 @@ UndergroundDigCell:
 	db 34 ; UNDERGROUND_CRYSTAL
 	db 58 ; UNDERGROUND_SWAMP
 	db 46 ; UNDERGROUND_PRIMAL
+	db 34 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .LightLevels:
@@ -1385,6 +1509,7 @@ UndergroundDigCell:
 	db  70 ; UNDERGROUND_CRYSTAL
 	db  80 ; UNDERGROUND_SWAMP
 	db  76 ; UNDERGROUND_PRIMAL
+	db  70 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .Sizes:
@@ -1553,6 +1678,11 @@ UndergroundDigCell:
 	jr nc, .no_pool
 	set UNDERGROUND_POOL_F, e
 .no_pool
+; Tell UndergroundDigPits if this isn't just ground.
+	ld a, e
+	xor 1 << UNDERGROUND_OPEN_F
+	and 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_POOL_F
+	ld [hl], a
 	ld a, l
 	add UNDERGROUND_PLANTS - UNDERGROUND_WETNESS
 	ld l, a
@@ -2216,6 +2346,258 @@ UndergroundDigLadders:
 	pop bc
 	ret
 
+UndergroundDigPits:
+; Pits are made of squares of 2x2 corners, and only have bare ground and grass around them. Blocks where only
+; the bottom right corner is in a pit have stairs. The upper left corner of a pit is such a block, and there's
+; ground above it. The only other thing that it can be is a block where another pit is at its upper left corner,
+; and those have stairs that connect both.
+
+; Areas have to agree about all the blocks that are in both of them, because those stay when the player moves on.
+; So a square and the corners that it changes can only depend on corners that every area with it knows. The ones
+; at UNDERGROUND_UNKNOWN_PIT would need the corners after the last ones in the area to the left or above.
+
+	ld b, ~(1 << UNDERGROUND_PIT_START_F)
+	call .ClearFlag
+	ld hl, .FindInCell
+	call UndergroundForEachCell
+	ld b, ~(1 << UNDERGROUND_PIT_F)
+	call .ClearFlag
+
+; Now dig them.
+	ld e, 1
+.dig_row
+	ld a, e
+	call UndergroundGetRow
+	ld a, l
+	add UNDERGROUND_FEATURES + 1
+	ld l, a
+	ld d, 1
+.dig_column
+	bit UNDERGROUND_PIT_START_F, [hl]
+	call nz, .Dig
+	inc l
+	inc l
+	inc d
+	inc d
+	ld a, d
+	cp UNDERGROUND_CORNERS
+	jr c, .dig_column
+	inc e
+	inc e
+	ld a, e
+	cp UNDERGROUND_CORNERS
+	jr c, .dig_row
+	ret
+
+.ClearFlag:
+; Only keep the flags in b.
+	ld e, UNDERGROUND_CORNERS - 1
+.clear_row
+	ld a, e
+	call UndergroundGetRow
+	ld a, l
+	add UNDERGROUND_FEATURES
+	ld l, a
+	ld d, UNDERGROUND_CORNERS
+.clear_column
+	ld a, [hl]
+	and b
+	ld [hli], a
+	dec d
+	jr nz, .clear_column
+	dec e
+	bit 7, e
+	jr z, .clear_row
+	ret
+
+.Dig:
+; Preserves de and hl.
+	push de
+	push hl
+; Nothing can be in the way above the stairs.
+	ld bc, -WILDS_ROW_STRIDE - 1
+	add hl, bc
+	set UNDERGROUND_PATH_F, [hl]
+	inc l
+	set UNDERGROUND_PATH_F, [hl]
+	inc l
+	set UNDERGROUND_PATH_F, [hl]
+	ld bc, WILDS_ROW_STRIDE - 2
+	add hl, bc
+	call .DigTwo
+	call .DigTwo
+	pop hl
+	pop de
+	ret
+
+.DigTwo:
+	set UNDERGROUND_PATH_F, [hl]
+rept 2
+	inc l
+	set UNDERGROUND_PATH_F, [hl]
+	set UNDERGROUND_PIT_F, [hl]
+endr
+	add hl, bc
+	ret
+
+.FindInCell:
+; Set UNDERGROUND_PIT_START_F for the squares in cell d, e that have ground around them.
+	call UndergroundGetCavern
+	cp UNDERGROUND_PRIMAL
+	ret z
+	ld a, c
+	and a
+	ret z
+	ld a, [wUndergroundTop]
+	call .GetLimits
+	ret nc
+	ld e, b
+	ld a, c
+	ld [wUndergroundY], a ; the end
+	ld a, [wUndergroundLeft]
+	call .GetLimits
+	ret nc
+	ld a, c
+	ld [wUndergroundX], a
+.find_row
+	ld a, e
+	and WILDS_AREA_SIZE - 1
+	cp UNDERGROUND_UNKNOWN_PIT
+	jr z, .next_square_row
+	ld d, b
+	ld a, e
+	call UndergroundGetRow
+	ld a, l
+	add d
+	add UNDERGROUND_FEATURES
+	ld l, a
+	push bc
+.find_column
+	ld a, d
+	and WILDS_AREA_SIZE - 1
+	cp UNDERGROUND_UNKNOWN_PIT
+	jr z, .next_square
+	push hl
+	call .IsGround
+	pop hl
+	jr nz, .next_square
+	set UNDERGROUND_PIT_START_F, [hl]
+.next_square
+	inc l
+	inc l
+	inc d
+	inc d
+	ld a, [wUndergroundX]
+	cp d
+	jr z, .found_row
+	jr nc, .find_column
+.found_row
+	pop bc
+.next_square_row
+	inc e
+	inc e
+	ld a, [wUndergroundY]
+	cp e
+	ret z
+	jr nc, .find_row
+	ret
+
+.GetLimits:
+; Return the first odd coordinate in b, and where to stop in c, for a cell that starts at a. Return carry if there
+; are any.
+	bit 7, a
+	jr z, .starts_inside
+	add UNDERGROUND_CELL_SIZE
+	ld c, a
+	ld b, 1
+	cp b
+	jr z, .outside
+	bit 7, a
+	jr nz, .outside
+	and a
+	jr z, .outside
+	cp UNDERGROUND_CORNERS
+	ret c
+	ld c, UNDERGROUND_CORNERS
+	scf
+	ret
+.starts_inside
+	ld b, a
+	inc b
+	ld c, UNDERGROUND_CORNERS
+	cp UNDERGROUND_CORNERS - 1
+	ret
+.outside
+	and a
+	ret
+
+.IsGround:
+; Return z if there's nothing at the 4x4 corners around the square at hl. UndergroundTrimPools and
+; UndergroundSmoothLight don't know all about the outer corners, so this uses what was there before them.
+	push de
+	push bc
+	ld bc, -WILDS_ROW_STRIDE - 1
+	add hl, bc
+	ld bc, WILDS_ROW_STRIDE - 3
+	ld d, 4
+.ground_row
+	ld e, 4
+.ground_column
+	ld a, [hl]
+	bit UNDERGROUND_PATH_F, a
+	jr nz, .path
+.check_ground
+	and 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_BIOME_F | 1 << UNDERGROUND_SMOOTH_F
+	cp 1 << UNDERGROUND_OPEN_F | 1 << UNDERGROUND_BIOME_F
+	jr nz, .not_ground
+	ld a, l
+	sub UNDERGROUND_FEATURES - UNDERGROUND_WETNESS
+	ld l, a
+	ld a, [hl]
+	and a
+	jr nz, .not_ground
+	ld a, l
+	add UNDERGROUND_FEATURES - UNDERGROUND_WETNESS + 1
+	ld l, a
+	dec e
+	jr nz, .ground_column
+	dec hl
+	add hl, bc
+	dec d
+	jr nz, .ground_row
+.not_ground
+	pop bc
+	pop de
+	ret
+
+.path
+; Only the area with the ladder knows about its path, which goes up to the first corner of the next one.
+; So paths can be there, at the left of the square or above it.
+	ld b, a
+	ld a, e
+	cp 4
+	jr nz, .check_path_row
+	ld a, l
+	sub UNDERGROUND_FEATURES
+	and WILDS_AREA_SIZE - 1
+	jr z, .allow_path
+.check_path_row
+	ld a, d
+	cp 4
+	jr nz, .not_ground
+	assert LOW(wWildGenRows) == 0 && WILDS_ROW_STRIDE == $80
+	ld a, l
+	and WILDS_ROW_STRIDE
+	jr nz, .not_ground
+	ld a, h
+	sub HIGH(wWildGenRows)
+	and WILDS_AREA_SIZE / 2 - 1
+	jr nz, .not_ground
+.allow_path
+	ld a, b
+	ld b, 0
+	jr .check_ground
+
 UndergroundSmoothLight:
 ; Round off the edges of the light, and leave out tiny spots and holes: at a corner next to three or
 ; more others with light there is some, and next to one or none there isn't. Set UNDERGROUND_LIGHT_F
@@ -2423,6 +2805,10 @@ UndergroundPlaceBlocks:
 	add UNDERGROUND_POOL_BLOCKS
 	ret
 .no_pool
+	assert UNDERGROUND_PIT_F == 7
+	bit UNDERGROUND_PIT_F, h
+	jr nz, .pit
+.no_pit
 	bit UNDERGROUND_GRASS_F, h
 	jr z, .no_grass
 	call .ShiftThree
@@ -2468,6 +2854,29 @@ UndergroundPlaceBlocks:
 	ret c
 .floor
 	ld a, UNDERGROUND_BIOME_BLOCKS + DUNGEON_FLOOR
+	ret
+
+.pit
+	push bc
+	push de
+	rlc b
+	rlc c
+	rlc d
+	rlc e
+	call .GetMask
+	pop de
+	pop bc
+	xor %1111
+	jr z, .bottom
+	add UNDERGROUND_PIT_BLOCKS - 1
+	ret
+.bottom
+	push hl
+	call .GetHash
+	pop hl
+	cp UNDERGROUND_TREASURE_HASH
+	jr nc, .no_pit
+	ld a, UNDERGROUND_PIT_TREASURE
 	ret
 
 .light
@@ -2631,6 +3040,7 @@ UndergroundScatter:
 	db 18, 30, 52, 70, 78, 100, 140, 165 ; UNDERGROUND_CRYSTAL
 	db 22, 44, 56, 66, 70,  88, 136, 180 ; UNDERGROUND_SWAMP
 	db 26, 42, 62, 82, 85,  92, 108, 160 ; UNDERGROUND_PRIMAL
+	db 24, 48, 62, 70, 78, 104, 141, 168 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 UndergroundPlaceVein:
@@ -3216,7 +3626,8 @@ WildCheckPlayerStuck::
 	dba TilesetWildsUgCrystalColl
 	dba TilesetWildsUgSwampColl
 	dba TilesetWildsUgPrimalColl
-	assert_table_length TILESET_WILDS_UG_PRIMAL - TILESET_WILDS + 1
+	dba TilesetWildsUgAcidColl
+	assert_table_length TILESET_WILDS_UG_ACID - TILESET_WILDS + 1
 
 WildGetDungeonMusic::
 ; Return the music of the current dungeon in de.

@@ -39,6 +39,7 @@ WildGetUndergroundName::
 	db "CRYSTAL CAVERN@"
 	db "SWAMP CAVERN@"
 	db "PRIMEVAL CAVE@"
+	db "ACID CAVERN@"
 
 WildDrawUndergroundMap::
 ; Draw the explored areas over the fog. Stop and return carry if a button is pressed.
@@ -605,7 +606,8 @@ endr
 	db 5, 2 ; UNDERGROUND_DESERT
 	db 5, 3 ; UNDERGROUND_CRYSTAL
 	db 6, 2 ; UNDERGROUND_SWAMP
-	db 6, 3 ; UNDERGROUND_PRIMAL
+	db 1, 3 ; UNDERGROUND_PRIMAL, whose shape is unlike a jungle's
+	db 6, 3 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .FindEntrances:
