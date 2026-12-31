@@ -1,6 +1,6 @@
 ; tiles of $60-$7f
-	db $00
-	db $00
+	db $21
+	db $22
 	db $00
 	db $00
 	db $00
