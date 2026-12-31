@@ -431,6 +431,15 @@ WildShakeTree:
 	ld hl, WildNightTreeMons
 .got_mons
 	call .Choose
+	cp PINECO
+	jr nz, .got_mon
+; It lives only in the forest (see data/wild/wilds.asm).
+	ld a, [wWildBiome]
+	cp BIOME_FOREST
+	ld a, PINECO
+	jr z, .got_mon
+	ld a, AIPOM
+.got_mon
 	ld [wTempWildMonSpecies], a
 	ld a, BATTLETYPE_TREE
 	ld [wBattleType], a

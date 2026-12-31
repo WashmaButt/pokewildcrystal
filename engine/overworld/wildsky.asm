@@ -4367,7 +4367,9 @@ WildSkyDownScript:
 	done
 
 WildSkyChooseMon::
-; Replace [wTempWildMonSpecies] in the sky, the only place where DRATINI and its evolutions live.
+; Replace [wTempWildMonSpecies] in the sky. Each kind of islands has a family that lives nowhere else, as the biomes
+; have below (see data/wild/wilds.asm): DRATINI on the normal ones, which are palm islands and flower meadows,
+; CHIKORITA in the jungle, MAGNEMITE on the magnetic ones, SMOOCHUM on ice, MAREEP in storms, CYNDAQUIL by the lava.
 	ld a, [wWildSky]
 	and a
 	ret z
@@ -4442,8 +4444,23 @@ WildSkyChooseMon::
 	ld a, [hli]
 	jr c, .loop
 	ld [wTempWildMonSpecies], a
+; The lakes and grottoes of all islands share their lists, but DRATINI and DRAGONAIR are only on the normal ones.
+	assert DRATINI + 1 == DRAGONAIR && DRAGONAIR + 1 == DRAGONITE
+	cp DRATINI
+	ret c
 	cp DRAGONITE
-	ret nz
+	jr z, .dragonite
+	ret nc
+	call WildGetSkyKind
+	ld a, c
+	assert SKY_KIND_NORMAL == 0
+	and a
+	ret z
+	ld a, MANTINE
+	ld [wTempWildMonSpecies], a
+	ret
+
+.dragonite
 	ld a, [wCurPartyLevel]
 	cp SKY_DRAGONITE_LEVEL
 	ret nc
@@ -4465,49 +4482,51 @@ MACRO sky_mon
 	db sky_mon_total - 1, \1
 ENDM
 
-.DayMons:
+.DayMons::
 	DEF sky_mon_total = 0
-	sky_mon HOPPIP,    52
+	sky_mon HOPPIP,    44
 	sky_mon SKIPLOOM,  42
 	sky_mon JUMPLUFF,  36
-	sky_mon NATU,      40
-	sky_mon PIDGEOTTO, 42
+	sky_mon NATU,      30
+	sky_mon PIDGEOTTO, 36
 	sky_mon TOGETIC,   16
-	sky_mon DRATINI,   20
+	sky_mon DRATINI,   36
 	sky_mon CLEFAIRY,  6
 	sky_mon DRAGONITE, 2
+	sky_mon DRAGONAIR, 8
 	assert sky_mon_total == 256
-.NightMons:
+.NightMons::
 	DEF sky_mon_total = 0
 	sky_mon HOPPIP,    34
 	sky_mon SKIPLOOM,  32
 	sky_mon JUMPLUFF,  32
-	sky_mon NATU,      46
+	sky_mon NATU,      38
 	sky_mon PIDGEOTTO, 14
 	sky_mon TOGETIC,   16
-	sky_mon DRATINI,   20
-	sky_mon CLEFAIRY,  60
+	sky_mon DRATINI,   36
+	sky_mon CLEFAIRY,  44
 	sky_mon DRAGONITE, 2
+	sky_mon DRAGONAIR, 8
 	assert sky_mon_total == 256
-.JungleMons:
+.JungleMons::
 	DEF sky_mon_total = 0
-	sky_mon BUTTERFREE, 36
-	sky_mon AIPOM,     32
+	sky_mon BUTTERFREE,28
+	sky_mon AIPOM,     24
 	sky_mon EXEGGCUTE, 26
 	sky_mon TANGELA,   22
 	sky_mon YANMA,     26
-	sky_mon BELLSPROUT, 20
+	sky_mon BELLSPROUT,20
 	sky_mon PARAS,     16
 	sky_mon NATU,      20
 	sky_mon HERACROSS, 12
 	sky_mon PINSIR,    10
 	sky_mon SCYTHER,   10
 	sky_mon EXEGGUTOR, 10
-	sky_mon DRATINI,   16
+	sky_mon CHIKORITA, 32
 	assert sky_mon_total == 256
-.MagnetMons:
+.MagnetMons::
 	DEF sky_mon_total = 0
-	sky_mon MAGNEMITE, 54
+	sky_mon MAGNEMITE, 70
 	sky_mon MAGNETON,  44
 	sky_mon VOLTORB,   36
 	sky_mon ELECTRODE, 12
@@ -4516,35 +4535,32 @@ ENDM
 	sky_mon CLEFAIRY,  30
 	sky_mon PORYGON,   6
 	sky_mon SKARMORY,  14
-	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
-.IceMons:
+.IceMons::
 	DEF sky_mon_total = 0
 	sky_mon SWINUB,    50
 	sky_mon SNEASEL,   40
 	sky_mon SEEL,      34
-	sky_mon SMOOCHUM,  28
+	sky_mon SMOOCHUM,  44
 	sky_mon JYNX,      18
 	sky_mon DELIBIRD,  24
 	sky_mon PILOSWINE, 18
 	sky_mon DEWGONG,   16
 	sky_mon CLEFAIRY,  12
-	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
-.StormMons:
+.StormMons::
 	DEF sky_mon_total = 0
-	sky_mon MAREEP,    52
+	sky_mon MAREEP,    68
 	sky_mon FLAAFFY,   26
 	sky_mon ELEKID,    30
-	sky_mon ELECTABUZZ, 22
+	sky_mon ELECTABUZZ,22
 	sky_mon VOLTORB,   16
 	sky_mon HOUNDOUR,  40
 	sky_mon GROWLITHE, 26
 	sky_mon MAGBY,     28
-	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
 ; from the second terrace up
-.HighJungleMons:
+.HighJungleMons::
 	DEF sky_mon_total = 0
 	sky_mon PIDGEOTTO, 44
 	sky_mon HERACROSS, 34
@@ -4552,93 +4568,84 @@ ENDM
 	sky_mon PINSIR,    26
 	sky_mon EXEGGUTOR, 30
 	sky_mon NOCTOWL,   26
-	sky_mon VICTREEBEL, 18
+	sky_mon VICTREEBEL,18
 	sky_mon PIDGEOT,   16
-	sky_mon DRATINI,   22
-	sky_mon DRAGONAIR, 10
+	sky_mon BAYLEEF,   22
+	sky_mon MEGANIUM,  10
 	assert sky_mon_total == 256
-.HighMagnetMons:
+.HighMagnetMons::
 	DEF sky_mon_total = 0
-	sky_mon MAGNETON,  58
+	sky_mon MAGNETON,  68
 	sky_mon ELECTRODE, 34
 	sky_mon SKARMORY,  38
 	sky_mon GRAVELER,  34
 	sky_mon CLEFABLE,  18
-	sky_mon ELECTABUZZ, 24
+	sky_mon ELECTABUZZ,24
 	sky_mon PORYGON,   12
 	sky_mon STEELIX,   8
-	sky_mon DRATINI,   20
-	sky_mon DRAGONAIR, 10
+	sky_mon VOLTORB,   20
 	assert sky_mon_total == 256
-.HighIceMons:
+.HighIceMons::
 	DEF sky_mon_total = 0
 	sky_mon SNEASEL,   54
 	sky_mon PILOSWINE, 46
-	sky_mon JYNX,      36
+	sky_mon JYNX,      58
 	sky_mon DELIBIRD,  40
 	sky_mon CLEFAIRY,  30
 	sky_mon CLOYSTER,  16
-	sky_mon DRATINI,   22
-	sky_mon DRAGONAIR, 12
+	sky_mon DEWGONG,   12
 	assert sky_mon_total == 256
-.FireMons:
+.FireMons::
 	DEF sky_mon_total = 0
-	sky_mon SLUGMA,    50
+	sky_mon SLUGMA,    60
 	sky_mon PONYTA,    42
 	sky_mon VULPIX,    34
-	sky_mon CHARMANDER, 26
-	sky_mon CYNDAQUIL, 26
+	sky_mon CYNDAQUIL, 50
 	sky_mon MAGBY,     30
-	sky_mon HOUNDOUR,  32
-	sky_mon DRATINI,   16
+	sky_mon HOUNDOUR,  40
 	assert sky_mon_total == 256
-.HighFireMons:
+.HighFireMons::
 	DEF sky_mon_total = 0
-	sky_mon RAPIDASH,  44
+	sky_mon RAPIDASH,  56
 	sky_mon MAGMAR,    48
-	sky_mon CHARMELEON, 34
-	sky_mon QUILAVA,   34
+	sky_mon QUILAVA,   58
 	sky_mon NINETALES, 26
 	sky_mon HOUNDOOM,  30
-	sky_mon CHARIZARD, 8
-	sky_mon DRATINI,   22
-	sky_mon DRAGONAIR, 10
+	sky_mon MAGCARGO,  28
+	sky_mon TYPHLOSION,10
 	assert sky_mon_total == 256
 ; while there's lava everywhere
-.LavaMons:
+.LavaMons::
 	DEF sky_mon_total = 0
 	sky_mon SLUGMA,    104
 	sky_mon MAGCARGO,  60
 	sky_mon MAGMAR,    52
 	sky_mon MAGBY,     32
-	sky_mon CHARIZARD, 8
+	sky_mon TYPHLOSION,8
 	assert sky_mon_total == 256
-.HighStormMons:
+.HighStormMons::
 	DEF sky_mon_total = 0
-	sky_mon FLAAFFY,   46
-	sky_mon ELECTABUZZ, 46
+	sky_mon FLAAFFY,   62
+	sky_mon ELECTABUZZ,46
 	sky_mon HOUNDOUR,  34
 	sky_mon HOUNDOOM,  26
 	sky_mon MAGMAR,    34
-	sky_mon SKARMORY,  24
-	sky_mon AMPHAROS,  14
-	sky_mon DRATINI,   22
-	sky_mon DRAGONAIR, 10
+	sky_mon SKARMORY,  32
+	sky_mon AMPHAROS,  22
 	assert sky_mon_total == 256
-.GrottoMons:
+.GrottoMons::
 	DEF sky_mon_total = 0
-	sky_mon CORSOLA,   44
+	sky_mon CORSOLA,   56
 	sky_mon STARYU,    40
-	sky_mon CHINCHOU,  38
-	sky_mon HORSEA,    36
+	sky_mon CHINCHOU,  50
 	sky_mon LANTURN,   20
-	sky_mon SEADRA,    18
 	sky_mon STARMIE,   12
 	sky_mon DRATINI,   30
 	sky_mon DRAGONAIR, 12
 	sky_mon LAPRAS,    6
+	sky_mon QWILFISH,  30
 	assert sky_mon_total == 256
-.WaterMons:
+.WaterMons::
 	DEF sky_mon_total = 0
 	sky_mon GOLDEEN,   60
 	sky_mon SEAKING,   40

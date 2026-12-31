@@ -2043,6 +2043,8 @@ endr
 	ret
 
 .Nowhere:
+	call .DrawSkyPlaces
+	ret nz
 	ld a, [wTempSpecies]
 	ld [wCurPartySpecies], a
 	farcall GetPreEvolution
@@ -2064,6 +2066,89 @@ endr
 	hlcoord 5, 5
 	ld de, .Unknown
 	jp PlaceString
+
+.DrawSkyPlaces:
+; The Pokemon doesn't live on the ground. Draw the islands in the sky where it lives, and return nz if there are any.
+	ld de, .SkyPlaces
+	hlcoord 5, 3
+	ld b, FALSE ; any?
+.sky_place_loop
+	push hl
+	ld c, FALSE ; here?
+.sky_list_loop
+	ld a, [de]
+	inc de
+	ld l, a
+	ld a, [de]
+	inc de
+	ld h, a
+	or l
+	jr z, .sky_lists_done
+	call .CheckSkyList
+	jr .sky_list_loop
+.sky_lists_done
+	pop hl
+	ld a, c
+	and a
+	jr z, .skip_sky_name
+	push de
+	push hl
+	call PlaceString
+	pop hl
+	ld bc, 2 * SCREEN_WIDTH
+	add hl, bc
+	pop de
+	ld b, TRUE
+.skip_sky_name
+	ld a, [de]
+	inc de
+	cp '@'
+	jr nz, .skip_sky_name
+	assert .SkyPlacesEnd - .SkyPlaces < $100
+	ld a, e
+	cp LOW(.SkyPlacesEnd)
+	jr nz, .sky_place_loop
+	ld a, b
+	and a
+	ret
+
+.CheckSkyList:
+; Set c to TRUE if the species is in the list of sky_mon at hl. The last one has a total chance of 255.
+	ld a, BANK(WildSkyChooseMon)
+	call GetFarByte
+	push af
+	inc hl
+	ld a, BANK(WildSkyChooseMon)
+	call GetFarByte
+	inc hl
+	push hl
+	ld hl, wTempSpecies
+	cp [hl]
+	pop hl
+	jr nz, .not_in_slot
+	ld c, TRUE
+.not_in_slot
+	pop af
+	inc a
+	jr nz, .CheckSkyList
+	ret
+
+.SkyPlaces:
+; lists of WildSkyChooseMon, 0, name; the lakes and grottoes have nothing that isn't elsewhere, too
+	dw WildSkyChooseMon.JungleMons, WildSkyChooseMon.HighJungleMons, 0
+	db "JUNGLE ISLAND@"
+	dw WildSkyChooseMon.MagnetMons, WildSkyChooseMon.HighMagnetMons, 0
+	db "MAGNET ISLAND@"
+	dw WildSkyChooseMon.IceMons, WildSkyChooseMon.HighIceMons, 0
+	db "ICE ISLAND@"
+	dw WildSkyChooseMon.StormMons, WildSkyChooseMon.HighStormMons, 0
+	db "STORM ISLAND@"
+	dw WildSkyChooseMon.FireMons, WildSkyChooseMon.HighFireMons, WildSkyChooseMon.LavaMons, 0
+	db "FIRE ISLAND@"
+	dw WildSkyChooseMon.DayMons, WildSkyChooseMon.NightMons, 0
+	db "PALM ISLAND"
+	next "FLOWER MEADOW@"
+.SkyPlacesEnd:
 
 .EvolvesFrom: db "EVOLVES FROM@"
 .Unknown:     db "UNKNOWN@"

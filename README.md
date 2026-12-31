@@ -48,6 +48,7 @@ The higher you go, the stronger the wild Pokémon are, and some species only liv
 - **Abra** can turn up anywhere, but rarely. It teleports as soon as it sees you, and leaves for good after a few times. Sneak up behind its back to surprise it in its sleep.
 - **Ditto** is just as rare, and disguised as another Pokémon. One of its colors may be wrong, it wobbles now and then, or it does everything you do. Talk to it to unmask it: if you walk into it instead, it slips away.
 - **What lives where** depends on the biome, the time of day and the distance from your camp. Levels rise as you go farther.
+- **Every biome has a family of its own,** which lives nowhere else but there and in the caves like it: Sandshrew in the desert, Doduo in the savanna, Gastly in the graveyard... Each kind of sky island has one, too, such as Dratini on the palm islands and flower meadows.
 - **The ground matters.** Swamps are flooded with shallow water, quicksand slows you down until only your head sticks out, and cliffs hide the entrances of caves. Shallow water can be crossed on foot.
 - **A day takes 24 minutes.** The colors change with the time, and so do the Pokémon you meet.
 - **Weather** comes and goes: rain, snow, sandstorms and strong sun.
