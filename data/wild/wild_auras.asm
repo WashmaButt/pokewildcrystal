@@ -56,7 +56,7 @@ WildCharmMons:
 	db GRANBULL
 	db -1 ; end
 
-; what falls out of trees
+; what falls out of trees; PINECO only in the forest (see WildShakeTree)
 WildTreeMons:
 	table_width 1
 	db LEDYBA

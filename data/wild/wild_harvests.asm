@@ -514,11 +514,11 @@ WildSummitMons:
 	assert @ - WildSummitMons == 4
 
 WildSkySummitMons:
-; likewise on the islands in the sky
+; likewise on the islands in the sky, except for the normal ones, which have no terraces
 	db SKARMORY
 	db PIDGEOT
 	db AERODACTYL
-	db DRAGONAIR
+	db XATU
 	assert @ - WildSkySummitMons == 4
 
 WildPitMons:
