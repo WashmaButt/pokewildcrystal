@@ -349,6 +349,7 @@ DEF NUM_APRICORN_LOOTS EQU const_value
 	const LOOT_BURNT_TREE
 	const LOOT_CHARCOAL
 	const LOOT_VICTREEBEL
+	const LOOT_SUDOWOODO
 	const LOOT_LAVA
 	const LOOT_SUMMIT
 DEF NUM_LOOTS EQU const_value
@@ -493,6 +494,9 @@ WildHarvestLoot:
 ; what a VICTREEBEL has swallowed (see engine/overworld/wildtraps.asm)
 	loot 0, 1, 1, 100 percent ; LOOT_VICTREEBEL
 	db LEAF_STONE, LEAF_STONE, GREAT_BALL, ULTRA_BALL, REVIVE, GOLD_BERRY, NUGGET, RARE_CANDY
+; what a SUDOWOODO leaves behind (see engine/overworld/wildtree.asm)
+	loot 0, 1, 1, 100 percent ; LOOT_SUDOWOODO
+	db MIRACLE_SEED, MIRACLE_SEED, EVERSTONE, GOLD_BERRY, MYSTERYBERRY, BIG_MUSHROOM, LEAF_STONE, NUGGET
 ; what's left where there was lava (see engine/overworld/wildflood.asm)
 	loot 0, 1, 1, 100 percent ; LOOT_LAVA
 	db FIRE_STONE, CHARCOAL, CHARCOAL, BURNT_BERRY, BURNT_BERRY, HARD_STONE, STARDUST, STAR_PIECE

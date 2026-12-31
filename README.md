@@ -52,6 +52,7 @@ The higher you go, the stronger the wild Pokémon are, and some species only liv
 - **Each biome has its music,** and a calmer one for the night, all from the original game.
 - **Shiny Pokémon** already have their other colors in the world, before the battle.
 - **No two look quite the same.** The colors of each Pokémon vary a little with its stats, in battle, in your party and when it follows you.
+- **Count the trees in the forest.** One of the small ones may be a Sudowoodo, which sneaks closer whenever you look away. It attacks if you try to cut it, and leaves an item and wood behind once you've beaten it. If your first Pokémon is a Water type, it runs away.
 - **Repels** ask if you want to use another one when they wear off.
 
 ## Three layers to explore
