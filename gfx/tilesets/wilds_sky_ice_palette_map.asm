@@ -1,0 +1,63 @@
+	tilepal 0, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY
+	tilepal 0, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY
+	tilepal 0, GRAY, GRAY, GRAY, BROWN, BROWN, BROWN, BROWN, BROWN
+	tilepal 0, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN
+	tilepal 0, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN
+	tilepal 0, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN, BROWN
+	tilepal 0, BROWN, BROWN, BROWN, WATER, RED, RED, RED, RED
+	tilepal 0, WATER, RED, RED, RED, RED, WATER, RED, RED
+	tilepal 0, RED, RED, RED, RED, RED, RED, RED, WATER
+	tilepal 0, RED, RED, RED, RED, RED, RED, RED, RED
+	tilepal 0, RED, RED, RED, GREEN, ROOF, ROOF, ROOF, ROOF
+	tilepal 0, GREEN, ROOF, ROOF, ROOF, ROOF, GREEN, ROOF, ROOF
+
+; mirrored tiles (see the aliases)
+	tilealias $21, BROWN, OAM_XFLIP
+	tilealias $22, BROWN, OAM_XFLIP
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+	db $ff
+
+	tilepal 1, ROOF, ROOF, ROOF, ROOF, ROOF, ROOF, ROOF, GREEN
+	tilepal 1, ROOF, ROOF, ROOF, ROOF, ROOF, ROOF, ROOF, ROOF
+	tilepal 1, ROOF, ROOF, ROOF, ROOF, ROOF, YELLOW, YELLOW, YELLOW
+	tilepal 1, YELLOW, BROWN, BROWN, BROWN, BROWN, GREEN, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, YELLOW, YELLOW, YELLOW, YELLOW
+	tilepal 1, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, RED, RED, RED
+	tilepal 1, RED, BROWN, BROWN, BROWN, BROWN, YELLOW, YELLOW, YELLOW
+	tilepal 1, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, GREEN, GREEN
+	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GRAY, GRAY
+	tilepal 1, GRAY, GRAY, GREEN, GREEN, GREEN, GREEN, GRAY, GRAY
+	tilepal 1, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY

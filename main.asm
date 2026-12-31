@@ -566,6 +566,11 @@ SECTION "Wild Encounters", ROMX
 INCLUDE "engine/overworld/wildencounters.asm"
 
 
+SECTION "Wild Ice", ROMX
+
+INCLUDE "engine/overworld/wildice.asm"
+
+
 SECTION "Wild Sky Map", ROMX, ALIGN[8]
 
 INCLUDE "engine/overworld/wildskymap.asm"

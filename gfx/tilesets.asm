@@ -240,6 +240,18 @@ TilesetWildsSkyMagnetColl::
 INCLUDE "data/tilesets/wilds_sky_magnet_collision.asm"
 
 
+SECTION "Tileset Data Sky Ice", ROMX
+
+TilesetWildsSkyIceGFX::
+INCBIN "gfx/tilesets/wilds_sky_ice.2bpp.lz"
+
+TilesetWildsSkyIceMeta::
+INCBIN "data/tilesets/wilds_sky_ice_metatiles.bin"
+
+TilesetWildsSkyIceColl::
+INCLUDE "data/tilesets/wilds_sky_ice_collision.asm"
+
+
 SECTION "Tileset Data Sky", ROMX
 ; the thick clouds around the pavilion of Mew
 TilesetWildsSkyFogGFX::

@@ -282,6 +282,14 @@ ChooseWildEncounter:
 	call CheckWilds
 	jr nc, .not_wilds
 	farcall ChooseWildsEncounter
+; The islands in the sky have their own Pokemon.
+	call CheckOnWater
+	ld a, SPRITEMOVEDATA_SWIMMING_WILD_MON
+	jr z, .got_movement
+	ld a, SPRITEMOVEDATA_WILD_MON
+.got_movement
+	ld [wWildMonNewMovement], a
+	farcall WildSkyChooseMon
 	xor a
 	ret
 
