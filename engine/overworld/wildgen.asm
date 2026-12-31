@@ -281,7 +281,10 @@ WildGenerateMap::
 	call WildGenerateSurface
 	ld a, [wWildSky]
 	and a
-	ret nz
+	jr z, .surface
+	farcall WildFloodArea
+	ret
+.surface
 	call WildCheckSeaFloor
 	ret z
 	farcall WildPrepareBuilds

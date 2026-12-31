@@ -491,3 +491,12 @@ AnimateUndergroundAcidTiles::
 	ld a, BANK(_AnimateTileset)
 	rst Bankswitch
 	ret
+
+AnimateWildsSkyFireTile::
+; Likewise.
+	ld a, BANK(_AnimateWildsSkyFireTile)
+	rst Bankswitch
+	call _AnimateWildsSkyFireTile
+	ld a, BANK(_AnimateTileset)
+	rst Bankswitch
+	ret

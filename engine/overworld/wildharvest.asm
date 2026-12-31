@@ -1225,9 +1225,9 @@ WildTryFeather::
 	cp TILESET_WILDS_SKY
 	jr z, .in_sky
 	cp TILESET_WILDS_SKY_JUNGLE
-	jr c, .no
-	cp TILESET_WILDS_SKY_STORM + 1
-	jr nc, .no
+	jp c, .no
+	cp TILESET_WILDS_SKY_FIRE + 1
+	jp nc, .no
 .in_sky
 ; It's in the upper left cell of the block.
 	ld a, [wXCoord]
@@ -1249,8 +1249,20 @@ WildTryFeather::
 	ld b, 0
 	add hl, bc
 	ld a, [hl]
+	ld c, a
+	ld a, [wMapTileset]
+	cp TILESET_WILDS_SKY_FIRE
+	ld a, c
+	jr z, .fire_island
+	lb de, LOOT_CHARCOAL, STORM_STUMP
 	cp STORM_CHARCOAL
 	jr z, .charcoal
+	jr .no_charcoal
+.fire_island
+	lb de, LOOT_LAVA, SKY_SAND
+	cp FIRE_TREASURE
+	jr z, .charcoal
+.no_charcoal
 	cp SKY_FEATHER
 	jr nz, .no
 	push de
@@ -1269,16 +1281,29 @@ WildTryFeather::
 	ret
 
 .charcoal
-; next to the stump of a tree that lightning burned down (see engine/overworld/wildstorm.asm)
+; next to the stump of a tree that lightning burned down (see engine/overworld/wildstorm.asm), or where lava
+; has been (see engine/overworld/wildflood.asm)
 	push hl
-	ld a, LOOT_CHARCOAL
+	push de
+	ld a, d
 	ld [wWildHarvestLoot], a
 	call WildTakeLoot
+	pop de
 	pop hl
 	ld a, [wScriptVar]
 	and a
 	ret z
-	ld [hl], STORM_STUMP
+	ld [hl], e
+; If there's only the other item, it's the first one.
+	ld hl, wWildHarvestItem
+	ld a, [hl]
+	and a
+	jr nz, .got_item
+	ld a, [wWildHarvestOtherItem]
+	ld [hl], a
+	xor a
+	ld [wWildHarvestOtherItem], a
+.got_item
 	ld a, BANK(WildCharcoalScript)
 	ld hl, WildCharcoalScript
 	call CallScript
@@ -1366,7 +1391,13 @@ WildCharcoalScript:
 	readmem wWildHarvestItem
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
 	callasm WildGetHarvestQuantity
+	callasm .IsStorm
+	iftrue .Charcoal
+	writetext WildLavaTreasureText
+	sjump .GotText
+.Charcoal:
 	writetext WildCharcoalText
+.GotText:
 	playsound SFX_ITEM
 	waitsfx
 	readmem wWildHarvestOtherItem
@@ -1381,6 +1412,12 @@ WildCharcoalScript:
 	closetext
 	callasm WildRedrawMap
 	end
+
+.IsStorm:
+	ld a, [wMapTileset]
+	sub TILESET_WILDS_SKY_FIRE
+	ld [wScriptVar], a
+	ret
 
 WildClearPlayerSpot::
 ; The player is somewhere they can't stand. If something has grown back there since the game was
@@ -1551,6 +1588,18 @@ WildHarvestedText:
 
 WildFeatherText:
 	text "A shiny feather!"
+
+	para "<PLAYER> found"
+	line "@"
+	text_ram wStringBuffer4
+	text " @"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildLavaTreasureText:
+	text "The lava left"
+	line "something behind."
 
 	para "<PLAYER> found"
 	line "@"

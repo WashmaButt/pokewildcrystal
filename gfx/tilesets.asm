@@ -273,6 +273,18 @@ TilesetWildsSkyStormColl::
 INCLUDE "data/tilesets/wilds_sky_storm_collision.asm"
 
 
+SECTION "Tileset Data Sky Fire", ROMX
+
+TilesetWildsSkyFireGFX::
+INCBIN "gfx/tilesets/wilds_sky_fire.2bpp.lz"
+
+TilesetWildsSkyFireMeta::
+INCBIN "data/tilesets/wilds_sky_fire_metatiles.bin"
+
+TilesetWildsSkyFireColl::
+INCLUDE "data/tilesets/wilds_sky_fire_collision.asm"
+
+
 SECTION "Tileset Data Sky", ROMX
 ; the thick clouds around the pavilion of Mew
 TilesetWildsSkyFogGFX::

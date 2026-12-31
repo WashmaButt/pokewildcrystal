@@ -19,6 +19,7 @@ DEF SKY_MAP_MEADOW  EQU 3
 DEF SKY_MAP_ONLY_AIR EQU 5 ; the color of lakes is white
 DEF SKY_MAP_MAGNET  EQU 6
 DEF SKY_MAP_STORM   EQU SKY_MAP_JUNGLE ; likewise
+DEF SKY_MAP_FIRE    EQU SKY_MAP_ONLY_AIR ; likewise: dark gray
 DEF SKY_MAP_ICE     EQU SKY_MAP_ONLY_AIR ; with other colors
 
 ; There's only air this close to where different kinds of islands meet (see .SeparateKinds).
@@ -305,6 +306,9 @@ WildDrawSkyMapTile::
 	jr z, .ice
 	cp SKY_KIND_STORM
 	jr z, .storm
+	cp SKY_KIND_FIRE
+	ld c, SKY_MAP_FIRE
+	ret z
 	ld a, b
 	ld c, SKY_MAP_PLAIN
 	cp SKY_MEADOW

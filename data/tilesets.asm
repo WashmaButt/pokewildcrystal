@@ -68,6 +68,7 @@ Tilesets::
 	tileset TilesetWildsSkyMagnet
 	tileset TilesetWildsSkyIce
 	tileset TilesetWildsSkyStorm
+	tileset TilesetWildsSkyFire
 	tileset TilesetWildsSkyFog
 	tileset TilesetWildsUgRock
 	tileset TilesetWildsUgIce

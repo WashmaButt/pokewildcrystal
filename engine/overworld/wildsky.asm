@@ -10,6 +10,7 @@ DEF SKY_INNER_LEVEL EQU 131 ; from here up there can be grass
 DEF SKY_SHORE_LEVEL EQU 133 ; from here up there can be water
 DEF SKY_LAKE_LEVEL  EQU 136 ; of the noise for the lakes
 DEF SKY_ICE_LAKE_LEVEL EQU 120 ; likewise for the ice islands
+DEF SKY_FIRE_LAKE_LEVEL EQU 126 ; and for the fire islands
 
 ; blocks of an area that can have a giant flower
 DEF SKY_FLOWER_START EQU 2 * MAP_CONNECTION_PADDING_WIDTH
@@ -74,6 +75,7 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const SKY_KIND_MAGNET
 	const SKY_KIND_ICE
 	const SKY_KIND_STORM
+	const SKY_KIND_FIRE
 
 	const_def $80
 	const JUNGLE_TREE        ; 80 two blocks: top, bottom
@@ -147,6 +149,22 @@ DEF SKY_SIDE_BELOW_COAST EQU $b7 ; masks 5 and 10
 	const_skip 11
 	const STORM_SCORCHED     ; e8 in each of the four cells
 	const_skip 3
+
+; The fire islands have the blocks of the magnetic ones, with lava instead of water, and these. The lowest ground,
+; which is what's a beach elsewhere, gets flooded (see engine/overworld/wildflood.asm).
+	const_def $41
+	const FIRE_FLOODED_SHORES ; 41 SKY_WATER with masks 1 to 14
+DEF FIRE_FLOODED_LOWER_COASTS EQU $63 ; SKY_COAST_BELOW_COAST and SKY_SIDE_BELOW_COAST
+DEF FIRE_FLOODED_STAIRS       EQU $6e
+DEF FIRE_FLOODED_COASTS       EQU $81 ; masks 1 to 14
+DEF FIRE_FLOODED_CLIFFS       EQU $91 ; SKY_GRASS with masks 1 to 14
+	const_def $d7
+	const FIRE_CRACKS        ; d7 three kinds, on low ground
+	const_skip 2
+	const FIRE_FLOOD         ; da
+	const FIRE_TREASURE      ; db in the upper left cell
+	const FIRE_FLAMES        ; dc two kinds
+	const_skip
 
 ; Except on the normal islands, the ground rises in terraces, like the mountains of the surface (see
 ; engine/overworld/wildheights.asm): the player can jump down from them, and needs a mount to climb.
@@ -576,6 +594,10 @@ WildMakeSky::
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_LAKE
 	ld b, SKY_LAKE_LEVEL
 	ld a, [wWildGenRows + SKY_KIND]
+	cp SKY_KIND_FIRE
+	jr nz, .not_fire_lake
+	ld b, SKY_FIRE_LAKE_LEVEL
+.not_fire_lake
 	cp SKY_KIND_ICE
 	jr nz, .got_lake_level
 	ld b, SKY_ICE_LAKE_LEVEL
@@ -661,10 +683,14 @@ WildMakeSky::
 	and a
 	ret z
 	cp SKY_KIND_ICE
-	ld a, SKY_LAKE_LEVEL
-	jr nz, .got_keep_level
-	ld a, SKY_ICE_LAKE_LEVEL
+	ld b, SKY_ICE_LAKE_LEVEL
+	jr z, .got_keep_level
+	cp SKY_KIND_FIRE
+	ld b, SKY_FIRE_LAKE_LEVEL
+	jr z, .got_keep_level
+	ld b, SKY_LAKE_LEVEL
 .got_keep_level
+	ld a, b
 	ld [wWildGenRows + SKY_STRIDE + SKY_LAKE_LIMIT], a
 	ld hl, SKY_FIRST_ROW + SKY_CORNERS - SKY_MARGIN
 	ld c, SKY_CORNER_COUNT
@@ -1193,6 +1219,8 @@ endr
 	ld a, [wWildGenRows + SKY_KIND]
 	cp SKY_KIND_MAGNET
 	jp z, .magnet_cliff
+	cp SKY_KIND_FIRE
+	jp z, .fire_cliff
 	ld a, SKY_GRASS + %0011
 	ret
 
@@ -1431,6 +1459,16 @@ endr
 	db 190, SKY_BIG
 	db 255, SKY_CLEAR
 
+.fire_cliff
+; There have to be more of them where everyone below has to get away.
+	call .GetPlace
+	call .Hash
+	cp 170
+	ld a, MAGNET_STAIRS
+	ret c
+	ld a, SKY_GRASS + %0011
+	ret
+
 .magnet_cliff
 ; There are stairs in some places.
 	call .GetPlace
@@ -1557,6 +1595,9 @@ endr
 	ld de, .IceRim
 	cp SKY_KIND_ICE
 	jp z, .Find
+	ld de, .FireRim
+	cp SKY_KIND_FIRE
+	jp z, .Find
 	ld de, .MagnetGround
 	jp .Find
 
@@ -1610,6 +1651,9 @@ endr
 	jr z, .ice_snow
 	cp SKY_KIND_STORM
 	jr z, .storm_ground
+	cp SKY_KIND_FIRE
+	ld de, .FirePlateau
+	jp z, .Find
 	ld de, .MagnetCrystals
 	call .Hash2x2
 	cp 50
@@ -2046,6 +2090,21 @@ endr
 	db 124, STORM_SCORCHED + 2
 	db 132, STORM_SCORCHED + 3
 	db 142, MAGNET_DRY_CRACKS
+	db 255, SKY_GROUND
+.FireRim:
+	db 30, FIRE_CRACKS
+	db 60, FIRE_CRACKS + 1
+	db 90, FIRE_CRACKS + 2
+	db 255, SKY_SAND
+.FirePlateau:
+	db 14, FIRE_FLAMES
+	db 28, FIRE_FLAMES + 1
+	db 40, MAGNET_BOULDER
+	db 48, MAGNET_PILLAR
+	db 54, MAGNET_BOULDER_AND_STUMP
+	db 62, MAGNET_FEW_CRYSTALS
+	db 68, MAGNET_CRYSTAL_FIELD
+	db 82, MAGNET_DRY_CRACKS
 	db 255, SKY_GROUND
 .StormPlateau:
 	db 12, MAGNET_BOULDER
@@ -3290,6 +3349,12 @@ WildGetSkyRegionKind:
 	xor [hl]
 	ld l, a
 	ld a, [hl]
+; some of the regions that had jungle and magnetic islands before
+	ld b, SKY_KIND_FIRE
+	sub 76 - 13
+	cp 13 * 2
+	jr c, .got_kind
+	add 76 - 13
 	cp 76
 	ld b, SKY_KIND_JUNGLE
 	jr c, .got_kind
@@ -3656,6 +3721,8 @@ WildSkyInput::
 	ld a, [wWildDungeonFloor]
 	and a
 	jp nz, .no
+	farcall WildCheckFlood
+	ret c
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jp nz, .not_flying
@@ -4299,7 +4366,7 @@ WildSkyChooseMon::
 	ld a, [wPlayerState]
 	cp PLAYER_DIVE
 	ld hl, .GrottoMons
-	jr z, .got_mons
+	jp z, .got_mons
 	ld hl, .WaterMons
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_SWIMMING_WILD_MON
@@ -4324,6 +4391,12 @@ WildSkyChooseMon::
 	cp SKY_KIND_ICE
 	jr z, .got_mons
 	ld hl, .HighStormMons
+	cp SKY_KIND_STORM
+	jr z, .got_mons
+	call .IsFlooded
+	ld hl, .LavaMons
+	jr z, .got_mons
+	ld hl, .HighFireMons
 	jr .got_mons
 .not_high
 	call WildGetSkyKind
@@ -4338,7 +4411,15 @@ WildSkyChooseMon::
 	cp SKY_KIND_ICE
 	jr z, .got_mons
 	ld hl, .StormMons
-	jr nc, .got_mons
+	cp SKY_KIND_STORM
+	jr z, .got_mons
+	jr c, .normal
+	call .IsFlooded
+	ld hl, .LavaMons
+	jr z, .got_mons
+	ld hl, .FireMons
+	jr .got_mons
+.normal
 	ld hl, .NightMons
 	ld a, [wTimeOfDay]
 	cp NITE_F
@@ -4360,6 +4441,12 @@ WildSkyChooseMon::
 	ret nc
 	ld a, SKY_DRAGONITE_LEVEL
 	ld [wCurPartyLevel], a
+	ret
+
+.IsFlooded:
+; Return z if there's lava everywhere on the lowest ground.
+	ld a, [wWildFloodPhase]
+	cp WILD_FLOOD_HIGH
 	ret
 
 DEF SKY_DRAGONITE_LEVEL EQU 55 ; at least
@@ -4485,6 +4572,38 @@ ENDM
 	sky_mon CLOYSTER,  16
 	sky_mon DRATINI,   22
 	sky_mon DRAGONAIR, 12
+	assert sky_mon_total == 256
+.FireMons:
+	DEF sky_mon_total = 0
+	sky_mon SLUGMA,    50
+	sky_mon PONYTA,    42
+	sky_mon VULPIX,    34
+	sky_mon CHARMANDER, 26
+	sky_mon CYNDAQUIL, 26
+	sky_mon MAGBY,     30
+	sky_mon HOUNDOUR,  32
+	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
+.HighFireMons:
+	DEF sky_mon_total = 0
+	sky_mon RAPIDASH,  44
+	sky_mon MAGMAR,    48
+	sky_mon CHARMELEON, 34
+	sky_mon QUILAVA,   34
+	sky_mon NINETALES, 26
+	sky_mon HOUNDOOM,  30
+	sky_mon CHARIZARD, 8
+	sky_mon DRATINI,   22
+	sky_mon DRAGONAIR, 10
+	assert sky_mon_total == 256
+; while there's lava everywhere
+.LavaMons:
+	DEF sky_mon_total = 0
+	sky_mon SLUGMA,    104
+	sky_mon MAGCARGO,  60
+	sky_mon MAGMAR,    52
+	sky_mon MAGBY,     32
+	sky_mon CHARIZARD, 8
 	assert sky_mon_total == 256
 .HighStormMons:
 	DEF sky_mon_total = 0

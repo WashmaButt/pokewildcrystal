@@ -3572,6 +3572,8 @@ WildCheckPlayerStuck::
 	ret z
 	cp COLL_SHALLOW_WATER
 	ret z
+	cp COLL_LAVA
+	ret z
 	cp COLL_CLIFF
 	ret z
 	cp COLL_ICE
@@ -3617,6 +3619,7 @@ WildCheckPlayerStuck::
 	dba TilesetWildsSkyMagnetColl
 	dba TilesetWildsSkyIceColl
 	dba TilesetWildsSkyStormColl
+	dba TilesetWildsSkyFireColl
 	dba TilesetWildsSkyFogColl
 	dba TilesetWildsUgRockColl
 	dba TilesetWildsUgIceColl

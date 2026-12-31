@@ -69,6 +69,7 @@ Fly over the shadow of a cloud and press A to go up. The sky has several kinds o
 - **Magnetic islands** are dark rock with crystals, also in terraces. A Magneton in line with you hums, sparks and then drags you into a battle, even off a terrace, unless you step aside. If your first Pokémon is a Steel type, it pulls you faster, and across the gaps between islands.
 - **Ice islands** have terraces and cracked ice, which breaks if you stop on it or come back over it, and you fall to the ground below.
 - **Storm islands** are orange rock with burnt forests, where it always rains. A shadow blinks where lightning is about to strike: trees burn down to charcoal, and if you don't step away, your first Pokémon is paralyzed, or charged up if it's an Electric type.
+- **Fire islands** are cracked black rock around lava lakes. When the ground shakes and the cracks glow, climb a terrace: lava floods everything low, and Fire Pokémon come out of it. If it catches you, it burns your first Pokémon, or heals it if it's a Fire type. Once it drains, look for what it left behind.
 - **The Sky Pavilion,** where Mew lives, is hidden in thick clouds somewhere among them.
 
 <table>
@@ -225,8 +226,8 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 - [**pret/pokecrystal**](https://github.com/pret/pokecrystal), the disassembly this is built on, and the tutorials of its wiki. You can find pret on [Discord](https://discord.gg/d5dubZ3).
 - [**PokéWilds**](https://github.com/sheerst/pokewilds) by sheerst and its artists, for the idea, many rules and a large part of the tiles.
 - [**Polished Crystal**](https://github.com/Rangi42/polishedcrystal) by Rangi42 and contributors, for the battle interface, icons, berry trees, Navel Rock, the ground of the volcano and the idea of colors that vary with stats.
-- [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands.
-- [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground, and the flower box for houses.
+- [**Pokémon Orange**](https://github.com/PiaCarrot/pokeorange) by PiaCarrot and contributors, for the tiles of the sky islands, with the cracked rock of the fire islands.
+- [**Black and White 3: Genesis**](https://github.com/AzureKeys/PolishedBW3G) (Polished Crystal version) by AzureKeys and contributors, for the water and some trees of the underground, the flames of the fire islands, and the flower box for houses.
 - [**Polished Coral**](https://github.com/pkmncoraldev/polishedcoral) by pkmncoraldev, Nuuk and the other artists in its credits, for the other trees, corals, cacti and giant flowers of the underground, and the lamps, rugs and potted plants for houses.
 - The artists of the overworld sprites, listed in [`gfx/wild_mons.asm`](gfx/wild_mons.asm), and of the party icons, listed in [`gfx/icons.asm`](gfx/icons.asm).
 

@@ -268,6 +268,7 @@ WildDrawWeather::
 	call WildDrawSplash
 	farcall WildDrawStorm
 	farcall WildDrawTraps
+	farcall WildUpdateFlood
 	ld c, WILD_BUBBLES
 	ld a, [wWildWeather]
 	ld hl, WildDrawBubble

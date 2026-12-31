@@ -525,12 +525,46 @@ WildStormScript:
 
 .HitMon:
 ; Return the WILD_STORM_* for the first Pokemon that hasn't fainted in a, and its nickname in wStringBuffer1.
+	call WildFindLeadMon
+	ld a, WILD_STORM_HIT
+	ret nc
+	ld c, ELECTRIC
+	call WildIsBaseType
+	jr z, .charge
+	ld c, GROUND
+	call WildIsBaseType
+	ld a, WILD_STORM_GROUNDED
+	ret z
+	ld a, [wCurPartyMon]
+	ld hl, wPartyMon1Status
+	call GetPartyLocation
+	ld a, [hl]
+	and a
+	ld a, WILD_STORM_HIT
+	ret nz
+	ld [hl], 1 << PAR
+	ld a, WILD_STORM_PARALYZED
+	ret
+.charge
+	farcall HealPartyMon
+	ld a, WILD_STORM_CHARGED
+	ret
+
+	const_def
+	const WILD_STORM_MISSED    ; 0
+	const WILD_STORM_HIT       ; 1
+	const WILD_STORM_PARALYZED ; 2
+	const WILD_STORM_CHARGED   ; 3
+	const WILD_STORM_GROUNDED  ; 4
+
+WildFindLeadMon:
+; Find the first Pokemon that hasn't fainted. Return carry if there's one, with its place in wCurPartyMon, its
+; nickname in wStringBuffer1 and its base data loaded.
 	ld a, [wPartyCount]
 	and a
+	ret z
 	ld c, a
 	ld b, 0
-	ld a, WILD_STORM_HIT
-	ret z
 .mon_loop
 	ld a, b
 	push bc
@@ -553,7 +587,7 @@ WildStormScript:
 	ld a, b
 	cp c
 	jr c, .mon_loop
-	ld a, WILD_STORM_HIT
+	and a
 	ret
 
 .got_mon
@@ -571,43 +605,17 @@ WildStormScript:
 	ld a, [hl]
 	ld [wCurSpecies], a
 	call GetBaseData
-	ld c, ELECTRIC
-	call .HasType
-	jr z, .charge
-	ld c, GROUND
-	call .HasType
-	ld a, WILD_STORM_GROUNDED
-	ret z
-	ld a, [wCurPartyMon]
-	ld hl, wPartyMon1Status
-	call GetPartyLocation
-	ld a, [hl]
-	and a
-	ld a, WILD_STORM_HIT
-	ret nz
-	ld [hl], 1 << PAR
-	ld a, WILD_STORM_PARALYZED
-	ret
-.charge
-	farcall HealPartyMon
-	ld a, WILD_STORM_CHARGED
+	scf
 	ret
 
-.HasType:
-; Return z if one of the types is c.
+WildIsBaseType:
+; Return z if one of the types in the base data is c.
 	ld a, [wBaseType1]
 	cp c
 	ret z
 	ld a, [wBaseType2]
 	cp c
 	ret
-
-	const_def
-	const WILD_STORM_MISSED    ; 0
-	const WILD_STORM_HIT       ; 1
-	const WILD_STORM_PARALYZED ; 2
-	const WILD_STORM_CHARGED   ; 3
-	const WILD_STORM_GROUNDED  ; 4
 
 WildStormHitBlock::
 ; Set the tree on fire, or leave a mark on plain ground.

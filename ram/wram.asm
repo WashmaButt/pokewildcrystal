@@ -3532,7 +3532,13 @@ wWildTrapPlayerX:: db ; where the player was when the bush was looked for
 wWildTrapPlayerY:: db
 wWildPullSlot:: db ; the MAGNETON that charges up, plus one, or 0
 wWildPullTimer:: db ; overworld updates until it pulls, or until one can charge again
-	ds 9
+; lava on the fire islands (see engine/overworld/wildflood.asm)
+wWildFloodPhase:: db ; WILD_FLOOD_* constant
+wWildFloodTimer:: db ; until the next phase
+wWildFloodStep:: db ; how far the lava has risen or drained
+wWildFloodBurnTimer:: db ; overworld updates until it burns again
+wWildFloodTold:: db ; whether the player has been told what lava does since they were last out of it
+	ds 4
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none

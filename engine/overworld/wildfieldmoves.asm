@@ -248,6 +248,8 @@ WildGetOffScript:
 	jr z, .CheckFree
 	cp COLL_SHALLOW_WATER
 	jr z, .CheckFree
+	cp COLL_LAVA
+	jr z, .CheckFree
 	cp COLL_CLIFF
 	jr z, .CheckFree
 	ld b, a

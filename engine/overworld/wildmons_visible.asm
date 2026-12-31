@@ -139,6 +139,8 @@ WildSpawnMon:
 	jr z, .land
 	cp COLL_SHALLOW_WATER
 	jr z, .land
+	cp COLL_LAVA
+	jr z, .land
 	cp COLL_TALL_GRASS
 	ret nz
 .land

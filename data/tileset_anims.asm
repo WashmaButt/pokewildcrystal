@@ -11,6 +11,8 @@ DEF NUM_WILDS_SHALLOWS_TILES EQU 11
 DEF WILDS_SHALLOWS_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsShallows
 DEF NUM_WILDS_SWAMP_TILES EQU 4 ; and as many for the shores of its mud
 DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
+DEF NUM_WILDS_SKY_FLAME_TILES EQU 8
+DEF WILDS_SKY_FIRE_LENGTH EQU 3 + 4 * 2 ; of an entry in WildsSkyFireLavaFrames
 DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
 
 DEF NUM_WILDS_ANIM_FRAMES EQU 20
@@ -204,6 +206,28 @@ for n, 4, NUM_WILDS_SKY_SHORE_TILES
 	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
 endr
 	tileframe WaitTileAnimation
+	tileframe ScrollTileDown,          wTileAnimBuffer
+	tileframe WaitTileAnimation
+	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
+TilesetWildsSkyFireAnim:
+; lava, its shores, lavafalls and flames
+	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
+for n, 4
+	tileframe AnimateWildsSkyFireTile,  WildsSkyFireLavaFrames + n * WILDS_SKY_FIRE_LENGTH
+endr
+for n, 4
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+	tileframe ScrollTileDown,          wTileAnimBuffer
+for n, 4, NUM_WILDS_SKY_SHORE_TILES
+	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetShores + n * WILDS_SKY_SHORE_LENGTH
+endr
+for n, NUM_WILDS_SKY_FLAME_TILES
+	tileframe AnimateWildsSkyFireTile,  WildsSkyFireFlameFrames + n * WILDS_SKY_FIRE_LENGTH
+endr
 	tileframe ScrollTileDown,          wTileAnimBuffer
 	tileframe WaitTileAnimation
 	tileframe WriteTileFromAnimBuffer, vTiles2 tile $18
