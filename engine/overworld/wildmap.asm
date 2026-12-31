@@ -1802,12 +1802,12 @@ WildSkyMapPals:
 WildUndergroundMapPals:
 ; Rooms: rock, tunnels, floor of two biomes
 	RGB 07,05,07, 20,16,12, 15,17,22, 21,29,31 ; rock, ice
-	RGB 07,05,07, 20,16,12, 30,11,04, 05,19,07 ; lava, jungle
+	RGB 07,05,07, 20,16,12, 30,11,04, 05,19,07 ; lava, jungle and primal
 	RGB 31,28,16, 25,20,08, 09,15,29, 13,09,05 ; edge of the page
 	RGB 07,05,07, 20,16,12, 12,26,22, 07,12,30 ; spring, water
 	RGB 25,19,12, 17,12,06, 09,15,29, 13,09,05 ; spine
 	RGB 07,05,07, 20,16,12, 31,27,11, 24,12,30 ; desert, crystal, and fog
-	RGB 07,05,07, 20,16,12, 14,15,04, 21,29,08 ; swamp, primal
+	RGB 07,05,07, 20,16,12, 14,15,04, 20,31,03 ; swamp, acid
 	RGB 25,20,08, 15,07,06, 09,15,29, 00,00,00 ; page
 
 WildMapObjectPal:

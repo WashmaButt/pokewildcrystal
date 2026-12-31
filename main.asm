@@ -381,6 +381,11 @@ SECTION "Underground Water", ROMX
 INCLUDE "engine/tilesets/underground_water_anim.asm"
 
 
+SECTION "Underground Acid", ROMX
+
+INCLUDE "engine/tilesets/underground_acid_anim.asm"
+
+
 SECTION "NPC Trades", ROMX
 
 INCLUDE "engine/events/npc_trade.asm"

@@ -45,6 +45,7 @@ WildsFriendlyMons:
 	db  0, 0,         0, 0,          0, 0         ; dazzling cave
 	db  0, 0,         0, 0,          0, 0         ; swampy cave
 	db  0, 0,         0, 0,          0, 0         ; primeval cave
+	db  0, 0,         0, 0,          0, 0         ; acid cave
 	db  0, 0,         0, 0,          0, 0         ; primeval lake
 	assert_table_length NUM_WILDS_HABITATS
 
@@ -261,7 +262,15 @@ WildsMons:
 	db OMANYTE, KABUTO, YANMA, TANGELA, AERODACTYL, KABUTOPS, OMASTAR ; day
 	db KABUTO, OMANYTE, EXEGGCUTE, TANGELA, KABUTOPS, AERODACTYL, OMASTAR ; night
 
-; its lakes (BIOME_PRIMAL_WATER)
+; acid cave (UNDERGROUND_ACID)
+	db GRIMER, EKANS, NIDORAN_M, NIDORAN_F, KOFFING, SLUGMA, VOLTORB ; near, day
+	db GRIMER, ZUBAT, KOFFING, VENONAT, GASTLY, EKANS, VOLTORB ; near, night
+	db GRIMER, KOFFING, NIDORINO, NIDORINA, ARBOK, MAGNETON, SHUCKLE ; far, day
+	db KOFFING, GOLBAT, GRIMER, VENOMOTH, HAUNTER, ARBOK, GLIGAR ; far, night
+	db MUK, WEEZING, ARBOK, NIDOKING, NIDOQUEEN, ELECTRODE, SHUCKLE ; cavern, day
+	db WEEZING, MUK, GOLBAT, ARBOK, HAUNTER, CROBAT, GENGAR ; cavern, night
+
+; the lakes of the primeval cave (BIOME_PRIMAL_WATER)
 	ds 4 * NUM_WILDS_SLOTS ; near and far
 	db OMANYTE, KABUTO, MAGIKARP, OMASTAR, KABUTOPS, GYARADOS, LAPRAS ; day
 	db KABUTO, OMANYTE, MAGIKARP, KABUTOPS, OMASTAR, GYARADOS, LAPRAS ; night

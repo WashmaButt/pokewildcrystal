@@ -173,6 +173,7 @@ INCLUDE "gfx/tilesets/wilds_ug_desert.pal"
 INCLUDE "gfx/tilesets/wilds_ug_crystal.pal"
 INCLUDE "gfx/tilesets/wilds_ug_swamp.pal"
 INCLUDE "gfx/tilesets/wilds_ug_primal.pal"
+INCLUDE "gfx/tilesets/wilds_ug_acid.pal"
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 LoadPokeComPalette:

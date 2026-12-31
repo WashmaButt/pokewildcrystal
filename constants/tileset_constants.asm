@@ -60,6 +60,7 @@
 	const TILESET_WILDS_UG_CRYSTAL      ; 39
 	const TILESET_WILDS_UG_SWAMP        ; 3a
 	const TILESET_WILDS_UG_PRIMAL       ; 3b
+	const TILESET_WILDS_UG_ACID         ; 3c
 DEF NUM_TILESETS EQU const_value - 1
 
 ; wTileset struct size

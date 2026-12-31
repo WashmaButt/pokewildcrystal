@@ -218,6 +218,18 @@ TilesetWildsUgPrimalColl::
 INCLUDE "data/tilesets/wilds_ug_primal_collision.asm"
 
 
+SECTION "Tileset Data Underground Acid", ROMX
+
+TilesetWildsUgAcidGFX::
+INCBIN "gfx/tilesets/wilds_ug_acid.2bpp.lz"
+
+TilesetWildsUgAcidMeta::
+INCBIN "data/tilesets/wilds_ug_acid_metatiles.bin"
+
+TilesetWildsUgAcidColl::
+INCLUDE "data/tilesets/wilds_ug_acid_collision.asm"
+
+
 SECTION "Tileset Data Sky Kinds", ROMX
 ; the jungle islands and magnetic islands of PokeWilds
 

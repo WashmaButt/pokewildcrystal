@@ -482,3 +482,12 @@ AnimateUndergroundWaterTiles::
 	ld a, BANK(_AnimateTileset)
 	rst Bankswitch
 	ret
+
+AnimateUndergroundAcidTiles::
+; Likewise.
+	ld a, BANK(_AnimateUndergroundAcidTiles)
+	rst Bankswitch
+	call _AnimateUndergroundAcidTiles
+	ld a, BANK(_AnimateTileset)
+	rst Bankswitch
+	ret

@@ -61,7 +61,7 @@ Fly over the shadow of a cloud and press A to go up. The sky has floating island
 
 ### Under the ground
 
-All caves lead to one giant underground of rooms and tunnels. It has nine biomes of its own, each with its water, trees and plants, including a primeval cave where fossil Pokémon survived.
+All caves lead to one giant underground of rooms and tunnels. It has ten biomes of its own, each with its water, trees and plants, including a primeval cave where fossil Pokémon survived.
 
 <table>
 <tr>

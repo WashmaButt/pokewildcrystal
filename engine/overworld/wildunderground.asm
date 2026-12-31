@@ -353,7 +353,8 @@ UndergroundGetCellBiome:
 ; Return the UNDERGROUND_* biome of cell d, e in a. Preserves bc, de and hl.
 ; Cells alternate between two groups of biomes like the squares of a chessboard, so neighbors never
 ; have the same one. Every 4x2 cells have four of each group, with all of its biomes in them. The
-; giant caverns are an exception: the other half of one takes over its biome.
+; giant caverns are an exception: the other half of one takes over its biome. Another one is acid,
+; which takes the place of one of the eight biomes in every 4x2 cells.
 	push bc
 	call UndergroundGetCavern
 	pop bc
@@ -362,6 +363,49 @@ UndergroundGetCellBiome:
 UndergroundGetCavern:
 ; Return the biome of cell d, e in a, and the sides where a giant cavern goes on in c, or 0 if it
 ; isn't in one. Only the primeval cave has two of these. Preserves b, de and hl.
+	call .GetCommonCavern
+	cp UNDERGROUND_JUNGLE
+	ret c
+	cp UNDERGROUND_PRIMAL
+	ret z
+; The acid is in place of a biome without a lair, another one in every 4x2 cells.
+	push hl
+	push af
+	ld a, d
+	rrca
+	rrca
+	and %11
+	ld l, a
+	ld a, e
+	and %1110
+	add a
+	or l
+	ld l, a
+	ld a, [wWildGenSeed + 3]
+	xor l
+	ld l, a
+	ld h, HIGH(UndergroundPermutation)
+	ld a, [hl]
+	and %11
+	add UNDERGROUND_JUNGLE
+	assert UNDERGROUND_JUNGLE + 1 == UNDERGROUND_SPRING
+	assert UNDERGROUND_JUNGLE + 2 == UNDERGROUND_DESERT
+	assert UNDERGROUND_JUNGLE + 3 == UNDERGROUND_CRYSTAL
+	assert UNDERGROUND_JUNGLE + 4 == UNDERGROUND_SWAMP
+	cp UNDERGROUND_CRYSTAL
+	jr nz, .got_replaced
+	inc a
+.got_replaced
+	ld l, a
+	pop af
+	cp l
+	pop hl
+	ret nz
+	ld a, UNDERGROUND_ACID
+	ret
+
+.GetCommonCavern:
+; Likewise, but without acid.
 	push hl
 	call .GetBiome
 	ld h, a
@@ -1434,6 +1478,7 @@ UndergroundDigCell:
 	db 86 ; UNDERGROUND_CRYSTAL
 	db 74 ; UNDERGROUND_SWAMP
 	db 58 ; UNDERGROUND_PRIMAL
+	db 72 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .GrassLevels:
@@ -1448,6 +1493,7 @@ UndergroundDigCell:
 	db 34 ; UNDERGROUND_CRYSTAL
 	db 58 ; UNDERGROUND_SWAMP
 	db 46 ; UNDERGROUND_PRIMAL
+	db 34 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .LightLevels:
@@ -1463,6 +1509,7 @@ UndergroundDigCell:
 	db  70 ; UNDERGROUND_CRYSTAL
 	db  80 ; UNDERGROUND_SWAMP
 	db  76 ; UNDERGROUND_PRIMAL
+	db  70 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 .Sizes:
@@ -2993,6 +3040,7 @@ UndergroundScatter:
 	db 18, 30, 52, 70, 78, 100, 140, 165 ; UNDERGROUND_CRYSTAL
 	db 22, 44, 56, 66, 70,  88, 136, 180 ; UNDERGROUND_SWAMP
 	db 26, 42, 62, 82, 85,  92, 108, 160 ; UNDERGROUND_PRIMAL
+	db 24, 48, 62, 70, 78, 104, 141, 168 ; UNDERGROUND_ACID
 	assert_table_length NUM_UNDERGROUND_BIOMES
 
 UndergroundPlaceVein:
@@ -3578,7 +3626,8 @@ WildCheckPlayerStuck::
 	dba TilesetWildsUgCrystalColl
 	dba TilesetWildsUgSwampColl
 	dba TilesetWildsUgPrimalColl
-	assert_table_length TILESET_WILDS_UG_PRIMAL - TILESET_WILDS + 1
+	dba TilesetWildsUgAcidColl
+	assert_table_length TILESET_WILDS_UG_ACID - TILESET_WILDS + 1
 
 WildGetDungeonMusic::
 ; Return the music of the current dungeon in de.

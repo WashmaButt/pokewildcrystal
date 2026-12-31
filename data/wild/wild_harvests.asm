@@ -272,9 +272,15 @@ ENDM
 	underground_harvest  PRIMAL, $39, CUT,   LARGE_GRN_TREE
 	underground_harvest  PRIMAL, $3a, CUT,   BUSH
 	underground_harvest  PRIMAL, $35, DIG,   BONES
+	underground_harvests ACID, MUDDY_ROCK, CAVE, CAVE_VEIN
+	underground_harvest  ACID, $39, SMASH, MUDDY_ROCK
+	underground_harvest  ACID, $3a, CUT,   DRY_BUSH
+	underground_harvest  ACID, $35, DIG,   CAVE
 ; the bottom of the pits
-for n, UNDERGROUND_PRIMAL
+for n, NUM_UNDERGROUND_BIOMES
+if n != UNDERGROUND_PRIMAL
 	harvest HARVEST_UNDERGROUND + $100 * n + UNDERGROUND_PIT_TREASURE, SMASH, SUMMIT
+endc
 endr
 	dw -1 ; end
 
