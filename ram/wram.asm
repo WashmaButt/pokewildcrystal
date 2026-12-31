@@ -4006,6 +4006,8 @@ wWildNumMixKeys:: db
 wWildMixesShown:: db ; wWildNumMixes of the last area
 wWildMixesChanged:: db ; the screen has to be drawn again
 wWildExtraPalettes:: ds 8 ; for each palette: the one of WildExtraPalettes that it has now plus 1, or 0
+wWildMixOldTier:: db ; the highest tier of the gradients on the screen
+wWildMixNewTier:: db ; likewise, for the area that is being loaded
 
 
 SECTION "Wild Generator RAM", WRAMX, ALIGN[8]

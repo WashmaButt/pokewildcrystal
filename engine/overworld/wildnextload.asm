@@ -12,7 +12,7 @@
 ;   the player goes somewhere else.
 ;
 ; Some areas don't get this, so WildGenerateMap does it all in the usual way: those that have pieces that the
-; player has built, those next to such an area, and those that need too many skins or tiles.
+; player has built or that show one, and those that need too many skins or tiles.
 
 DEF WILDS_IS_NEXT = TRUE
 REDEF WILDS_PREFIX EQUS "WildNext"
@@ -27,12 +27,6 @@ WildLoadNextArea::
 	ret nz
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
-	ret nz
-	ld a, [wMapNumber]
-	cp MAP_WILDS_CAMP
-	ret z
-	ld a, [wWildBuildFlags]
-	bit WILD_BUILD_SHOWN_F, a
 	ret nz
 
 ; Something here needs the place of the usual stack. Nothing returns to what's there.
@@ -60,6 +54,13 @@ WildLoadNextArea::
 	ldh [rWBK], a
 	call WildNextClearForestEdge
 	call WildHarvestNextArea
+	ld a, [wMapNumber] ; that of the next area
+	cp MAP_WILDS_CAMP
+	jr nz, .no_camp
+	ld a, BANK(wWildLoadBlocks)
+	ldh [rWBK], a
+	farcall WildPlaceNextCamp
+.no_camp
 	call WildWaitForIdleTime
 	call WildStartAtomic
 	farcall WildHasNextBuilds
@@ -310,7 +311,7 @@ ENDR
 	ld a, [hl]
 	and a
 	jr z, .next_mark
-	and 1 << WILD_SKIN_MIXED_F
+	and ~(1 << WILD_SKIN_USED_F | 1 << WILD_SKIN_NEW_F) ; keep the bits of solid pieces
 	or 1 << WILD_SKIN_SHOWN_F
 	ld [hl], a
 .next_mark
@@ -680,12 +681,11 @@ WildForgetLoadedArea::
 	ld [bc], a
 	jr .next_skin
 .keep
+	and ~(1 << WILD_SKIN_SHOWN_F | 1 << WILD_SKIN_NEW_F)
+	or 1 << WILD_SKIN_USED_F
+	ld [bc], a
 	bit WILD_SKIN_MIXED_F, a
-	ld a, 1 << WILD_SKIN_USED_F | 1 << WILD_SKIN_MIXED_F
-	ld [bc], a
 	jr nz, .next_skin
-	ld a, 1 << WILD_SKIN_USED_F
-	ld [bc], a
 	call WildPointToSkinIndex
 	ld [hl], c
 .next_skin
@@ -800,6 +800,9 @@ WildTakeLoadedArea::
 	ld de, wWildExtraPalettes
 	ld c, 8 / 4
 	call WildCopyFours
+	assert BANK(wWildMixNewTier) == BANK(wWildExtraPalettes)
+	ld a, [wWildMixNewTier]
+	ld [wWildMixOldTier], a
 
 	ld hl, wWildNextDirection
 	ld a, [hl]
@@ -811,6 +814,11 @@ WildTakeLoadedArea::
 	ld [wWildSlotQueueLength], a
 	and a
 	call nz, .CopyLateTiles
+	ld a, [wWildBuildFlags]
+	bit WILD_BUILD_SHOWN_F, a
+	jr z, .no_builds
+	farcall WildForgetBuilds ; those of the last area
+.no_builds
 	ld hl, wWildBuildFlags
 	res WILD_BUILD_FAILED_F, [hl]
 	pop af

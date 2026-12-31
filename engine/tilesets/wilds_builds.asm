@@ -21,11 +21,19 @@ DEF BUILD_COPY_KEY_LENGTH EQU 5 ; the skin's index, then the looks of the four c
 
 WildUseBuildSkins:
 ; Load the skins of the pieces in the area. Return carry if there are too many.
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr nz, .none ; the next area has none (see WildLoadNextArea)
 	ld a, [wWildBuildFlags]
 	bit WILD_BUILD_SHOWN_F, a
 	ret z ; carry isn't set
 	call WildSetFenceGround
 	ld c, NUM_BUILD_SKINS
+	jr .loop
+.none
+	and a
+	ret
+
 .loop
 	ld a, BANK(wWildBuildSkins)
 	ldh [rWBK], a
@@ -598,7 +606,7 @@ WildAddBuildCopy:
 	cp 4
 	jr nz, .cell_loop
 	ld a, b
-	or 1 << WILD_SKIN_USED_F
+	or 1 << WILD_SKIN_USED_F | 1 << WILD_SKIN_MIXED_F ; it's only for this area
 	ld b, a
 	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a

@@ -735,6 +735,10 @@ WildReserveMixes:
 
 WildHasBuilds:
 ; Return nz if there are any pieces on the block at hl in wOverworldMapBlocks. Preserves bc, de and hl.
+; Areas in wWildLoadRow have none (see WildLoadNextArea).
+	ld a, h
+	cp HIGH(wWildLoadRow)
+	ret z
 	ld a, [wWildBuildFlags]
 	bit WILD_BUILD_SHOWN_F, a
 	ret z

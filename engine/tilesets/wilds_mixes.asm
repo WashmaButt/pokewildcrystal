@@ -15,6 +15,8 @@
 	assert wWildMixKeyAttributes == wWildMixKeyTiles + $100
 
 DEF NUM_WILDS_MIX_TIERS EQU 3
+DEF WILD_MIX_KEPT_F EQU 7 ; in wWildMixKeyTiles: a shape that doesn't depend on wWildMixTier
+DEF WILD_MIX_BAD_LOOK EQU 40 ; in wWildMixErrors
 DEF WILD_KEEP_EDGE EQU 2 ; in wWildMixKeepScreen, for the next area: only the slots with WILD_SLOT_EDGE_F
 
 INCLUDE "data/tilesets/wilds_mixes.asm"
@@ -30,17 +32,25 @@ WildChooseMixPalettes::
 	call .FindUsedPalettes
 	ld a, BANK(wWildExtraPalettes)
 	ldh [rWBK], a
-	ld hl, wWildExtraPalettes
-	ld de, wWildMixOldPalettes
-	ld c, 8
-.old_loop
-	ld a, [hl]
-	ld [de], a
 	xor a
+	ld [wWildMixNewTier], a
+; While the next area is being loaded, those of the current one are here (see WildSwapNextPalettes).
+	ld hl, wWildNextDirection
+	bit WILD_NEXT_SHARED_F, [hl]
+	ld hl, wWildNextExtraPalettes
+	jr nz, .got_old
+	ld hl, wWildExtraPalettes
+.got_old
+	ld de, wWildMixOldPalettes
+	ld bc, 8
+	call CopyBytes
+	ld hl, wWildExtraPalettes
+	ld c, 8
+	xor a
+.reset_loop
 	ld [hli], a
-	inc de
 	dec c
-	jr nz, .old_loop
+	jr nz, .reset_loop
 
 ; PAL_BG_TEXT is for swamps, or it can be used at the end.
 	ld hl, wWildVolcanoColors
@@ -63,6 +73,7 @@ WildChooseMixPalettes::
 	and a
 	jp z, .done
 	call .StartPairs
+	call .KeepPalettes
 
 .palette_loop
 ; Is there any left?
@@ -110,6 +121,89 @@ WildChooseMixPalettes::
 .gray_done
 	pop af
 	ldh [rWBK], a
+	ret
+
+.KeepPalettes:
+; One would see it if the gradients on the screen got other colors. So first take the palettes that they have.
+	call WildFindVisiblePairs
+	ret c
+	call .TakeOldPalettes
+; Even better ones aren't worth it then, unless it looks bad now.
+	ld de, wWildMixSlots
+	ld hl, wWildMixErrors
+	ld a, [wWildNumMixPairs]
+	ld c, a
+.good_loop
+	ld a, [de]
+	inc de
+	and a
+	jr z, .next_good
+	ld a, [hl]
+	cp WILD_MIX_BAD_LOOK
+	jr nc, .next_good
+	ld [hl], 0
+.next_good
+	inc hl
+	dec c
+	jr nz, .good_loop
+	ret
+
+.TakeOldPalettes:
+	ld b, 0
+.keep_loop
+	ld hl, wWildMixSlots
+	ld a, b
+	add l
+	ld l, a
+	assert HIGH(wWildMixSlots) == HIGH(wWildMixSlots + NUM_WILDS_AREA_PAIRS)
+	ld a, [hl]
+	and a
+	jr z, .keep_next
+; Which one is that?
+	ld a, b
+	add LOW(wWildMixErrors)
+	ld l, a
+	adc HIGH(wWildMixErrors)
+	sub l
+	ld h, a
+	ld d, [hl]
+	ld e, 0
+	ld hl, wWildMixOldPalettes
+.old_palette_loop
+	ld a, [hli]
+	dec a
+	cp NUM_WILDS_MIX_PALETTES
+	jr nc, .next_old_palette ; none, or that of swamps
+	ld c, a
+	push hl
+	call .GetError
+	pop hl
+	cp d
+	jr nc, .next_old_palette
+	ld d, a
+	ld e, c
+	inc e
+.next_old_palette
+	ld a, l
+	cp LOW(wWildMixOldPalettes + 8)
+	jr nz, .old_palette_loop
+	ld a, e
+	and a
+	jr z, .keep_next
+	dec a
+	ld [wWildMixBestPalette], a
+	ld a, [wWildMixUsedPalettes]
+	inc a
+	ret z
+	push bc
+	call .ChoosePalette
+	call .TakePalette
+	pop bc
+.keep_next
+	inc b
+	ld a, [wWildNumMixPairs]
+	cp b
+	jr nz, .keep_loop
 	ret
 
 .FindUsedPalettes:
@@ -606,15 +700,9 @@ endr
 	dec b
 	ld a, [bc]
 	inc b
-	ld e, a
-	ld a, [wWildMixTier]
-	and a
-	ld a, e
-	jr z, .got_shape
 	push hl
 	call WildGetTierShape
 	pop hl
-.got_shape
 	or l
 	ld l, a
 	ld a, BANK(wWildMixTable)
@@ -627,6 +715,7 @@ endr
 	jr nz, .key_loop
 
 ; Look for them in the slots that have mixed tiles.
+WildFindMixTiles:
 	ld a, BANK(wWildNumMixPairs)
 	ldh [rWBK], a
 	ld a, [wWildNumMixPairs]
@@ -708,6 +797,9 @@ endr
 
 WildGetTierShape:
 ; Return what to use for shape a, depending on wWildMixTier, in a. Preserves bc.
+	bit WILD_MIX_KEPT_F, a
+	res WILD_MIX_KEPT_F, a
+	ret nz
 	ld e, a
 	ld a, [wWildMixTier]
 	and a
@@ -732,11 +824,269 @@ WildKeepMixSlots::
 	ld [wWildMixTier], a
 	inc a
 	ld [wWildMixKeepScreen], a
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	call nz, WildKeepVisibleShapes
 	call WildMarkMixSlots
 	call WildKeepGroundSlots
 	call WildKeepScreenSlots
 	pop af
 	ldh [rWBK], a
+	ret
+
+WildFindVisiblePairs:
+; Set the entries in wWildMixSlots of the pairs that are on the screen already when the player gets to the
+; new area. Return carry if there can't be any.
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr nz, .next_area
+	ldh a, [hMapEntryMethod]
+	cp MAPSETUP_CONNECTION
+	jr z, .entered
+	and a
+	jr z, .same_area
+	cp MAPSETUP_RELOADMAP
+	jr z, .same_area
+	cp MAPSETUP_SUBMENU
+	scf
+	ret nz
+.same_area
+	ld hl, wWildBlockSkins
+	lb bc, WILDS_BUFFER_SIZE, WILDS_BUFFER_SIZE
+	jr .got_blocks
+
+.next_area
+	ld de, wWildLoadHashes - wWildBlockSkins
+	jr .got_place
+.entered
+	ld de, 0
+.got_place
+; the opposite of WildSaveTables.FindEdgeSkins
+	and WILD_NEXT_DIRECTION_MASK
+	ld hl, wWildBlockSkins
+	lb bc, 2 * MAP_CONNECTION_PADDING_WIDTH + 1, WILDS_BUFFER_SIZE
+	cp DOWN
+	jr z, .got_side
+	ld hl, wWildBlockSkins + (WILDS_AREA_SIZE - 1) * WILDS_BUFFER_SIZE
+	cp UP
+	jr z, .got_side
+	ld hl, wWildBlockSkins
+	lb bc, WILDS_BUFFER_SIZE, 2 * MAP_CONNECTION_PADDING_WIDTH + 1
+	cp RIGHT
+	jr z, .got_side
+	ld hl, wWildBlockSkins + WILDS_AREA_SIZE - 1
+.got_side
+	add hl, de
+
+.got_blocks
+; Nothing needs wWildSlotMarks yet, so mark the skins there.
+	push hl
+	push bc
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld hl, wWildSlotMarks
+	ld bc, $100
+	xor a
+	call ByteFill
+	pop bc
+	pop hl
+	ld d, HIGH(wWildSlotMarks)
+	assert LOW(wWildSlotMarks) == 0
+.row
+	push bc
+	push hl
+.column
+	ld a, BANK(wWildLoadHashes)
+	ldh [rWBK], a
+	ld e, [hl]
+	inc hl
+	ld a, BANK(wWildSlotMarks)
+	ldh [rWBK], a
+	ld [de], a
+	dec c
+	jr nz, .column
+	pop hl
+	ld bc, WILDS_BUFFER_SIZE
+	add hl, bc
+	pop bc
+	dec b
+	jr nz, .row
+
+	ld hl, wWildMixSlots
+	ld c, NUM_WILDS_AREA_PAIRS
+	xor a
+.clear_loop
+	ld [hli], a
+	dec c
+	jr nz, .clear_loop
+	assert BANK(wWildMixSkins) == BANK(wWildSlotMarks) && BANK(wWildNumMixes) == BANK(wWildSlotMarks)
+	ld a, [wWildNumMixes]
+	ld b, a
+	inc b
+	ld de, wWildMixCodes
+	ld hl, wWildMixSkins
+.mix_loop
+	dec b
+	ret z ; no carry
+	ld a, [hli]
+	push hl
+	ld h, HIGH(wWildSlotMarks)
+	ld l, a
+	ld a, [hl]
+	and a
+	jr z, .next_mix
+	push de
+	ld c, METATILE_WIDTH * METATILE_WIDTH
+.key_loop
+	ld a, [de]
+	inc e
+	ld h, HIGH(wWildMixKeyAttributes)
+	ld l, a
+	ld a, [hl]
+	sub WILDS_MIX_KEY
+	cp NUM_WILDS_AREA_PAIRS
+	jr nc, .next_key
+	add LOW(wWildMixSlots)
+	ld l, a
+	ld h, HIGH(wWildMixSlots)
+	ld [hl], TRUE
+.next_key
+	dec c
+	jr nz, .key_loop
+	pop de
+.next_mix
+	ld hl, METATILE_WIDTH * METATILE_WIDTH
+	add hl, de
+	ld d, h
+	ld e, l
+	pop hl
+	jr .mix_loop
+
+WildKeepVisibleShapes:
+; One would also see it if the gradients on the screen got other shapes. So the next area has the same ones,
+; even if it could have better ones, or if it needs a higher tier.
+	ld a, BANK(wWildNumMixPairs)
+	ldh [rWBK], a
+	ld a, [wWildNumMixPairs]
+	and a
+	ret z
+; Find the slots of all shapes.
+	ld b, a
+	ld c, 0
+	srl b
+	rr c
+	srl b
+	rr c
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	ld hl, wWildMixTable
+	ld a, $ff
+	call ByteFill
+	call WildFindMixTiles
+
+	assert BANK(wWildMixKeyTiles) == BANK(wWildMixNewTier)
+	ld a, [wWildNumMixKeys]
+	ld c, a
+	inc c
+.key_loop
+	dec c
+	ret z
+	ld h, HIGH(wWildMixKeyAttributes)
+	ld l, c
+	dec l
+	ld a, [hl]
+	sub WILDS_MIX_KEY
+	cp NUM_WILDS_AREA_PAIRS
+	jr nc, .key_loop
+	ld b, a
+	dec h
+	ld e, [hl]
+	push hl
+	call .IsVisible
+	jr c, .keep
+; It may have had a higher tier.
+	ld a, [wWildMixOldTier]
+	and a
+	jr z, .next_key
+	ld hl, WildMixSmallTiers
+	call .TryTier
+	jr c, .keep_1
+	ld a, [wWildMixOldTier]
+	dec a
+	jr z, .next_key
+	ld hl, WildMixSmallTiers + NUM_WILDS_MIX_SHAPES
+	call .TryTier
+	jr nc, .next_key
+	ld a, 2
+	ld [wWildMixNewTier], a
+	jr .keep_shape
+.keep_1
+	ld hl, wWildMixNewTier
+	ld a, [hl]
+	and a
+	jr nz, .keep_shape
+	inc [hl]
+.keep_shape
+	ld e, d
+.keep
+	pop hl
+	ld a, e
+	or 1 << WILD_MIX_KEPT_F
+	ld [hl], a
+	jr .key_loop
+.next_key
+	pop hl
+	jr .key_loop
+
+.TryTier:
+; Return the shape for e in d, and carry if it's on the screen. Preserves bc and e.
+	ld d, 0
+	add hl, de
+	ld d, [hl]
+	push de
+	ld e, d
+	call .IsVisible
+	pop de
+	ret
+
+.IsVisible:
+; Return carry if shape e of pair b is on the screen where the player leaves the area. Preserves bc and de.
+	ld a, BANK(wWildMixTable)
+	ldh [rWBK], a
+	ld l, e
+	ld a, b
+	call WildGetMixTableEntry
+	ld l, [hl]
+	ld a, BANK(wWildSlotFlags)
+	ldh [rWBK], a
+	ld h, HIGH(wWildSlotFlags)
+	assert LOW(wWildSlotFlags) == 0
+	assert WILD_SLOT_EDGE_F == 1
+	ld a, [hl]
+	rra
+	rra ; slot $ff can't have a gradient
+	ld a, BANK(wWildMixKeyTiles)
+	ldh [rWBK], a
+	ret
+
+WildForgetKeptShapes:
+; There isn't enough room for them. Return carry if there were any.
+	ld a, BANK(wWildMixKeyTiles)
+	ldh [rWBK], a
+	ld hl, wWildMixKeyTiles
+	assert LOW(wWildMixKeyTiles) == 0
+	ld a, [wWildNumMixKeys]
+	ld c, a
+	ld b, 0
+.loop
+	ld a, [hl]
+	or b
+	ld b, a
+	res WILD_MIX_KEPT_F, [hl]
+	inc l
+	dec c
+	jr nz, .loop
+	rl b
 	ret
 
 WildKeepScreenSlots:
@@ -1167,7 +1517,24 @@ WildDrawMixes::
 	inc a
 	cp NUM_WILDS_MIX_TIERS
 	jr nz, .tier_loop
+	call WildForgetKeptShapes
+	ld a, 1
+	jr c, .tier_loop
 .got_tier
+	ld a, BANK(wWildMixNewTier)
+	ldh [rWBK], a
+	ld hl, wWildMixNewTier
+	ld a, [wWildMixTier]
+	cp [hl]
+	jr c, .not_higher
+	ld [hl], a
+.not_higher
+	ld a, [wWildNextDirection]
+	bit WILD_NEXT_SHARED_F, a
+	jr nz, .old_tier_done
+	ld a, [hl]
+	ld [wWildMixOldTier], a
+.old_tier_done
 
 	xor a
 	ld [wWildMixPair], a
@@ -1370,11 +1737,8 @@ WildDrawMixes::
 	ld [wWildMixPair], a
 	ld b, a
 	dec h
-	ld e, [hl]
-	ld a, [wWildMixTier]
-	and a
-	ld a, e
-	call nz, WildGetTierShape
+	ld a, [hl]
+	call WildGetTierShape
 	ld e, a
 ; as in WildGetMixTableEntry
 	ld a, b

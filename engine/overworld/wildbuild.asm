@@ -177,6 +177,27 @@ WildHasNextBuilds::
 	and a
 	ret
 
+WildForgetBuilds::
+; There are no pieces in the area. This turns on WRAM bank 1.
+	ld a, 1
+	ldh [rWBK], a
+	ld hl, wWildBuildFlags
+	res WILD_BUILD_SHOWN_F, [hl]
+	res WILD_BUILD_FAILED_F, [hl]
+	xor a
+	ld [wWildDoorCount], a
+	ld a, BANK(wWildLampCount)
+	ldh [rWBK], a
+	xor a
+	ld [wWildLampCount], a
+	ld a, BANK(wWildRipeCropCount)
+	ldh [rWBK], a
+	xor a
+	ld [wWildRipeCropCount], a
+	inc a
+	ldh [rWBK], a
+	ret
+
 WildPrepareBuilds::
 ; Put the pieces of the area and its border in wWildBuildGrid, and clear the ground there. The grid also
 ; has the blocks around those, as fences depend on their neighbors.
@@ -199,23 +220,7 @@ endr
 rept size % 16
 	ld [hli], a
 endr
-	ld a, 1
-	ldh [rWBK], a
-	ld hl, wWildBuildFlags
-	res WILD_BUILD_SHOWN_F, [hl]
-	res WILD_BUILD_FAILED_F, [hl]
-	xor a
-	ld [wWildDoorCount], a
-	ld a, BANK(wWildLampCount)
-	ldh [rWBK], a
-	xor a
-	ld [wWildLampCount], a
-	ld a, BANK(wWildRipeCropCount)
-	ldh [rWBK], a
-	xor a
-	ld [wWildRipeCropCount], a
-	inc a
-	ldh [rWBK], a
+	call WildForgetBuilds
 	ld a, [wWildOriginX]
 	sub MAP_CONNECTION_PADDING_WIDTH + 1
 	ld [wWildGenX], a

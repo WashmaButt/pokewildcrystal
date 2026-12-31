@@ -587,7 +587,18 @@ DEF WILDS_CENTER_BLOCK EQU (WILDS_CAMP_Y + MAP_CONNECTION_PADDING_WIDTH) * WILDS
 WildPlaceCamp:
 ; Clear some ground in the biome's style. The Pokemon Center that older versions had here is gone: the
 ; player can build what it was for (see engine/overworld/wildbuild.asm).
-	ld a, [wOverworldMapBlocks + WILDS_CENTER_BLOCK]
+	ld hl, wOverworldMapBlocks + WILDS_CENTER_BLOCK - 2 * WILDS_BUFFER_SIZE - 3
+	jr WildPlaceNextCamp.place
+
+WildPlaceNextCamp::
+; Likewise, for wWildLoadBlocks. Its bank has to be on.
+	ld hl, wWildLoadBlocks + WILDS_CENTER_BLOCK - 2 * WILDS_BUFFER_SIZE - 3
+	assert wWildLoadHashes - wWildLoadBlocks == wWildBlockSkins - wOverworldMapBlocks
+.place
+	push hl
+	ld bc, 2 * WILDS_BUFFER_SIZE + 3
+	add hl, bc
+	ld a, [hl]
 	call WildGetBlockBiome
 	jr nc, .got_biome
 	xor a ; BIOME_GRASSLAND
@@ -597,7 +608,7 @@ WildPlaceCamp:
 	ld d, 0
 	add hl, de
 	ld d, [hl]
-	ld hl, wOverworldMapBlocks + WILDS_CENTER_BLOCK - 2 * WILDS_BUFFER_SIZE - 3
+	pop hl
 	ld b, 5
 .row
 	ld c, 6
