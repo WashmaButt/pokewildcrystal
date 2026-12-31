@@ -13,6 +13,7 @@ WildUpdateMons::
 	and a
 	ret nz
 	farcall WildUpdateResidents
+	farcall WildUpdateTricks
 	ld hl, wWildMonCooldown
 	ld a, [hl]
 	and a
@@ -102,31 +103,8 @@ WildSpawnMon:
 	ld a, e
 	ld [wWildMonNewY], a
 
-; Is there one already?
-	ld bc, wObjectStructs + OBJECT_LENGTH
-	ld a, NUM_OBJECT_STRUCTS - 1
-.object_loop
-	push af
-	ld hl, OBJECT_MAP_X
-	add hl, bc
-	ld a, [hli]
-	sub d
-	jr nz, .next_object
-	ld a, [hl] ; OBJECT_MAP_Y
-	cp e
-	jr nz, .next_object
-	pop af
-	ret
-
-.next_object
-	ld hl, OBJECT_LENGTH
-	add hl, bc
-	ld b, h
-	ld c, l
-	pop af
-	dec a
-	jr nz, .object_loop
-
+	call WildIsObjectAt
+	ret c
 	farcall WildIsFencedIn
 	ret c
 	push de
@@ -168,7 +146,10 @@ WildSpawnMon:
 	ld a, c
 	call WildChooseMon
 	farcall WildSkyChooseMon
+	farcall WildChooseTrick
 	call WildAddMon
+	farcall WildStartTrick
+	ret c
 	farcall WildRollShiny
 
 	ld a, [wWildMonSlot]
@@ -181,7 +162,36 @@ WildSpawnMon:
 	ld [hl], a
 	ret
 
-WildAddMon:
+WildIsObjectAt::
+; Return carry if there's an object other than the player at d, e. Preserves de.
+	ld bc, wObjectStructs + OBJECT_LENGTH
+	ld a, NUM_OBJECT_STRUCTS - 1
+.loop
+	push af
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [hli]
+	cp d
+	jr nz, .next
+	ld a, [hl] ; OBJECT_MAP_Y
+	cp e
+	jr nz, .next
+	pop af
+	scf
+	ret
+
+.next
+	ld hl, OBJECT_LENGTH
+	add hl, bc
+	ld b, h
+	ld c, l
+	pop af
+	dec a
+	jr nz, .loop
+	and a
+	ret
+
+WildAddMon::
 ; Put [wTempWildMonSpecies] at level [wCurPartyLevel] in slot [wWildMonSlot], at
 ; [wWildMonNewX], [wWildMonNewY].
 	ld a, [wWildMonSlot]
@@ -337,7 +347,7 @@ WildGetMonMapObject:
 	add FIRST_WILD_MON_OBJECT
 	jp GetMapObject
 
-WildRemoveMon:
+WildRemoveMon::
 ; Remove the Pokemon in slot c.
 	push bc
 	call WildGetMonSpecies
@@ -456,6 +466,7 @@ WildLoadMonPals::
 	cp NUM_WILD_MONS
 	jr nz, .loop
 	farcall WildLoadShinyPals
+	farcall WildLoadDittoColor
 	jp WildDarkenObjects
 
 .LoadPal:
@@ -493,7 +504,7 @@ WildGetMonSprite::
 	farcall WildGetUnownSprite
 	ret
 
-WildGetMonPalette:
+WildGetMonPalette::
 ; Return the object palette for slot c in a and e: PAL_OW_GREEN to PAL_OW_PINK, and
 ; the player's palette for the other gender.
 	ld a, c
@@ -508,7 +519,7 @@ WildGetMonPalette:
 	ld e, a
 	ret
 
-WildLoadMonGFX:
+WildLoadMonGFX::
 ; Load the sprite for slot [wWildMonSlot] while the screen is on. Get2bpp would make the
 ; player stutter.
 	ld a, [wWildMonSlot]
@@ -731,7 +742,7 @@ WildIsMonInWall:
 	and a
 	ret
 
-WildIsPointInBuffer:
+WildIsPointInBuffer::
 ; Return carry if there's a block in wOverworldMapBlocks for object coordinates d, e.
 	ld a, d
 	cp WILD_MON_COORD_LIMIT
@@ -827,6 +838,23 @@ WildGetMonStep::
 	ld a, [wWildRepel]
 	cp WILD_USING_REPEL
 	jr z, .repelled
+	farcall WildGetTrickStep
+	jr nc, .no_trick
+	ld a, e
+	cp TRICK_WANDER
+	ret nz
+	; the player's distance again
+	ld hl, OBJECT_MAP_X
+	add hl, bc
+	ld a, [wPlayerMapX]
+	sub [hl]
+	ld d, a
+	inc hl
+	ld a, [wPlayerMapY]
+	sub [hl]
+	ld e, a
+	jr .wander
+.no_trick
 	push bc
 	ld a, [wWildMonSlot]
 	ld c, a
@@ -1146,6 +1174,9 @@ WildCheckMonContact::
 
 .contact
 	pop bc
+	farcall WildTouchTrick
+	ret c
+	jr nz, .no_battle
 	call WildPrepareContact
 	ld a, BANK(WildMonBattleScript)
 	ld hl, WildMonBattleScript
@@ -1159,6 +1190,9 @@ WildCheckMonContact::
 	farcall WildIsSlotLegend
 	jr c, .contact
 	pop bc
+	farcall WildTouchTrick
+	ret c
+	jr nz, .no_battle
 	ld a, c
 	ld [wWildMonSlot], a
 	add FIRST_WILD_MON_OBJECT
@@ -1170,6 +1204,10 @@ WildCheckMonContact::
 	ld hl, WildMonTalkScript
 	call CallScript
 	scf
+	ret
+
+.no_battle
+	and a
 	ret
 
 .Buttons:
@@ -1369,7 +1407,7 @@ WildMonTalkScript:
 	ld [wWildMonCooldown], a
 	ret
 
-WildSetScriptVarToMon:
+WildSetScriptVarToMon::
 	ld a, [wWildMonSlot]
 	ld c, a
 	call WildGetMonSpecies

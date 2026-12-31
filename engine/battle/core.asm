@@ -6368,6 +6368,12 @@ CheckSleepingTreeMon:
 ; Return carry if species is in the list
 ; for the current time of day
 
+; ABRA can be surprised in its sleep
+	ld a, [wWildMonFriendly]
+	bit WILD_BATTLE_ASLEEP_F, a
+	scf
+	ret nz
+
 ; Don't do anything if this isn't a tree encounter
 	ld a, [wBattleType]
 	cp BATTLETYPE_TREE

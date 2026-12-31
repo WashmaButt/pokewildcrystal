@@ -379,6 +379,7 @@ DEF WILD_MON_BITS EQU (1 << NUM_WILD_MONS) - 1
 	const_def 4
 	const WILD_BATTLE_FIXED_F  ; 4: it was visible, so it's already known if it's shiny
 	const WILD_BATTLE_SHINY_F  ; 5
+	const WILD_BATTLE_ASLEEP_F ; 6: it was surprised (see engine/overworld/wildtricks.asm)
 ; Attack and Defense DVs of shiny Pokemon (see CheckShininess)
 DEF WILD_SHINY_MASK EQU %00101111
 DEF WILD_SHINY_DVS  EQU %00101010

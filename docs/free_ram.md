@@ -9,7 +9,7 @@ Remove or shrink an entry here (and its label in [ram/wram.asm](/ram/wram.asm)) 
 |-----------------------------|------:|-------|
 | WRAM bank 7, `$d000`-`$d3ff`  | 1,024 | Was the end of the window stack. Only visible with `rWBK` = 7. The linker puts new sections here by itself. |
 | WRAM bank 5, `$d191`-`$d1ff`  |   111 | Between `wLYOverrides` and `wLYOverridesBackup`. The linker puts new sections here by itself. |
-| `wFreeBytes` (WRAM bank 0)  |    63 | After the sprite animations. Always visible. |
+| `wFreeBytes` (WRAM bank 0)  |    53 | After the sprite animations. Always visible. |
 
 The window stack has `$c00` bytes left. The deepest that the menus go is 1,966 bytes (START menu and two whole screens).
 `_PushWindow` doesn't back up tiles once less than `$300` bytes are left, so a deeper menu can't write below the stack.
