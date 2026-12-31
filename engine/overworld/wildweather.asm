@@ -212,6 +212,7 @@ WildLoadWeatherGFX::
 	call Get2bpp
 	farcall WildLoadRipeBerryGFX
 	farcall WildLoadStormGFX
+	farcall WildLoadTrapGFX
 	ret
 
 WildWeatherGFX:
@@ -266,6 +267,7 @@ WildDrawWeather::
 	call WildUpdateLight
 	call WildDrawSplash
 	farcall WildDrawStorm
+	farcall WildDrawTraps
 	ld c, WILD_BUBBLES
 	ld a, [wWildWeather]
 	ld hl, WildDrawBubble

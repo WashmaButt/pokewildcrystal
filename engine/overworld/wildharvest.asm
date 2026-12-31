@@ -1099,6 +1099,11 @@ WildGetBareGround:
 	ld b, SKY_SAND
 	cp SKY_FEATHER
 	jr z, .got_sky_ground
+	ld b, SKY_GROUND
+	cp JUNGLE_TRAP
+	jr z, .got_sky_ground
+	cp JUNGLE_TRAP + 1
+	jr z, .got_sky_ground
 	ld b, SKY_WATER + %1111 ; ice
 	cp ICE_LAKE_CRYSTAL
 	jr z, .got_sky_ground
@@ -1315,6 +1320,37 @@ WildFeatherScript:
 	end
 .Update:
 	farcall WildGenerateMap
+	ret
+
+WildRememberTrap::
+; The player is in a bush with a VICTREEBEL, so it's gone (see engine/overworld/wildtraps.asm).
+	ld a, [wXCoord]
+	srl a
+	ld d, a
+	ld a, [wYCoord]
+	srl a
+	ld e, a
+	push de
+	ld hl, wOverworldMapBlocks + MAP_CONNECTION_PADDING_WIDTH * WILDS_BUFFER_SIZE + MAP_CONNECTION_PADDING_WIDTH
+	ld bc, WILDS_BUFFER_SIZE
+	call AddNTimes
+	pop de
+	ld c, d
+	ld b, 0
+	add hl, bc
+	ld [hl], SKY_GROUND
+	jp WildRememberHarvest
+
+WildTakeTrapLoot::
+; Set wScriptVar to what the VICTREEBEL had swallowed before, or to FALSE if there's no room.
+	ld a, LOOT_VICTREEBEL
+	ld [wWildHarvestLoot], a
+	call WildTakeLoot
+	ld a, [wScriptVar]
+	and a
+	ret z
+	ld a, [wWildHarvestOtherItem]
+	ld [wScriptVar], a
 	ret
 
 WildCharcoalScript:

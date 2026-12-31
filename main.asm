@@ -584,6 +584,7 @@ SECTION "Wild Ice", ROMX
 
 INCLUDE "engine/overworld/wildice.asm"
 INCLUDE "engine/overworld/wildstorm.asm"
+INCLUDE "engine/overworld/wildtraps.asm"
 
 
 SECTION "Wild Sky Map", ROMX, ALIGN[8]

@@ -3523,7 +3523,16 @@ wWildStormPixelX:: db ; likewise on the background map
 wWildStormPixelY:: db
 wWildStormOriginX:: db ; the area
 wWildStormOriginY:: db
-	ds 17
+; ambushes above the clouds (see engine/overworld/wildtraps.asm)
+wWildTrapX:: db ; cell of wOverworldMapBlocks with the bush that shakes, or 0
+wWildTrapY:: db
+wWildTrapPixelX:: db ; likewise on the background map, or the center of the sparks
+wWildTrapPixelY:: db
+wWildTrapPlayerX:: db ; where the player was when the bush was looked for
+wWildTrapPlayerY:: db
+wWildPullSlot:: db ; the MAGNETON that charges up, plus one, or 0
+wWildPullTimer:: db ; overworld updates until it pulls, or until one can charge again
+	ds 9
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none

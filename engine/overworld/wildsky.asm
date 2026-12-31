@@ -108,6 +108,10 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const MAGNET_DRY_CRACKS  ; a8
 	const MAGNET_FLOATING_ROCK ; a9
 
+; like JUNGLE_BUSHES and JUNGLE_SPROUTS, but a VICTREEBEL hides in the round bush (see engine/overworld/wildtraps.asm)
+DEF JUNGLE_TRAP EQU $d7
+DEF NUM_JUNGLE_TRAPS EQU 2
+
 ; for all kinds of islands: the rock below a coast, two kinds, then at the right and left ends
 DEF SKY_SPIKES EQU $aa
 ; the coasts with masks 4, 8 and 12, below ones with masks 1 to 3
@@ -1967,7 +1971,8 @@ endr
 .JungleField:
 	db 160, JUNGLE_TALL_GRASS
 	db 175, JUNGLE_FLOWERS
-	db 190, JUNGLE_SPROUTS
+	db 183, JUNGLE_SPROUTS
+	db 190, JUNGLE_TRAP + 1
 	db 255, SKY_GROUND
 .JunglePath:
 	db 14, JUNGLE_FLOWERS
@@ -1976,9 +1981,11 @@ endr
 	db 255, SKY_GROUND
 .JungleForest:
 	db 60, JUNGLE_BIG_BUSH
-	db 100, JUNGLE_BUSHES
+	db 88, JUNGLE_BUSHES
+	db 100, JUNGLE_TRAP
 	db 135, JUNGLE_SMALL_PALM
-	db 165, JUNGLE_SPROUTS
+	db 156, JUNGLE_SPROUTS
+	db 165, JUNGLE_TRAP + 1
 	db 225, JUNGLE_TALL_GRASS
 	db 255, SKY_GROUND
 .MagnetGround:
@@ -3744,6 +3751,8 @@ WildSkyInput::
 	ret c
 	farcall WildCheckStorm
 	ret c
+	farcall WildCheckTraps
+	ret c
 	ld a, [wPlayerState]
 	cp PLAYER_SURF
 	jr z, .surfing
@@ -4403,8 +4412,8 @@ ENDM
 	assert sky_mon_total == 256
 .MagnetMons:
 	DEF sky_mon_total = 0
-	sky_mon MAGNEMITE, 74
-	sky_mon MAGNETON,  24
+	sky_mon MAGNEMITE, 54
+	sky_mon MAGNETON,  44
 	sky_mon VOLTORB,   36
 	sky_mon ELECTRODE, 12
 	sky_mon GEODUDE,   30

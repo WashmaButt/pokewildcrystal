@@ -788,6 +788,11 @@ WildGetMonStep::
 	ld a, [wScriptRunning]
 	and a
 	ret nz
+	ld a, [wWildMonSlot]
+	inc a
+	ld hl, wWildPullSlot
+	cp [hl]
+	ret z ; it's charging up
 
 	farcall WildGetHomeStep
 	ret c
@@ -1140,19 +1145,7 @@ WildCheckMonContact::
 
 .contact
 	pop bc
-	ld a, c
-	ld [wWildMonSlot], a
-	farcall WildPrepareMon
-	call WildUpdateBiome
-	ld a, [wWildMonSlot]
-	ld c, a
-	call WildGetMonSpecies
-	ld [wTempWildMonSpecies], a
-	ld hl, wWildMonLevels
-	add hl, bc
-	ld a, [hl]
-	ld [wCurPartyLevel], a
-	farcall WildPrepareLegend
+	call WildPrepareContact
 	ld a, BANK(WildMonBattleScript)
 	ld hl, WildMonBattleScript
 	call CallScript
@@ -1224,6 +1217,52 @@ WildCheckMonContact::
 	scf
 	ret
 
+WildPrepareContact::
+; Prepare the battle with the visible Pokemon in slot c.
+	ld a, c
+	ld [wWildMonSlot], a
+	farcall WildPrepareMon
+	call WildUpdateBiome
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildGetMonSpecies
+	ld [wTempWildMonSpecies], a
+	ld hl, wWildMonLevels
+	add hl, bc
+	ld a, [hl]
+	ld [wCurPartyLevel], a
+	farcall WildPrepareLegend
+	ret
+
+WildCanMonPull::
+; Return carry if the Pokemon in slot c may pull the player (see engine/overworld/wildtraps.asm).
+	call WildGetMonFriendly
+	and [hl]
+	ret nz
+	call WildIsMonCharmed
+	ccf
+	ret
+
+WildPlaceVictreebel::
+; Put a VICTREEBEL where the player is, in the first slot.
+	ld c, 0
+	call WildGetMonSpecies
+	call nz, WildRemoveMon
+	xor a
+	ld [wWildMonSlot], a
+	farcall ChooseWildsEncounter ; for the level
+	ld a, VICTREEBEL
+	ld [wTempWildMonSpecies], a
+	ld a, [wPlayerMapX]
+	ld [wWildMonNewX], a
+	ld a, [wPlayerMapY]
+	ld [wWildMonNewY], a
+	ld a, SPRITEMOVEDATA_WILD_MON
+	ld [wWildMonNewMovement], a
+	call WildAddMon
+	farcall WildRollShiny
+	ret
+
 WildIsMonCharmed:
 ; Return carry if the Pokemon in slot c is under the influence of CHARM. Preserves bc and de.
 	push bc
@@ -1235,7 +1274,7 @@ WildIsMonCharmed:
 	pop bc
 	ret
 
-WildMonBattleScript:
+WildMonBattleScript::
 	callasm WildLegendScene
 	randomwildmon ; uses wTempWildMonSpecies
 	startbattle
@@ -1352,7 +1391,7 @@ WildGiveMon:
 	farcall GivePoke
 	ret
 
-WildRemoveTalkedMon:
+WildRemoveTalkedMon::
 ; Also after running away from a battle, or it would start all over.
 	ld a, [wWildMonSlot]
 	ld c, a

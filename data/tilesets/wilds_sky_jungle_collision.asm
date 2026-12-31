@@ -213,3 +213,5 @@
 	tilecoll CLIFF, FLOOR, CLIFF, CLIFF ; d4
 	tilecoll FLOOR, CLIFF, CLIFF, CLIFF ; d5
 	tilecoll WALL, WALL, WALL, WALL ; d6
+	tilecoll FLOOR, FLOOR, WALL, FLOOR ; d7
+	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; d8

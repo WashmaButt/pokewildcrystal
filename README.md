@@ -65,8 +65,8 @@ Fly over the shadow of a cloud and press A to go up. The sky has several kinds o
 ![The sky islands: palm islands, flower meadows, jungle islands, magnetic islands, ice islands and the Sky Pavilion](docs/readme/sky-islands.png)
 
 - **Palm islands and flower meadows** have beaches, lagoons, grottoes and waterfalls.
-- **Jungle islands** are rainforests in terraces, where a giant flower turns out to be a Vileplume once a week.
-- **Magnetic islands** are dark rock with crystals, also in terraces.
+- **Jungle islands** are rainforests in terraces, where a giant flower turns out to be a Vileplume once a week. Watch for bushes that twitch: they're hidden Victreebel, which swallow you and only spit you out, with an item from their belly, once you've beaten them. They leave you alone if your first Pokémon is a Grass type.
+- **Magnetic islands** are dark rock with crystals, also in terraces. A Magneton in line with you hums, sparks and then drags you into a battle, even off a terrace, unless you step aside. If your first Pokémon is a Steel type, it pulls you faster, and across the gaps between islands.
 - **Ice islands** have terraces and cracked ice, which breaks if you stop on it or come back over it, and you fall to the ground below.
 - **Storm islands** are orange rock with burnt forests, where it always rains. A shadow blinks where lightning is about to strike: trees burn down to charcoal, and if you don't step away, your first Pokémon is paralyzed, or charged up if it's an Electric type.
 - **The Sky Pavilion,** where Mew lives, is hidden in thick clouds somewhere among them.

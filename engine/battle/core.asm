@@ -471,6 +471,14 @@ DetermineMoveOrder:
 	ld a, [wBattlePlayerAction]
 	and a ; BATTLEPLAYERACTION_USEMOVE?
 	jp nz, .player_first
+; It has already swallowed the player (see engine/overworld/wildtraps.asm).
+	ld a, [wBattleType]
+	cp BATTLETYPE_TRAP
+	jr nz, .no_ambush
+	ld a, [wEnemyTurnsTaken]
+	and a
+	jp z, .enemy_first
+.no_ambush
 	call CompareMovePriority
 	jr z, .equal_priority
 	jp c, .player_first ; player goes first
