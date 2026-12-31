@@ -89,6 +89,8 @@ WildHarvests:
 	harvest $00e, CUT,   LARGE_SNOWY_TREE
 	harvest $03f, CUT,   DRY_BUSH
 	harvest $11c, SMASH, ICE_ROCK
+; summits
+	harvest WILDS_BLOCK_SUMMIT, SMASH, SUMMIT
 ; highlands
 	harvest $041, DIG,   HIGHLANDS
 	harvest $042, SMASH, ROCKS
@@ -332,6 +334,7 @@ DEF NUM_APRICORN_LOOTS EQU const_value
 	const LOOT_METAL_VEIN
 	const LOOT_JUNGLE_VEIN
 	const LOOT_GOLDEN_VEIN
+	const LOOT_SUMMIT
 DEF NUM_LOOTS EQU const_value
 
 MACRO loot
@@ -466,7 +469,18 @@ WildHarvestLoot:
 	db LEAF_STONE, SUN_STONE, MIRACLE_SEED, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
 	loot NUGGET, 1, 1, 100 percent ; LOOT_GOLDEN_VEIN
 	db SUN_STONE, FIRE_STONE, EVERSTONE, METAL_COAT, STAR_PIECE, STAR_PIECE, NUGGET, NUGGET
+; the crystals on the summits: a treasure, or the Pokemon that guards it
+	loot 0, 1, 1, 100 percent ; LOOT_SUMMIT
+	db RARE_CANDY, PP_UP, STAR_PIECE, NUGGET, DRAGON_SCALE, HARVEST_SUMMIT, HARVEST_SUMMIT, HARVEST_SUMMIT
 	assert_table_length NUM_LOOTS
+
+WildSummitMons:
+; one of these guards a crystal
+	db HITMONLEE
+	db HITMONCHAN
+	db HITMONTOP
+	db TYRANITAR
+	assert @ - WildSummitMons == 4
 
 WildFossilMons:
 ; one of these comes out of a fossil

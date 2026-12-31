@@ -41,7 +41,7 @@ WildFindHeights::
 	add WILDS_TEMPERATURE - WILDS_ELEVATION
 	ld l, a
 	ld d, [hl]
-	call .GetLevel
+	call WildGetHeightLevel
 	ld a, b
 	or c
 	ld b, a
@@ -65,79 +65,6 @@ WildFindHeights::
 	pop af
 	dec a
 	jr nz, .level_row
-	ret
-
-.GetLevel:
-; Return the level for elevation e and temperature d in bits 4 to 7 of c. Preserves b and hl.
-	ld a, WILDS_HEIGHT_COLD
-	sub d
-	jr c, .not_cold
-	add e
-	jr .raised
-
-.not_cold
-	ld a, d
-	sub WILDS_HEIGHT_HOT
-	jr nc, .hot
-	ld a, e
-	jr .limit_heat
-
-.hot
-	add a
-	ld c, a
-; Volcanoes are steeper than other mountains.
-	ld a, e
-	sub WILDS_VOLCANO_LEVEL
-	jr nc, .above
-	xor a
-.above
-	srl a
-	cp c
-	jr c, .got_slope
-	ld a, c
-.got_slope
-	add e
-	ld e, a
-	ld a, c
-	cp WILDS_HEIGHT_MAX_HOT_RAISE
-	jr c, .got_hot_raise
-	ld a, WILDS_HEIGHT_MAX_HOT_RAISE
-.got_hot_raise
-	add e
-
-.limit_heat
-; The tops of volcanoes are flat, because there's lava.
-	ld e, a
-	ld a, d
-	cp WILDS_CRATER_HOT
-	jr c, .not_crater
-	ld a, WILDS_CRATER_HOT
-.not_crater
-	ld c, a
-	ld a, WILDS_CRATER_HOT
-	sub c
-	add a
-	add WILDS_CRATER_LEVEL
-	ld c, a
-	ld a, e
-	jr c, .raised ; more than 255
-	cp c
-	jr c, .raised
-	ld a, c
-
-.raised
-	ld c, 0
-	sub WILDS_CLIFF_LEVEL
-	ret c
-.level_loop
-	ld e, a
-	ld a, c
-	add 1 << HEIGHT_LEVEL_F
-	ret c ; the highest level
-	ld c, a
-	ld a, e
-	sub WILDS_TERRACE_HEIGHT
-	jr nc, .level_loop
 	ret
 
 MACRO check_corner
@@ -289,4 +216,85 @@ ENDM
 	cp c
 	ccf
 	rl b
+	ret
+
+WildGetHeightLevel::
+; Return the level for elevation e and temperature d in bits 4 to 7 of c. Preserves b and hl.
+	call WildRaiseHeight
+	ld c, 0
+	sub WILDS_CLIFF_LEVEL
+	ret c
+.level_loop
+	ld e, a
+	ld a, c
+	add 1 << HEIGHT_LEVEL_F
+	ret c ; the highest level
+	ld c, a
+	ld a, e
+	sub WILDS_TERRACE_HEIGHT
+	jr nc, .level_loop
+	ret
+
+WildRaiseHeight::
+; Raise elevation e for temperature d. Return it in a and e. Preserves b and hl.
+	call .Raise
+	ld e, a
+	ret
+
+.Raise:
+	ld a, WILDS_HEIGHT_COLD
+	sub d
+	jr c, .not_cold
+	add e
+	ret
+
+.not_cold
+	ld a, d
+	sub WILDS_HEIGHT_HOT
+	jr nc, .hot
+	ld a, e
+	jr .limit_heat
+
+.hot
+	add a
+	ld c, a
+; Volcanoes are steeper than other mountains.
+	ld a, e
+	sub WILDS_VOLCANO_LEVEL
+	jr nc, .above
+	xor a
+.above
+	srl a
+	cp c
+	jr c, .got_slope
+	ld a, c
+.got_slope
+	add e
+	ld e, a
+	ld a, c
+	cp WILDS_HEIGHT_MAX_HOT_RAISE
+	jr c, .got_hot_raise
+	ld a, WILDS_HEIGHT_MAX_HOT_RAISE
+.got_hot_raise
+	add e
+
+.limit_heat
+; The tops of volcanoes are flat, because there's lava.
+	ld e, a
+	ld a, d
+	cp WILDS_CRATER_HOT
+	jr c, .not_crater
+	ld a, WILDS_CRATER_HOT
+.not_crater
+	ld c, a
+	ld a, WILDS_CRATER_HOT
+	sub c
+	add a
+	add WILDS_CRATER_LEVEL
+	ld c, a
+	ld a, e
+	ret c ; more than 255
+	cp c
+	ret c
+	ld a, c
 	ret

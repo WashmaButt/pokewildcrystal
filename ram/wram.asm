@@ -3998,6 +3998,12 @@ wWildMapCenterElevation:: db
 wWildMapWeightX:: db ; of the right corners, out of 8
 wWildMapWeightY:: db ; of the bottom corners
 wWildMapStep:: db ; between points: 1 for 8 blocks, or 2
+UNION
+; mountains, on the surface
+wWildMapMountain:: ds 8 ; everything above the first cliff
+wWildMapShade:: ds 8 ; pixels that are a bit darker
+wWildMapBand:: ds 8 ; one terrace and what's above it
+NEXTU
 ; above the clouds (see engine/overworld/wildskymap.asm)
 wWildSkyMapElevation:: ds 4 * 4 ; for every other block of an 8x8-block quarter
 wWildSkyMapLakes:: ds 4 * 4
@@ -4010,6 +4016,7 @@ wWildSkyMapPoints:: ds 5 * 5 * 2 ; for the world view: elevation, lakes
 	assert HIGH(wWildSkyMapPoints + 5 * 5 * 2 - 1) == HIGH(wWildMapElevation)
 wWildSkyMapKind:: db ; SKY_KIND_* of the islands
 wWildSkyMapGaps:: db ; where there are other kinds (see WildGetSkyMapKind)
+ENDU
 NEXTU
 wWildMonGFX:: ds 2 * 12 tiles
 ENDU

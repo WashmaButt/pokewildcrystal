@@ -527,6 +527,64 @@ endr
 	dw 5 * NUM_UNDERGROUND_LAVA_SHORE_TILES
 	dw 4 * NUM_UNDERGROUND_LAVA_SHORE_TILES
 
+AnimateWildsFallTiles:
+; Waterfalls: the water rolls down, and there are four frames of where it lands.
+	ld e, 2
+.loop
+	push de
+	call .AnimateTile
+	xor a
+	ldh [rVBK], a
+	inc a ; BANK(wTileAnimationTimer)
+	ldh [rWBK], a
+	pop de
+	dec e
+	bit 7, e
+	jr z, .loop
+	ret
+
+.AnimateTile:
+	ld hl, sp+0
+	ld b, h
+	ld c, l
+	ld a, BANK(wWildTileSlots)
+	ldh [rWBK], a
+	ld d, 0
+	ld hl, wWildTileSlots + WILDS_FALL_TILES
+	add hl, de
+	ld a, [hl]
+	and a
+	ret z
+	push af
+	ldh a, [hVBlankCounter]
+	rrca
+	rrca
+	bit 1, e
+	jr nz, .landing
+; Each tile is there twice, so it can start at any row.
+	and %111
+	cpl
+	add 8 + 1
+	add a
+	bit 0, e
+	jr z, .got_offset
+	add 2 * TILE_SIZE
+	jr .got_offset
+.landing
+	and %110
+	add a
+	add a
+	add a
+	add 4 * TILE_SIZE
+.got_offset
+	ld e, a
+	ld hl, WildsFallTiles
+	add hl, de
+	pop af
+	jp AnimateWildsShallowsTile.got_slot
+
+WildsFallTiles: INCBIN "gfx/tilesets/wilds/waterfall.2bpp"
+
 GetWildsShoreFrame:
 ; Point hl to the current one of the frames at hl. Preserves bc and de.
 	ld a, [wTileAnimationTimer]

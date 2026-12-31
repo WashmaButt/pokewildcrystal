@@ -13,7 +13,7 @@ DEF NUM_WILDS_SWAMP_TILES EQU 4 ; and as many for the shores of its mud
 DEF NUM_WILDS_SKY_SHORE_TILES EQU 8
 DEF WILDS_SKY_SHORE_LENGTH EQU 2 + 4 * 2 ; of an entry in WildsSkyShores
 
-DEF NUM_WILDS_ANIM_FRAMES EQU 20
+DEF NUM_WILDS_ANIM_FRAMES EQU 22
 
 TilesetWildsAnim:
 	tileframe AnimateWildsStart
@@ -22,6 +22,7 @@ for n, 0, 16, 4
 endr
 	tileframe AnimateWildsWaterTile
 	tileframe AnimateFlowerTile
+	tileframe AnimateWildsFallTiles
 for n, 0, NUM_WILDS_SHALLOWS_TILES - 1, 2
 	tileframe AnimateTwoWildsShallowsTiles, WildsShallows + n * WILDS_SHALLOWS_LENGTH
 endr
@@ -29,6 +30,7 @@ endr
 for n, NUM_WILDS_SWAMP_TILES
 	tileframe AnimateTwoWildsSwampTiles, WildsSwampFrames + n * 8
 endr
+	tileframe AnimateWildsFallTiles
 	tileframe WaitTileAnimation
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation

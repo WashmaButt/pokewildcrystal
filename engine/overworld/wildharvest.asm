@@ -497,11 +497,19 @@ WildHarvestScript:
 	readmem wWildHarvestOtherItem
 	iffalse .Nothing
 	ifequal HARVEST_FOSSIL, .Fossil
+	ifequal HARVEST_SUMMIT, .Summit
 	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	readmem wWildHarvestLoot
+	ifequal LOOT_SUMMIT, .Treasure
 	writetext WildDugUpText
+.FoundItem:
 	playsound SFX_ITEM
 	waitsfx
 	sjump .Materials
+
+.Treasure:
+	writetext WildTreasureText
+	sjump .FoundItem
 
 .Nothing:
 	writetext WildDugUpNothingText
@@ -512,6 +520,13 @@ WildHarvestScript:
 	waitbutton
 	closetext
 	callasm WildReviveFossil
+	farsjump WildFossilScript
+
+.Summit:
+	writetext WildSummitGuardText
+	waitbutton
+	closetext
+	callasm WildCallSummitGuard
 	farsjump WildFossilScript
 
 .PackIsFull:
@@ -528,6 +543,7 @@ WildHarvestScript:
 	callasm WildHarvestEffect
 	readmem wWildHarvestOtherItem
 	ifequal HARVEST_FOSSIL, .FastFossil
+	ifequal HARVEST_SUMMIT, .FastSummit
 	callasm WildPopUpLoot
 	callasm WildHarvestMaterials
 	callasm WildPopUpMaterials
@@ -540,6 +556,10 @@ WildHarvestScript:
 .FastFossil:
 	opentext
 	sjump .Fossil
+
+.FastSummit:
+	opentext
+	sjump .Summit
 
 WildHarvestMaterials:
 	farcall WildGiveMaterials
@@ -610,6 +630,8 @@ WildTakeLoot:
 	jr z, .done
 	cp HARVEST_FOSSIL
 	jr z, .done
+	cp HARVEST_SUMMIT
+	jr z, .done
 	call .ReceiveOne
 	jr nc, .full
 .done
@@ -650,13 +672,23 @@ WildGetHarvestQuantity:
 	ld [hl], '@'
 	ret
 
+WildCallSummitGuard:
+	ld hl, WildSummitMons
+	jr WildWakeUpMon
+
 WildReviveFossil:
+	ld hl, WildFossilMons
+	; fallthrough
+
+WildWakeUpMon:
+; Choose one of the four Pokemon at hl.
+	push hl
 	farcall ChooseWildsEncounter ; for the level
 	call Random
 	and %11
 	ld c, a
 	ld b, 0
-	ld hl, WildFossilMons
+	pop hl
 	add hl, bc
 	ld a, [hl]
 	ld [wTempWildMonSpecies], a
@@ -1119,6 +1151,8 @@ WildGetBareGround:
 	ld a, b
 	cp WILDS_BLOCK_SNOWY_TREE
 	jr z, .snow
+	cp WILDS_BLOCK_SUMMIT
+	jr z, .snow
 	cp WILDS_BLOCK_BEACH
 	jr c, .no
 	cp WILDS_BIOME_BLOCKS
@@ -1451,6 +1485,20 @@ WildDugUpText:
 WildDugUpNothingText:
 	text "There's nothing"
 	line "here…"
+	done
+
+WildTreasureText:
+	text "The crystal had a"
+	line "@"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildSummitGuardText:
+	text "Something was"
+	line "resting there…"
+
+	para "It's angry!"
 	done
 
 WildDugUpFossilText:

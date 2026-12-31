@@ -59,7 +59,7 @@ DEF NUM_WILDS_BERRY_TREES     EQU 3
 DEF WILDS_BLOCK_SHRINE        EQU $0c
 DEF WILDS_BLOCK_LAVA_SHORE    EQU $0d ; its skin is one of 14, by the mask of the corners in lava
 DEF WILDS_BLOCK_SNOWY_TREE    EQU $0e
-; $0f isn't used: it was the entrance of a cave away from cliffs
+DEF WILDS_BLOCK_SUMMIT        EQU $0f ; a crystal (see engine/overworld/wildaltitude.asm)
 DEF WILDS_BLOCK_SHORE         EQU $10 - 1 ; + mask of the corners in shallow water (1 to 14)
 DEF WILDS_BLOCK_SHALLOWS      EQU $1e ; + mask of the corners in deep water (0 to 14)
 DEF WILDS_BLOCK_BEACH         EQU $2d
@@ -112,6 +112,10 @@ DEF NUM_WILDS_LIT_LOOKS EQU const_value
 DEF WILDS_CLIFF_BLOCKS        EQU WILDS_BIOME_BLOCKS + NUM_BLOCK_BIOMES * NUM_WILDS_BIOME_BLOCKS
 DEF NUM_WILDS_CLIFF_BLOCKS    EQU 15 ; mask - 1, and the last one is WILDS_FRONT_CLIFF with an entrance
 DEF WILDS_FRONT_CLIFF         EQU %0011 - 1
+; Waterfalls are front cliffs, with this added to the mask of corners with water as their hash if there's snow. That
+; chooses the skin in WildVariantSkins: the mask is %0101 or %1010.
+DEF WILDS_SNOWY_FALL_HASH     EQU 2
+DEF WILDS_HIDDEN_CAVE_HASH    EQU %0101 ; the right half of a waterfall, if it's at the foot of a mountain
 DEF WILDS_CLIFF_ENTRANCE      EQU NUM_WILDS_CLIFF_BLOCKS - 1
 DEF NUM_WILDS_CLIFF_SETS      EQU 3
 
@@ -151,6 +155,7 @@ DEF WILDS_WATER_TILE          EQU $15
 DEF WILDS_SHORE_TILES         EQU $74
 DEF WILDS_LAVA_TILES          EQU 438 ; four of lava, then the shores
 DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
+DEF WILDS_FALL_TILES          EQU 813 ; waterfalls: the middle, the edge, and where they land
 ; wWildVolcanoColors: the palettes that have other colors now
 	const_def
 	const WILD_VOLCANO_LAVA_F   ; 0: PAL_BG_RED
@@ -181,7 +186,6 @@ DEF WILDS_COLD_LEVEL     EQU 86  ; cold ground is raised up to here, so it has f
 DEF WILDS_VOLCANO_LEVEL  EQU 122 ; from here up, deserts are volcanoes
 DEF WILDS_HIGHLAND_LEVEL EQU 132 ; from here up is highlands, unless cold or hot
 DEF WILDS_CLIFF_LEVEL    EQU 136 ; from here up is on top of a cliff, after WildFindHeights has raised it
-DEF WILDS_SNOW_CLIFF_LEVEL EQU 110 ; about the same for snowfields, on the map
 
 ; heights (see engine/overworld/wildheights.asm)
 DEF WILDS_TERRACE_HEIGHT EQU 6 ; from one level to the next
@@ -191,6 +195,10 @@ DEF WILDS_HEIGHT_MAX_HOT_RAISE EQU 14 ; ...but no more than this
 DEF WILDS_HEIGHT_MIN_LEVEL EQU WILDS_CLIFF_LEVEL - (WILDS_HEIGHT_COLD - 4) ; lower than this is always flat, as 4 is the lowest temperature
 DEF WILDS_CRATER_LEVEL EQU 157 ; raised ground isn't higher than this...
 DEF WILDS_CRATER_HOT   EQU 95 ; ...if it's this hot
+DEF WILDS_SUMMIT_LEVEL EQU WILDS_CLIFF_LEVEL + 4 * WILDS_TERRACE_HEIGHT ; from the fifth terrace up, there's snow...
+DEF WILDS_SNOWCAP_HOT  EQU 84 ; ...where it's not hotter than this
+DEF WILDS_SUMMIT_ALTITUDE EQU 5 ; the terrace that starts there
+DEF WILDS_FRONT_CLIFF_MASK EQU %0011
 DEF WILDS_FOOT_CLIFF   EQU %1111 ; instead of a mask: %0011 at the foot of a mountain, where a cave can be
 
 ; Rivers follow a line where the river field and a quarter of the elevation add up to this.
@@ -229,6 +237,12 @@ DEF WILDS_MIN_OPEN_BLOCKS EQU 200 ; out of 400
 DEF WILDS_MIN_CAMP_ROCKS  EQU 3
 DEF WILDS_MIN_CAMP_TREES  EQU 3
 DEF NUM_CAMP_BIOMES       EQU BIOME_BEACH + 1
+
+; wild Pokemon in the mountains (see engine/overworld/wildencounters.asm)
+DEF WILDS_ALTITUDE_LEVELS EQU 2 ; for each terrace...
+DEF WILDS_MAX_ALTITUDE_LEVELS EQU 12 ; ...but no more than this
+DEF WILDS_MIDDLE_ALTITUDE EQU 2 ; from this terrace up, there are other Pokemon...
+DEF WILDS_HIGH_ALTITUDE   EQU 4 ; ...and others from this one
 
 ; wild Pokemon
 DEF NUM_WILDS_SLOTS       EQU 7
@@ -406,6 +420,7 @@ DEF NUM_WILD_HARVESTS EQU 20 ; how many harvested places the game remembers
 DEF HARVEST_PICKED    EQU $3f ; as the place of a harvest: the tree is still there, without its apricorn
 DEF HARVEST_SHAKEN    EQU $3e ; likewise, after HEADBUTT
 DEF HARVEST_FOSSIL    EQU -1 ; instead of an item: a Pokemon
+DEF HARVEST_SUMMIT    EQU -2 ; likewise
 
 ; berry trees (see engine/overworld/wildberries.asm)
 DEF NUM_WILD_BERRY_PICKS   EQU 8 ; how many picked trees the game remembers

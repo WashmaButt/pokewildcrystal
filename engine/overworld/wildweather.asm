@@ -74,7 +74,7 @@ WildUpdateWeather::
 	ld a, [hl]
 	and a
 	assert WILD_WEATHER_CLEAR == 0
-	jr z, .no_change
+	jp z, .no_change
 	ld b, WILD_WEATHER_CLEAR
 	jr .change
 
@@ -85,6 +85,16 @@ WildUpdateWeather::
 	ld a, [wWildSky]
 	and a
 	jr nz, .sky
+; It always snows on the summits.
+	ld a, [wWildBiome]
+	cp BIOME_SNOWFIELD
+	jr nz, .no_summit
+	farcall WildGetAltitude
+	ld a, c
+	cp WILDS_SUMMIT_ALTITUDE
+	ld a, WILD_WEATHER_SNOW
+	jp nc, .got_weather
+.no_summit
 	ld a, [wWildWetWeather]
 	and a ; WILD_FRONT_NONE
 	jr z, .got_weather

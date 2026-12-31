@@ -503,7 +503,6 @@ SECTION "Stadium 2 Checksums", ROMX[$7DE0], BANK[$7F]
 SECTION "Wild Generator", ROMX, ALIGN[8]
 
 INCLUDE "engine/overworld/wildgen.asm"
-INCLUDE "engine/overworld/wildmap.asm"
 INCLUDE "engine/overworld/wildmons_visible.asm"
 INCLUDE "engine/overworld/wildfieldmoves.asm"
 INCLUDE "engine/overworld/wildsea.asm"
@@ -569,6 +568,12 @@ INCLUDE "engine/overworld/wildencounters.asm"
 SECTION "Wild Heights", ROMX
 
 INCLUDE "engine/overworld/wildheights.asm"
+
+
+SECTION "Wild Map", ROMX, ALIGN[8]
+
+INCLUDE "engine/overworld/wildaltitude.asm"
+INCLUDE "engine/overworld/wildmap.asm"
 
 
 SECTION "Wild Ice", ROMX
@@ -660,10 +665,10 @@ INCLUDE "engine/tilesets/wilds_tiles.asm"
 SECTION "Wilds Lit Trees", ROMX
 
 WildLitTreeSkins:
-; like WildSkins, from WILDS_LIT_TREE_SKINS
+; like WildSkins, from WILDS_LIT_TREE_SKINS; then WILDS_FALL_SKINS
 	table_width WILDS_SKIN_SIZE
 INCBIN "data/tilesets/wilds_lit_trees.bin"
-	assert_table_length NUM_WILDS_LIT_TREE_SKINS
+	assert_table_length NUM_WILDS_LIT_TREE_SKINS + NUM_WILDS_FALL_SKINS
 
 
 SECTION "Wilds Screen", ROMX
