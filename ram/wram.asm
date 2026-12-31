@@ -295,7 +295,9 @@ wGlobalAnimXOffset:: db
 
 wSpriteAnimDataEnd::
 
-wFreeBytes:: ds 63 ; free, see docs/free_ram.md
+wWildTreeSlot:: db ; the visible wild Pokemon that looks like a tree, plus one, or 0 (see engine/overworld/wildtree.asm)
+
+wFreeBytes:: ds 62 ; free, see docs/free_ram.md
 
 
 SECTION "Sprites", WRAM0

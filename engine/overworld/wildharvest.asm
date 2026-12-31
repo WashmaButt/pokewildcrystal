@@ -40,6 +40,14 @@ WildTryHarvest::
 WildHarvestFromMenu::
 ; Called from the party menu, when a Pokemon uses the move of HARVEST_* tool c. Return carry
 ; if there's something to harvest with it.
+	ld a, c
+	cp HARVEST_CUT
+	jr nz, .no_tree
+	push bc
+	farcall WildCutTreeFromMenu
+	pop bc
+	ret c
+.no_tree
 	push bc
 	call WildFindHarvest
 	pop bc
@@ -1374,6 +1382,13 @@ WildRememberTrap::
 WildTakeTrapLoot::
 ; Set wScriptVar to what the VICTREEBEL had swallowed before, or to FALSE if there's no room.
 	ld a, LOOT_VICTREEBEL
+	jr WildTakeSingleLoot
+
+WildTakeTreeLoot::
+; Likewise, for a SUDOWOODO that looked like a tree (see engine/overworld/wildtree.asm).
+	ld a, LOOT_SUDOWOODO
+	; fallthrough
+WildTakeSingleLoot:
 	ld [wWildHarvestLoot], a
 	call WildTakeLoot
 	ld a, [wScriptVar]
