@@ -60,7 +60,15 @@ The higher you go, the stronger the wild Pokémon are, and some species only liv
 
 ### Above the clouds
 
-Fly over the shadow of a cloud and press A to go up. The sky has floating islands with palm trees, lagoons, grottoes and waterfalls. Some are rainforests, where a giant flower turns out to be a Vileplume once a week, others are dark magnetic rock with crystals. On the ice islands, cracked ice breaks if you stop on it or come back over it, and you fall to the ground below. The jungle, magnetic and ice islands have terraces of their own. Somewhere among them is a pavilion hidden in thick clouds where Mew lives.
+Fly over the shadow of a cloud and press A to go up. The sky has several kinds of floating islands, each with its own plants and Pokémon.
+
+![The sky islands: palm islands, flower meadows, jungle islands, magnetic islands, ice islands and the Sky Pavilion](docs/readme/sky-islands.png)
+
+- **Palm islands and flower meadows** have beaches, lagoons, grottoes and waterfalls.
+- **Jungle islands** are rainforests in terraces, where a giant flower turns out to be a Vileplume once a week.
+- **Magnetic islands** are dark rock with crystals, also in terraces.
+- **Ice islands** have terraces and cracked ice, which breaks if you stop on it or come back over it, and you fall to the ground below.
+- **The Sky Pavilion,** where Mew lives, is hidden in thick clouds somewhere among them.
 
 <table>
 <tr>
