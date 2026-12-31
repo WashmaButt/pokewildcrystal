@@ -45,6 +45,8 @@ The higher you go, the stronger the wild Pokémon are, and some species only liv
 ### Life in the world
 
 - **Wild Pokémon are visible.** Some are calm, some run away, and some chase you. A few are friendly and join you when you talk to them.
+- **Abra** can turn up anywhere, but rarely. It teleports as soon as it sees you, and leaves for good after a few times. Sneak up behind its back to surprise it in its sleep.
+- **Ditto** is just as rare, and disguised as another Pokémon. One of its colors may be wrong, it wobbles now and then, or it does everything you do. Talk to it to unmask it: if you walk into it instead, it slips away.
 - **What lives where** depends on the biome, the time of day and the distance from your camp. Levels rise as you go farther.
 - **The ground matters.** Swamps are flooded with shallow water, quicksand slows you down until only your head sticks out, and cliffs hide the entrances of caves. Shallow water can be crossed on foot.
 - **A day takes 24 minutes.** The colors change with the time, and so do the Pokémon you meet.

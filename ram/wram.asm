@@ -297,7 +297,19 @@ wSpriteAnimDataEnd::
 
 wWildTreeSlot:: db ; the visible wild Pokemon that looks like a tree, plus one, or 0 (see engine/overworld/wildtree.asm)
 
-wFreeBytes:: ds 62 ; free, see docs/free_ram.md
+wFreeBytes:: ds 52 ; free, see docs/free_ram.md
+
+; ABRA and DITTO in disguise (see engine/overworld/wildtricks.asm)
+wWildAbra:: db ; its slot, plus one, or 0
+wWildAbraState:: db ; ABRA_* constant
+wWildAbraTimer:: db ; overworld updates until it's there or gone
+wWildAbraJumps:: db ; how often it can still teleport
+wWildDitto:: db ; its slot, plus one, or 0
+wWildDittoNext:: db ; TRUE if the new Pokemon is one
+wWildDittoSpecies:: db ; what it looks like
+wWildDittoKind:: db ; DITTO_* constant
+wWildDittoTimer:: db
+wWildDittoBumps:: db ; how long the player has pushed it for
 
 
 SECTION "Sprites", WRAM0

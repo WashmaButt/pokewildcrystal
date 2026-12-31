@@ -614,6 +614,11 @@ SECTION "Wild Underground Map", ROMX
 INCLUDE "engine/overworld/wildundergroundmap.asm"
 
 
+SECTION "Wild Tricks", ROMX
+
+INCLUDE "engine/overworld/wildtricks.asm"
+
+
 SECTION "Wild Music", ROMX
 
 INCLUDE "engine/overworld/wildmusic.asm"
