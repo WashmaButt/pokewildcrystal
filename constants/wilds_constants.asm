@@ -628,6 +628,7 @@ DEF NUM_WILD_WEATHERS EQU const_value
 	const WILD_FRONT_HEAT  ; 2: the same, but strong sunlight in the desert by day
 DEF WILD_WEATHER_CHANCE    EQU 40 ; out of 256, for every 8 minutes and region
 DEF WILD_WEATHER_DELAY     EQU 5 ; half seconds
+DEF WILD_MUSIC_DELAY       EQU 8 ; likewise: how long the player has to stay in a biome to hear its music
 DEF WILD_WEATHER_PARTICLES EQU 36
 DEF WILD_BUBBLES           EQU 20
 DEF WILD_WEATHER_TILE      EQU $78 ; in VRAM bank 0
