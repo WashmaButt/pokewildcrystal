@@ -274,6 +274,8 @@ WRAMX 4
 WRAMX 5
 	align 8
 	"GBC Video"
+	org $d200
+	"GBC Video Backup"
 	"Wild Lamps"
 	align 5
 	"Wild Light"
@@ -284,6 +286,7 @@ WRAMX 5
 WRAMX 6
 	"Scratch RAM"
 WRAMX 7
+	org $d400
 	"Stack RAM"
 VRAM $00
 	"VRAM0"

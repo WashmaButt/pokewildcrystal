@@ -14,29 +14,6 @@ CopyBytes::
 	jr nz, .CopyByte
 	ret
 
-SwapBytes::
-; swap bc bytes between hl and de
-.Loop:
-	; stash [hl] away on the stack
-	ld a, [hl]
-	push af
-
-	; copy a byte from [de] to [hl]
-	ld a, [de]
-	ld [hli], a
-
-	; retrieve the previous value of [hl]; put it in [de]
-	pop af
-	ld [de], a
-	inc de
-
-	; handle loop stuff
-	dec bc
-	ld a, b
-	or c
-	jr nz, .Loop
-	ret
-
 ByteFill::
 ; fill bc bytes with the value of a, starting at hl
 	inc b ; we bail the moment b hits 0, so include the last run
@@ -117,18 +94,4 @@ GetFarWRAMByte::
 	pop af
 	ldh [rWBK], a
 	ldh a, [hFarByte]
-	ret
-
-GetFarWRAMWord:: ; unreferenced
-; retrieve a word from a:hl, and return it in hl.
-	ldh [hTempBank], a
-	ldh a, [rWBK]
-	push af
-	ldh a, [hTempBank]
-	ldh [rWBK], a
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	pop af
-	ldh [rWBK], a
 	ret

@@ -295,31 +295,7 @@ wGlobalAnimXOffset:: db
 
 wSpriteAnimDataEnd::
 
-	ds 11
-
-; mobile data
-wc3cc:: ds 1
-wEmailAddress:: ds MOBILE_EMAIL_LENGTH
-	ds 1
-wc3ec:: ds 1
-wc3ed:: ds 1
-wc3ee:: ds 1
-wc3ef:: ds 1
-wc3f0:: ds 1
-wc3f1:: ds 1
-wc3f2:: ds 1
-wc3f3:: ds 1
-wc3f4:: ds 1
-wc3f5:: ds 1
-wc3f6:: ds 1
-wc3f7:: ds 1
-wc3f8:: ds 1
-wc3f9:: ds 1
-wc3fa:: ds 1
-wc3fb:: ds 1
-wc3fc:: ds 1
-	ds 3
-wMobileWRAMEnd::
+wFreeBytes:: ds 63 ; free, see docs/free_ram.md
 
 
 SECTION "Sprites", WRAM0
@@ -1919,12 +1895,6 @@ NEXTU
 wMemoryGameCardChoice:: db
 
 NEXTU
-; magnet train
-wMagnetTrainOffset:: db
-wMagnetTrainPosition:: db
-wMagnetTrainWaitCounter:: db
-
-NEXTU
 ; unown puzzle data
 wHoldingUnownPuzzlePiece:: db
 wUnownPuzzleCursorPosition:: db
@@ -3441,80 +3411,9 @@ wPokecenter2FSceneID::                            db
 wTradeCenterSceneID::                             db
 wColosseumSceneID::                               db
 wTimeCapsuleSceneID::                             db
-wPowerPlantSceneID::                              db
-wCeruleanGymSceneID::                             db
-wRoute25SceneID::                                 db
-wTrainerHouseB1FSceneID::                         db
-wVictoryRoadGateSceneID::                         db
-wSaffronMagnetTrainStationSceneID::               db
-wRoute16GateSceneID::                             db
-wRoute17Route18GateSceneID::                      db
-wIndigoPlateauPokecenter1FSceneID::               db
-wWillsRoomSceneID::                               db
-wKogasRoomSceneID::                               db
-wBrunosRoomSceneID::                              db
-wKarensRoomSceneID::                              db
-wLancesRoomSceneID::                              db
-wHallOfFameSceneID::                              db
-wRoute27SceneID::                                 db
-wNewBarkTownSceneID::                             db
-wElmsLabSceneID::                                 db
-wPlayersHouse1FSceneID::                          db
-wRoute29SceneID::                                 db
-wCherrygroveCitySceneID::                         db
-wMrPokemonsHouseSceneID::                         db
-wRoute32SceneID::                                 db
-wRoute35NationalParkGateSceneID::                 db
-wRoute36SceneID::                                 db
-wRoute36NationalParkGateSceneID::                 db
-wAzaleaTownSceneID::                              db
-wGoldenrodGymSceneID::                            db
-wGoldenrodMagnetTrainStationSceneID::             db
-wGoldenrodPokecenter1FSceneID::                   db
-wOlivineCitySceneID::                             db
-wRoute34SceneID::                                 db
-wRoute34IlexForestGateSceneID::                   db
-wEcruteakTinTowerEntranceSceneID::                db
-wWiseTriosRoomSceneID::                           db
-wEcruteakPokecenter1FSceneID::                    db
-wEcruteakGymSceneID::                             db
-wMahoganyTownSceneID::                            db
-wRoute42SceneID::                                 db
-wCianwoodCitySceneID::                            db
+wFreeSaved0:: ds 40 ; free, see docs/free_ram.md
 UNION
-wBattleTower1FSceneID::                           db
-wBattleTowerBattleRoomSceneID::                   db
-wBattleTowerElevatorSceneID::                     db
-wBattleTowerHallwaySceneID::                      db
-wBattleTowerOutsideSceneID::                      db
-wRoute43GateSceneID::                             db
-wMountMoonSceneID::                               db
-wSproutTower3FSceneID::                           db
-wTinTower1FSceneID::                              db
-wBurnedTower1FSceneID::                           db
-wBurnedTowerB1FSceneID::                          db
-wRadioTower5FSceneID::                            db
-wRuinsOfAlphOutsideSceneID::                      db
-wRuinsOfAlphResearchCenterSceneID::               db
-wRuinsOfAlphHoOhChamberSceneID::                  db
-wRuinsOfAlphKabutoChamberSceneID::                db
-wRuinsOfAlphOmanyteChamberSceneID::               db
-wRuinsOfAlphAerodactylChamberSceneID::            db
-wRuinsOfAlphInnerChamberSceneID::                 db
-wMahoganyMart1FSceneID::                          db
-wTeamRocketBaseB1FSceneID::                       db
-wTeamRocketBaseB2FSceneID::                       db
-wTeamRocketBaseB3FSceneID::                       db
-wGoldenrodUndergroundSwitchRoomEntrancesSceneID:: db
-wSilverCaveRoom3SceneID::                         db
-wVictoryRoadSceneID::                             db
-wDragonsDenB1FSceneID::                           db
-wDragonShrineSceneID::                            db
-wOlivinePortSceneID::                             db
-wVermilionPortSceneID::                           db
-wFastShip1FSceneID::                              db
-wFastShipB1FSceneID::                             db
-wMountMoonSquareSceneID::                         db
+	ds 33 ; more of the original scene ids
 wJohtoSceneIDsEnd::
 NEXTU
 ; The generated world doesn't have these maps, so it uses their variables.
@@ -3756,10 +3655,7 @@ wBugContestStartTime:: ds 4 ; day, hour, min, sec
 wUnusedTwoDayTimerOn:: db
 wUnusedTwoDayTimer:: db
 wUnusedTwoDayTimerStartDate:: db
-	ds 4
-wMobileOrCable_LastSelection:: db
-wdc41:: ds 1
-wdc42:: ds 8
+wFreeSaved1:: ds 14 ; free, see docs/free_ram.md
 wBuenasPassword:: db
 wBlueCardBalance:: db
 wDailyRematchFlags:: ds 4
@@ -3768,11 +3664,7 @@ wDailyPhoneTimeOfDayFlags:: ds 4
 wKenjiBreakTimer:: ds 2 ; Kenji
 wYanmaMapGroup:: db
 wYanmaMapNumber:: db
-wPlayerMonSelection:: ds 3
-wdc5f:: db
-wdc60:: db
-
-	ds 18
+wFreeSaved2:: ds 23 ; free, see docs/free_ram.md
 
 wStepCount:: db
 wPoisonStepCount:: db
@@ -3784,9 +3676,12 @@ wParkBallsRemaining::
 wSafariBallsRemaining:: db
 wSafariTimeRemaining:: dw
 
+UNION
 wPhoneList:: ds CONTACT_LIST_SIZE + 1
-
-	ds 22
+NEXTU
+; Nobody has a phone number in the generated world.
+wFreeSaved3:: ds 33 ; free, see docs/free_ram.md
+ENDU
 
 wLuckyNumberShowFlag:: db
 	ds 1
@@ -3897,8 +3792,13 @@ wEggMonNickname:: ds MON_NAME_LENGTH
 wEggMonOT:: ds NAME_LENGTH
 wEggMon:: box_struct wEggMon
 
+UNION
 wBugContestSecondPartySpecies:: db
 wContestMon:: party_struct wContestMon
+NEXTU
+; There's no contest in the generated world.
+wFreeSaved4:: ds 1 + PARTYMON_STRUCT_LENGTH ; free, see docs/free_ram.md
+ENDU
 
 wDunsparceMapGroup:: db
 wDunsparceMapNumber:: db
@@ -3913,9 +3813,14 @@ wRoamMons_CurMapGroup:: db
 wRoamMons_LastMapNumber:: db
 wRoamMons_LastMapGroup:: db
 
+UNION
 wBestMagikarpLengthFeet:: db
 wBestMagikarpLengthInches:: db
 wMagikarpRecordHoldersName:: ds NAME_LENGTH
+NEXTU
+; Nobody measures Magikarp in the generated world.
+wFreeSaved5:: ds 2 + NAME_LENGTH ; free, see docs/free_ram.md
+ENDU
 
 wPokemonDataEnd::
 wGameDataEnd::
@@ -4165,14 +4070,8 @@ wLYOverridesEnd::
 
 	ds 1
 
-wMagnetTrain:: ; used only for BANK(wMagnetTrain)
-wMagnetTrainDirection:: db
-wMagnetTrainInitPosition:: db
-wMagnetTrainHoldPosition:: db
-wMagnetTrainFinalPosition:: db
-wMagnetTrainPlayerSpriteInitX:: db
 
-	ds 106
+SECTION "GBC Video Backup", WRAMX
 
 	align 8
 wLYOverridesBackup:: ds SCREEN_HEIGHT_PX
@@ -4370,7 +4269,7 @@ ENDU
 
 SECTION "Stack RAM", WRAMX
 
-wWindowStack:: ds $1000 - 1
+wWindowStack:: ds $c00 - 1 ; the menus use up to 1,966 bytes (see _PushWindow)
 wWindowStackBottom:: ds 1
 
 ENDSECTION
