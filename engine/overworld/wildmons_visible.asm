@@ -51,6 +51,8 @@ WildUpdateMons::
 .no_lair
 	farcall WildUpdateMew
 	ret c
+	farcall WildUpdateSkyShrine
+	ret c
 .no_mew
 	ld hl, wWildMonTimer
 	ld a, [hl]
@@ -165,7 +167,6 @@ WildSpawnMon:
 	ld [wWildMonNewMovement], a
 	ld a, c
 	call WildChooseMon
-	farcall WildTryBeast
 	farcall WildSkyChooseMon
 	call WildAddMon
 	farcall WildRollShiny
@@ -1062,8 +1063,6 @@ WildCheckMonContact::
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	ret z
-	farcall WildCheckBeast
-	ret c
 	ld c, 0
 .loop
 	call WildGetMonSpecies
@@ -1233,7 +1232,8 @@ WildPrepareContact::
 	add hl, bc
 	ld a, [hl]
 	ld [wCurPartyLevel], a
-	farcall WildPrepareLegend
+	xor a ; BATTLETYPE_NORMAL
+	ld [wBattleType], a
 	ret
 
 WildCanMonPull::

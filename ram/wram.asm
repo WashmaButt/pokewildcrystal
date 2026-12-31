@@ -916,11 +916,6 @@ SECTION "Wild Lit Objects", WRAM0
 wWildLitObjects:: db ; a bit for each if they're in the light
 
 
-SECTION "Wild New Beast", WRAM0
-
-wWildNewBeast:: db ; the slot of a beast that the player hasn't seen yet, plus one
-
-
 SECTION "Wild Build Copies", WRAM0
 
 wWildBuildNumCopies:: db ; skins made for pieces
@@ -3538,7 +3533,9 @@ wWildFloodTimer:: db ; until the next phase
 wWildFloodStep:: db ; how far the lava has risen or drained
 wWildFloodBurnTimer:: db ; overworld updates until it burns again
 wWildFloodTold:: db ; whether the player has been told what lava does since they were last out of it
-	ds 4
+; the shrines above the clouds (see engine/overworld/wildskyshrine.asm)
+wWildSkyShrines:: ds NUM_WILD_SKY_SHRINES ; their places, which depend on the seed
+wWildSkyShrineLastArea:: db ; where the player was
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none
@@ -3945,6 +3942,9 @@ wWildSkyMapPoints:: ds 5 * 5 * 2 ; for the world view: elevation, lakes
 	assert HIGH(wWildSkyMapPoints + 5 * 5 * 2 - 1) == HIGH(wWildMapElevation)
 wWildSkyMapKind:: db ; SKY_KIND_* of the islands
 wWildSkyMapGaps:: db ; where there are other kinds (see WildGetSkyMapKind)
+wWildSkyMapShrine:: db ; nonzero if a shrine may be in the tile
+wWildSkyMapShrineX:: db ; where its area is, for the noise
+wWildSkyMapShrineY:: db
 ENDU
 NEXTU
 wWildMonGFX:: ds 2 * 12 tiles

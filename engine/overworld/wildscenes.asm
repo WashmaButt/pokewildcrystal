@@ -1,4 +1,4 @@
-; What the legendary Pokemon do before they're battled in their lairs, and when a beast shows up.
+; What the legendary Pokemon do before they're battled in their lairs or shrines.
 ;
 ; Nothing else moves during a scene. It redraws the sprites by itself every other frame, and then
 ; adds its particles to them. The colors of the map fade halfway to the ones of the scene, or
@@ -12,7 +12,6 @@ DEF WILD_SCENE_CLIMAX       EQU 44
 DEF WILD_SCENE_LENGTH       EQU 66
 DEF WILD_BEAST_SCENE_LENGTH EQU 30
 DEF WILD_BEAST_SCENE_CRY    EQU 8
-DEF WILD_BEAST_SCENE_MARGIN EQU 8 ; pixels from the borders of the screen
 DEF WILD_BOLT_LENGTH        EQU 7
 DEF WILD_STRIKE_LENGTH      EQU 11
 
@@ -24,88 +23,20 @@ WildLegendScene::
 	farcall WildIsLegendBattle ; LEGEND_* in c
 	ret nc
 	ld a, c
-	cp NUM_WILD_LAIRS
-	jr c, .lair
-	ld a, [wTempWildMonSpecies]
-	cp MEW
-	jr nz, .cry
+	cp LEGEND_MEW
+	jr nz, .not_mew
 	farcall WildMewAppears
 	ld a, MEW
-.cry
-; A beast already had its scene.
 	call PlayMonCry
 	ld c, 10
 	jp DelayFrames
 
-.lair
+.not_mew
 	ld a, [wWildMonSlot]
 	ld b, a
 	call WildPlayScene
 	ld c, 10
 	jp DelayFrames
-
-WildCheckBeast::
-; Start a scene and return carry if a beast that just appeared is on the screen.
-	ld a, [wWildNewBeast] ; its slot plus one
-	and a
-	ret z
-	dec a
-	ld c, a
-	ld b, 0
-	ld hl, wWildMonSpecies
-	add hl, bc
-	ld a, [hl]
-	sub RAIKOU
-	cp SUICUNE - RAIKOU + 1
-	jr nc, .gone
-	ld a, c
-	call WildGetSceneStruct
-	jr nc, .gone
-	ld hl, OBJECT_SPRITE_X
-	add hl, bc
-	ld a, [hl]
-	sub WILD_BEAST_SCENE_MARGIN
-	cp SCREEN_WIDTH_PX - 2 * TILE_WIDTH - 2 * WILD_BEAST_SCENE_MARGIN + 1
-	jr nc, .not_yet
-	ld hl, OBJECT_SPRITE_Y
-	add hl, bc
-	ld a, [hl]
-	sub WILD_BEAST_SCENE_MARGIN
-	cp SCREEN_HEIGHT_PX - 2 * TILE_WIDTH - 2 * WILD_BEAST_SCENE_MARGIN + 1
-	jr nc, .not_yet
-	ld a, BANK(.Script)
-	ld hl, .Script
-	call CallScript
-	scf
-	ret
-
-.gone
-	xor a
-	ld [wWildNewBeast], a
-	ret
-
-.not_yet
-	and a
-	ret
-
-.Script:
-	callasm .Play
-	end
-
-.Play:
-	ld hl, wWildNewBeast
-	ld a, [hl]
-	ld [hl], 0
-	dec a
-	ld b, a
-	ld e, a
-	ld d, 0
-	ld hl, wWildMonSpecies
-	add hl, de
-	ld a, [hl]
-	sub RAIKOU - LEGEND_RAIKOU
-	ld c, a
-	; fallthrough
 
 WildPlayScene:
 ; Play the scene of LEGEND_* c, the visible Pokemon in slot b.
@@ -161,7 +92,7 @@ WildPlayScene:
 	ld c, 2
 	call DelayFrames
 	ld a, [wWildSceneLegend]
-	cp NUM_WILD_LAIRS
+	cp LEGEND_RAIKOU
 	ld b, WILD_SCENE_LENGTH
 	jr c, .got_length
 	ld b, WILD_BEAST_SCENE_LENGTH

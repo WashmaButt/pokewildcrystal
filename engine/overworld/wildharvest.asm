@@ -166,6 +166,11 @@ WildGetHarvestID:
 	ld de, -1
 	cp TILESET_WILDS_PAVILION
 	ret z
+	cp TILESET_WILDS_SKY_FOG
+	jr nc, .not_shrine
+	cp TILESET_WILDS_SKY_SHRINE_ICE
+	ret nc
+.not_shrine
 	cp TILESET_WILDS_SKY
 	jr z, .sky
 	cp TILESET_WILDS_GROTTO

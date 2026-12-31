@@ -46,6 +46,7 @@ WildShowMap::
 	ld bc, 4
 	call CopyBytes
 	farcall WildSkySeed
+	farcall WildFindSkyShrines
 	call WildMapGetPlayer
 	xor a ; near
 	ld [wWildMapWorldView], a

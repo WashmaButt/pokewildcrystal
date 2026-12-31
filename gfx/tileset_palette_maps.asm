@@ -67,6 +67,21 @@ INCLUDE "gfx/tilesets/wilds_sky_fire_palette_map.asm"
 	assert @ - TilesetWildsSkyFirePalMap == $100
 INCLUDE "gfx/tilesets/wilds_sky_fire_aliases.asm"
 
+TilesetWildsSkyShrineIcePalMap:
+INCLUDE "gfx/tilesets/wilds_sky_shrine_ice_palette_map.asm"
+	assert @ - TilesetWildsSkyShrineIcePalMap == $100
+INCLUDE "gfx/tilesets/wilds_sky_shrine_ice_aliases.asm"
+
+TilesetWildsSkyShrineStormPalMap:
+INCLUDE "gfx/tilesets/wilds_sky_shrine_storm_palette_map.asm"
+	assert @ - TilesetWildsSkyShrineStormPalMap == $100
+INCLUDE "gfx/tilesets/wilds_sky_shrine_storm_aliases.asm"
+
+TilesetWildsSkyShrineFirePalMap:
+INCLUDE "gfx/tilesets/wilds_sky_shrine_fire_palette_map.asm"
+	assert @ - TilesetWildsSkyShrineFirePalMap == $100
+INCLUDE "gfx/tilesets/wilds_sky_shrine_fire_aliases.asm"
+
 TilesetWildsSkyFogPalMap:
 INCLUDE "gfx/tilesets/wilds_sky_fog_palette_map.asm"
 	assert @ - TilesetWildsSkyFogPalMap == $100

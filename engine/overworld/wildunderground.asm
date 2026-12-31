@@ -994,7 +994,7 @@ UndergroundFindLairs:
 	ret
 
 .Find:
-; Return the closest cell to block d, e, the place of LEGEND_* c, that has its biome, in d, e.
+; Return the closest cell to block d, e, the place of LAIR_* c, that has its biome, in d, e.
 	ld hl, wWildLairPages
 	add hl, bc
 	ld a, [hl]
@@ -1078,14 +1078,14 @@ UndergroundFindLairs:
 
 .Biomes:
 	table_width 1
-	db UNDERGROUND_ICE     ; LEGEND_ARTICUNO
-	db UNDERGROUND_ROCK    ; LEGEND_ZAPDOS
-	db UNDERGROUND_LAVA    ; LEGEND_MOLTRES
-	db UNDERGROUND_CRYSTAL ; LEGEND_MEWTWO
+	db UNDERGROUND_ICE     ; LAIR_ICE
+	db UNDERGROUND_ROCK    ; LAIR_CAVE
+	db UNDERGROUND_LAVA    ; LAIR_LAVA
+	db UNDERGROUND_CRYSTAL ; LAIR_FAR
 	assert_table_length NUM_UNDERGROUND_LAIRS
 
 UndergroundLairMasks:
-	db 1 << LEGEND_ARTICUNO, 1 << LEGEND_ZAPDOS, 1 << LEGEND_MOLTRES, 1 << LEGEND_MEWTWO
+	db 1 << LAIR_ICE, 1 << LAIR_CAVE, 1 << LAIR_LAVA, 1 << LAIR_FAR
 
 UndergroundForEachCell:
 ; Call hl for the cells in reach of the area, with the cell in d, e. wUndergroundLeft and Top are
@@ -3162,14 +3162,14 @@ UndergroundPlaceBlock:
 	ret
 
 UndergroundFeatures:
-; blocks in the middle of each cell; the first ones have the stairs to the lair of LEGEND_*
+; blocks in the middle of each cell; the first ones have the stairs to the lair of LAIR_*
 	table_width 2
-	db 14, 14 ; LEGEND_ARTICUNO
-	db 17, 17 ; LEGEND_ZAPDOS
-	db 17, 14 ; LEGEND_MOLTRES
-	db 14, 17 ; LEGEND_MEWTWO
+	db 14, 14 ; LAIR_ICE
+	db 17, 17 ; LAIR_CAVE
+	db 17, 14 ; LAIR_LAVA
+	db 14, 17 ; LAIR_FAR
 	assert_table_length NUM_UNDERGROUND_LAIRS
-DEF UNDERGROUND_VEIN_FEATURE EQU LEGEND_MEWTWO
+DEF UNDERGROUND_VEIN_FEATURE EQU LAIR_FAR
 
 UndergroundPlaceLairs:
 ; Put the stairs to the lairs in their rooms.
@@ -3322,10 +3322,10 @@ WildUndergroundGoDown::
 
 .Types:
 	table_width 1
-	db DUNGEON_ICE_CAVE  ; LEGEND_ARTICUNO
-	db DUNGEON_CAVE      ; LEGEND_ZAPDOS
-	db DUNGEON_LAVA_CAVE ; LEGEND_MOLTRES
-	db DUNGEON_CAVE      ; LEGEND_MEWTWO
+	db DUNGEON_ICE_CAVE  ; LAIR_ICE
+	db DUNGEON_CAVE      ; LAIR_CAVE
+	db DUNGEON_LAVA_CAVE ; LAIR_LAVA
+	db DUNGEON_CAVE      ; LAIR_FAR
 	assert_table_length NUM_UNDERGROUND_LAIRS
 
 WildUndergroundGoUp::
@@ -3494,7 +3494,7 @@ WildIsUndergroundQuiet::
 	ld a, [wWildUndergroundLairs]
 	and [hl]
 	jr z, .next
-	farcall WildIsLegendAround
+	farcall WildIsLairAwake
 	ret c
 .next
 	inc c
@@ -3620,6 +3620,9 @@ WildCheckPlayerStuck::
 	dba TilesetWildsSkyIceColl
 	dba TilesetWildsSkyStormColl
 	dba TilesetWildsSkyFireColl
+	dba TilesetWildsSkyShrineIceColl
+	dba TilesetWildsSkyShrineStormColl
+	dba TilesetWildsSkyShrineFireColl
 	dba TilesetWildsSkyFogColl
 	dba TilesetWildsUgRockColl
 	dba TilesetWildsUgIceColl

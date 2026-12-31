@@ -285,6 +285,42 @@ TilesetWildsSkyFireColl::
 INCLUDE "data/tilesets/wilds_sky_fire_collision.asm"
 
 
+SECTION "Tileset Data Sky Shrine Ice", ROMX
+
+TilesetWildsSkyShrineIceGFX::
+INCBIN "gfx/tilesets/wilds_sky_shrine_ice.2bpp.lz"
+
+TilesetWildsSkyShrineIceMeta::
+INCBIN "data/tilesets/wilds_sky_shrine_ice_metatiles.bin"
+
+TilesetWildsSkyShrineIceColl::
+INCLUDE "data/tilesets/wilds_sky_shrine_ice_collision.asm"
+
+
+SECTION "Tileset Data Sky Shrine Storm", ROMX
+
+TilesetWildsSkyShrineStormGFX::
+INCBIN "gfx/tilesets/wilds_sky_shrine_storm.2bpp.lz"
+
+TilesetWildsSkyShrineStormMeta::
+INCBIN "data/tilesets/wilds_sky_shrine_storm_metatiles.bin"
+
+TilesetWildsSkyShrineStormColl::
+INCLUDE "data/tilesets/wilds_sky_shrine_storm_collision.asm"
+
+
+SECTION "Tileset Data Sky Shrine Fire", ROMX
+
+TilesetWildsSkyShrineFireGFX::
+INCBIN "gfx/tilesets/wilds_sky_shrine_fire.2bpp.lz"
+
+TilesetWildsSkyShrineFireMeta::
+INCBIN "data/tilesets/wilds_sky_shrine_fire_metatiles.bin"
+
+TilesetWildsSkyShrineFireColl::
+INCLUDE "data/tilesets/wilds_sky_shrine_fire_collision.asm"
+
+
 SECTION "Tileset Data Sky", ROMX
 ; the thick clouds around the pavilion of Mew
 TilesetWildsSkyFogGFX::

@@ -288,6 +288,7 @@ WildMakeSky::
 	call .SeparateKinds
 	call .MakeCoarse
 	call .ClearSky
+	farcall WildClearSkyShrine
 	lb de, LOW(wWildGenRows) + SKY_LAKE_NOISE - SKY_MARGIN, LOW(wWildGenRows) + SKY_GROTTO
 	ld b, SKY_GROTTO_LEVEL
 	call .Compare
@@ -340,6 +341,7 @@ WildMakeSky::
 	and a
 	jr nz, .no_pavilion
 	call .PlaceSummit ; before .PlacePavilion changes the place
+	farcall WildPlaceSkyShrine
 	call .PlacePavilion
 	call .PlaceFlower
 .no_pavilion
@@ -3303,6 +3305,12 @@ WildGetSkyMapKind::
 	ld c, l
 	pop af
 	ldh [rWBK], a
+	ret
+
+WildGetSkyKindOfRegion::
+; Return the SKY_KIND_* of region d, e in c.
+	call WildGetSkyRegionKind
+	ld c, a
 	ret
 
 WildGetSkyRegionKind:

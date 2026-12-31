@@ -212,6 +212,15 @@ endr
 	tileframe StandingTileFrame8
 	tileframe DoneTileAnimation
 
+TilesetWildsSkyShrineFireAnim:
+; only flames
+for n, NUM_WILDS_SKY_FLAME_TILES
+	tileframe AnimateWildsSkyFireTile,  WildsSkyFireFlameFrames + n * WILDS_SKY_FIRE_LENGTH
+endr
+	tileframe WaitTileAnimation
+	tileframe StandingTileFrame8
+	tileframe DoneTileAnimation
+
 TilesetWildsSkyFireAnim:
 ; lava, its shores, lavafalls and flames
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
@@ -240,6 +249,8 @@ TilesetWildsIceCaveAnim:
 TilesetWildsLavaCaveAnim:
 TilesetWildsUgIceAnim:
 TilesetWildsSkyIceAnim:
+TilesetWildsSkyShrineIceAnim:
+TilesetWildsSkyShrineStormAnim:
 	tileframe WaitTileAnimation
 	tileframe DoneTileAnimation
 
