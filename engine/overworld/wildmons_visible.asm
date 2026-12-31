@@ -14,6 +14,7 @@ WildUpdateMons::
 	ret nz
 	farcall WildUpdateResidents
 	farcall WildUpdateTricks
+	farcall WildUpdateTree
 	ld hl, wWildMonCooldown
 	ld a, [hl]
 	and a
@@ -143,9 +144,12 @@ WildSpawnMon:
 .got_biome
 	ld a, b
 	ld [wWildMonNewMovement], a
+	push bc
 	ld a, c
 	call WildChooseMon
 	farcall WildSkyChooseMon
+	pop bc
+	farcall WildTryTree
 	farcall WildChooseTrick
 	call WildAddMon
 	farcall WildStartTrick
@@ -349,6 +353,7 @@ WildGetMonMapObject:
 
 WildRemoveMon::
 ; Remove the Pokemon in slot c.
+	call WildForgetTree
 	push bc
 	call WildGetMonSpecies
 	ld [hl], 0
@@ -365,6 +370,16 @@ WildRemoveMon::
 	farcall DeleteMapObject
 .done
 	pop bc
+	ret
+
+WildForgetTree:
+; Slot c doesn't have the tree anymore (see engine/overworld/wildtree.asm).
+	ld hl, wWildTreeSlot
+	ld a, [hl]
+	dec a
+	cp c
+	ret nz
+	ld [hl], 0
 	ret
 
 WildPlaceMonMapObject:
@@ -467,7 +482,9 @@ WildLoadMonPals::
 	jr nz, .loop
 	farcall WildLoadShinyPals
 	farcall WildLoadDittoColor
-	jp WildDarkenObjects
+	call WildDarkenObjects
+	farcall WildLoadTreePal
+	ret
 
 .LoadPal:
 ; Copy the two colors of species a to de.
@@ -484,6 +501,11 @@ WildLoadMonPals::
 WildGetMonSprite::
 ; Return the sprite of species e in slot c like GetSprite does: address in de, bank in b, and
 ; length in tiles in c.
+	ld a, [wWildTreeSlot]
+	dec a
+	cp c
+	jr z, .tree
+.not_tree
 	ld a, e
 	cp UNOWN
 	jr z, .unown
@@ -502,6 +524,14 @@ WildGetMonSprite::
 
 .unown
 	farcall WildGetUnownSprite
+	ret
+
+.tree
+	ld a, e
+	cp SUDOWOODO
+	jr nz, .not_tree
+	ld de, WildTreeDisguiseGFX
+	lb bc, BANK(WildTreeDisguiseGFX), 12
 	ret
 
 WildGetMonPalette::
@@ -625,6 +655,7 @@ WildStartMap::
 	pop bc
 	jr .next
 .remove
+	call WildForgetTree
 	call WildGetMonSpecies
 	ld [hl], 0
 .next
@@ -643,6 +674,7 @@ WildStartMap::
 	ld hl, wWildMonSpecies
 	ld bc, NUM_WILD_MONS
 	xor a
+	ld [wWildTreeSlot], a
 	call ByteFill
 	ret
 
@@ -700,6 +732,7 @@ WildMoveMonsToNextArea:
 	ld [hl], a
 	jr .next
 .gone
+	call WildForgetTree
 	ld hl, wWildMonSpecies
 	add hl, bc
 	ld [hl], 0
@@ -808,6 +841,8 @@ WildGetMonStep::
 	cp [hl]
 	ret z ; it's charging up
 
+	farcall WildGetTreeStep
+	ret c
 	farcall WildGetHomeStep
 	ret c
 	farcall WildGetLairStep
@@ -1119,6 +1154,10 @@ WildCheckMonContact::
 	jp nz, .talk
 	pop bc
 	push bc
+	ld a, [wWildTreeSlot]
+	dec a
+	cp c
+	jp z, .no_contact ; nothing happens at a tree
 	push de
 	call WildGetMonFriendly
 	pop de
@@ -1168,7 +1207,7 @@ WildCheckMonContact::
 	inc c
 	ld a, c
 	cp NUM_WILD_MONS
-	jr nz, .loop
+	jp nz, .loop
 	and a
 	ret
 
@@ -1186,6 +1225,15 @@ WildCheckMonContact::
 
 .talk
 	pop bc
+	ld a, [wWildTreeSlot]
+	dec a
+	cp c
+	jr nz, .not_tree
+	farcall WildAttackTree
+	scf
+	ret
+
+.not_tree
 	push bc
 	farcall WildIsSlotLegend
 	jr c, .contact

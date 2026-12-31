@@ -593,6 +593,11 @@ INCLUDE "engine/overworld/wildtraps.asm"
 INCLUDE "engine/overworld/wildflood.asm"
 
 
+SECTION "Wild Tree", ROMX
+
+INCLUDE "engine/overworld/wildtree.asm"
+
+
 SECTION "Wild Sky Shrines", ROMX
 
 INCLUDE "engine/overworld/wildskyshrine.asm"

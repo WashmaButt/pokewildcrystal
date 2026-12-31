@@ -295,7 +295,9 @@ wGlobalAnimXOffset:: db
 
 wSpriteAnimDataEnd::
 
-wFreeBytes:: ds 53 ; free, see docs/free_ram.md
+wWildTreeSlot:: db ; the visible wild Pokemon that looks like a tree, plus one, or 0 (see engine/overworld/wildtree.asm)
+
+wFreeBytes:: ds 52 ; free, see docs/free_ram.md
 
 ; ABRA and DITTO in disguise (see engine/overworld/wildtricks.asm)
 wWildAbra:: db ; its slot, plus one, or 0

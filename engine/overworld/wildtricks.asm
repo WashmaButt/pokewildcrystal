@@ -38,6 +38,12 @@ WildChooseTrick::
 ; Sometimes replace the new Pokemon, [wTempWildMonSpecies], with ABRA or a DITTO that looks like it.
 	xor a
 	ld [wWildDittoNext], a
+; Is it the SUDOWOODO that looks like a tree (see engine/overworld/wildtree.asm)?
+	ld a, [wWildTreeSlot]
+	dec a
+	ld hl, wWildMonSlot
+	cp [hl]
+	ret z
 	ld a, [wWildMonNewMovement]
 	cp SPRITEMOVEDATA_WILD_MON
 	ret nz
