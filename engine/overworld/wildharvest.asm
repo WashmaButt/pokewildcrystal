@@ -1221,7 +1221,7 @@ WildTryFeather::
 	jr z, .in_sky
 	cp TILESET_WILDS_SKY_JUNGLE
 	jr c, .no
-	cp TILESET_WILDS_SKY_ICE + 1
+	cp TILESET_WILDS_SKY_STORM + 1
 	jr nc, .no
 .in_sky
 ; It's in the upper left cell of the block.
@@ -1244,6 +1244,8 @@ WildTryFeather::
 	ld b, 0
 	add hl, bc
 	ld a, [hl]
+	cp STORM_CHARCOAL
+	jr z, .charcoal
 	cp SKY_FEATHER
 	jr nz, .no
 	push de
@@ -1257,6 +1259,23 @@ WildTryFeather::
 	call WildRememberHarvest
 	ld a, BANK(WildFeatherScript)
 	ld hl, WildFeatherScript
+	call CallScript
+	scf
+	ret
+
+.charcoal
+; next to the stump of a tree that lightning burned down (see engine/overworld/wildstorm.asm)
+	push hl
+	ld a, LOOT_CHARCOAL
+	ld [wWildHarvestLoot], a
+	call WildTakeLoot
+	pop hl
+	ld a, [wScriptVar]
+	and a
+	ret z
+	ld [hl], STORM_STUMP
+	ld a, BANK(WildCharcoalScript)
+	ld hl, WildCharcoalScript
 	call CallScript
 	scf
 	ret
@@ -1297,6 +1316,35 @@ WildFeatherScript:
 .Update:
 	farcall WildGenerateMap
 	ret
+
+WildCharcoalScript:
+	callasm WildCheckFastMoves
+	iffalse .Slow
+	callasm WildRedrawMap
+	playsound SFX_GRASS_RUSTLE
+	callasm WildPopUpLoot
+	end
+
+.Slow:
+	opentext
+	readmem wWildHarvestItem
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	callasm WildGetHarvestQuantity
+	writetext WildCharcoalText
+	playsound SFX_ITEM
+	waitsfx
+	readmem wWildHarvestOtherItem
+	iffalse .Done
+	promptbutton
+	getitemname STRING_BUFFER_3, USE_SCRIPT_VAR
+	writetext WildHarvestedMoreText
+	playsound SFX_ITEM
+	waitsfx
+.Done:
+	waitbutton
+	closetext
+	callasm WildRedrawMap
+	end
 
 WildClearPlayerSpot::
 ; The player is somewhere they can't stand. If something has grown back there since the game was
@@ -1467,6 +1515,17 @@ WildHarvestedText:
 
 WildFeatherText:
 	text "A shiny feather!"
+
+	para "<PLAYER> found"
+	line "@"
+	text_ram wStringBuffer4
+	text " @"
+	text_ram wStringBuffer3
+	text "!"
+	done
+
+WildCharcoalText:
+	text "The fire is out."
 
 	para "<PLAYER> found"
 	line "@"

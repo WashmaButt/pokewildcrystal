@@ -14,6 +14,7 @@ DEF WILD_BEAST_SCENE_LENGTH EQU 30
 DEF WILD_BEAST_SCENE_CRY    EQU 8
 DEF WILD_BEAST_SCENE_MARGIN EQU 8 ; pixels from the borders of the screen
 DEF WILD_BOLT_LENGTH        EQU 7
+DEF WILD_STRIKE_LENGTH      EQU 11
 
 DEF WILD_SCENE_FADE  EQU 1 ; for WildSetSceneColors
 DEF WILD_SCENE_FLASH EQU 2
@@ -137,31 +138,7 @@ WildPlayScene:
 	add OAM_Y_OFS
 	ld [wWildSceneY], a
 
-; remove the weather before its tiles change
-	farcall _UpdateSprites
-	call DelayFrame
-	call WildGetScene
-	push hl
-	ld a, [hli]
-	ld h, [hl]
-	ld l, a
-	ld d, h
-	ld e, l
-	ld hl, vTiles0 tile WILD_SCENE_TILE_1
-	lb bc, BANK(WildSceneGFX), 2
-	call Get2bpp
-	pop hl
-	inc hl
-	inc hl
-	ld de, wOBPals2 palette PAL_OW_EMOTE color 1
-	ld bc, 3 * COLOR_SIZE
-	ld a, BANK(wOBPals2)
-	call FarCopyWRAM
-	ld a, TRUE
-	ldh [hCGBPalUpdate], a
-
-	ldh a, [hSCY]
-	ld [wWildSceneScroll], a
+	call WildStartScene
 	xor a
 .loop
 	ld [wWildSceneTimer], a
@@ -199,15 +176,7 @@ WildPlayScene:
 	ldh [hSCY], a
 	xor a
 	call WildSetSceneHeight
-	farcall _UpdateSprites
-	ld hl, wBGPals1
-	ld de, wBGPals2
-	ld bc, 8 palettes
-	ld a, BANK(wBGPals1)
-	call FarCopyWRAM
-	farcall ApplyWildMonPals
-	call DelayFrame
-	farcall WildLoadWeatherGFX
+	call WildEndScene
 	jp WaitSFX
 
 .Flap:
@@ -224,6 +193,81 @@ WildPlayScene:
 	xor 1
 	ld [hl], a
 	ret
+
+WildStartScene:
+; Load the tiles and colors of scene [wWildSceneLegend].
+; Remove the weather before its tiles change.
+	farcall _UpdateSprites
+	call DelayFrame
+	call WildGetScene
+	push hl
+	ld a, [hli]
+	ld h, [hl]
+	ld l, a
+	ld d, h
+	ld e, l
+	ld hl, vTiles0 tile WILD_SCENE_TILE_1
+	lb bc, BANK(WildSceneGFX), 2
+	call Get2bpp
+	pop hl
+	inc hl
+	inc hl
+	ld de, wOBPals2 palette PAL_OW_EMOTE color 1
+	ld bc, 3 * COLOR_SIZE
+	ld a, BANK(wOBPals2)
+	call FarCopyWRAM
+	ld a, TRUE
+	ldh [hCGBPalUpdate], a
+
+	ldh a, [hSCY]
+	ld [wWildSceneScroll], a
+	ret
+
+WildEndScene:
+	farcall _UpdateSprites
+	ld hl, wBGPals1
+	ld de, wBGPals2
+	ld bc, 8 palettes
+	ld a, BANK(wBGPals1)
+	call FarCopyWRAM
+	farcall ApplyWildMonPals
+	call DelayFrame
+	farcall WildLoadWeatherGFX
+	ret
+
+WildPlayStrike::
+; Lightning strikes at wWildSceneX, wWildSceneY (see engine/overworld/wildstorm.asm).
+	ld a, LEGEND_RAIKOU ; it has the same tiles and colors
+	ld [wWildSceneLegend], a
+	call WildStartScene
+	xor a
+.loop
+	ld [wWildSceneTimer], a
+	ldh a, [hOAMUpdate]
+	push af
+	ld a, TRUE
+	ldh [hOAMUpdate], a
+	farcall _UpdateSprites
+	ld hl, .Bolts
+	call WildDrawBolts
+	pop af
+	ldh [hOAMUpdate], a
+	ld c, 2
+	call DelayFrames
+	ld a, [wWildSceneTimer]
+	and a
+	jr nz, .no_hit
+	farcall WildStormHitBlock
+.no_hit
+	ld a, [wWildSceneTimer]
+	inc a
+	cp WILD_STRIKE_LENGTH
+	jr c, .loop
+	jp WildEndScene
+
+.Bolts:
+	db 0, 0, 0
+	db -1
 
 WildGetSceneStruct:
 ; Point bc to the object struct of the visible Pokemon in slot a. Return carry if it has one.

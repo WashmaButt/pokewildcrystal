@@ -34,6 +34,8 @@ LoadSpecialMapPalette:
 	jr z, .wilds_sky_magnet
 	cp TILESET_WILDS_SKY_ICE
 	jr z, .wilds_sky_ice
+	cp TILESET_WILDS_SKY_STORM
+	jr z, .wilds_sky_storm
 	cp TILESET_WILDS_UG_ROCK
 	jp nc, .wilds_underground
 	cp TILESET_WILDS_CAVE
@@ -119,6 +121,12 @@ LoadSpecialMapPalette:
 
 .wilds_sky_ice
 	ld hl, WildsSkyIcePalette
+	call LoadWildsPalette
+	scf
+	ret
+
+.wilds_sky_storm
+	ld hl, WildsSkyStormPalette
 	call LoadWildsPalette
 	scf
 	ret
@@ -378,6 +386,11 @@ INCLUDE "gfx/tilesets/wilds_sky_magnet.pal"
 WildsSkyIcePalette:
 	table_width 8 palettes
 INCLUDE "gfx/tilesets/wilds_sky_ice.pal"
+	assert_table_length NUM_DAYTIMES
+
+WildsSkyStormPalette:
+	table_width 8 palettes
+INCLUDE "gfx/tilesets/wilds_sky_storm.pal"
 	assert_table_length NUM_DAYTIMES
 
 WildsGrottoPalette:

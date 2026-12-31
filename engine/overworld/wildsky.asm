@@ -31,6 +31,10 @@ DEF SKY_FOREST EQU 76 ; from here up there are palm forests
 DEF SKY_CLOUDY EQU 64 ; from here up there are many clouds
 DEF SKY_MEADOW EQU 50 ; below, there are flowers
 DEF SKY_FIELD  EQU 40 ; below, there's tall grass everywhere
+; on the storm islands
+DEF SKY_BURNT_FOREST   EQU 18 ; of the theme, modulo 32
+DEF SKY_ASHES_HASH     EQU 210
+DEF SKY_FEW_ASHES_HASH EQU 100
 
 DEF SKY_SAND    EQU $0f
 DEF SKY_CLEAR   EQU $10
@@ -69,6 +73,7 @@ DEF SKY_PINK_BUSHES  EQU $7b
 	const SKY_KIND_JUNGLE
 	const SKY_KIND_MAGNET
 	const SKY_KIND_ICE
+	const SKY_KIND_STORM
 
 	const_def $80
 	const JUNGLE_TREE        ; 80 two blocks: top, bottom
@@ -125,6 +130,19 @@ DEF SKY_SIDE_BELOW_COAST EQU $b7 ; masks 5 and 10
 	const ICE_HOLE           ; c3 in each of the four cells
 	const_skip 3
 	const ICE_FLOATING       ; c7
+
+; The storm islands have the blocks of the magnetic ones, and these. Lightning sets their trees on fire (see
+; engine/overworld/wildstorm.asm).
+	const_def $d7
+	const STORM_TREE         ; d7
+	const STORM_BURNING_TREE ; d8 two frames
+	const_skip
+	const STORM_CHARCOAL     ; da in the upper left cell, next to a stump
+	const STORM_STUMP        ; db
+	const STORM_ASHES        ; dc 2x2 blocks each: plain, with trees, with twigs
+	const_skip 11
+	const STORM_SCORCHED     ; e8 in each of the four cells
+	const_skip 3
 
 ; Except on the normal islands, the ground rises in terraces, like the mountains of the surface (see
 ; engine/overworld/wildheights.asm): the player can jump down from them, and needs a mount to climb.
@@ -1510,10 +1528,10 @@ endr
 	cp 60
 	jr nc, .plain_air_kind
 	ld a, [wWildGenRows + SKY_KIND]
-	cp SKY_KIND_MAGNET
-	ld a, MAGNET_FLOATING_ROCK
-	ret z
+	cp SKY_KIND_ICE
 	ld a, ICE_FLOATING
+	ret z
+	ld a, MAGNET_FLOATING_ROCK
 	ret
 .plain_air_kind
 	jp .plain_air
@@ -1532,10 +1550,10 @@ endr
 	cp SKY_KIND_JUNGLE
 	ld de, .JungleMud
 	jp z, .Find
-	ld de, .MagnetGround
-	cp SKY_KIND_MAGNET
-	jp z, .Find
 	ld de, .IceRim
+	cp SKY_KIND_ICE
+	jp z, .Find
+	ld de, .MagnetGround
 	jp .Find
 
 .other_grass
@@ -1586,6 +1604,8 @@ endr
 	jp z, .jungle_grass
 	cp SKY_KIND_ICE
 	jr z, .ice_snow
+	cp SKY_KIND_STORM
+	jr z, .storm_ground
 	ld de, .MagnetCrystals
 	call .Hash2x2
 	cp 50
@@ -1600,6 +1620,73 @@ endr
 	jp c, .Find
 	ld de, .IceSnow
 	jp .Find
+
+.storm_ground
+; Ashes have 2x2 blocks. There are more of them, and of trees, in some parts of an island.
+	push bc
+	res 0, b
+	res 0, c
+	call .GetPlaceHash
+	jr nc, .no_ashes
+	push af
+	ld a, c
+	call .GetCorner
+	ld a, l
+	add SKY_THEME - SKY_CORNERS
+	ld l, a
+	ld e, SKY_FEW_ASHES_HASH
+	ld a, [hl]
+	call .IsBurnt
+	jr nc, .got_ashes_chance
+	ld e, SKY_ASHES_HASH
+.got_ashes_chance
+	pop af
+	cp e
+	jr nc, .no_ashes
+	and %11
+	cp 3
+	jr nz, .got_ashes
+	xor a
+.got_ashes
+	push af
+	ld e, 3
+	call .IsAllGrass
+	jr nz, .no_room_for_ashes
+	ld e, 3
+	call .IsFlat
+	jr nz, .no_room_for_ashes
+	pop af
+	pop bc
+	add a
+	add a
+	ld d, a
+	ld a, c
+	and 1
+	add a
+	ld c, a
+	ld a, b
+	and 1
+	or c
+	add d
+	add STORM_ASHES
+	ret
+.no_room_for_ashes
+	pop af
+.no_ashes
+	pop bc
+	call .GetPlace
+	ld a, d
+	call .IsBurnt
+	ld de, .StormForest
+	jp c, .Find
+	ld de, .StormPlateau
+	jp .Find
+
+.IsBurnt:
+; Return carry if there's a burnt forest where the theme is a.
+	and %11111
+	cp SKY_BURNT_FOREST
+	ret
 
 .jungle_grass
 ; The largest plants have two rows of blocks, and always the same place compared to the areas.
@@ -1702,6 +1789,13 @@ endr
 
 .IsFernPlace:
 ; Return carry if a giant fern can be at column b, row c. Preserves bc.
+	call .GetPlaceHash
+	ret nc
+	cp 30
+	ret
+
+.GetPlaceHash:
+; Return carry if 2x2 blocks can be at column b, row c, and the hash of that place in a. Preserves bc.
 	push bc
 	res 0, b
 	res 0, c
@@ -1713,7 +1807,7 @@ endr
 	jr z, .no_fern_place
 	call .Hash
 	pop bc
-	cp 30
+	scf
 	ret
 .no_fern_place
 	pop bc
@@ -1937,6 +2031,26 @@ endr
 	db 210, ICE_THIN
 	db 255, SKY_WATER + %1111
 
+.StormForest:
+	db 80, STORM_TREE
+	db 100, STORM_STUMP
+	db 108, STORM_SCORCHED
+	db 116, STORM_SCORCHED + 1
+	db 124, STORM_SCORCHED + 2
+	db 132, STORM_SCORCHED + 3
+	db 142, MAGNET_DRY_CRACKS
+	db 255, SKY_GROUND
+.StormPlateau:
+	db 12, MAGNET_BOULDER
+	db 28, MAGNET_PILLAR
+	db 36, MAGNET_BOULDER_AND_STUMP
+	db 62, STORM_TREE
+	db 76, MAGNET_FEW_CRYSTALS
+	db 92, MAGNET_CRACKS
+	db 110, MAGNET_DRY_CRACKS
+	db 122, MAGNET_CRYSTAL_FIELD
+	db 134, MAGNET_CRYSTALS
+	db 255, SKY_GROUND
 
 .ClearSky:
 ; Remove the land around the pavilion.
@@ -3178,6 +3292,9 @@ WildGetSkyRegionKind:
 	cp 76 * 2 + 52
 	ld b, SKY_KIND_ICE
 	jr c, .got_kind
+	cp 76 * 2 + 52 + 26
+	ld b, SKY_KIND_STORM
+	jr c, .got_kind
 	ld b, SKY_KIND_NORMAL
 .got_kind
 	ld a, b
@@ -3624,6 +3741,8 @@ WildSkyInput::
 	and a
 	ret z
 	farcall WildCheckIce
+	ret c
+	farcall WildCheckStorm
 	ret c
 	ld a, [wPlayerState]
 	cp PLAYER_SURF
@@ -4193,6 +4312,9 @@ WildSkyChooseMon::
 	cp SKY_KIND_MAGNET
 	jr z, .got_mons
 	ld hl, .HighIceMons
+	cp SKY_KIND_ICE
+	jr z, .got_mons
+	ld hl, .HighStormMons
 	jr .got_mons
 .not_high
 	call WildGetSkyKind
@@ -4204,6 +4326,9 @@ WildSkyChooseMon::
 	cp SKY_KIND_MAGNET
 	jr z, .got_mons
 	ld hl, .IceMons
+	cp SKY_KIND_ICE
+	jr z, .got_mons
+	ld hl, .StormMons
 	jr nc, .got_mons
 	ld hl, .NightMons
 	ld a, [wTimeOfDay]
@@ -4302,6 +4427,18 @@ ENDM
 	sky_mon CLEFAIRY,  12
 	sky_mon DRATINI,   16
 	assert sky_mon_total == 256
+.StormMons:
+	DEF sky_mon_total = 0
+	sky_mon MAREEP,    52
+	sky_mon FLAAFFY,   26
+	sky_mon ELEKID,    30
+	sky_mon ELECTABUZZ, 22
+	sky_mon VOLTORB,   16
+	sky_mon HOUNDOUR,  40
+	sky_mon GROWLITHE, 26
+	sky_mon MAGBY,     28
+	sky_mon DRATINI,   16
+	assert sky_mon_total == 256
 ; from the second terrace up
 .HighJungleMons:
 	DEF sky_mon_total = 0
@@ -4339,6 +4476,18 @@ ENDM
 	sky_mon CLOYSTER,  16
 	sky_mon DRATINI,   22
 	sky_mon DRAGONAIR, 12
+	assert sky_mon_total == 256
+.HighStormMons:
+	DEF sky_mon_total = 0
+	sky_mon FLAAFFY,   46
+	sky_mon ELECTABUZZ, 46
+	sky_mon HOUNDOUR,  34
+	sky_mon HOUNDOOM,  26
+	sky_mon MAGMAR,    34
+	sky_mon SKARMORY,  24
+	sky_mon AMPHAROS,  14
+	sky_mon DRATINI,   22
+	sky_mon DRAGONAIR, 10
 	assert sky_mon_total == 256
 .GrottoMons:
 	DEF sky_mon_total = 0

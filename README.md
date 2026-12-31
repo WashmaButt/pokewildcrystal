@@ -68,6 +68,7 @@ Fly over the shadow of a cloud and press A to go up. The sky has several kinds o
 - **Jungle islands** are rainforests in terraces, where a giant flower turns out to be a Vileplume once a week.
 - **Magnetic islands** are dark rock with crystals, also in terraces.
 - **Ice islands** have terraces and cracked ice, which breaks if you stop on it or come back over it, and you fall to the ground below.
+- **Storm islands** are orange rock with burnt forests, where it always rains. A shadow blinks where lightning is about to strike: trees burn down to charcoal, and if you don't step away, your first Pokémon is paralyzed, or charged up if it's an Electric type.
 - **The Sky Pavilion,** where Mew lives, is hidden in thick clouds somewhere among them.
 
 <table>

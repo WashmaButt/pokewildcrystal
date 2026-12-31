@@ -189,6 +189,7 @@ endr
 	tileframe DoneTileAnimation
 
 TilesetWildsSkyMagnetAnim:
+TilesetWildsSkyStormAnim:
 ; likewise
 	tileframe ReadTileToAnimBuffer,    vTiles2 tile $18
 	tileframe AnimateWildsSkyShoreTile, WildsSkyMagnetWaterFrames1

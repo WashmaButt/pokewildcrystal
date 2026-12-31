@@ -18,6 +18,7 @@ DEF SKY_MAP_JUNGLE  EQU 1
 DEF SKY_MAP_MEADOW  EQU 3
 DEF SKY_MAP_ONLY_AIR EQU 5 ; the color of lakes is white
 DEF SKY_MAP_MAGNET  EQU 6
+DEF SKY_MAP_STORM   EQU SKY_MAP_JUNGLE ; likewise
 DEF SKY_MAP_ICE     EQU SKY_MAP_ONLY_AIR ; with other colors
 
 ; There's only air this close to where different kinds of islands meet (see .SeparateKinds).
@@ -302,6 +303,8 @@ WildDrawSkyMapTile::
 	ret z
 	cp SKY_KIND_ICE
 	jr z, .ice
+	cp SKY_KIND_STORM
+	jr z, .storm
 	ld a, b
 	ld c, SKY_MAP_PLAIN
 	cp SKY_MEADOW
@@ -309,6 +312,28 @@ WildDrawSkyMapTile::
 	cp SKY_FIELD
 	ret c
 	ld c, SKY_MAP_MEADOW
+	ret
+
+.storm
+; Likewise with the colors of the jungle islands: grass and sand to 1, which is brown, and lakes to 0.
+	ld hl, wWildMapTile
+	ld b, TILE_SIZE / 2
+.storm_row
+	ld a, [hli]
+	ld c, a
+	ld a, [hl]
+	and c
+	ld d, a
+	ld a, [hl]
+	cpl
+	or c
+	dec hl
+	ld [hli], a
+	ld a, d
+	ld [hli], a
+	dec b
+	jr nz, .storm_row
+	ld c, SKY_MAP_STORM
 	ret
 
 .GetTerraceColor:

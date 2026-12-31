@@ -252,7 +252,7 @@ TilesetWildsSkyMagnetColl::
 INCLUDE "data/tilesets/wilds_sky_magnet_collision.asm"
 
 
-SECTION "Tileset Data Sky Ice", ROMX
+SECTION "Tileset Data Sky Ice and Storm", ROMX
 
 TilesetWildsSkyIceGFX::
 INCBIN "gfx/tilesets/wilds_sky_ice.2bpp.lz"
@@ -262,6 +262,15 @@ INCBIN "data/tilesets/wilds_sky_ice_metatiles.bin"
 
 TilesetWildsSkyIceColl::
 INCLUDE "data/tilesets/wilds_sky_ice_collision.asm"
+
+TilesetWildsSkyStormGFX::
+INCBIN "gfx/tilesets/wilds_sky_storm.2bpp.lz"
+
+TilesetWildsSkyStormMeta::
+INCBIN "data/tilesets/wilds_sky_storm_metatiles.bin"
+
+TilesetWildsSkyStormColl::
+INCLUDE "data/tilesets/wilds_sky_storm_collision.asm"
 
 
 SECTION "Tileset Data Sky", ROMX

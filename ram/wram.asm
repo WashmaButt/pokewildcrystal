@@ -3514,7 +3514,16 @@ wWildMusicDelay:: db
 wWildIceX:: db ; block of the area, or -1
 wWildIceY:: db
 wWildIceTimer:: db ; overworld updates until it breaks
-	ds 25
+; lightning (see engine/overworld/wildstorm.asm)
+wWildStormPhase:: db ; WILD_STORM_* constant
+wWildStormTimer:: db ; until the next phase
+wWildStormX:: db ; where it strikes: cell of wOverworldMapBlocks
+wWildStormY:: db
+wWildStormPixelX:: db ; likewise on the background map
+wWildStormPixelY:: db
+wWildStormOriginX:: db ; the area
+wWildStormOriginY:: db
+	ds 17
 
 ; visible wild Pokemon (see engine/overworld/wildmons_visible.asm)
 wWildMonSpecies:: ds NUM_WILD_MONS ; 0 if there is none

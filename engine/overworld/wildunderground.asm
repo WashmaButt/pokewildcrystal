@@ -3616,6 +3616,7 @@ WildCheckPlayerStuck::
 	dba TilesetWildsSkyJungleColl
 	dba TilesetWildsSkyMagnetColl
 	dba TilesetWildsSkyIceColl
+	dba TilesetWildsSkyStormColl
 	dba TilesetWildsSkyFogColl
 	dba TilesetWildsUgRockColl
 	dba TilesetWildsUgIceColl
