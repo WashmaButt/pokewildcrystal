@@ -199,15 +199,21 @@ endr
 	jr .got_slot
 
 WildGetHabitatAltitude:
-; Return the terrace that the player is on in a, or 0 if they aren't on the ground of the surface.
+; Return the terrace that the player is on in a, or 0 if they aren't on the ground of the surface or in the sky.
 	ld a, [wWildDungeonFloor]
-	ld hl, wWildSky
-	or [hl]
+	and a
 	jr nz, .no
+	ld a, [wWildSky]
+	and a
+	jr nz, .sky
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
 	jr nz, .no
 	farcall WildGetAltitude
+	ld a, c
+	ret
+.sky
+	farcall WildGetSkyAltitude
 	ld a, c
 	ret
 .no

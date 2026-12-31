@@ -674,6 +674,10 @@ WildGetHarvestQuantity:
 
 WildCallSummitGuard:
 	ld hl, WildSummitMons
+	ld a, [wWildSky]
+	and a
+	jr z, WildWakeUpMon
+	ld hl, WildSkySummitMons
 	jr WildWakeUpMon
 
 WildReviveFossil:
@@ -1488,7 +1492,7 @@ WildDugUpNothingText:
 	done
 
 WildTreasureText:
-	text "The crystal had a"
+	text "Inside it was a"
 	line "@"
 	text_ram wStringBuffer3
 	text "!"

@@ -31,20 +31,20 @@
 	tilecoll WALL, WALL, WALL, WALL ; 1e
 	tilecoll WALL, WALL, WALL, WALL ; 1f
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 20
-	tilecoll RIGHT_WALL, FLOOR, WALL, FLOOR ; 21
-	tilecoll FLOOR, LEFT_WALL, FLOOR, WALL ; 22
-	tilecoll FLOOR, FLOOR, WALL, WALL ; 23
-	tilecoll FLOOR, FLOOR, UP_RIGHT_WALL, FLOOR ; 24
-	tilecoll RIGHT_WALL, FLOOR, RIGHT_WALL, FLOOR ; 25
-	tilecoll FLOOR, LEFT_WALL, UP_RIGHT_WALL, WALL ; 26
-	tilecoll FLOOR, FLOOR, RIGHT_WALL, WALL ; 27
-	tilecoll FLOOR, FLOOR, FLOOR, UP_LEFT_WALL ; 28
-	tilecoll RIGHT_WALL, FLOOR, WALL, UP_LEFT_WALL ; 29
-	tilecoll FLOOR, LEFT_WALL, FLOOR, LEFT_WALL ; 2a
-	tilecoll FLOOR, FLOOR, WALL, LEFT_WALL ; 2b
-	tilecoll FLOOR, FLOOR, UP_WALL, UP_WALL ; 2c
-	tilecoll RIGHT_WALL, FLOOR, FLOOR, UP_WALL ; 2d
-	tilecoll FLOOR, LEFT_WALL, UP_WALL, FLOOR ; 2e
+	tilecoll CLIFF, FLOOR, FLOOR, FLOOR ; 21
+	tilecoll FLOOR, CLIFF, FLOOR, FLOOR ; 22
+	tilecoll CLIFF, CLIFF, FLOOR, FLOOR ; 23
+	tilecoll FLOOR, FLOOR, CLIFF, FLOOR ; 24
+	tilecoll CLIFF, FLOOR, CLIFF, FLOOR ; 25
+	tilecoll FLOOR, CLIFF, CLIFF, FLOOR ; 26
+	tilecoll CLIFF, CLIFF, CLIFF, FLOOR ; 27
+	tilecoll FLOOR, FLOOR, FLOOR, CLIFF ; 28
+	tilecoll CLIFF, FLOOR, FLOOR, CLIFF ; 29
+	tilecoll FLOOR, CLIFF, FLOOR, CLIFF ; 2a
+	tilecoll CLIFF, CLIFF, FLOOR, CLIFF ; 2b
+	tilecoll FLOOR, FLOOR, CLIFF, CLIFF ; 2c
+	tilecoll CLIFF, FLOOR, CLIFF, CLIFF ; 2d
+	tilecoll FLOOR, CLIFF, CLIFF, CLIFF ; 2e
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 2f
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; 30
 	tilecoll WATER, FLOOR, FLOOR, FLOOR ; 31
@@ -164,7 +164,7 @@
 	tilecoll WALL, FLOOR, FLOOR, FLOOR ; a3
 	tilecoll FLOOR, WALL, FLOOR, WALL ; a4
 	tilecoll WALL, FLOOR, FLOOR, WALL ; a5
-	tilecoll FLOOR, FLOOR, FLOOR, WALL ; a6
+	tilecoll FLOOR, CLIFF, FLOOR, FLOOR ; a6
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; a7
 	tilecoll FLOOR, FLOOR, FLOOR, FLOOR ; a8
 	tilecoll WALL, WALL, WALL, WALL ; a9
@@ -183,3 +183,33 @@
 	tilecoll WALL, WALL, FLOOR, FLOOR ; b6
 	tilecoll FLOOR, WALL, FLOOR, WALL ; b7
 	tilecoll WALL, FLOOR, WALL, FLOOR ; b8
+	tilecoll WALL, WALL, WALL, WALL ; b9
+	tilecoll WALL, WALL, WALL, WALL ; ba
+	tilecoll WALL, WALL, WALL, WALL ; bb
+	tilecoll WALL, WALL, WALL, WALL ; bc
+	tilecoll WALL, WALL, WALL, WALL ; bd
+	tilecoll WALL, WALL, WALL, WALL ; be
+	tilecoll WALL, WALL, WALL, WALL ; bf
+	tilecoll WALL, WALL, WALL, WALL ; c0
+	tilecoll WALL, WALL, WALL, WALL ; c1
+	tilecoll WALL, WALL, WALL, WALL ; c2
+	tilecoll WALL, WALL, WALL, WALL ; c3
+	tilecoll WALL, WALL, WALL, WALL ; c4
+	tilecoll WALL, WALL, WALL, WALL ; c5
+	tilecoll WALL, WALL, WALL, WALL ; c6
+	tilecoll WALL, WALL, WALL, WALL ; c7
+	tilecoll CLIFF, FLOOR, FLOOR, FLOOR ; c8
+	tilecoll FLOOR, CLIFF, FLOOR, FLOOR ; c9
+	tilecoll CLIFF, CLIFF, FLOOR, FLOOR ; ca
+	tilecoll FLOOR, FLOOR, CLIFF, FLOOR ; cb
+	tilecoll CLIFF, FLOOR, CLIFF, FLOOR ; cc
+	tilecoll FLOOR, CLIFF, CLIFF, FLOOR ; cd
+	tilecoll CLIFF, CLIFF, CLIFF, FLOOR ; ce
+	tilecoll FLOOR, FLOOR, FLOOR, CLIFF ; cf
+	tilecoll CLIFF, FLOOR, FLOOR, CLIFF ; d0
+	tilecoll FLOOR, CLIFF, FLOOR, CLIFF ; d1
+	tilecoll CLIFF, CLIFF, FLOOR, CLIFF ; d2
+	tilecoll FLOOR, FLOOR, CLIFF, CLIFF ; d3
+	tilecoll CLIFF, FLOOR, CLIFF, CLIFF ; d4
+	tilecoll FLOOR, CLIFF, CLIFF, CLIFF ; d5
+	tilecoll WALL, WALL, WALL, WALL ; d6

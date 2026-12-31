@@ -11,7 +11,7 @@
 	tilepal 0, RED, RED, RED, GREEN, ROOF, ROOF, ROOF, ROOF
 	tilepal 0, GREEN, ROOF, ROOF, ROOF, ROOF, GREEN, ROOF, ROOF
 
-; mirrored tiles (see the aliases)
+; mirrored tiles, or with another palette (see the aliases)
 	tilealias $21, BROWN, OAM_XFLIP
 	tilealias $22, BROWN, OAM_XFLIP
 	db $ff
@@ -59,5 +59,5 @@
 	tilepal 1, RED, BROWN, BROWN, BROWN, BROWN, YELLOW, YELLOW, YELLOW
 	tilepal 1, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, YELLOW, GREEN, GREEN
 	tilepal 1, GREEN, GREEN, GREEN, GREEN, GREEN, GREEN, GRAY, GRAY
-	tilepal 1, GRAY, GRAY, GREEN, GREEN, GREEN, GREEN, GRAY, GRAY
-	tilepal 1, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY, GRAY
+	tilepal 1, GRAY, GRAY, GREEN, GREEN, GREEN, GREEN, WATER, WATER
+	tilepal 1, WATER, WATER, WATER, WATER, WATER, WATER, WATER, WATER

@@ -201,6 +201,7 @@ WildHarvests:
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL,     SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL + 1, SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_PILLAR,      SMASH, FROZEN_ROCK
+	harvest HARVEST_SKY + SKY_SUMMIT,           SMASH, SUMMIT
 ; the grottoes below the lagoons
 	harvest HARVEST_GROTTO + WILDS_SEA_BOULDER,   SMASH, BEACH_ROCK
 	harvest HARVEST_GROTTO + GROTTO_BOULDER,      SMASH, BEACH_ROCK
@@ -481,6 +482,14 @@ WildSummitMons:
 	db HITMONTOP
 	db TYRANITAR
 	assert @ - WildSummitMons == 4
+
+WildSkySummitMons:
+; likewise on the islands in the sky
+	db SKARMORY
+	db PIDGEOT
+	db AERODACTYL
+	db DRAGONAIR
+	assert @ - WildSkySummitMons == 4
 
 WildFossilMons:
 ; one of these comes out of a fossil
