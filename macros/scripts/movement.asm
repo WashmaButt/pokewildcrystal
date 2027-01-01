@@ -219,4 +219,12 @@ MACRO skyfall_top
 	db movement_skyfall_top
 ENDM
 
+	const_skip 2 ; the direction is in the lowest bits
+
+	const movement_mount_step ; $5c
+MACRO mount_step
+	db movement_mount_step | \1
+ENDM
+	const_skip 3
+
 DEF NUM_MOVEMENT_CMDS EQU const_value

@@ -116,4 +116,5 @@ WildTrainingRecipes:
 	recipe CARBOS,       PRZCUREBERRY, 3, ENERGY_ROOT, 2
 	recipe CALCIUM,      ICE_BERRY, 3, ENERGY_ROOT, 2
 	recipe PP_UP,        MYSTERYBERRY, 5, GOLD_LEAF, 3
+	recipe SHINY_CHARM,  STAR_PIECE, 5, NUGGET, 3, BIG_PEARL, 3, SUN_STONE, 1 ; hidden once it's made
 WildTrainingRecipesEnd:

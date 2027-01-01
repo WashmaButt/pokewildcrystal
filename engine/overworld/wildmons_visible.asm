@@ -870,9 +870,12 @@ WildGetMonStep::
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr z, .wander
-	ld a, [wWildRepel]
-	cp WILD_USING_REPEL
-	jr z, .repelled
+	push bc
+	ld a, [wWildMonSlot]
+	ld c, a
+	call WildIsMonRepelled
+	pop bc
+	jr c, .repelled
 	farcall WildGetTrickStep
 	jr nc, .no_trick
 	ld a, e
@@ -1190,11 +1193,10 @@ WildCheckMonContact::
 	ld a, [wRepelEffect]
 	and a
 	jr nz, .no_contact
-	ld a, [wWildRepel]
-	cp WILD_USING_REPEL
-	jr z, .no_contact
 	pop bc
 	push bc
+	call WildIsMonRepelled
+	jr c, .no_contact
 	call WildIsMonCharmed
 	jr c, .no_contact
 	call WildGetMonFlag
@@ -1359,6 +1361,17 @@ WildIsMonCharmed:
 	add hl, bc
 	ld b, [hl]
 	farcall WildIsCharmed
+	pop bc
+	ret
+
+WildIsMonRepelled:
+; Return carry if the Pokemon in slot c has to stay away because of REPEL. Preserves bc and de.
+	push bc
+	ld b, 0
+	ld hl, wWildMonLevels
+	add hl, bc
+	ld b, [hl]
+	farcall WildIsRepelled
 	pop bc
 	ret
 

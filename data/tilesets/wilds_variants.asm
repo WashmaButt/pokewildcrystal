@@ -2,13 +2,15 @@
 
 	assert LOW(@) == 0
 WildBlockVariants:
-; the block's row in WildVariantSkins plus 1, or 0 if it only has its own skin
+; the block's row in WildVariantSkins plus 1, or 0 if it only has its own skin.
+; SPEC is for blocks that WildChooseSkins has to look at first.
+DEF SPEC EQU WILDS_SPECIAL_BLOCK
 	table_width 1
-	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $00
+	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0, SPEC|0,  0,  0 ; $00
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $10
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0, 32 ; $20
-	db  1,  0,  4,  5,  0,  8,  6,  7,  0, 11,  0, 10,  0, 14, 12, 13 ; $30
-	db  0,  0, 15, 16,  2, 18, 17, 19,  0, 22, 20, 21, 25,  0, 23, 24 ; $40
+	db  1, SPEC|0,  4,  5,  0,  8,  6,  7,  0, 11,  0, 10,  0, 14, 12, 13 ; $30
+	db  0,  0, 15, 16,  2, 18, 17, 19, SPEC|0, 22, SPEC|20, 21, SPEC|25,  0, SPEC|23, 24 ; $40
 	db  3, 29, 27, 28, 31,  0, 30,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $50
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $60
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $70
@@ -19,7 +21,7 @@ WildBlockVariants:
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $c0
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $d0
 	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $e0
-	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0 ; $f0
+	db  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0, SPEC|0,  0, SPEC|0,  0 ; $f0
 	assert_table_length $100
 
 WildVariantSkins:

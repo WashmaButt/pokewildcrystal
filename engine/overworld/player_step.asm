@@ -11,7 +11,13 @@ _HandlePlayerStep::
 	ret
 
 .update_overworld_map
+; A fast Pokemon may take less than four updates for a step. What's last in the table has to be done.
+	ld a, [wPlayerStruct + OBJECT_STEP_DURATION]
+	inc a
+	cp 4
+	jr c, .got_updates
 	ld a, 4
+.got_updates
 	ld [wHandlePlayerStep], a
 	call UpdateOverworldMap
 	jr .finish

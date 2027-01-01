@@ -140,8 +140,16 @@ WildPrepareBuilds::
 	ld a, BANK(wWildBuildGrid)
 	ldh [rWBK], a
 	ld hl, wWildBuildGrid
-	ld bc, wWildBuildCopies - wWildBuildGrid
 	xor a
+	ld c, (wWildBuildCopies - wWildBuildGrid) / 16
+	assert (wWildBuildCopies - wWildBuildGrid) / 16 < $100
+.clear_loop ; it's large, and this is faster than ByteFill
+rept 16
+	ld [hli], a
+endr
+	dec c
+	jr nz, .clear_loop
+	ld bc, (wWildBuildCopies - wWildBuildGrid) % 16
 	call ByteFill
 	ld a, 1
 	ldh [rWBK], a
@@ -169,18 +177,35 @@ WildPrepareBuilds::
 
 	call WildOpenBuilds
 	ld hl, sWildBuilds
-	ld bc, NUM_WILD_BUILDS
-.loop
-	ld a, [hli]
+	ld de, WILD_BUILD_LENGTH
+	ld bc, NUM_WILD_BUILDS ; WildIsBuildEntryHere needs to know how many are left
+	assert NUM_WILD_BUILDS % 8 == 0
 	assert WILD_BUILD_KIND == 0 && WILD_BUILD_X == 1 && WILD_BUILD_Y == 2
+.loop
+rept 8
+	ld a, [hl]
 	and a
-	jr z, .next
+	call nz, .Check
+	add hl, de
+	dec bc
+endr
+	ld a, b
+	or c
+	jr nz, .loop
+	pop af
+	ldh [rWBK], a
+	ret
+
+.Check:
+; Add the piece at hl if it's near. Preserves bc, de and hl.
+	push de
+	inc hl
 	ld a, [wWildGenX]
 	ld d, a
 	ld a, [hl]
 	sub d
 	cp WILDS_BUFFER_SIZE + 2
-	jr nc, .next
+	jr nc, .far
 	ld d, a
 	inc hl
 	ld a, [wWildGenY]
@@ -189,15 +214,9 @@ WildPrepareBuilds::
 	sub e
 	cp WILDS_BUFFER_SIZE + 2
 	call c, .CheckPage
-.next
-	inc hl
-	inc hl
-	dec bc
-	ld a, b
-	or c
-	jr nz, .loop
-	pop af
-	ldh [rWBK], a
+.far
+	dec hl
+	pop de
 	ret
 
 .CheckPage:

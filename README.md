@@ -53,7 +53,7 @@ The higher you go, the stronger the wild Pokémon are, and some species only liv
 - **A day takes 24 minutes.** The colors change with the time, and so do the Pokémon you meet.
 - **Weather** comes and goes: rain, snow, sandstorms and strong sun.
 - **Each biome has its music,** and a calmer one for the night, all from the original game.
-- **Shiny Pokémon** already have their other colors in the world, before the battle.
+- **Shiny Pokémon** already have their other colors in the world, before the battle. Craft the Shiny Charm to find three times as many, also in eggs and when fishing. They stay shiny in the original games after a trade.
 - **No two look quite the same.** The colors of each Pokémon vary a little with its stats, in battle, in your party and when it follows you.
 - **Count the trees in the forest.** One of the small ones may be a Sudowoodo, which sneaks closer whenever you look away. It attacks if you try to cut it, and leaves an item and wood behind once you've beaten it. If your first Pokémon is a Water type, it runs away.
 - **Repels** ask if you want to use another one when they wear off.
@@ -136,6 +136,16 @@ The bag has room for every item, up to 255 of each. It sorts them by itself into
 To play faster, set FIELD MOVES to FAST in the options. Your Pokémon then use their moves right away, without questions or text, and what you get is shown for a moment at the top right while you keep walking.
 
 Your Pokémon help you get around, whatever moves they know: depending on their species and type, they can let you ride, fly, surf or dive, light up the night, or keep wild Pokémon away.
+
+They get better at it when they evolve:
+
+| | Cut, smash, dig, headbutt | Ride, fly, surf, dive | Repel |
+|---|---|---|---|
+| **First stage** | Small things: bushes, small trees, single rocks, soft ground | Slowest | Wild Pokémon up to its own level |
+| **Second stage**, or never evolves | Also tall trees, piles of rocks, harder ground | Faster | Up to 10 levels above its own |
+| **Last stage**, or legendary | Everything: giant trees, veins, treasures | Fastest | All |
+
+Some are faster than others of their stage. Dragonite flies a third faster than you run, and nobody can keep up with it.
 
 ## Build a home
 
@@ -221,6 +231,7 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 |---|---|
 | [`engine/overworld/wild*.asm`](engine/overworld) | World generation, sky, underground, sea, weather, music, harvesting, crafting, followers, legendary Pokémon |
 | [`wildbuild.asm`](engine/overworld/wildbuild.asm), [`wildhouse.asm`](engine/overworld/wildhouse.asm), [`wildgarden.asm`](engine/overworld/wildgarden.asm), [`wildpen.asm`](engine/overworld/wildpen.asm) | Building, houses, gardens and yards |
+| [`wildstages.asm`](engine/overworld/wildstages.asm), [`wild_mon_stages.asm`](data/wild/wild_mon_stages.asm) | What each evolution stage can do, and how fast each Pokémon is |
 | [`home/wild_page.asm`](home/wild_page.asm) | Coordinates in the 1024×1024 world |
 | [`engine/overworld/select_menu.asm`](engine/overworld/select_menu.asm) | The shortcuts of SELECT |
 | [`data/wild/`](data/wild) | Which Pokémon live where, harvests, recipes, lines and gifts |

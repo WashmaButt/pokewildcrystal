@@ -16,25 +16,6 @@
 
 INCLUDE "data/tilesets/wilds_variants.asm"
 
-WildReloadTiles:
-; Copy the tiles of all slots.
-	ldh a, [rWBK]
-	push af
-	ld a, BANK(wWildSlotQueue)
-	ldh [rWBK], a
-	ld hl, wWildSlotQueue
-	ld a, 1
-.loop
-	ld [hli], a
-	inc a
-	jr nz, .loop
-	dec a
-	ld [wWildSlotQueueLength], a
-	farcall WildCopyQueuedTiles
-	pop af
-	ldh [rWBK], a
-	ret
-
 WildGetMudMask:
 ; Return the mask of the corners with mud of the loaded skin at index a, which belongs to the ground or a
 ; detail of a swamp. Preserves de and hl.
@@ -103,11 +84,16 @@ WildLoadSkins::
 	xor a
 	ld [wWildSlotQueueLength], a
 	farcall WildRestoreHashes
-	call WildForgetSkins
+; The tiles of skins that weren't new are all there. Others may be incomplete, or have lost some.
+	lb de, 1 << WILD_SKIN_USED_F | 1 << WILD_SKIN_NEW_F, 1 << WILD_SKIN_USED_F
+	call WildRemoveSkins
 .Load:
 ; Return carry if something doesn't fit.
 	call WildChooseSkins
 	ret c
+	ld a, [wWildNextSkin]
+	dec a
+	ret z ; no skin is new, so all tiles are there
 	call WildKeepSlots
 	jp WildAssignSlots
 
@@ -120,7 +106,15 @@ WildForgetSkins:
 	jp ByteFill
 
 WildRemoveOldSkins:
-; Make room for the next area: remove the loaded skins that this one doesn't use.
+; Make room for the next area: remove the loaded skins that this one doesn't use. Preserves de.
+	push de
+	lb de, 1 << WILD_SKIN_USED_F, 1 << WILD_SKIN_USED_F
+	call WildRemoveSkins
+	pop de
+	ret
+
+WildRemoveSkins:
+; Remove the loaded skins whose WILD_SKIN_*_F in d aren't e.
 	ld c, NUM_WILDS_LOADED_SKINS - 1
 .loop
 	ld a, BANK(wWildSkinMarks)
@@ -128,8 +122,9 @@ WildRemoveOldSkins:
 	ld b, HIGH(wWildSkinMarks)
 	assert LOW(wWildSkinMarks) == 0
 	ld a, [bc]
-	and a
-	jr nz, .next
+	and d
+	cp e
+	jr z, .next
 	call WildGetSkinIndex
 	jr nz, .next
 	ld [hl], 0
@@ -175,38 +170,28 @@ WildChooseSkins:
 	ld hl, wOverworldMapBlocks
 	ld bc, wWildBlockSkins
 .loop
-	ld e, [hl]
-	ld a, e
-	cp WILDS_BLOCK_LAVA_SHORE
-	jr z, .lava_shore
-	cp WILDS_SWAMP_GROUND
-	jr z, .swamp
-	cp WILDS_SWAMP_TREES
-	jp z, .swamp_tree
-	cp WILDS_SWAMP_LARGE_TREE
-	jp z, .swamp_tree
-	cp WILDS_DEEP_FOREST_GROUND
-	jr z, .deep_forest
-	cp WILDS_DEEP_FOREST_TREES
-	jp z, .deep_forest_tree
-	cp WILDS_DEEP_FOREST_LARGE_TREE
-	jp z, .deep_forest_tree
-	cp WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
-	jp z, .flowers
-.got_look
 	ld d, HIGH(WildBlockVariants)
 	assert LOW(WildBlockVariants) == 0
+	ld e, [hl]
 	ld a, [de]
 	and a
-	jp nz, .variants
+	jr nz, .look
 .plain
 	ld a, [wWildPlainSkins]
 	cp WILDS_SIMILAR_BLOCKS
 	call nc, WildGetSimilarBlock
 	ld d, HIGH(wWildSkinIndexes)
 .got_skin
-	call WildUseSkin
-	ret c
+; This is what WildUseSkin does if the skin is loaded, as most are.
+	ld a, [de]
+	and a
+	jr z, .new_skin
+	push hl
+	ld h, HIGH(wWildSkinMarks)
+	ld l, a
+	set WILD_SKIN_USED_F, [hl]
+	pop hl
+.got_index
 	ld [bc], a
 	inc bc
 	inc hl
@@ -216,7 +201,65 @@ WildChooseSkins:
 	ld a, h
 	cp HIGH(wOverworldMapBlocks + WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE)
 	jr nz, .loop
+	jr .done
 
+.new_skin
+	call WildUseSkin
+	ret c
+	jr .got_index
+
+.look
+	add a
+	assert WILDS_SPECIAL_BLOCK == 1 << 7
+	jr nc, .variants
+	ld a, e
+	cp WILDS_BLOCK_LAVA_SHORE
+	jr z, .lava_shore
+	cp WILDS_SWAMP_GROUND
+	jr z, .swamp
+	cp WILDS_DEEP_FOREST_GROUND
+	jp z, .deep_forest
+	cp WILDS_DEEP_FOREST_TREES
+	jp z, .deep_forest_tree
+	cp WILDS_DEEP_FOREST_LARGE_TREE
+	jp z, .deep_forest_tree
+	cp WILDS_BIOME_BLOCKS + BIOME_GRASSLAND * NUM_WILDS_BIOME_BLOCKS + WILDS_DETAIL
+	jp nz, .swamp_tree
+	jp .flowers
+
+.got_look
+; Choose the variant of block e, if it has any.
+	ld d, HIGH(WildBlockVariants)
+	ld a, [de]
+	add a ; without WILDS_SPECIAL_BLOCK
+	jr z, .plain
+.variants
+; a = row of WildVariantSkins * 2; the hash chooses the column
+	add a
+	add a
+	sub NUM_WILDS_VARIANTS
+	assert NUM_WILDS_VARIANTS == 8
+	ld d, a
+	ld a, [wWildPlainSkins]
+	and a
+	jr nz, .plain
+	ld a, [bc]
+	rra
+	and NUM_WILDS_VARIANTS - 1
+	or d
+	push de
+	ld d, HIGH(WildVariantSkins)
+	ld e, a
+	assert LOW(WildVariantSkins) == 0
+	ld a, [de]
+	pop de
+	and a
+	jr z, .plain
+	ld e, a
+	ld d, HIGH(wWildSkinIndexes + $100)
+	jr .got_skin
+
+.done
 ; Berry trees also need the skin of the picked one.
 	ld b, NUM_WILDS_BERRY_TREES
 	ld de, wWildSkinIndexes + WILDS_BLOCK_BERRY_TREE
@@ -244,7 +287,7 @@ WildChooseSkins:
 	ld e, a
 	assert HIGH(WILDS_LAVA_SHORE_SKINS) == HIGH(WILDS_LAVA_SHORE_SKINS + 13) && HIGH(WILDS_LAVA_SHORE_SKINS) == 1
 	ld d, HIGH(wWildSkinIndexes + $100)
-	jr .got_skin
+	jp .got_skin
 
 .swamp
 ; The hash has the mask of the corners with mud if its highest bit is set (see WildPlaceBlocks).
@@ -262,7 +305,7 @@ WildChooseSkins:
 	assert HIGH(WILDS_MUD_SHORE_SKINS) == HIGH(WILDS_MUD_SHORE_SKINS + 13) && HIGH(WILDS_MUD_SHORE_SKINS) == 1
 	assert HIGH(WILDS_MUD_SKIN) == 1
 	ld d, HIGH(wWildSkinIndexes + $100)
-	jr .got_skin
+	jp .got_skin
 
 .tree_part
 ; A tree next to it is larger than a block (see WildPlaceSwampTrees).
@@ -276,7 +319,7 @@ WildChooseSkins:
 	ld e, a
 	assert HIGH(WILDS_TREE_PART_SKINS) == 1 && HIGH(WILDS_CYPRESS_SKIN) == 1
 	ld d, HIGH(wWildSkinIndexes + $100)
-	jr .got_skin
+	jp .got_skin
 
 .deep_forest
 ; The hash has the mask of the corners in the light, if there's any (see WildPlaceForestLight).
@@ -288,7 +331,7 @@ WildChooseSkins:
 	jr z, .got_look
 	cp %1111
 	jr c, .got_light
-	jr nz, .got_look
+	jp nz, .got_look
 	ld e, WILDS_FOREST_GROUND ; it looks the same
 	jp .got_look
 .got_light
@@ -296,7 +339,7 @@ WildChooseSkins:
 	ld e, a
 	assert HIGH(WILDS_LIGHT_SKINS) == HIGH(WILDS_LIGHT_SKINS + 13) && HIGH(WILDS_LIGHT_SKINS) == 1
 	ld d, HIGH(wWildSkinIndexes + $100)
-	jr .got_skin
+	jp .got_skin
 
 .deep_forest_tree
 ; There may be light around it.
@@ -352,35 +395,6 @@ WildChooseSkins:
 	res 0, e
 	assert WILDS_DETAIL == WILDS_GROUND + 1 && WILDS_BIOME_BLOCKS & 1 == 0 && WILDS_SWAMP_GROUND & 1 == 0
 	jp .plain
-
-.variants
-; a = row of WildVariantSkins; the hash chooses the column
-	ld d, a
-	ld a, [wWildPlainSkins]
-	and a
-	jp nz, .plain
-	ld a, d
-	dec a
-	add a
-	add a
-	add a
-	assert NUM_WILDS_VARIANTS == 8
-	ld d, a
-	ld a, [bc]
-	rra
-	and NUM_WILDS_VARIANTS - 1
-	add d
-	push hl
-	ld h, HIGH(WildVariantSkins)
-	ld l, a
-	assert LOW(WildVariantSkins) == 0
-	ld a, [hl]
-	pop hl
-	and a
-	jp z, .plain
-	ld e, a
-	ld d, HIGH(wWildSkinIndexes + $100)
-	jp .got_skin
 
 WildGetSimilarBlock:
 ; If block e is a large tree or a detail, replace it with one that's needed anyway and has the same collision.
@@ -526,6 +540,18 @@ endr
 	pop hl
 	ret
 
+MACRO wild_slot_page
+; Point d to the page of wWildTileSlots for the tile whose second byte is a.
+	rrca
+	rrca
+	rrca
+	assert WILDS_TILE_HIGH_MASK == %11 << 3
+	and %11
+	add HIGH(wWildTileSlots)
+	assert LOW(wWildTileSlots) == 0
+	ld d, a
+ENDM
+
 MACRO wild_tile_slot
 ; Point de to the entry in wWildTileSlots of the next tile of the skin at hl.
 ; Return the second byte of the tile in b.
@@ -651,72 +677,58 @@ WildAssignSlots:
 	add HIGH(wWildSkinAttributes)
 	ld b, a
 .tile_loop
-	push bc
-	wild_tile_slot
+	ld a, [hli]
+	ld e, a
+	ld a, [hli]
+	ld d, a
+	and ~(WILDS_TILE_HIGH_MASK)
+	ld [bc], a
+	ld a, d
+	wild_slot_page
 	ld a, [de]
 	and a
-	call z, WildAssignSlot
-	jr c, .full
-	ld e, a
-; e = slot, b = second byte of the tile
-	ld a, b
-	and ~(WILDS_TILE_HIGH_MASK)
-	ld d, a
-	ld a, e
+	jr z, .new_tile
+.got_slot
 	cp WILDS_BANK_1_SLOTS
-	jr c, .got_tile
-	set B_BG_BANK1, d
-	sub WILDS_BANK_1_SLOTS
-	cp WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS
-	jr c, .got_tile
-	add WILDS_EXTRA_TILES - (WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS)
+	jr nc, .bank_1
 .got_tile
 	ld e, a
-	pop bc
-	ld a, d
+	ld a, BANK(wWildSkinTiles)
+	ldh [rWBK], a
+	assert wWildSkinTiles == wWildSkinAttributes
+	ld a, e
 	ld [bc], a
-; Keep the tile IDs in WRAM0 for now.
-	ld a, c
-	and WILDS_SKIN_SIZE / 2 - 1
-	add LOW(wWildTileBuffer)
-	push hl
-	ld l, a
-	ld h, HIGH(wWildTileBuffer)
-	ld [hl], e
-	pop hl
+	ld a, BANK(wWildSkinAttributes)
+	ldh [rWBK], a
 	inc c
 	ld a, c
 	and WILDS_SKIN_SIZE / 2 - 1
 	jr nz, .tile_loop
 
-	ld a, BANK(wWildSkinTiles)
+	ld a, BANK(wWildSkinMarks)
 	ldh [rWBK], a
-	ld a, c
-	sub WILDS_SKIN_SIZE / 2
-	ld e, a
-	ld a, b
-	sub HIGH(wWildSkinAttributes) - HIGH(wWildSkinTiles)
-	ld d, a
-	ld hl, wWildTileBuffer
-	ld b, WILDS_SKIN_SIZE / 2
-.copy_loop
-	ld a, [hli]
-	ld [de], a
-	inc e
-	dec b
-	jr nz, .copy_loop
-
 	pop bc
-; WRAM bank 4 is on already.
-	assert BANK(wWildSkinMarks) == BANK(wWildSkinTiles)
 .next_skin
 	dec c
 	jr nz, .skin_loop
 	and a
 	ret
 
-.full
-	pop bc
+.bank_1
+	ld e, a
+	ld a, [bc]
+	set B_BG_BANK1, a
+	ld [bc], a
+	ld a, e
+	sub WILDS_BANK_1_SLOTS
+	cp WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS
+	jr c, .got_tile
+	add WILDS_EXTRA_TILES - (WILDS_EXTRA_SLOTS - WILDS_BANK_1_SLOTS)
+	jr .got_tile
+
+.new_tile
+	call WildAssignSlot
+	jr nc, .got_slot
 	pop bc
 	ret
 

@@ -94,9 +94,16 @@ DEF WILDS_LIGHT_HASH EQU $70
 	const WILDS_NO_LIGHT       ; 3: nor light in deep forests
 ; what the blocks around a corner say about its light
 	const_def
-	const WILDS_LIGHT_CORNER_F  ; 0
-	const WILDS_SHADE_CORNER_F  ; 1
+	const WILDS_SHADE_CORNER_F  ; 0
+	const WILDS_LIGHT_CORNER_F  ; 1
 	const WILDS_FOREST_CORNER_F ; 2
+	const WILDS_DEEP_CORNER_F   ; 3: something there can have light
+; what a block is for that light (see WildForestKinds)
+	const_def
+	const WILDS_KIND_FOREST_F ; 0: one of a forest, but not of a deep one
+	const WILDS_KIND_LIT_F    ; 1: ground or trees of a deep forest, which can have light
+	const WILDS_KIND_SHADY_F  ; 2: anything else that grows in a deep forest
+	const WILDS_KIND_OTHER_F  ; 3: everything else
 ; Trees with light around them have this instead, plus their look in bits 4 and 5, and the mask.
 DEF WILDS_LIT_TREE_HASH_F EQU 7
 	const_def
@@ -135,6 +142,7 @@ DEF NUM_WILDS_SKINS           EQU $200 ; at most
 DEF NUM_WILDS_TILES           EQU $370 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
+DEF WILDS_SPECIAL_BLOCK       EQU 1 << 7 ; in WildBlockVariants
 ; wWildSkinMarks
 	const_def
 	const WILD_SKIN_USED_F ; 0
@@ -365,6 +373,7 @@ DEF WILD_FLY_MAX_HEIGHT EQU 8 ; pixels
 DEF NUM_WILD_PARTICLES  EQU 14 ; see engine/overworld/wildskyanims.asm
 DEF WILD_PARTICLE_SIZE  EQU 8
 DEF WILD_REPEL_DISTANCE EQU 4 ; steps
+DEF WILD_REPEL_MIDDLE_LEVELS EQU 10
 
 ; HEADBUTT
 DEF WILD_TREE_MON         EQU -1 ; in wScriptVar, instead of an item
@@ -383,6 +392,7 @@ DEF WILD_MON_BITS EQU (1 << NUM_WILD_MONS) - 1
 ; Attack and Defense DVs of shiny Pokemon (see CheckShininess)
 DEF WILD_SHINY_MASK EQU %00101111
 DEF WILD_SHINY_DVS  EQU %00101010
+DEF SHINY_CHARM_REROLLS EQU 2 ; more chances with the SHINY_CHARM, as in the official games
 
 ; campfire (see engine/overworld/wildcampfire.asm)
 DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags
@@ -412,6 +422,17 @@ DEF SKY_MAP EQU ITEM_32 ; it's never in the bag: making it sets WILD_SKY_MAP_F
 	const HARVEST_SMASH ; 1
 	const HARVEST_DIG   ; 2
 DEF NUM_HARVEST_TOOLS EQU const_value
+DEF HARVEST_TOOL_MASK EQU %1111
+; what kind of Pokemon a field move is as good as, and how large something is that it can harvest
+; (see engine/overworld/wildstages.asm)
+	const_def 1
+	const STAGE_FIRST  ; 1
+	const STAGE_MIDDLE ; 2
+	const STAGE_LAST   ; 3
+DEF NUM_STAGES EQU const_value - 1
+DEF HARVEST_SMALL  EQU STAGE_FIRST
+DEF HARVEST_MEDIUM EQU STAGE_MIDDLE
+DEF HARVEST_LARGE  EQU STAGE_LAST
 DEF NUM_WILD_HARVESTS EQU 20 ; how many harvested places the game remembers
 DEF HARVEST_PICKED    EQU $3f ; as the place of a harvest: the tree is still there, without its apricorn
 DEF HARVEST_SHAKEN    EQU $3e ; likewise, after HEADBUTT

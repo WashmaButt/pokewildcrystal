@@ -86,8 +86,7 @@ DoPlayerMovement::
 	call .GetAction
 	call .CheckTurning
 	ret c
-	ld a, STEP_BIKE
-	call .DoStep
+	call .DoMountStep
 	scf
 	ret
 
@@ -302,11 +301,11 @@ DoPlayerMovement::
 	and a
 	jp z, .bump
 	cp 2
-	jr z, .bump
+	jp z, .bump
 
 	ld a, [wPlayerTileCollision]
 	call CheckIceTile
-	jr nc, .ice
+	jp nc, .ice
 	cp COLL_QUICKSAND
 	jr z, .quicksand
 	cp COLL_SHALLOW_WATER
@@ -336,6 +335,24 @@ DoPlayerMovement::
 	ret
 
 .fast
+	ld a, [wPlayerState]
+	cp PLAYER_RIDE
+	jr z, .mount
+	cp PLAYER_DIVE
+	jr nz, .bike
+.mount
+; In shallow water, all Pokemon are as fast as someone who runs.
+	ld a, [wPlayerTileCollision]
+	cp COLL_SHALLOW_WATER
+	jr z, .bike
+	ld a, [wWalkingTileCollision]
+	cp COLL_SHALLOW_WATER
+	jr z, .bike
+	call .DoMountStep
+	scf
+	ret
+
+.bike
 	ld a, STEP_BIKE
 	call .DoStep
 	scf
@@ -418,8 +435,7 @@ DoPlayerMovement::
 	and a
 	jr nz, .ExitWater
 
-	ld a, STEP_WALK
-	call .DoStep
+	call .DoMountStep
 	scf
 	ret
 
@@ -669,6 +685,11 @@ DoPlayerMovement::
 	db COLL_WARP_CARPET_LEFT
 	db COLL_WARP_CARPET_RIGHT
 
+.DoMountStep:
+	farcall WildGetMountStep
+	ld a, e
+	; fallthrough
+
 .DoStep:
 	ld e, a
 	ld d, 0
@@ -707,6 +728,7 @@ DoPlayerMovement::
 	dw .TurningStep
 	dw .BackJumpStep
 	dw .FinishFacing
+	dw .MountStep
 	assert_table_length NUM_STEPS
 
 .SlowStep:
@@ -724,6 +746,11 @@ DoPlayerMovement::
 	big_step UP
 	big_step LEFT
 	big_step RIGHT
+.MountStep:
+	mount_step DOWN
+	mount_step UP
+	mount_step LEFT
+	mount_step RIGHT
 .JumpStep:
 	jump_step DOWN
 	jump_step UP

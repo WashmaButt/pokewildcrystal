@@ -13,6 +13,9 @@ WildTryHarvest::
 	call WildFindHarvester
 	ld hl, WildHarvestScript
 	jr c, .script
+	ld a, [wWildWeakMon]
+	and a
+	jr nz, .weak
 ; Don't tell about every patch of ground.
 	ld a, [wWildHarvestTool]
 	cp HARVEST_DIG
@@ -29,6 +32,18 @@ WildTryHarvest::
 	ld hl, WildCantSmashScript
 .script
 	ld a, BANK(WildHarvestScript)
+	call CallScript
+	scf
+	ret
+
+.weak
+; The player can still pick an apricorn. WildPickApricornScript tells about the tree when there are none left.
+	ld a, [wWildHarvestLoot]
+	cp NUM_APRICORN_LOOTS
+	ld hl, WildPickApricornScript
+	jr c, .script
+	ld a, BANK(WildTooWeakScript)
+	ld hl, WildTooWeakScript
 	call CallScript
 	scf
 	ret
@@ -55,6 +70,8 @@ WildHarvestFromMenu::
 	ld a, [wWildHarvestTool]
 	cp c
 	jr nz, .no
+	farcall WildIsStrongEnough
+	jr nc, WildQueueTooWeakScript
 	ld hl, WildHarvestFromMenuScript
 	call QueueScript
 	ld a, TRUE
@@ -66,9 +83,19 @@ WildHarvestFromMenu::
 	and a
 	ret
 
+WildQueueTooWeakScript::
+; Return carry.
+	ld a, BANK(WildTooWeakFromMenuScript)
+	ld hl, WildTooWeakFromMenuScript
+	call FarQueueScript
+	ld a, TRUE
+	ld [wFieldMoveSucceeded], a
+	scf
+	ret
+
 WildFindHarvest:
 ; Return carry if there's something to harvest in front of the player, with its HARVEST_* and
-; LOOT_* in wWildHarvestTool and wWildHarvestLoot.
+; LOOT_* in wWildHarvestTool and wWildHarvestLoot, and its size in wWildHarvestSize.
 	call CheckWilds
 	ret nc
 	ld a, [wPlayerState]
@@ -81,7 +108,12 @@ WildFindHarvest:
 	call WildLookUpHarvest
 	pop bc ; b = collision
 	jr nc, .no
+	ld a, [hl]
+	swap a
+	and HARVEST_TOOL_MASK
+	ld [wWildHarvestSize], a
 	ld a, [hli]
+	and HARVEST_TOOL_MASK
 	ld [wWildHarvestTool], a
 	ld c, a
 	ld a, [hl]
@@ -276,7 +308,10 @@ WildGetHarvestID:
 	ret
 
 WildFindHarvester:
-; Return carry if someone in the party can use wWildHarvestTool, and set wCurPartyMon.
+; Return carry if someone in the party can use wWildHarvestTool, and is strong enough for wWildHarvestSize.
+; Set wCurPartyMon to that Pokemon. Otherwise, set wWildWeakMon if there's someone who isn't strong enough.
+	xor a
+	ld [wWildWeakMon], a
 	call WildGetHarvestTool
 	ld a, [hli]
 	ld b, a ; type
@@ -291,6 +326,9 @@ WildFindHarvester:
 	push bc
 	push hl
 	call .Check
+	jr nc, .cannot
+	farcall WildIsStrongEnough
+.cannot
 	pop hl
 	pop bc
 	ret c
@@ -388,6 +426,10 @@ WildPickApricornScript:
 	end
 
 .None:
+	readmem wWildWeakMon
+	iffalse .NobodyIsWeak
+	farsjump WildTooWeakScript
+.NobodyIsWeak:
 	callasm WildCheckFastMoves
 	iftrue .FastNone
 	opentext
@@ -1510,7 +1552,7 @@ WildCheckCampHarvests::
 	call WildLookUpHarvest
 	ret nc
 	ld a, [hli]
-	cp HARVEST_SMASH
+	cp HARVEST_SMALL << 4 | HARVEST_SMASH ; the first Pokemon may not be able to smash others
 	jr z, .rock
 	ld a, [hl]
 	cp NUM_APRICORN_LOOTS

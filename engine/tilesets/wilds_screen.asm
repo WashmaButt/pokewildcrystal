@@ -6,8 +6,7 @@ _LoadTilesetGFX::
 	ld a, [wMapTileset]
 	cp TILESET_WILDS
 	jr nz, .not_wilds
-	farcall WildReloadTiles
-	ret
+	jp WildReloadTiles
 
 .not_wilds
 	ld hl, wTilesetAddress
@@ -57,6 +56,25 @@ _LoadTilesetGFX::
 	ret nz
 .load_roof
 	farcall LoadMapGroupRoof
+	ret
+
+WildReloadTiles:
+; Copy the tiles of all slots.
+	ldh a, [rWBK]
+	push af
+	ld a, BANK(wWildSlotQueue)
+	ldh [rWBK], a
+	ld hl, wWildSlotQueue
+	ld a, 1
+.loop
+	ld [hli], a
+	inc a
+	jr nz, .loop
+	dec a
+	ld [wWildSlotQueueLength], a
+	farcall WildCopyQueuedTiles
+	pop af
+	ldh [rWBK], a
 	ret
 
 LoadConnectedMapTileset::

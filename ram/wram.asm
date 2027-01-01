@@ -297,7 +297,12 @@ wSpriteAnimDataEnd::
 
 wWildTreeSlot:: db ; the visible wild Pokemon that looks like a tree, plus one, or 0 (see engine/overworld/wildtree.asm)
 
-wFreeBytes:: ds 52 ; free, see docs/free_ram.md
+; field moves that depend on the evolution (see engine/overworld/wildstages.asm)
+wWildHarvestSize:: db ; HARVEST_* size of what wWildHarvestTool is for
+wWildWeakMon:: db ; the last Pokemon of the party that isn't strong enough for it, plus one, or 0
+wWildStepUpdates:: db ; how long STEP_MOUNT takes, in overworld updates
+
+wFreeBytes:: ds 49 ; free, see docs/free_ram.md
 
 ; ABRA and DITTO in disguise (see engine/overworld/wildtricks.asm)
 wWildAbra:: db ; its slot, plus one, or 0

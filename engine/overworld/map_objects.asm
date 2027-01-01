@@ -357,6 +357,8 @@ GetStepVector:
 	add hl, bc
 	ld a, [hl]
 	and %00001111
+	cp WALKING_MOUNT
+	jr nc, GetMountStepVector
 	add a
 	add a
 	ld l, a
@@ -388,6 +390,55 @@ StepVectors:
 	db  0, -4,  4, 4
 	db -4,  0,  4, 4
 	db  4,  0,  4, 4
+
+DEF WALKING_MOUNT EQU 3 << 2 ; in OBJECT_WALKING, plus the direction: after the ones in StepVectors
+
+GetMountStepVector:
+; Likewise, for a step of the player that takes wWildStepUpdates (see WildGetMountStep). The distance isn't
+; always the same, because 16 pixels can't be divided by 3 or 6.
+	push af
+	ld hl, OBJECT_STEP_DURATION
+	add hl, bc
+	ld a, [hl]
+	and %111
+	ld e, a
+	ld a, [wWildStepUpdates]
+	add a
+	add a
+	add a
+	add e
+	ld e, a
+	ld d, 0
+	ld hl, .Distances - 2 * 8
+	add hl, de
+	pop af
+	ld e, [hl]
+	and %11
+	assert DOWN == 0 && UP == 1 && LEFT == 2 && RIGHT == 3
+	jr z, .got_vector
+	dec a
+	jr z, .negative
+	ld d, e
+	ld e, 0
+	dec a
+	jr nz, .got_vector
+	sub d
+	ld d, a
+	jr .got_vector
+.negative
+	sub e
+	ld e, a
+.got_vector
+	ld a, [wWildStepUpdates]
+	ret
+
+.Distances:
+; for 2 to 6 updates: pixels, for each number of updates that are left; the first one isn't used
+	db 8, 8, 8, 8, 8, 8, 8, 8
+	db 5, 5, 6, 5, 5, 5, 5, 5
+	db 4, 4, 4, 4, 4, 4, 4, 4
+	db 3, 3, 3, 4, 3, 3, 3, 3
+	db 3, 2, 3, 3, 2, 3, 3, 3
 
 GetStepVectorSign:
 	add a

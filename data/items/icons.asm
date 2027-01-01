@@ -1,5 +1,5 @@
 ; Icons and colors of the items in the bag, from Polished Crystal
-; (https://github.com/Rangi42/polishedcrystal).
+; (https://github.com/Rangi42/polishedcrystal). The one of the SHINY_CHARM is from pokered-custom.
 
 MACRO item_icon
 	db \1
@@ -114,7 +114,7 @@ ItemIcons:
 	item_icon  57, 23,25,27, 21,12,05 ; WHT_APRICORN
 	item_icon  65, 12,11,12, 09,08,09 ; BLACKBELT_I
 	item_icon  57, 09,09,09, 21,12,05 ; BLK_APRICORN
-	item_icon   0, 18,18,18, 10,10,10 ; ITEM_64
+	item_icon 131, 11,26,31, 10,15,28 ; SHINY_CHARM
 	item_icon  57, 31,18,23, 21,12,05 ; PNK_APRICORN
 	item_icon  66, 12,11,12, 09,08,09 ; BLACKGLASSES
 	item_icon  67, 31,23,24, 28,14,16 ; SLOWPOKETAIL
