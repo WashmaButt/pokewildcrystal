@@ -151,6 +151,8 @@ Some are faster than others of their stage. Dragonite flies a third faster than 
 
 Trees give wood and rocks give stone. Choose BUILD in the START menu to use them anywhere on the surface. Taking something back returns all of what it cost.
 
+**Teleport pads** connect up to 16 places on the surface. Give each one a name, then press A on a pad and choose another one. You need a Pokémon in your party that can use Teleport, such as an Abra.
+
 <table>
 <tr>
 <td align="center" width="50%"><img src="docs/readme/build.gif" width="320" alt="Building an L-shaped house piece by piece, furnishing its L-shaped room, and houses in two other styles"></td>
@@ -158,7 +160,7 @@ Trees give wood and rocks give stone. Choose BUILD in the START menu to use them
 </tr>
 <tr>
 <td valign="top"><b>Houses of any shape.</b> Put roofs, walls, windows and doors one by one. They look like the biome, or like the one of three styles you choose. Walk in through a door: the room has the shape of the building.</td>
-<td valign="top"><b>And what goes around them.</b> Fences, hedges, paths, gates that only you can go through, gardens and lamps that light up the night.</td>
+<td valign="top"><b>And what goes around them.</b> Fences, hedges, paths, gates that only you can go through, gardens, lamps that light up the night, and teleport pads.</td>
 </tr>
 </table>
 
@@ -230,7 +232,7 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 | Files | Contents |
 |---|---|
 | [`engine/overworld/wild*.asm`](engine/overworld) | World generation, sky, underground, sea, weather, music, harvesting, crafting, followers, legendary Pokémon |
-| [`wildbuild.asm`](engine/overworld/wildbuild.asm), [`wildhouse.asm`](engine/overworld/wildhouse.asm), [`wildgarden.asm`](engine/overworld/wildgarden.asm), [`wildpen.asm`](engine/overworld/wildpen.asm) | Building, houses, gardens and yards |
+| [`wildbuild.asm`](engine/overworld/wildbuild.asm), [`wildhouse.asm`](engine/overworld/wildhouse.asm), [`wildgarden.asm`](engine/overworld/wildgarden.asm), [`wildpen.asm`](engine/overworld/wildpen.asm), [`wildpads.asm`](engine/overworld/wildpads.asm) | Building, houses, gardens, yards and teleport pads |
 | [`wildstages.asm`](engine/overworld/wildstages.asm), [`wild_mon_stages.asm`](data/wild/wild_mon_stages.asm) | What each evolution stage can do, and how fast each Pokémon is |
 | [`home/wild_page.asm`](home/wild_page.asm) | Coordinates in the 1024×1024 world |
 | [`engine/overworld/select_menu.asm`](engine/overworld/select_menu.asm) | The shortcuts of SELECT |

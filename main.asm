@@ -669,6 +669,11 @@ INCLUDE "engine/overworld/wildlamp.asm"
 INCLUDE "engine/overworld/wildcropsigns.asm"
 
 
+SECTION "Wild Pads", ROMX
+
+INCLUDE "engine/overworld/wildpads.asm"
+
+
 SECTION "Wild Shade", ROMX
 
 INCLUDE "engine/overworld/wildshade.asm"
@@ -701,6 +706,14 @@ WildLitTreeSkins:
 	table_width WILDS_SKIN_SIZE
 INCBIN "data/tilesets/wilds_lit_trees.bin"
 	assert_table_length NUM_WILDS_LIT_TREE_SKINS
+; WILDS_PAD_SKIN: a quarter of the warp panel of Saffron Gym in the original game, flipped for the others
+	assert WILDS_PAD_SKIN == WILDS_LIT_TREE_SKINS + NUM_WILDS_LIT_TREE_SKINS
+rept 4
+	db LOW(WILDS_PAD_TILE), HIGH(WILDS_PAD_TILE) << 3 | PAL_BG_WATER
+	db LOW(WILDS_PAD_TILE), HIGH(WILDS_PAD_TILE) << 3 | PAL_BG_WATER | BG_XFLIP
+	db LOW(WILDS_PAD_TILE), HIGH(WILDS_PAD_TILE) << 3 | PAL_BG_WATER | BG_YFLIP
+	db LOW(WILDS_PAD_TILE), HIGH(WILDS_PAD_TILE) << 3 | PAL_BG_WATER | BG_XFLIP | BG_YFLIP
+endr
 
 
 SECTION "Wilds Screen", ROMX

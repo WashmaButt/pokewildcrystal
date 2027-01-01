@@ -319,6 +319,7 @@ SRAM $07
 	"SRAM Wild Builds"
 SRAM $08
 	"SRAM Wild Houses"
+	"SRAM Wild Pads"
 HRAM
 	"OAM DMA"
 	"HRAM"

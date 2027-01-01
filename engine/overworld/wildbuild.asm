@@ -29,7 +29,9 @@ WildClearBuilds::
 	assert BANK(sWildCrops) == BANK(sWildBuilds)
 	xor a
 	call ByteFill
-	jp CloseSRAM
+	call CloseSRAM
+	farcall WildClearPads
+	ret
 
 WildSaveBuilds::
 	call WildOpenBuilds
@@ -45,6 +47,7 @@ WildSaveBuilds::
 	ld [sSavedWildBuildsCheck + 1], a
 	call CloseSRAM
 	farcall WildSaveCrops
+	farcall WildSavePads
 	ret
 
 WildLoadBuilds::
@@ -67,6 +70,7 @@ WildLoadBuilds::
 .done
 	call CloseSRAM
 	farcall WildLoadCrops
+	farcall WildLoadPads
 	ret
 
 WildReturnOldBuilds:
@@ -270,6 +274,10 @@ endr
 	call nc, .AddDoor
 	call WildSetGridCell
 	ld a, c
+	ld c, PAD_BUILD_SKIN
+	cp BUILD_TELEPORT_PAD
+	jr z, .got_skin
+	ld c, a
 	sub FIRST_BUILD_PART
 	jr c, .got_skin
 ; The parts have three skins for each style.
@@ -662,6 +670,13 @@ WildTryBuild::
 	ld hl, WildNoBuildMaterialsScript
 	jr nc, .got_script
 	ld hl, .PlaceScript
+	ld a, [wWildBuildPiece]
+	cp BUILD_TELEPORT_PAD
+	jr nz, .got_script
+	farcall WildHasPadRoom
+	ld hl, .TooManyPadsScript
+	jr nc, .got_script
+	ld hl, .PlacePadScript
 .got_script
 	ld a, BANK(.PlaceScript)
 	call CallScript
@@ -672,6 +687,14 @@ WildTryBuild::
 	callasm WildPlacePiece
 	iffalse WildBuildFailedScript
 	end
+
+.PlacePadScript:
+	callasm WildPlacePiece
+	iffalse WildBuildFailedScript
+	farsjump WildNewPadScript
+
+.TooManyPadsScript:
+	farsjump WildTooManyPadsScript
 
 .RemoveScript:
 	callasm WildRemovePiece
@@ -806,6 +829,8 @@ WildPlacePiece:
 	ld a, [wWildBuildPiece]
 	cp FIRST_BUILD_PART
 	jr c, .got_piece
+	cp BUILD_PARTS_END
+	jr nc, .got_piece
 	call WildGetBuildStyle
 	add a
 	add a
@@ -1174,6 +1199,7 @@ WildBuildMenu:
 	db BUILD_WOOD_FLOOR
 	db BUILD_GARDEN
 	db BUILD_LAMP
+	db BUILD_TELEPORT_PAD
 .OutsideEnd
 
 .Inside:
@@ -1324,6 +1350,7 @@ endr
 rept BUILD_PARTS_END - BUILD_DOOR - 1
 	li "" ; in the other styles
 endr
+	li "TELEPORT PAD"
 	li "TABLE"
 	li "STOOL"
 	li "BED"
@@ -1361,6 +1388,7 @@ WildBuildCosts:
 	db  2,  2 ; BUILD_WINDOW
 	db  4,  0 ; BUILD_DOOR
 	ds (BUILD_PARTS_END - BUILD_DOOR - 1) * 2, 0 ; in the other styles
+	db  2, 10 ; BUILD_TELEPORT_PAD
 	db  3,  0 ; BUILD_TABLE
 	db  1,  0 ; BUILD_STOOL
 	db  6,  0 ; BUILD_BED
@@ -1389,10 +1417,17 @@ WildUseBuild::
 	call WildGetFacingBuild
 	call CloseSRAM ; preserves af
 	ret nc
+	cp BUILD_TELEPORT_PAD
+	jr z, .pad
 	cp BUILD_GARDEN
 	jr nz, .no
 	ld a, BANK(WildGardenScript)
 	ld hl, WildGardenScript
+	jr .got_script
+.pad
+	ld a, BANK(WildPadScript)
+	ld hl, WildPadScript
+.got_script
 	call CallScript
 	scf
 	ret
