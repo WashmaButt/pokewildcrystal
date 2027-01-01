@@ -426,6 +426,7 @@ WildForgetLairs:
 
 WildReturnOldWorld:
 ; Give back what everything that the player had built has cost, and what was planted.
+	farcall WildClearPads
 	call WildOpenWorld
 	ld hl, sWildBuilds
 	ld bc, NUM_WILD_BUILDS

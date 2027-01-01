@@ -130,7 +130,7 @@ DEF NUM_PARTYMENUACTIONS EQU const_value
 	const NAME_RIVAL
 	const NAME_MOM
 	const NAME_BOX
-	const NAME_FRIEND
+	const NAME_PAD
 	const NAME_6 ; duplicate of NAME_MON
 	const NAME_7 ; duplicate of NAME_MON
 DEF NUM_NAMING_SCREEN_TYPES EQU const_value

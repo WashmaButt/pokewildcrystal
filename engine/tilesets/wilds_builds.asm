@@ -42,9 +42,13 @@ WildUseBuildSkins:
 	push hl
 	ld a, c
 	add LOW(WILDS_BUILD_SKINS - 1)
+	cp LOW(WILDS_BUILD_SKINS - 1 + PAD_BUILD_SKIN)
+	jr nz, .got_skin
+	ld a, LOW(WILDS_PAD_SKIN)
+.got_skin
 	ld e, a
 	ld d, HIGH(wWildSkinIndexes + $100)
-	assert HIGH(WILDS_BUILD_SKINS) == 1 && HIGH(WILDS_BUILD_SKINS + NUM_BUILD_SKINS - 1) == 1
+	assert HIGH(WILDS_BUILD_SKINS) == 1 && HIGH(WILDS_BUILD_SKINS + NUM_BUILD_SKINS - 1) == 1 && HIGH(WILDS_PAD_SKIN) == 1
 	call WildUseSkin
 	pop hl
 	jr c, .full
@@ -310,6 +314,8 @@ WildShowBuilds:
 .GetLook:
 ; Write the look of the cell at hl to de.
 	ld a, [hl]
+	cp BUILD_TELEPORT_PAD
+	jr z, .got_look
 	cp FIRST_BUILD_PART
 	jp nc, .HousePart
 	cp BUILD_GATE
@@ -685,6 +691,9 @@ WildAddBuildCopy:
 	jp nc, .HouseLook
 	push de
 	ld d, a
+	ld e, PAD_BUILD_SKIN
+	cp BUILD_TELEPORT_PAD
+	jp z, .got_look
 	ld e, a
 	cp BUILD_LOOK_GARDEN
 	jr c, .got_kind
@@ -824,6 +833,10 @@ WildAddBuildCopy:
 	ldh [rWBK], a
 	ld a, [hl]
 	ld h, a
+	ld a, d
+	cp BUILD_TELEPORT_PAD
+	jr z, .got_attribute ; it covers the ground
+	ld a, h
 	and BG_PALETTE
 	cp PAL_BG_WATER ; what grows in a garden
 	jr z, .ground_palette

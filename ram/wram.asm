@@ -302,7 +302,12 @@ wWildHarvestSize:: db ; HARVEST_* size of what wWildHarvestTool is for
 wWildWeakMon:: db ; the last Pokemon of the party that isn't strong enough for it, plus one, or 0
 wWildStepUpdates:: db ; how long STEP_MOUNT takes, in overworld updates
 
-wFreeBytes:: ds 49 ; free, see docs/free_ram.md
+; teleport pads (see engine/overworld/wildpads.asm)
+wWildPad:: db ; the one that's being used, from 1 up
+wWildPadDestination:: db ; likewise
+wWildPadName:: ds NAME_LENGTH
+
+wFreeBytes:: ds 36 ; free, see docs/free_ram.md
 
 ; ABRA and DITTO in disguise (see engine/overworld/wildtricks.asm)
 wWildAbra:: db ; its slot, plus one, or 0

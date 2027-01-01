@@ -466,4 +466,13 @@ sWildFurniturePagesEnd::
 sSavedWildFurniturePages:: ds sWildFurniturePagesEnd - sWildFurniturePages
 	assert @ <= SRAM_CHECK_ADDRESS
 
+
+SECTION "SRAM Wild Pads", SRAM
+
+; the player's teleport pads (see engine/overworld/wildpads.asm), and the same as it was saved
+sWildPads:: ds NUM_WILD_PADS * WILD_PAD_LENGTH
+sSavedWildPads:: ds NUM_WILD_PADS * WILD_PAD_LENGTH
+sSavedWildPadsCheck:: dw ; WILD_PADS_CHECK_VALUE xor the player's ID
+	assert @ <= SRAM_CHECK_ADDRESS
+
 ENDSECTION

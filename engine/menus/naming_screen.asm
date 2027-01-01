@@ -80,7 +80,7 @@ NamingScreenJumptable:
 	dw .Rival
 	dw .Mom
 	dw .Box
-	dw .Friend
+	dw .Pad
 	dw .Pokemon
 	dw .Pokemon
 	assert_table_length NUM_NAMING_SCREEN_TYPES
@@ -159,6 +159,23 @@ NamingScreenJumptable:
 	db "MOTHER'S NAME?@"
 
 .Box:
+	call .LoadBall
+	hlcoord 5, 2
+	ld de, .BoxNameString
+	call PlaceString
+	call .StoreBoxIconParams
+	ret
+
+.Pad:
+	call .LoadBall
+	hlcoord 5, 2
+	ld de, .PadNameString
+	call PlaceString
+	ld a, NAME_LENGTH - 1
+	hlcoord 5, 4
+	jp .StoreParams
+
+.LoadBall:
 	ld de, PokeBallSpriteGFX
 	ld hl, vTiles0 tile $00
 	lb bc, BANK(PokeBallSpriteGFX), 4
@@ -173,24 +190,13 @@ NamingScreenJumptable:
 	ld hl, SPRITEANIMSTRUCT_FRAMESET_ID
 	add hl, bc
 	ld [hl], $0
-	hlcoord 5, 2
-	ld de, .BoxNameString
-	call PlaceString
-	call .StoreBoxIconParams
 	ret
 
 .BoxNameString:
 	db "BOX NAME?@"
 
-.Friend:
-	hlcoord 3, 2
-	ld de, .FriendsNameString
-	call PlaceString
-	call .StoreSpriteIconParams
-	ret
-
-.FriendsNameString:
-	db "おともだち　の　なまえは？@"
+.PadNameString:
+	db "PAD NAME?@"
 
 .LoadSprite:
 	push de
@@ -248,12 +254,16 @@ NamingScreenJumptable:
 	ret
 
 NamingScreen_IsTargetBox:
-; Return z if [wNamingScreenType] == NAME_BOX.
+; Return z if [wNamingScreenType] is NAME_BOX or NAME_PAD, whose keyboard has numbers.
 	push bc
 	push af
 	ld a, [wNamingScreenType]
-	sub NAME_BOX - 1
-	ld b, a
+	sub NAME_BOX
+	cp NAME_PAD - NAME_BOX + 1
+	ld b, 1
+	jr c, .got_type
+	inc b
+.got_type
 	pop af
 	dec b
 	pop bc

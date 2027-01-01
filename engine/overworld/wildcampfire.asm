@@ -748,6 +748,8 @@ WildTryCampfire::
 	ret c
 	farcall WildTryGiantFlower
 	ret c
+	farcall WildTryPadBelow ; before the plants, as those around a pad would often be in the way
+	ret c
 	farcall WildTryHarvest
 	ret
 

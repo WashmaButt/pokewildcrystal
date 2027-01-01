@@ -675,6 +675,12 @@ WildRemoveBuildEntry:
 	ret
 
 .no_garden
+	cp BUILD_TELEPORT_PAD
+	jr nz, .no_pad
+	farcall WildRemovePad
+	ret
+
+.no_pad
 	sub FIRST_BUILD_PART
 	cp NUM_HOUSE_STYLES * NUM_HOUSE_PARTS
 	ret nc
@@ -897,6 +903,8 @@ WildMapBuilding:
 	ld a, [hl]
 	cp FIRST_BUILD_PART << 2
 	jr c, .next_build
+	cp BUILD_PARTS_END << 2
+	jr nc, .next_build
 	push bc
 	push hl
 	srl a

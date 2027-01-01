@@ -157,6 +157,7 @@ DEF WILDS_EXTRA_TILES         EQU $c8 ; to $e7
 DEF WILDS_FLOWER_TILE         EQU $04
 DEF WILDS_WATER_TILE          EQU $15
 DEF WILDS_SHORE_TILES         EQU $74
+DEF WILDS_PAD_TILE            EQU $32d ; a quarter of BUILD_TELEPORT_PAD
 DEF WILDS_LAVA_TILES          EQU 438 ; four of lava, then the shores
 DEF NUM_WILDS_LAVA_SHORE_TILES EQU 53
 ; wWildVolcanoColors: the palettes that have other colors now
@@ -481,9 +482,12 @@ DEF NUM_HOUSE_PARTS EQU const_value - FIRST_BUILD_PART
 DEF NUM_HOUSE_STYLES EQU const_value
 DEF BUILD_PARTS_END EQU FIRST_BUILD_PART + NUM_HOUSE_STYLES * NUM_HOUSE_PARTS
 	assert BUILD_PARTS_END <= 1 << 6
-; furniture, only for inside of houses
+; After the parts, as sWildBuilds of older versions has all numbers up to here.
 	const_def BUILD_PARTS_END
+	const BUILD_TELEPORT_PAD ; 23 (see engine/overworld/wildpads.asm)
+	assert BUILD_TELEPORT_PAD < 1 << 6
 DEF FIRST_BUILD_FURNITURE EQU const_value
+; furniture, only for inside of houses
 	const BUILD_TABLE
 	const BUILD_STOOL
 	const BUILD_BED
@@ -529,6 +533,15 @@ DEF NUM_WILD_RIPE_CROPS EQU 28 ; at most, that have colored berries in an area
 DEF WILD_CROP_DAYS EQU 2 ; until it's ripe
 DEF WILD_CROP_MIN_HARVEST EQU 3 ; up to 3 more
 DEF WILD_CROPS_CHECK_VALUE EQU $4743
+; teleport pads
+DEF NUM_WILD_PADS EQU 16
+rsreset
+DEF WILD_PAD_CELL rb ; bits 0-1: like WILD_BUILD_KIND, 2-3: page, 7: there's one here
+DEF WILD_PAD_X    rb ; block coordinates in the world
+DEF WILD_PAD_Y    rb
+DEF WILD_PAD_NAME rb NAME_LENGTH
+DEF WILD_PAD_LENGTH EQU _RS
+DEF WILD_PADS_CHECK_VALUE EQU $4450
 DEF MAX_BUILD_MATERIAL EQU 999
 DEF MAX_YARD_SIZE EQU 20 ; wild Pokemon don't appear between fences that are at most this far away
 DEF MAX_WILD_PEN_DAYS EQU 3 ; what Pokemon in a yard gather waits this long
@@ -579,7 +592,7 @@ DEF HOUSE_STYLE_SKINS EQU 3 ; roof, wall, and one for window and door
 ; looks of cells in the keys of WildFindBuildCopy, other than BUILD_*
 ; Pieces without a look of their own have their BUILD_* instead.
 DEF BUILD_LOOK_GARDEN EQU $20 ; + (FENCE_ART_* - 1) * 3 + BUILD_* - BUILD_GARDEN; it's BUILD_* for FENCE_ART_GROUND_0
-	assert BUILD_LOOK_GARDEN > NUM_BUILDS
+	assert BUILD_LOOK_GARDEN > NUM_BUILDS && BUILD_LOOK_GARDEN > BUILD_TELEPORT_PAD
 	assert BUILD_LOOK_GARDEN + (NUM_PLANT_ARTS - 1) * 3 <= BUILD_LOOK_GREEN_GATE
 ; on the ground of grassland, forest or deep forest, whose colors aren't in the palette of the fence
 DEF BUILD_LOOK_GREEN_GATE  EQU $2c ; + 1 if the fence goes up and down
@@ -643,7 +656,8 @@ DEF NUM_ROOM_CELLS EQU const_value - 1
 
 ; more fences and gates, then more lamps, then more gardens, and then the fence, gate and lamp for green ground
 DEF GREEN_BUILD_SKIN EQU NUM_BUILDS + NUM_HOUSE_STYLES * HOUSE_STYLE_SKINS + (NUM_FENCE_ARTS - 1) * 3 + (NUM_PLANT_ARTS - 1) * 3 + 1
-DEF NUM_BUILD_SKINS EQU GREEN_BUILD_SKIN + 2
+DEF PAD_BUILD_SKIN EQU GREEN_BUILD_SKIN + 3 ; it's WILDS_PAD_SKIN, which isn't after the others
+DEF NUM_BUILD_SKINS EQU PAD_BUILD_SKIN
 ; pieces of the area in wWildBuildGrid: a byte for each cell, 64 per row
 DEF WILD_BUILD_GRID_WIDTH EQU 64
 DEF WILD_BUILD_GRID_HEIGHT EQU (WILDS_BUFFER_SIZE + 2) * 2 - 1 ; there's no room for the last row, which nothing needs
