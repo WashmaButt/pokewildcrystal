@@ -56,6 +56,10 @@ WildPopUpNoneLeft::
 	lb bc, 0, POPUP_NONE_LEFT
 	jr WildAddPopUp
 
+WildPopUpWeak::
+	lb bc, 0, POPUP_TOO_WEAK
+	jr WildAddPopUp
+
 WildPopUpAura::
 ; Tell about WILD_USING_* [wWildNextMount]: wScriptVar is FALSE if it has stopped.
 	ld a, [wWildNextMount]
@@ -684,6 +688,7 @@ endr
 	const POPUP_NONE_LEFT ; 1
 	const POPUP_WOOD      ; 2
 	const POPUP_STONE     ; 3
+	const POPUP_TOO_WEAK  ; 4
 DEF POPUP_AURAS EQU const_value
 ; for each WILD_USING_* constant: on, off
 
@@ -692,6 +697,7 @@ WildPopUpStrings:
 	db "NONE LEFT@"
 	db "WOOD ×{d:WILD_WOOD_PER_TREE}@"
 	db "STONE ×{d:WILD_STONE_PER_ROCK}@"
+	db "TOO WEAK@"
 	db "REPEL ON@"
 	db "REPEL OFF@"
 	db "CHARM ON@"

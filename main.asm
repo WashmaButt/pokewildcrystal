@@ -559,6 +559,11 @@ INCLUDE "engine/overworld/wildlegends.asm"
 INCLUDE "engine/overworld/wildshrine.asm"
 
 
+SECTION "Wild Stages", ROMX
+
+INCLUDE "engine/overworld/wildstages.asm"
+
+
 SECTION "Wild Sky", ROMX, ALIGN[8]
 
 INCLUDE "engine/overworld/wildsky.asm"

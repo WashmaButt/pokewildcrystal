@@ -91,6 +91,12 @@ MovementPointers:
 	dw Movement_rock_smash            ; 57
 	dw Movement_return_dig            ; 58
 	dw Movement_skyfall_top           ; 59
+	dw Movement_step_end              ; 5a (not used)
+	dw Movement_step_end              ; 5b (not used)
+	dw Movement_mount_step_down       ; 5c
+	dw Movement_mount_step_up         ; 5d
+	dw Movement_mount_step_left       ; 5e
+	dw Movement_mount_step_right      ; 5f
 	assert_table_length NUM_MOVEMENT_CMDS
 
 Movement_teleport_from:
@@ -485,6 +491,22 @@ Movement_big_step_left:
 
 Movement_big_step_right:
 	ld a, STEP_BIKE << 2 | RIGHT
+	jp NormalStep
+
+Movement_mount_step_down:
+	ld a, WALKING_MOUNT | DOWN
+	jp NormalStep
+
+Movement_mount_step_up:
+	ld a, WALKING_MOUNT | UP
+	jp NormalStep
+
+Movement_mount_step_left:
+	ld a, WALKING_MOUNT | LEFT
+	jp NormalStep
+
+Movement_mount_step_right:
+	ld a, WALKING_MOUNT | RIGHT
 	jp NormalStep
 
 Movement_turn_away_down:

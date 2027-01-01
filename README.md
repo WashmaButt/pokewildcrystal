@@ -137,6 +137,16 @@ To play faster, set FIELD MOVES to FAST in the options. Your Pokémon then use t
 
 Your Pokémon help you get around, whatever moves they know: depending on their species and type, they can let you ride, fly, surf or dive, light up the night, or keep wild Pokémon away.
 
+They get better at it when they evolve:
+
+| | Cut, smash, dig, headbutt | Ride, fly, surf, dive | Repel |
+|---|---|---|---|
+| **First stage** | Small things: bushes, small trees, single rocks, soft ground | Slowest | Wild Pokémon up to its own level |
+| **Second stage**, or never evolves | Also tall trees, piles of rocks, harder ground | Faster | Up to 10 levels above its own |
+| **Last stage**, or legendary | Everything: giant trees, veins, treasures | Fastest | All |
+
+Some are faster than others of their stage. Dragonite flies twice as fast as you run, and nobody can keep up with it.
+
 ## Build a home
 
 Trees give wood and rocks give stone. Choose BUILD in the START menu to use them anywhere on the surface. Taking something back returns all of what it cost.
@@ -221,6 +231,7 @@ This makes `pokecrystal.gbc`, which runs in emulators that support the Game Boy 
 |---|---|
 | [`engine/overworld/wild*.asm`](engine/overworld) | World generation, sky, underground, sea, weather, music, harvesting, crafting, followers, legendary Pokémon |
 | [`wildbuild.asm`](engine/overworld/wildbuild.asm), [`wildhouse.asm`](engine/overworld/wildhouse.asm), [`wildgarden.asm`](engine/overworld/wildgarden.asm), [`wildpen.asm`](engine/overworld/wildpen.asm) | Building, houses, gardens and yards |
+| [`wildstages.asm`](engine/overworld/wildstages.asm), [`wild_mon_stages.asm`](data/wild/wild_mon_stages.asm) | What each evolution stage can do, and how fast each Pokémon is |
 | [`home/wild_page.asm`](home/wild_page.asm) | Coordinates in the 1024×1024 world |
 | [`engine/overworld/select_menu.asm`](engine/overworld/select_menu.asm) | The shortcuts of SELECT |
 | [`data/wild/`](data/wild) | Which Pokémon live where, harvests, recipes, lines and gifts |

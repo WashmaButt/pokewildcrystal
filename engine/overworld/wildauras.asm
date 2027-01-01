@@ -3,7 +3,7 @@
 ; - HEADBUTT: shake a tree. A Pokemon or a berry may fall out, once a day for each tree.
 ; The others last until another field move is used, or until the same one is chosen again. The
 ; one that's being used is in wWildRepel:
-; - REPEL: wild Pokemon stay away.
+; - REPEL: wild Pokemon stay away, if the user is strong enough (see WildIsRepelled).
 ; - CHARM: those of a lower level than the user don't attack or run away.
 ; - FLASH: the player has a light at night.
 
@@ -76,8 +76,8 @@ WildAuraFunction::
 	cp PLAYER_RIDE
 	jr nc, .failed
 	ld a, c
-	cp WILD_USING_CHARM
-	jr nz, .queue
+	cp WILD_USING_FLASH
+	jr z, .queue
 ; Remember who it is, because its level matters.
 	ld a, [wCurPartySpecies]
 	ld [wWildCharmer], a
@@ -301,6 +301,11 @@ WildHeadbuttFromMenu::
 	ld a, [wWildHarvestLoot]
 	cp NUM_APRICORN_LOOTS
 	ret nc
+	farcall WildIsStrongEnough
+	jr c, .strong_enough
+	farcall WildQueueTooWeakScript
+	ret
+.strong_enough
 	ld hl, WildHeadbuttScript
 	call QueueScript
 	ld a, TRUE

@@ -194,9 +194,6 @@ TryWildEncounter::
 	ld a, [wPartyCount]
 	and a
 	jr z, .no_battle
-	ld a, [wWildRepel]
-	cp WILD_USING_REPEL
-	jr z, .no_battle
 	ld a, [wPlayerState]
 	cp PLAYER_FLY
 	jr z, .no_battle
@@ -208,6 +205,8 @@ TryWildEncounter::
 	jr nc, .no_battle
 	ld a, [wCurPartyLevel]
 	ld b, a
+	farcall WildIsRepelled
+	jr c, .no_battle
 	farcall WildIsCharmed
 	jr c, .no_battle
 	xor a

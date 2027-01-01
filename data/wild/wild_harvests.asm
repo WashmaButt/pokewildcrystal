@@ -32,10 +32,17 @@ WildDigMons:
 	db TYRANITAR
 	db -1 ; end
 
+; The size is for STAGE_* (see engine/overworld/wildstages.asm): SMALL if there's only a bush or a rock in a part of
+; the block, MEDIUM if it fills the block, and LARGE for giant trees, veins and treasures. For DIG, it's how
+; hard the ground is. What stands in the way in caves has to be SMALL, so that nobody gets stuck.
 MACRO harvest
-; ID, tool, loot
+; ID, tool, loot, size (SMALL if there's none)
 	dw \1
-	db HARVEST_\2
+if _NARG == 4
+	db HARVEST_\4 << 4 | HARVEST_\2
+else
+	db HARVEST_SMALL << 4 | HARVEST_\2
+endc
 	db LOOT_\3
 ENDM
 
@@ -52,10 +59,10 @@ DEF HARVEST_UNDERGROUND EQU $600 ; plus $100 * UNDERGROUND_*
 WildHarvests:
 ; grassland
 	harvest $031, DIG,   MEADOW ; flowers
-	harvest $032, CUT,   RED_TREE
-	harvest $107, CUT,   RED_TREE
-	harvest $108, CUT,   RED_TREE
-	harvest $0fa, CUT,   LARGE_RED_TREE
+	harvest $032, CUT,   RED_TREE, MEDIUM
+	harvest $107, CUT,   RED_TREE, MEDIUM
+	harvest $108, CUT,   RED_TREE, MEDIUM
+	harvest $0fa, CUT,   LARGE_RED_TREE, LARGE
 	harvest $033, CUT,   BUSH
 	harvest $109, CUT,   BUSH
 	harvest $10a, CUT,   BUSH
@@ -63,10 +70,10 @@ WildHarvests:
 	harvest $035, DIG,   MEADOW
 	harvest $10f, DIG,   MEADOW
 	harvest $110, DIG,   MEADOW
-	harvest $036, CUT,   GRN_TREE
-	harvest $10b, CUT,   GRN_TREE
-	harvest $10c, CUT,   GRN_TREE
-	harvest $0fb, CUT,   LARGE_GRN_TREE
+	harvest $036, CUT,   GRN_TREE, MEDIUM
+	harvest $10b, CUT,   GRN_TREE, MEDIUM
+	harvest $10c, CUT,   GRN_TREE, MEDIUM
+	harvest $0fb, CUT,   LARGE_GRN_TREE, LARGE
 	harvest $037, CUT,   BUSH
 	harvest $10d, CUT,   BUSH
 	harvest $10e, CUT,   BUSH
@@ -83,19 +90,19 @@ WildHarvests:
 	harvest $03d, DIG,   SNOW
 	harvest $11d, DIG,   SNOW
 	harvest $11e, DIG,   SNOW
-	harvest $03e, CUT,   SNOWY_TREE
-	harvest $11a, CUT,   SNOWY_TREE
-	harvest $11b, CUT,   SNOWY_TREE
-	harvest $00e, CUT,   LARGE_SNOWY_TREE
+	harvest $03e, CUT,   SNOWY_TREE, MEDIUM
+	harvest $11a, CUT,   SNOWY_TREE, MEDIUM
+	harvest $11b, CUT,   SNOWY_TREE, MEDIUM
+	harvest $00e, CUT,   LARGE_SNOWY_TREE, LARGE
 	harvest $03f, CUT,   DRY_BUSH
 	harvest $11c, SMASH, ICE_ROCK
 ; summits
-	harvest WILDS_BLOCK_SUMMIT, SMASH, SUMMIT
+	harvest WILDS_BLOCK_SUMMIT, SMASH, SUMMIT, LARGE
 ; highlands
-	harvest $041, DIG,   HIGHLANDS
-	harvest $042, SMASH, ROCKS
-	harvest $11f, SMASH, ROCKS
-	harvest $120, SMASH, ROCKS
+	harvest $041, DIG,   HIGHLANDS, MEDIUM
+	harvest $042, SMASH, ROCKS, MEDIUM
+	harvest $11f, SMASH, ROCKS, MEDIUM
+	harvest $120, SMASH, ROCKS, MEDIUM
 	harvest $043, SMASH, ROCK
 	harvest $121, SMASH, ROCK
 	harvest $122, SMASH, ROCK
@@ -104,10 +111,10 @@ WildHarvests:
 	harvest $045, CUT,   BUSH
 	harvest $126, CUT,   BUSH
 	harvest $127, CUT,   DRY_BUSH
-	harvest $046, CUT,   YLW_TREE
-	harvest $124, CUT,   YLW_TREE
-	harvest $125, CUT,   YLW_TREE
-	harvest $0fd, CUT,   LARGE_YLW_TREE
+	harvest $046, CUT,   YLW_TREE, MEDIUM
+	harvest $124, CUT,   YLW_TREE, MEDIUM
+	harvest $125, CUT,   YLW_TREE, MEDIUM
+	harvest $0fd, CUT,   LARGE_YLW_TREE, LARGE
 	harvest $047, CUT,   BUSH
 	harvest $128, CUT,   BUSH
 	harvest $129, CUT,   DRY_BUSH
@@ -116,29 +123,29 @@ WildHarvests:
 	harvest $049, CUT,   BUSH
 	harvest $12f, CUT,   BUSH
 	harvest $130, CUT,   BUSH
-	harvest $04a, CUT,   BLU_TREE
-	harvest $12b, CUT,   BLU_TREE
-	harvest $12c, CUT,   BLU_TREE
-	harvest $0fc, CUT,   LARGE_BLU_TREE
+	harvest $04a, CUT,   BLU_TREE, MEDIUM
+	harvest $12b, CUT,   BLU_TREE, MEDIUM
+	harvest $12c, CUT,   BLU_TREE, MEDIUM
+	harvest $0fc, CUT,   LARGE_BLU_TREE, LARGE
 	harvest $04b, CUT,   BUSH
 	harvest $12d, CUT,   BUSH
 	harvest $12e, CUT,   BUSH
 ; swamp
 	harvest $04d, DIG,   MEADOW
-	harvest $04e, CUT,   MUSHROOMS
-	harvest $131, CUT,   MUSHROOMS
-	harvest $132, CUT,   MUSHROOMS
-	harvest $18d, CUT,   DARK_TREE
-	harvest $0fe, CUT,   LARGE_PNK_TREE
+	harvest $04e, CUT,   MUSHROOMS, MEDIUM
+	harvest $131, CUT,   MUSHROOMS, MEDIUM
+	harvest $132, CUT,   MUSHROOMS, MEDIUM
+	harvest $18d, CUT,   DARK_TREE, MEDIUM
+	harvest $0fe, CUT,   LARGE_PNK_TREE, LARGE
 	harvest $04f, CUT,   MUSHROOMS
 	harvest $133, CUT,   MUSHROOMS
 	harvest $134, CUT,   BUSH
 ; graveyard; the graves are left alone
-	harvest $051, DIG,   GRAVEYARD ; bones
-	harvest $13c, DIG,   GRAVEYARD
-	harvest $13d, DIG,   GRAVEYARD
-	harvest $052, CUT,   DARK_TREE
-	harvest $0ff, CUT,   LARGE_DARK_TREE
+	harvest $051, DIG,   GRAVEYARD, MEDIUM ; bones
+	harvest $13c, DIG,   GRAVEYARD, MEDIUM
+	harvest $13d, DIG,   GRAVEYARD, MEDIUM
+	harvest $052, CUT,   DARK_TREE, MEDIUM
+	harvest $0ff, CUT,   LARGE_DARK_TREE, LARGE
 	harvest $13b, SMASH, ROCK
 ; volcano
 	harvest $056, SMASH, VOLCANIC_ROCK
@@ -155,37 +162,37 @@ WildHarvests:
 	harvest HARVEST_SEA + WILDS_SEA_RIPPLES, DIG,   BEACH
 ; dungeons
 	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_BOULDER,          SMASH, CAVE_ROCK
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_ROUGH_FLOOR,      DIG,   CAVE
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_SPECIAL,          DIG,   CAVE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_ROUGH_FLOOR,      DIG,   CAVE, MEDIUM
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_SPECIAL,          DIG,   CAVE, MEDIUM
 	harvest HARVEST_DUNGEON + $20 * DUNGEON_ICE_CAVE + DUNGEON_BOULDER,      SMASH, ICE_ROCK
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_ICE_CAVE + DUNGEON_ROUGH_FLOOR,  DIG,   CAVE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_ICE_CAVE + DUNGEON_ROUGH_FLOOR,  DIG,   CAVE, MEDIUM
 	harvest HARVEST_DUNGEON + $20 * DUNGEON_LAVA_CAVE + DUNGEON_BOULDER,     SMASH, VOLCANIC_ROCK
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_LAVA_CAVE + DUNGEON_ROUGH_FLOOR, DIG,   CAVE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_LAVA_CAVE + DUNGEON_ROUGH_FLOOR, DIG,   CAVE, MEDIUM
 	harvest HARVEST_DUNGEON + $20 * DUNGEON_RUINS + DUNGEON_BOULDER,         SMASH, RUINS_ROCK
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_RUINS + DUNGEON_ROUGH_FLOOR,     DIG,   RUINS
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_VEIN,             SMASH, CAVE_VEIN
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_ICE_CAVE + DUNGEON_VEIN,         SMASH, ICE_VEIN
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_LAVA_CAVE + DUNGEON_VEIN,        SMASH, VOLCANIC_VEIN
-	harvest HARVEST_DUNGEON + $20 * DUNGEON_RUINS + DUNGEON_VEIN,            SMASH, RUINS_VEIN
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_RUINS + DUNGEON_ROUGH_FLOOR,     DIG,   RUINS, LARGE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_CAVE + DUNGEON_VEIN,             SMASH, CAVE_VEIN, LARGE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_ICE_CAVE + DUNGEON_VEIN,         SMASH, ICE_VEIN, LARGE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_LAVA_CAVE + DUNGEON_VEIN,        SMASH, VOLCANIC_VEIN, LARGE
+	harvest HARVEST_DUNGEON + $20 * DUNGEON_RUINS + DUNGEON_VEIN,            SMASH, RUINS_VEIN, LARGE
 ; above the clouds
-	harvest HARVEST_SKY + SKY_PALM,       CUT,   SKY_TREE
-	harvest HARVEST_SKY + SKY_BEACH_PALM, CUT,   SKY_TREE
-	harvest HARVEST_SKY + SKY_TREES,      CUT,   SKY_TREE
+	harvest HARVEST_SKY + SKY_PALM,       CUT,   SKY_TREE, MEDIUM
+	harvest HARVEST_SKY + SKY_BEACH_PALM, CUT,   SKY_TREE, MEDIUM
+	harvest HARVEST_SKY + SKY_TREES,      CUT,   SKY_TREE, MEDIUM
 	harvest HARVEST_SKY + SKY_TALL_GRASS, CUT,   SKY_GRASS
 	harvest HARVEST_SKY + SKY_FLOWERS,    DIG,   MEADOW
 	harvest HARVEST_SKY + SKY_ROSES,      DIG,   MEADOW
 	harvest HARVEST_SKY + SKY_ROCK,       SMASH, SKY_ROCK
-	harvest HARVEST_SKY + SKY_BIG_ROCK,   SMASH, SKY_ROCK
-	harvest HARVEST_SKY + SKY_MOSSY_ROCK, SMASH, SKY_ROCK
+	harvest HARVEST_SKY + SKY_BIG_ROCK,   SMASH, SKY_ROCK, MEDIUM
+	harvest HARVEST_SKY + SKY_MOSSY_ROCK, SMASH, SKY_ROCK, MEDIUM
 	harvest HARVEST_SKY + SKY_BUSHES,     CUT,   BUSH
 	harvest HARVEST_SKY + SKY_BUSHES + 1, CUT,   BUSH
 	harvest HARVEST_SKY + SKY_PINK_BUSHES, CUT,  BUSH
-	harvest HARVEST_SKY + SKY_PINES,      CUT,   SKY_TREE
-	harvest HARVEST_SKY + JUNGLE_BIG_BUSH,    CUT,   BUSH
+	harvest HARVEST_SKY + SKY_PINES,      CUT,   SKY_TREE, MEDIUM
+	harvest HARVEST_SKY + JUNGLE_BIG_BUSH,    CUT,   BUSH, MEDIUM
 	harvest HARVEST_SKY + JUNGLE_TALL_GRASS,  CUT,   SKY_GRASS
-	harvest HARVEST_SKY + JUNGLE_TREE + 1,    CUT,   SKY_TREE
-	harvest HARVEST_SKY + JUNGLE_PALM + 1,    CUT,   SKY_TREE
-	harvest HARVEST_SKY + JUNGLE_TREES,       CUT,   SKY_TREE
+	harvest HARVEST_SKY + JUNGLE_TREE + 1,    CUT,   SKY_TREE, LARGE
+	harvest HARVEST_SKY + JUNGLE_PALM + 1,    CUT,   SKY_TREE, MEDIUM
+	harvest HARVEST_SKY + JUNGLE_TREES,       CUT,   SKY_TREE, LARGE
 	harvest HARVEST_SKY + JUNGLE_FLOWERS,     DIG,   MEADOW
 	harvest HARVEST_SKY + JUNGLE_FLOWERS + 1, DIG,   MEADOW
 	harvest HARVEST_SKY + JUNGLE_BOULDER,     SMASH, SKY_ROCK
@@ -193,7 +200,7 @@ WildHarvests:
 	harvest HARVEST_SKY + JUNGLE_SMALL_PALM,  CUT,   BUSH
 	harvest HARVEST_SKY + JUNGLE_MUD_BUSHES,  CUT,   BUSH
 	harvest HARVEST_SKY + JUNGLE_BUSHES,      CUT,   BUSH
-	harvest HARVEST_SKY + MAGNET_CRYSTALS,    SMASH, CRYSTALS
+	harvest HARVEST_SKY + MAGNET_CRYSTALS,    SMASH, CRYSTALS, MEDIUM
 	harvest HARVEST_SKY + MAGNET_BOULDER,     SMASH, METAL_ROCK
 	harvest HARVEST_SKY + MAGNET_BOULDER_AND_STUMP, SMASH, METAL_ROCK
 	harvest HARVEST_SKY + ICE_CRYSTALS,         SMASH, FROZEN_ROCK
@@ -201,86 +208,90 @@ WildHarvests:
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL,     SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_CRYSTAL + 1, SMASH, FROZEN_ROCK
 	harvest HARVEST_SKY + ICE_LAKE_PILLAR,      SMASH, FROZEN_ROCK
-	harvest HARVEST_SKY + STORM_TREE,           CUT,   BURNT_TREE
-	harvest HARVEST_SKY + SKY_SUMMIT,           SMASH, SUMMIT
+	harvest HARVEST_SKY + STORM_TREE,           CUT,   BURNT_TREE, MEDIUM
+	harvest HARVEST_SKY + SKY_SUMMIT,           SMASH, SUMMIT, LARGE
 ; the grottoes below the lagoons
 	harvest HARVEST_GROTTO + WILDS_SEA_BOULDER,   SMASH, BEACH_ROCK
 	harvest HARVEST_GROTTO + GROTTO_BOULDER,      SMASH, BEACH_ROCK
 	harvest HARVEST_GROTTO + WILDS_SEA_RIPPLES,   DIG,   BEACH
 	harvest HARVEST_GROTTO + GROTTO_CRYSTALS,     SMASH, CRYSTALS
-	harvest HARVEST_GROTTO + GROTTO_CRYSTALS + 1, SMASH, CRYSTALS
+	harvest HARVEST_GROTTO + GROTTO_CRYSTALS + 1, SMASH, CRYSTALS, MEDIUM
 	harvest HARVEST_GROTTO + GROTTO_CRYSTALS + 2, SMASH, CRYSTALS
 	harvest HARVEST_GROTTO + GROTTO_LIT_CRYSTALS, SMASH, CRYSTALS
 ; the underground, where each biome has its own specialty; the rock between the rooms is the one of DUNGEON_CAVE
 MACRO underground_harvest
-; biome, block, tool, loot
+; biome, block, tool, loot, size
+if _NARG == 5
+	harvest HARVEST_UNDERGROUND + $100 * UNDERGROUND_\1 + (\2), \3, \4, \5
+else
 	harvest HARVEST_UNDERGROUND + $100 * UNDERGROUND_\1 + (\2), \3, \4
+endc
 ENDM
 MACRO underground_harvests
 ; biome, loot of: boulders, rough floor, veins
 	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_BOULDER,     SMASH, \2
-	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_ROUGH_FLOOR, DIG,   \3
-	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_VEIN,        SMASH, \4
+	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_ROUGH_FLOOR, DIG,   \3, MEDIUM
+	underground_harvest \1, UNDERGROUND_BIOME_BLOCKS + DUNGEON_VEIN,        SMASH, \4, LARGE
 ENDM
 	underground_harvests ROCK, METAL_ROCK, CAVE, METAL_VEIN
-	underground_harvest  ROCK, $37, CUT,   DRY_BUSH
+	underground_harvest  ROCK, $37, CUT,   DRY_BUSH, MEDIUM
 	underground_harvest  ROCK, $38, SMASH, METAL_ROCK
 	underground_harvest  ROCK, $39, SMASH, METAL_ROCK
 	underground_harvest  ROCK, $3a, SMASH, METAL_ROCK
-	underground_harvest  ROCK, $35, DIG,   CAVE
+	underground_harvest  ROCK, $35, DIG,   CAVE, MEDIUM
 	underground_harvests ICE, FROZEN_ROCK, CAVE, ICE_VEIN
-	underground_harvest  ICE, $37, CUT,   SNOWY_TREE
+	underground_harvest  ICE, $37, CUT,   SNOWY_TREE, MEDIUM
 	underground_harvest  ICE, $38, CUT,   DRY_BUSH
 	underground_harvest  ICE, $39, SMASH, FROZEN_ROCK
 	underground_harvest  ICE, $3a, SMASH, FROZEN_ROCK
 	underground_harvests LAVA, FIERY_ROCK, CAVE, VOLCANIC_VEIN
-	underground_harvest  LAVA, $37, CUT,   RED_TREE
+	underground_harvest  LAVA, $37, CUT,   RED_TREE, MEDIUM
 	underground_harvest  LAVA, $38, CUT,   DRY_BUSH
 	underground_harvest  LAVA, $39, SMASH, FIERY_ROCK
 	underground_harvest  LAVA, $3a, SMASH, FIERY_ROCK
 	underground_harvests JUNGLE, JUNGLE_ROCK, CAVE, JUNGLE_VEIN
-	underground_harvest  JUNGLE, $37, CUT,   RED_TREE
-	underground_harvest  JUNGLE, $38, CUT,   JUNGLE_TREE
+	underground_harvest  JUNGLE, $37, CUT,   RED_TREE, MEDIUM
+	underground_harvest  JUNGLE, $38, CUT,   JUNGLE_TREE, LARGE
 	underground_harvest  JUNGLE, $39, CUT,   JUNGLE_BUSH
-	underground_harvest  JUNGLE, $3a, CUT,   JUNGLE_BUSH ; giant flowers
+	underground_harvest  JUNGLE, $3a, CUT,   JUNGLE_BUSH, LARGE ; giant flowers
 	underground_harvest  JUNGLE, $35, DIG,   MEADOW
 	underground_harvests SPRING, SPRING_ROCK, CAVE, ICE_VEIN
-	underground_harvest  SPRING, $37, SMASH, SPRING_ROCK ; corals
-	underground_harvest  SPRING, $38, SMASH, SPRING_ROCK ; stalagmites
+	underground_harvest  SPRING, $37, SMASH, SPRING_ROCK, MEDIUM ; corals
+	underground_harvest  SPRING, $38, SMASH, SPRING_ROCK, MEDIUM ; stalagmites
 	underground_harvest  SPRING, $39, SMASH, SPRING_ROCK
 	underground_harvest  SPRING, $3a, SMASH, SPRING_ROCK ; coral
 	underground_harvest  SPRING, $35, DIG,   MEADOW
 	underground_harvests DESERT, GOLDEN_ROCK, DESERT, GOLDEN_VEIN
-	underground_harvest  DESERT, $37, CUT,   CACTUS
+	underground_harvest  DESERT, $37, CUT,   CACTUS, MEDIUM
 	underground_harvest  DESERT, $38, CUT,   CACTUS
 	underground_harvest  DESERT, $39, SMASH, GOLDEN_ROCK
 	underground_harvest  DESERT, $3a, CUT,   DRY_BUSH
 	underground_harvest  DESERT, $35, DIG,   DESERT
 	underground_harvests CRYSTAL, ELECTRIC_CRYSTALS, CAVE, CAVE_VEIN
-	underground_harvest  CRYSTAL, $37, SMASH, ELECTRIC_CRYSTALS
-	underground_harvest  CRYSTAL, $38, CUT,   LARGE_PNK_TREE
+	underground_harvest  CRYSTAL, $37, SMASH, ELECTRIC_CRYSTALS, MEDIUM
+	underground_harvest  CRYSTAL, $38, CUT,   LARGE_PNK_TREE, LARGE
 	underground_harvest  CRYSTAL, $39, SMASH, ELECTRIC_CRYSTALS
 	underground_harvest  CRYSTAL, $3a, SMASH, ELECTRIC_CRYSTALS
 	underground_harvests SWAMP, MUDDY_ROCK, CAVE, CAVE_VEIN
-	underground_harvest  SWAMP, $37, CUT,   DARK_TREE
-	underground_harvest  SWAMP, $38, CUT,   SWAMP_MUSHROOMS
+	underground_harvest  SWAMP, $37, CUT,   DARK_TREE, MEDIUM
+	underground_harvest  SWAMP, $38, CUT,   SWAMP_MUSHROOMS, MEDIUM
 	underground_harvest  SWAMP, $39, CUT,   SWAMP_MUSHROOMS
 	underground_harvest  SWAMP, $3a, CUT,   BUSH
 	underground_harvest  SWAMP, $35, DIG,   MEADOW
 	underground_harvests PRIMAL, CAVE_ROCK, CAVE, CAVE_VEIN
-	underground_harvest  PRIMAL, $37, CUT,   BUSH
-	underground_harvest  PRIMAL, $38, CUT,   MUSHROOMS
-	underground_harvest  PRIMAL, $39, CUT,   LARGE_GRN_TREE
-	underground_harvest  PRIMAL, $3a, CUT,   BUSH
-	underground_harvest  PRIMAL, $35, DIG,   BONES
+	underground_harvest  PRIMAL, $37, CUT,   BUSH, MEDIUM
+	underground_harvest  PRIMAL, $38, CUT,   MUSHROOMS, MEDIUM
+	underground_harvest  PRIMAL, $39, CUT,   LARGE_GRN_TREE, LARGE
+	underground_harvest  PRIMAL, $3a, CUT,   BUSH, MEDIUM
+	underground_harvest  PRIMAL, $35, DIG,   BONES, LARGE
 	underground_harvests ACID, MUDDY_ROCK, CAVE, CAVE_VEIN
 	underground_harvest  ACID, $39, SMASH, MUDDY_ROCK
 	underground_harvest  ACID, $3a, CUT,   DRY_BUSH
-	underground_harvest  ACID, $35, DIG,   CAVE
+	underground_harvest  ACID, $35, DIG,   CAVE, MEDIUM
 ; the bottom of the pits
 for n, NUM_UNDERGROUND_BIOMES
 if n != UNDERGROUND_PRIMAL
-	harvest HARVEST_UNDERGROUND + $100 * n + UNDERGROUND_PIT_TREASURE, SMASH, SUMMIT
+	harvest HARVEST_UNDERGROUND + $100 * n + UNDERGROUND_PIT_TREASURE, SMASH, SUMMIT, LARGE
 endc
 endr
 	dw -1 ; end
