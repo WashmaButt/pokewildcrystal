@@ -53,7 +53,7 @@ The higher you go, the stronger the wild Pokémon are, and some species only liv
 - **A day takes 24 minutes.** The colors change with the time, and so do the Pokémon you meet.
 - **Weather** comes and goes: rain, snow, sandstorms and strong sun.
 - **Each biome has its music,** and a calmer one for the night, all from the original game.
-- **Shiny Pokémon** already have their other colors in the world, before the battle.
+- **Shiny Pokémon** already have their other colors in the world, before the battle. Craft the Shiny Charm to find three times as many, also in eggs and when fishing. They stay shiny in the original games after a trade.
 - **No two look quite the same.** The colors of each Pokémon vary a little with its stats, in battle, in your party and when it follows you.
 - **Count the trees in the forest.** One of the small ones may be a Sudowoodo, which sneaks closer whenever you look away. It attacks if you try to cut it, and leaves an item and wood behind once you've beaten it. If your first Pokémon is a Water type, it runs away.
 - **Repels** ask if you want to use another one when they wear off.

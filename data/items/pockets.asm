@@ -178,6 +178,7 @@ BagPockets:
 	db OLD_ROD
 	db SUPER_ROD
 	db GS_BALL
+	db SHINY_CHARM
 	db BICYCLE
 	db ITEMFINDER
 	db COIN_CASE

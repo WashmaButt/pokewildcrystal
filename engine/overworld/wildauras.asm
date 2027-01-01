@@ -472,13 +472,18 @@ WildRollShiny::
 	ld a, [hl]
 	cp UNOWN ; the shape may not be possible yet
 	ret z
-	call Random
-	cp SPDSPCDV_SHINY
-	ret nz
-	call Random
-	and WILD_SHINY_MASK
-	cp WILD_SHINY_DVS
-	ret nz
+	call WildGetShinyTries
+.try
+	push bc
+	call WildDrawDVs
+	call WildAreDVsShiny
+	pop bc
+	jr z, .shiny
+	dec e
+	jr nz, .try
+	ret
+
+.shiny
 	ld hl, WildShinyBits
 	add hl, bc
 	ld a, [wWildMonAlert]
@@ -518,9 +523,10 @@ WildPrepareMon::
 
 WildAdjustDVs::
 ; Change the random DVs in bc if they're for a visible Pokemon, to make it shiny only if it was.
+; For another one, the SHINY_CHARM gives them more chances.
 	ld hl, wWildMonFriendly
 	bit WILD_BATTLE_FIXED_F, [hl]
-	ret z
+	jr z, .not_visible
 	bit WILD_BATTLE_SHINY_F, [hl]
 	jr z, .not_shiny
 	ld a, b
@@ -531,14 +537,48 @@ WildAdjustDVs::
 	ret
 
 .not_shiny
+	call WildAreDVsShiny
+	ret nz
+	inc c
+	ret
+
+.not_visible
+	call WildGetShinyTries
+.try
+	dec e
+	ret z
+	call WildAreDVsShiny
+	ret z
+	call WildDrawDVs
+	jr .try
+
+WildGetShinyTries::
+; Return in e how many times the DVs of a new Pokemon can be drawn until they're shiny: more than
+; once if the player has the SHINY_CHARM. Nothing else makes a Pokemon shiny, so it's also shiny in
+; the original games after a trade.
+	ld e, 1
+	ld a, [wBagQuantities + SHINY_CHARM - 1]
+	and a
+	ret z
+	ld e, 1 + SHINY_CHARM_REROLLS
+	ret
+
+WildDrawDVs:
+; Return random DVs in bc.
+	call Random
+	ld b, a
+	call Random
+	ld c, a
+	ret
+
+WildAreDVsShiny::
+; Return z if the DVs in bc are those of a shiny Pokemon (see CheckShininess).
 	ld a, c
 	cp SPDSPCDV_SHINY
 	ret nz
 	ld a, b
 	and WILD_SHINY_MASK
 	cp WILD_SHINY_DVS
-	ret nz
-	inc c
 	ret
 
 INCLUDE "data/wild/wild_auras.asm"

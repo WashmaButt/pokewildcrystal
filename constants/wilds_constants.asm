@@ -392,6 +392,7 @@ DEF WILD_MON_BITS EQU (1 << NUM_WILD_MONS) - 1
 ; Attack and Defense DVs of shiny Pokemon (see CheckShininess)
 DEF WILD_SHINY_MASK EQU %00101111
 DEF WILD_SHINY_DVS  EQU %00101010
+DEF SHINY_CHARM_REROLLS EQU 2 ; more chances with the SHINY_CHARM, as in the official games
 
 ; campfire (see engine/overworld/wildcampfire.asm)
 DEF WILD_CAMPFIRE_LIT_F EQU 7 ; in wWildCampfireFlags

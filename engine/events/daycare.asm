@@ -642,6 +642,9 @@ DayCare_InitBreeding:
 	ld [hli], a
 	dec b
 	jr nz, .loop2
+	farcall WildGetShinyTries
+.DrawDVs:
+	push de
 	ld hl, wEggMonDVs
 	call Random
 	ld [hli], a
@@ -698,6 +701,17 @@ DayCare_InitBreeding:
 	ld [hl], a
 
 .SkipDVs:
+; With the SHINY_CHARM, try again if it isn't shiny.
+	pop de
+	dec e
+	jr z, .DVsDone
+	ld hl, wEggMonDVs
+	ld a, [hli]
+	ld b, a
+	ld c, [hl]
+	farcall WildAreDVsShiny
+	jp nz, .DrawDVs
+.DVsDone:
 	ld hl, wStringBuffer1
 	ld de, wMonOrItemNameBuffer
 	ld bc, NAME_LENGTH

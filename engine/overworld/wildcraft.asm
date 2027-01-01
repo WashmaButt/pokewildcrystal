@@ -57,10 +57,18 @@ WildCraftMenu::
 	ld a, [wWildCraftedItem]
 	cp GS_BALL
 	jr z, .update_page
+; The others are only made once.
+	cp SHINY_CHARM
+	jr z, .charm
 	cp SKY_MAP
 	jr nz, .menu
 	ld a, [wWildShrineFlags]
 	bit WILD_SKY_MAP_F, a
+	jr z, .menu
+	jr .update_page
+.charm
+	call WildCountItem
+	and a
 	jr z, .menu
 .update_page
 	ld a, [wWildCraftPage]
@@ -114,10 +122,18 @@ WildInitCraftPage:
 	ld a, [wWildCraftPage]
 	and a
 	jr z, .balls
+	cp 4 ; training
+	jr z, .training
 	cp 3 ; tools
 	jr nz, .got_length
 	ld a, [wWildShrineFlags]
 	bit WILD_SKY_MAP_F, a
+	jr z, .got_length
+	jr .hide
+.training
+	ld a, SHINY_CHARM
+	call WildCountItem
+	and a
 	jr z, .got_length
 	jr .hide
 .balls
@@ -426,7 +442,10 @@ WildGetCraftable:
 	pop af
 	lb bc, MAX_ITEM_STACK, NUM_MATERIALS
 	cp SKY_MAP
+	jr z, .only_one
+	cp SHINY_CHARM
 	jr nz, .loop
+.only_one
 	ld b, 1
 .loop
 	ld a, [de]
