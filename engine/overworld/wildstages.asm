@@ -109,7 +109,7 @@ WildGetMountStep::
 ; STEP_MOUNT.
 	ld a, [wPlayerState]
 	cp PLAYER_SURF_PIKA
-	ld e, 12 ; PIKACHU has evolved once
+	ld e, 24 ; PIKACHU has evolved once
 	assert STAGE_MIDDLE == 2
 	jr z, .got_speed
 	cp PLAYER_SURF
@@ -144,12 +144,13 @@ WildGetMountStep::
 	add hl, de
 	ld e, [hl]
 .got_speed
-; It's for two steps. If it's odd, every other one is longer.
+; It's for four steps. If it isn't a multiple of 4, some of them are longer.
 	ld a, [wXCoord]
 	ld hl, wYCoord
-	xor [hl]
-	and 1
+	add [hl]
+	and %11
 	add e
+	srl a
 	srl a
 	ld e, STEP_BIKE
 	cp 4
@@ -164,12 +165,12 @@ WildGetMountStep::
 .Speeds:
 ; entries correspond to STAGE_* constants
 	table_width 1
-	db 8, 7, 6
+	db 16, 15, 14
 	assert_table_length NUM_STAGES
 
 .SurfSpeeds:
 	table_width 1
-	db 16, 12, 8
+	db 32, 24, 16
 	assert_table_length NUM_STAGES
 
 WildIsRepelled::

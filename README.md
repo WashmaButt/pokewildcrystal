@@ -145,7 +145,7 @@ They get better at it when they evolve:
 | **Second stage**, or never evolves | Also tall trees, piles of rocks, harder ground | Faster | Up to 10 levels above its own |
 | **Last stage**, or legendary | Everything: giant trees, veins, treasures | Fastest | All |
 
-Some are faster than others of their stage. Dragonite flies twice as fast as you run, and nobody can keep up with it.
+Some are faster than others of their stage. Dragonite flies a third faster than you run, and nobody can keep up with it.
 
 ## Build a home
 

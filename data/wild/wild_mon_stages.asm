@@ -258,47 +258,47 @@ WildMonStages:
 	db STAGE_LAST   ; CELEBI
 	assert_table_length NUM_POKEMON
 
-; How fast the ones are that the player can ride or fly on, in overworld updates for two steps. Without
+; How fast the ones are that the player can ride or fly on, in overworld updates for four steps. Without
 ; an entry, it depends on the stage.
-; 8 is as fast as running, and 4 is twice as fast. Odd numbers are fine.
+; 16 is as fast as running, and 12 is a third faster.
 WildMountSpeeds:
 ; RIDE
-	db PONYTA,     8
-	db ONIX,       8
-	db RHYHORN,    8
-	db HAUNTER,    7
-	db KANGASKHAN, 7
-	db GIRAFARIG,  7
-	db TAUROS,     6
-	db STANTLER,   6
-	db RHYDON,     7
-	db STEELIX,    7
-	db PILOSWINE,  7
-	db NINETALES,  6
-	db PERSIAN,    6
-	db HOUNDOOM,   6
-	db DONPHAN,    6
-	db ARCANINE,   5
-	db RAPIDASH,   5
-	db DODRIO,     5
-	db RAIKOU,     5
-	db ENTEI,      5
-	db SUICUNE,    5
+	db PONYTA,     16
+	db ONIX,       16
+	db RHYHORN,    16
+	db HAUNTER,    15
+	db KANGASKHAN, 15
+	db GIRAFARIG,  15
+	db TAUROS,     14
+	db STANTLER,   14
+	db RHYDON,     15
+	db STEELIX,    15
+	db PILOSWINE,  15
+	db NINETALES,  14
+	db PERSIAN,    14
+	db HOUNDOOM,   14
+	db DONPHAN,    14
+	db ARCANINE,   13
+	db RAPIDASH,   13
+	db DODRIO,     13
+	db RAIKOU,     13
+	db ENTEI,      13
+	db SUICUNE,    13
 ; FLY
-	db DRAGONAIR,  8
-	db NOCTOWL,    7
-	db XATU,       7
-	db MANTINE,    7
-	db SKARMORY,   7
-	db FEAROW,     6
-	db CHARIZARD,  6
-	db PIDGEOT,    5
-	db AERODACTYL, 5
-	db CROBAT,     5
-	db ARTICUNO,   5
-	db ZAPDOS,     5
-	db MOLTRES,    5
-	db MEWTWO,     5
-	db LUGIA,      5
-	db DRAGONITE,  4 ; nobody else is that fast
+	db DRAGONAIR,  16
+	db NOCTOWL,    15
+	db XATU,       15
+	db MANTINE,    15
+	db SKARMORY,   15
+	db FEAROW,     14
+	db CHARIZARD,  14
+	db PIDGEOT,    13
+	db AERODACTYL, 13
+	db CROBAT,     13
+	db ARTICUNO,   13
+	db ZAPDOS,     13
+	db MOLTRES,    13
+	db MEWTWO,     13
+	db LUGIA,      13
+	db DRAGONITE,  12 ; nobody else is that fast
 	db -1 ; end
