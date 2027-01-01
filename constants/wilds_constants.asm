@@ -94,9 +94,16 @@ DEF WILDS_LIGHT_HASH EQU $70
 	const WILDS_NO_LIGHT       ; 3: nor light in deep forests
 ; what the blocks around a corner say about its light
 	const_def
-	const WILDS_LIGHT_CORNER_F  ; 0
-	const WILDS_SHADE_CORNER_F  ; 1
+	const WILDS_SHADE_CORNER_F  ; 0
+	const WILDS_LIGHT_CORNER_F  ; 1
 	const WILDS_FOREST_CORNER_F ; 2
+	const WILDS_DEEP_CORNER_F   ; 3: something there can have light
+; what a block is for that light (see WildForestKinds)
+	const_def
+	const WILDS_KIND_FOREST_F ; 0: one of a forest, but not of a deep one
+	const WILDS_KIND_LIT_F    ; 1: ground or trees of a deep forest, which can have light
+	const WILDS_KIND_SHADY_F  ; 2: anything else that grows in a deep forest
+	const WILDS_KIND_OTHER_F  ; 3: everything else
 ; Trees with light around them have this instead, plus their look in bits 4 and 5, and the mask.
 DEF WILDS_LIT_TREE_HASH_F EQU 7
 	const_def
@@ -135,6 +142,7 @@ DEF NUM_WILDS_SKINS           EQU $200 ; at most
 DEF NUM_WILDS_TILES           EQU $370 ; likewise, up to $400 (see wWildTileSlots)
 DEF NUM_WILDS_LOADED_SKINS    EQU 160  ; at once; the first isn't used
 DEF NUM_WILDS_VARIANTS        EQU 8    ; choices for a block
+DEF WILDS_SPECIAL_BLOCK       EQU 1 << 7 ; in WildBlockVariants
 ; wWildSkinMarks
 	const_def
 	const WILD_SKIN_USED_F ; 0

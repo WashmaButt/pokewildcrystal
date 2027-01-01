@@ -12,6 +12,10 @@ DEF WILD_NEXT_DISTANCE EQU 14 ; steps from the edge of the area
 DEF WILD_NEXT_AHEAD    EQU 4  ; the edge in front of the player counts as this much closer
 DEF WILD_NEXT_BEHIND   EQU 6  ; the one behind them as this much farther
 DEF WILD_NEXT_CHOSEN   EQU 2  ; and the last choice as this much closer
+; The fastest Pokemon that carry the player leave little time. With any of those, begin as soon as possible, and
+; with the area in front of the player, not with the one that they have just left.
+DEF WILD_NEXT_FAST_AHEAD  EQU 20
+DEF WILD_NEXT_FAST_BEHIND EQU 24
 
 WildPlanNextArea::
 ; Start with an area if there's a better choice than the current one.
@@ -45,7 +49,7 @@ WildPlanNextArea::
 	call .GetDistance
 	push de
 	ld d, a
-	add WILD_NEXT_AHEAD + WILD_NEXT_CHOSEN
+	add WILD_NEXT_FAST_AHEAD + WILD_NEXT_CHOSEN
 	ld e, a
 	ld a, [wPlayerDirection]
 	rrca
@@ -54,6 +58,11 @@ WildPlanNextArea::
 	cp b
 	ld a, e
 	jr nz, .not_ahead
+	call .IsFast
+	ld a, e
+	jr c, .slow_ahead
+	sub WILD_NEXT_FAST_AHEAD - WILD_NEXT_AHEAD
+.slow_ahead
 	sub WILD_NEXT_AHEAD
 	ld e, a
 .not_ahead
@@ -66,6 +75,11 @@ WildPlanNextArea::
 	cp b
 	ld a, e
 	jr nz, .not_behind
+	call .IsFast
+	ld a, e
+	jr c, .slow_behind
+	add WILD_NEXT_FAST_BEHIND - WILD_NEXT_BEHIND
+.slow_behind
 	add WILD_NEXT_BEHIND
 	ld e, a
 .not_behind
@@ -91,9 +105,12 @@ WildPlanNextArea::
 	bit 7, b
 	jr z, .direction_loop
 
+	call .IsFast
+	jr nc, .close_enough
 	ld a, l
 	cp WILD_NEXT_DISTANCE + 1
 	ret nc
+.close_enough
 	ld hl, wWildNextDirection
 	ld a, [wWildNextState]
 	and a
@@ -150,6 +167,12 @@ WildPlanNextArea::
 	dw WildMakeNextArea
 	dw WildFinishNextArea
 .StackEnd:
+
+.IsFast:
+; Return no carry if a Pokemon carries the player over land or through the air.
+	ld a, [wPlayerState]
+	cp PLAYER_RIDE
+	ret
 
 .GetDistance:
 ; Return the steps from d, e to the edge in direction b in a.

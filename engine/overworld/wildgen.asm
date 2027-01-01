@@ -303,12 +303,10 @@ WildGenerateSurface:
 	ldh [rWBK], a
 	ld hl, wWildNextBlocks
 	ld de, wOverworldMapBlocks
-	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
-	call CopyBytes
+	call WildCopyBlocks
 	ld hl, wWildNextHashes
 	ld de, wWildBlockSkins
-	ld bc, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE
-	call CopyBytes
+	call WildCopyBlocks
 	pop af
 	ldh [rWBK], a
 

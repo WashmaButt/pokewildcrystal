@@ -200,7 +200,28 @@ WildPlaceShrine::
 	dec b
 	dec c
 	call WildGetShrineBlock
+; Begin with the way in, which most places don't have.
+	push hl
+	ld de, 3 * WILDS_BUFFER_SIZE
+	add hl, de
 	ld de, WILDS_BUFFER_SIZE - 3
+	ld b, 2
+.open_row
+	ld c, 3
+.open_block
+	ld a, [hli]
+	push hl
+	call .GetKind
+	pop hl
+	jr nc, .closed
+	and a
+	jr nz, .closed
+	dec c
+	jr nz, .open_block
+	add hl, de
+	dec b
+	jr nz, .open_row
+	pop hl
 	ld b, 3
 .check_row
 	ld c, 3
@@ -215,23 +236,12 @@ WildPlaceShrine::
 	add hl, de
 	dec b
 	jr nz, .check_row
-	ld b, 2
-.open_row
-	ld c, 3
-.open_block
-	ld a, [hli]
-	push hl
-	call .GetKind
-	pop hl
-	ret nc
-	and a
-	ret nz ; without carry
-	dec c
-	jr nz, .open_block
-	add hl, de
-	dec b
-	jr nz, .open_row
 	scf
+	ret
+
+.closed
+	pop hl
+	and a
 	ret
 
 .GetKind:

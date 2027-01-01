@@ -14,6 +14,20 @@ CopyBytes::
 	jr nz, .CopyByte
 	ret
 
+WildCopyBlocks::
+; Copy a byte for each block of wOverworldMapBlocks from hl to de. It's faster than CopyBytes.
+	ld b, WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4
+	assert WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE % 4 == 0 && WILDS_BUFFER_SIZE * WILDS_BUFFER_SIZE / 4 < $100
+.loop
+rept 4
+	ld a, [hli]
+	ld [de], a
+	inc de
+endr
+	dec b
+	jr nz, .loop
+	ret
+
 ByteFill::
 ; fill bc bytes with the value of a, starting at hl
 	inc b ; we bail the moment b hits 0, so include the last run
